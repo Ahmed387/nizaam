@@ -248,17 +248,43 @@ const th = (page, label) => page.locator("table[data-cr] thead th").filter({ has
   check("10. مقبض ارتفاع الصف اتشال، ومفيش خطوط رأسية بين الأعمدة", noRow.rowGrip === 0 && noRow.borders === 0, JSON.stringify(noRow));
 
   // 11. the ⋯ of a title: pin the column (it sticks on scroll), then hide it and show it again from «الأعمدة»
+  // 10b. ONE «⋯» per title (owner 2026-11-28): no ⌄ arrow, hidden until hovered, the filter + the column tools in one menu
+  const oneBtn = await page.evaluate(() => Array.from(document.querySelectorAll("table[data-cr] > thead > tr:last-child > th")).map((th) => {
+    const xf = th.querySelectorAll("[data-xf-more]").length;
+    const cr = Array.from(th.querySelectorAll("[data-cr-more]")).filter((b) => getComputedStyle(b).display !== "none").length;
+    return xf + cr;
+  }));
+  check("10b. كل عنوان فيه زرار ⋯ واحد بالكتير (مفيش سهم ⌄)", oneBtn.every((n) => n <= 1) && oneBtn.some((n) => n === 1) && (await page.locator("table[data-cr] thead .lucide-chevron-down").count()) === 0, oneBtn.join(","));
+  await page.mouse.move(5, 5); await page.waitForTimeout(150);
+  const hiddenOp = await th(page, "المورد").locator("[data-xf-more]").evaluate((b) => getComputedStyle(b).opacity);
+  await th(page, "المورد").hover(); await page.waitForTimeout(200);
+  const shownOp = await th(page, "المورد").locator("[data-xf-more]").evaluate((b) => getComputedStyle(b).opacity);
+  check("10c. الـ ⋯ مستخبي ويظهر لما تقف على العنوان", hiddenOp === "0" && shownOp === "1", `${hiddenOp} → ${shownOp}`);
+  await th(page, "المورد").locator("[data-xf-more]").click(); await page.waitForTimeout(300);
+  const pop = await page.locator("[data-radix-popper-content-wrapper]").last().innerText().catch(() => "");
+  check("10d. قايمة ⋯ واحدة: الترتيب والفلتر فوق، وأدوات العمود تحت", /تصاعدي|أ ← ي|ي ← أ|من الأصغر|من الأقدم|الأقل/.test(pop) || /ترتيب/.test(pop) ? pop.includes("تثبيت العمود") && pop.includes("إخفاء العمود") : pop.includes("تثبيت العمود"), pop.replace(/\s+/g, " ").slice(0, 120));
+  // a sorted / filtered column keeps its ⋯ shown and coloured without hovering (the owner's choice)
+  await page.locator("[data-radix-popper-content-wrapper]").last().getByRole("button", { name: /من أ إلى ي/ }).click().catch(() => {});
+  await page.waitForTimeout(300); await page.mouse.move(5, 5); await page.waitForTimeout(200);
+  const onOp = await th(page, "المورد").locator("[data-xf-more]").evaluate((b) => ({ op: getComputedStyle(b).opacity, on: b.hasAttribute("data-on") }));
+  check("10e. عمود عليه ترتيب / فلتر: الـ ⋯ ظاهر وملوّن من غير ماوس", onOp.on && onOp.op === "1", JSON.stringify(onOp));
+  await shot(page, "header-one-more");
+  await th(page, "المورد").locator("[data-xf-more]").click(); await page.waitForTimeout(250);
+  await page.locator("[data-radix-popper-content-wrapper]").last().getByRole("button", { name: /من أ إلى ي/ }).click().catch(() => {});
+  await page.waitForTimeout(200);
+  await page.keyboard.press("Escape"); await page.waitForTimeout(150);
+
   await th(page, "الفاتورة").hover(); await page.waitForTimeout(100);
-  await th(page, "الفاتورة").locator("[data-cr-more]").click();
+  await th(page, "الفاتورة").locator("[data-xf-more]").click(); await page.waitForTimeout(200);
   const items = await page.locator('[data-testid="col-menu"] [role=menuitem]').allInnerTexts();
   check("11. قايمة ⋯ فيها: تثبيت / ملاءمة المحتوى / إخفاء / إعادة ضبط المقاس", ["تثبيت العمود", "ملاءمة المحتوى", "إخفاء العمود", "إعادة ضبط المقاس"].every((x) => items.includes(x)), items.join(" | "));
   await page.getByTestId("col-menu-pin").click(); await page.waitForTimeout(200);
   const pin = await th(page, "الفاتورة").evaluate((x) => ({ pos: getComputedStyle(x).position, tag: !!x.querySelector("[data-cr-pin-tag]") }));
   check("11a. «تثبيت العمود»: العمود sticky وعليه «مثبّت»", pin.pos === "sticky" && pin.tag, JSON.stringify(pin));
-  await th(page, "الفاتورة").hover(); await th(page, "الفاتورة").locator("[data-cr-more]").click();
+  await th(page, "الفاتورة").hover(); await th(page, "الفاتورة").locator("[data-xf-more]").click();
   await page.getByTestId("col-menu-pin").click(); await page.waitForTimeout(150);
   const vatHead = page.locator("table[data-cr] thead th").filter({ hasText: /^الضريبة/ }).first();
-  await vatHead.hover(); await vatHead.locator("[data-cr-more]").click();
+  await vatHead.hover(); await vatHead.locator("[data-xf-more]").click();
   await page.getByTestId("col-menu-hide").click(); await page.waitForTimeout(200);
   const vatGone = await widths(page);
   check("11b. «إخفاء العمود» من ⋯", vatGone["الضريبة"] === 0 || vatGone["الضريبة"] === undefined, String(vatGone["الضريبة"]));

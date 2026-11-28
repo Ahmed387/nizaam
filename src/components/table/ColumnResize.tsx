@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { avgLen, colKind, isEssential, KIND_MIN, matchCol, pickFlex, pinOffsets, scaleWidths, shortView, tableMinWidth, type ColKind } from "@/lib/tableLayout";
 import { RowActionsLayer } from "@/components/table/RowActions";
+import { setColumnTools } from "@/components/table/columnTools";
 import { headLabel, holderOf } from "@/components/table/holder";
 export { holderOf };
 
@@ -405,6 +406,13 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
         );
         const k = kindOf(h.label);
         const withMenu = k !== "check" && k !== "actions" && h.label !== "#" && !/^#\d+$/.test(h.label);
+        // the same tools at the bottom of the Excel filter's «⋯» menu when the column has one (columnTools.ts)
+        if (withMenu) setColumnTools(h.el, () => [
+          { id: "pin", label: pinned.includes(h.label) ? "إلغاء التثبيت" : "تثبيت العمود", run: () => togglePinned(h.label) },
+          { id: "fit", label: "ملاءمة المحتوى", run: () => fitContent(h.label) },
+          { id: "hide", label: "إخفاء العمود", run: () => toggleHidden(h.label) },
+          { id: "reset", label: "إعادة ضبط المقاس", run: () => putBack(h.label) },
+        ]);
         return createPortal(
           <>
             {/* the tag and the ⋯ are drawn by CSS: a title's text (copied, exported, read by tests) stays the column's name */}

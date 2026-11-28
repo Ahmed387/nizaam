@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, ChevronDown, Filter, Search, X } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, ChevronDown, MoreHorizontal, Search, X } from "lucide-react";
+import { columnToolsOf, type ColumnTool } from "@/components/table/columnTools";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -472,20 +473,37 @@ function HeaderArrow(p: {
 }) {
   const mobile = useIsMobile();
   const on = !!p.filter || !!p.sort;
+  // ONE «⋯» per title (owner 2026-11-28): hidden until the title is hovered, always shown (coloured) while the column is
+  // filtered / sorted; its menu = the filter + sort on top, the column tools (pin / fit / hide / reset) under a line
+  const btnRef = useRef<HTMLButtonElement | null>(null);
+  const [tools, setTools] = useState<ColumnTool[]>([]);
+  useEffect(() => { if (p.open) setTools(columnToolsOf(btnRef.current)); }, [p.open]);
   const btn = (
     <button
       type="button"
+      ref={btnRef}
       data-xf-ui=""
+      data-xf-more=""
+      data-on={on ? "" : undefined}
       onClick={(e) => { e.stopPropagation(); if (mobile) p.onOpenChange(!p.open); }}
       aria-label={`فلتر وترتيب عمود ${p.label}${p.filter ? " (عليه فلتر)" : ""}`}
       aria-haspopup="dialog"
       aria-expanded={p.open}
-      className={`mr-1 inline-flex align-middle items-center justify-center w-7 h-7 min-w-7 rounded-md border transition-colors ${on ? "bg-primary text-primary-foreground border-primary" : "bg-background/70 text-muted-foreground border-border hover:bg-muted hover:text-foreground"}`}
+      className={`mr-1 inline-flex align-middle items-center justify-center w-7 h-7 min-w-7 rounded-md transition-[opacity,colors] ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
     >
-      {p.filter ? <Filter className="w-3.5 h-3.5" aria-hidden="true" /> : p.sort === "asc" ? <ArrowUpNarrowWide className="w-3.5 h-3.5" aria-hidden="true" /> : p.sort === "desc" ? <ArrowDownWideNarrow className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />}
+      <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
     </button>
   );
-  const body = p.open ? <ColumnMenu {...p} /> : null;
+  const toolsPart = tools.length > 0 && (
+    <div className="border-t border-border p-1" data-testid="col-menu">
+      {tools.map((t) => (
+        <button key={t.id} type="button" role="menuitem" data-testid={`col-menu-${t.id}`}
+          onClick={() => { p.onOpenChange(false); t.run(); }}
+          className="block w-full rounded px-3 py-1.5 text-right text-sm hover:bg-muted">{t.label}</button>
+      ))}
+    </div>
+  );
+  const body = p.open ? <><ColumnMenu {...p} />{toolsPart}</> : null;
   if (mobile) {
     return (
       <>
@@ -502,7 +520,7 @@ function HeaderArrow(p: {
   return (
     <Popover open={p.open} onOpenChange={p.onOpenChange}>
       <PopoverTrigger asChild>{btn}</PopoverTrigger>
-      <PopoverContent align="end" className="w-[22rem] max-w-[92vw] p-0" dir="rtl" data-xf-ui="" onClick={(e) => e.stopPropagation()}
+      <PopoverContent align="end" collisionPadding={8} className="w-[22rem] max-w-[92vw] max-h-[min(85vh,var(--radix-popover-content-available-height))] overflow-y-auto p-0" dir="rtl" data-xf-ui="" onClick={(e) => e.stopPropagation()}
         onFocusOutside={(e) => e.preventDefault()}>
         <div className="px-4 pt-3 pb-1 font-extrabold text-sm text-foreground">{p.label}</div>
         {body}
