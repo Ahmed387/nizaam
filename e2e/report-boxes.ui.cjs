@@ -111,6 +111,21 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   const topHidden = (await top.locator("> button").getAttribute("aria-pressed")) === "false";
   check("إخفاء «أقل 10» بس — «أعلى 10» فاضل ظاهر", lowHidden && !topHidden);
   await page.screenshot({ path: `${OUT}/report-boxes.png`, fullPage: true });
+  // no vertical lines between columns in the hand-written report tables (owner «نفذ الجداول» 2026-11-29)
+  const vLines = async () => page.evaluate(() => {
+    const cells = Array.from(document.querySelectorAll("table[data-cr] > * > tr > th, table[data-cr] > * > tr > td"));
+    const bad = cells.filter((c) => { const st = getComputedStyle(c); return parseFloat(st.borderLeftWidth) > 0 || parseFloat(st.borderRightWidth) > 0; });
+    return { cells: cells.length, bad: bad.length, sample: bad.slice(0, 3).map((c) => c.textContent.trim().slice(0, 20)) };
+  });
+  await page.goto(`${BASE}/admin/reports-hub?tab=profitability`); await settle(page);
+  await page.getByRole("button", { name: "تشغيل" }).click({ timeout: 8000 }).catch(() => {}); await settle(page);
+  const vp = await vLines();
+  check("الربحية: مفيش خطوط رأسية بين الأعمدة", vp.cells > 0 && vp.bad === 0, JSON.stringify(vp));
+  await page.screenshot({ path: `${OUT}/report-no-vlines-profit.png`, fullPage: true });
+  await page.goto(`${BASE}/admin/reports-hub?tab=central`); await settle(page);
+  const vc = await vLines();
+  check("التقارير (مركزية): مفيش خطوط رأسية بين الأعمدة", vc.bad === 0, JSON.stringify(vc));
+  await page.screenshot({ path: `${OUT}/report-no-vlines-central.png`, fullPage: true });
   const errs = db.calls.filter((c) => c.pageerror);
   check("مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" | "));
   console.log(results.join("\n"));

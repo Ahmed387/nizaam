@@ -603,3 +603,10 @@ th:hover [data-xf-more], th:focus-within [data-xf-more], [data-xf-more]:focus-vi
 @media (hover: none) { [data-xf-more]:not([data-on]) { opacity: .6; } }
 th:has([data-xf-more]) [data-cr-more] { display: none !important; }
 @media print { [data-xf-more] { display: none !important; } }
+
+/* No vertical lines between columns in ANY table (owner PDF 1.2 / «نفذ الجداول» 2026-11-29): the hand-written tables of
+   Reports, ProfitabilityReport, the sale screen, the edit screens … wrote their own border-l / border-r per cell, so the
+   rule lives here, on every table the column layer serves (`data-cr`) — the shared look, rows split by horizontal lines.
+   A page whose tables must keep theirs puts `data-keep-lines` on a parent (the owner's personal ledger, untouched by rule). */
+[data-cr]:not([data-keep-lines] [data-cr]) > * > tr > th,
+[data-cr]:not([data-keep-lines] [data-cr]) > * > tr > td { border-left-width: 0 !important; border-right-width: 0 !important; }

@@ -1042,6 +1042,8 @@ export default function PersonalExpenses() {
 
   return (
     <AdminLayout>
+      {/* the owner's personal ledger keeps its own look (owner rule 2026-10-23): its tables keep their lines */}
+      <div data-keep-lines="" className="contents">
       {/* Hero header */}
       <div className="relative overflow-hidden rounded-2xl mb-6 p-6 border border-primary/20 bg-[length:200%_200%] bg-gradient-to-l from-primary/25 via-fuchsia-500/10 to-emerald-500/15 animate-gradient-x animate-fade-in">
         <div className="absolute -left-10 -top-10 w-40 h-40 rounded-full bg-primary/25 blur-3xl animate-float" />
@@ -2371,6 +2373,7 @@ export default function PersonalExpenses() {
             </table>
           </div>
         )}
+      </div>
       </div>
     </AdminLayout>
   );
