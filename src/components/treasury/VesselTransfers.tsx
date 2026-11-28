@@ -1,3 +1,4 @@
+import { SlipActions } from "@/components/treasury/SlipActions";
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
 import { accountKey } from "@/lib/vesselAccounts";
 import { useEffect, useMemo, useState } from "react";
@@ -186,8 +187,16 @@ export function VesselTransfersTable({ branchId, canCancel }: { branchId: string
           { key: "status", header: "الحالة", render: (r: any) => r.status === "cancelled"
               ? <span className="text-xs text-destructive" title={r.cancel_reason ?? ""}>ملغي{r.cancel_reason ? ` — ${r.cancel_reason}` : ""}</span>
               : <span className="text-xs text-success">تم</span> },
-          { key: "actions", header: "", render: (r: any) => canCancel && r.status === "active"
-              ? <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setCancelRow(r)}>إلغاء</Button> : null },
+          { key: "actions", header: "إجراءات", render: (r: any) => (
+              <div className="flex items-center justify-center gap-1">
+                {/* عرض + «إذن تحويل» A4 / 80مم (owner 2026-11-28) */}
+                <SlipActions title={`إذن تحويل بين الأوعية ${r.doc_number ?? ""}`.trim()} testId={`vt-slip-${r.doc_number ?? r.id}`} lines={[
+                  ["الرقم", r.doc_number ?? "—"], ["التاريخ", formatDate(r.transfer_date)], ["من", lb(r.from_method)], ["إلى", lb(r.to_method)],
+                  ["المبلغ", formatEGP(r.amount)], ["العمولة (مصروف)", Number(r.fee_amount) > 0 ? formatEGP(r.fee_amount) : "—"],
+                  ["ملاحظات", r.notes ?? "—"], ["الحالة", r.status === "cancelled" ? `ملغي${r.cancel_reason ? ` — ${r.cancel_reason}` : ""}` : "تم"],
+                ]} />
+                {canCancel && r.status === "active" && <Button size="sm" variant="ghost" className="text-destructive" data-own-confirm="" onClick={() => setCancelRow(r)}>إلغاء</Button>}
+              </div>) },
         ]} />
       <Dialog open={!!cancelRow} onOpenChange={(o) => { if (!o) setCancelRow(null); }}>
         <DialogContent className="max-w-md">

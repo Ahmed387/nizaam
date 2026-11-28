@@ -33,7 +33,13 @@ function makeDb() {
       tr(4, "income", "vodafone", 300, "2026-11-23", { vessel_account_id: ACC2, transfer_to_account: "01080778055" }),
       tr(5, "income", "paymob", 900, "2026-11-24"), tr(6, "expense", "safe", 200, "2026-11-25"),
     ],
-    treasury_transfers: [], vouchers: [], voucher_categories: [],
+    treasury_transfers: [],
+    // tr 1 = a manual receipt with no account (edit / category / cancel), tr 2 = a payment to a supplier (no category change)
+    vouchers: [
+      { id: "v-0001", treasury_id: uuid(1), voucher_number: "RV-1", status: "active", type: "receipt", source: "manual", source_type: null, party_id: null, party_name: null, amount: 1000, category_id: "c1", branch_id: B1, recipient_name: null, description: "حركة 1" },
+      { id: "v-0002", treasury_id: uuid(2), voucher_number: "PV-2", status: "active", type: "payment", source: "manual", source_type: null, party_id: "sup-1", party_name: "مورد", amount: 200, category_id: "c2", branch_id: B1, recipient_name: null, description: "حركة 2" },
+    ],
+    voucher_categories: [],
     transfer_fees: [
       { payment_method: "paymob", label: "PayMob", kind: "wallet", is_enabled: true, show_in_payments: false, fee_type: "fixed", fee_value: 0 },
       { payment_method: "safe", label: "الخزينة", kind: "wallet", is_enabled: true, show_in_payments: false, fee_type: "fixed", fee_value: 0 },
@@ -87,7 +93,8 @@ async function open(browser, db, me) {
       if (name === "vessel_account_balances") return json(db.vab);
       if (name === "vessel_account_usage" || name === "vessel_accounts_usage") return json([]);
       if (name === "treasury_balance_after") return json((body.p_ids || []).map((id, i) => ({ id, balance_after: 100000 - i })));
-      if (name === "treasury_row_links") return json((body.p_ids || []).map((id) => ({ id, account_name: Number(id.slice(-3)) % 2 ? "جارحي" : "اسامة الراعى الصالح", src_type: null })));
+      if (name === "treasury_row_links") return json((body.p_ids || []).map((id) => ({ id, account_name: Number(id.slice(-3)) % 2 ? "جارحي" : "اسامة الراعى الصالح", src_type: null,
+        ...(id === uuid(6) ? { cancelled_voucher_id: "v-0099", cancelled_voucher_number: "PV-99" } : {}) })));
       return json(null);
     }
     if (path.startsWith("/rest/v1/")) {
@@ -209,6 +216,24 @@ const banner = (page) => page.getByTestId("treasury-detail-banner");
   const before = page.url();
   await page.getByTestId("card-channel-safe").getByRole("button", { name: /شرح/ }).first().hover(); await page.waitForTimeout(400);
   check("26. علامة الشرح جوا الكارت بتفتح الشرح", await vis(page.getByText(/«الخزينة» وعاء اتعمل من الإعدادات/)));
+  // the till rows carry the voucher tabs' actions (owner 2026-11-28): same rules — the owner here
+  await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("xf:") || k.startsWith("uf:")).forEach((k) => localStorage.removeItem(k)));
+  await page.goto(`${BASE}/branch/${B1}/treasury?tab=movements`); await settle(page);
+  const movMenu = async (ref) => {
+    const row = page.locator("tbody tr").filter({ hasText: ref }).first();
+    if (!(await row.getByTestId("row-actions").count())) return [];
+    await row.getByTestId("row-actions").click(); await page.waitForTimeout(200);
+    const t = (await page.locator('[data-testid="row-actions-menu"] [role=menuitem]').allInnerTexts()).map((x) => x.trim());
+    await page.keyboard.press("Escape"); await page.waitForTimeout(100);
+    return t;
+  };
+  const m1 = await movMenu("RV-1");
+  check("28. حركة سند قبض يدوي: عرض، طباعة، تعديل السند، تغيير التصنيف، إلغاء السند (آخر حاجة)",
+    ["عرض الحركة", "طباعة السند", "تعديل السند", "تغيير التصنيف", "إلغاء السند"].every((x) => m1.some((y) => y.includes(x))) && /إلغاء السند/.test(m1[m1.length - 1] ?? ""), m1.join(" | "));
+  const m2 = await movMenu("PV-2");
+  check("29. سند على حساب مورد: مفيش «تغيير التصنيف» (زي تاب السندات)", m2.some((y) => y.includes("تعديل السند")) && !m2.some((y) => y.includes("تغيير التصنيف")), m2.join(" | "));
+  const m6 = await movMenu("R6");
+  check("30. حركة عكسية: «فتح السند الأصلي» ومفيش تعديل / إلغاء", m6.some((y) => y.includes("فتح السند الأصلي")) && !m6.some((y) => /تعديل السند|إلغاء السند/.test(y)), m6.join(" | "));
   const errs = db.calls.filter((c) => c.pageerror);
   check("27. مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" | ").slice(0, 400));
   console.log(results.join("\n"));

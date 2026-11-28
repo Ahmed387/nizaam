@@ -64,7 +64,9 @@ import { DocAnnotationsButton } from "@/components/DocAnnotationsDialog";
 import { openDocs, OPEN_DOCS_MAX } from "@/lib/openDocs";
 import { printDocuments } from "@/lib/bulkPrint";
 import { exportToExcel } from "@/lib/export";
-import { Eye, Layers, Printer } from "lucide-react";
+import { Eye, Layers, Printer, Pencil, Tags, ExternalLink } from "lucide-react";
+import { fetchVoucher, useVoucherActions } from "@/components/vouchers/VoucherActions";
+import { SlipActions } from "@/components/treasury/SlipActions";
 import { useNavigate } from "react-router-dom";
 
 interface WalletBalances {
@@ -258,7 +260,7 @@ export default function Treasury() {
       return ((await b).data ?? []) as any[];
     }))).flat();
     const [vouchers, invoices] = await Promise.all([
-      inChunks(movementIds, (c) => supabase.from("vouchers").select("id,treasury_id,voucher_number,status,party_name,recipient_name,description").in("treasury_id", c)),
+      inChunks(movementIds, (c) => supabase.from("vouchers").select("id,treasury_id,voucher_number,status,party_name,recipient_name,description,type,source,source_type,party_id,amount,category_id,branch_id").in("treasury_id", c)),
       inChunks(referenceIds, (c) => supabase.from("invoices").select("id,invoice_number").in("id", c)),
     ]);
     const voucherByMovement = new Map(vouchers.map((voucher) => [voucher.treasury_id, voucher.voucher_number]));
@@ -283,10 +285,15 @@ export default function Treasury() {
       voucher_id: (voucherRowByMovement.get(row.id) as any)?.id ?? null,
       voucher_status: (voucherRowByMovement.get(row.id) as any)?.status ?? null,
       voucher_description: (voucherRowByMovement.get(row.id) as any)?.description ?? null,
+      // the voucher's own fields the row actions decide on (same rules as the voucher tabs)
+      __voucher: voucherRowByMovement.get(row.id) ?? null,
       invoice_number: row.reference_id ? invoiceByReference.get(row.reference_id) ?? null : null,
     }));
   };
 
+  // the voucher tabs' «تعديل / تغيير التصنيف / إلغاء» on the till's rows (shared hook, same rules and dialogs)
+  const va = useVoucherActions(() => { load(); window.dispatchEvent(new Event("treasury:refresh")); });
+  const navTo = useNavigate();
   const load = async () => {
     setLoading(true);
     const tq = applyFilters(supabase.from("treasury").select("*", { count: "exact" }), true);
@@ -761,6 +768,23 @@ export default function Treasury() {
                     <AttachmentsDialogButton recordType="voucher" recordId={r.voucher_id} count={movementAttCounts[r.voucher_id] ?? 0}
                                              canEdit={r.voucher_status === "active"} label={`مرفقات السند ${r.voucher_number ?? ""}`} />
                   ) : null}
+                  {/* the voucher tabs' own actions, same rules (owner 2026-11-28); a row with no voucher is changed from its page */}
+                  {!reversalView && r.__voucher && va.canEdit(r.__voucher) && (
+                    <Button variant="ghost" size="icon" className="h-8 w-8" title="تعديل السند"
+                      onClick={async () => { const v = await fetchVoucher(r.__voucher.id); if (v) va.openEdit(v); }}><Pencil className="w-4 h-4" /></Button>
+                  )}
+                  {!reversalView && r.__voucher && va.canCategory(r.__voucher) && (
+                    <Button variant="ghost" size="icon" className="h-8 w-8" title="تغيير التصنيف" onClick={() => va.openCategory(r.__voucher)}><Tags className="w-4 h-4" /></Button>
+                  )}
+                  {/* a reversal row («إلغاء سند …») opens the voucher it cancelled */}
+                  {r.__link?.cancelled_voucher_id && (
+                    <Button variant="ghost" size="icon" className="h-8 w-8" title={`فتح السند الأصلي ${r.__link.cancelled_voucher_number ?? ""}`}
+                      onClick={() => navTo(`/branch/${branchId}/vouchers/${r.__link.cancelled_voucher_id}`)}><ExternalLink className="w-4 h-4" /></Button>
+                  )}
+                  {!reversalView && r.__voucher && va.canCancel(r.__voucher) && (
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-warning" title="إلغاء السند" data-own-confirm=""
+                      onClick={() => va.openCancel(r.__voucher)}><XCircle className="w-4 h-4" /></Button>
+                  )}
                 </div>
               )},
             ]} />
@@ -828,10 +852,19 @@ export default function Treasury() {
               }},
               { key: "actions", header: "الإجراءات", render: (r: any) => (
                 <div className="flex flex-wrap justify-center gap-1" onClick={(e) => e.stopPropagation()}>
+                  {/* عرض + «إذن تحويل» A4 / 80مم (owner 2026-11-28) */}
+                  <SlipActions title={`إذن تحويل بين الفروع ${r.reference_number ?? ""}`.trim()} onView={() => setViewTransfer(r)} testId="branch-transfer"
+                    lines={[
+                      ["التاريخ", formatDateTime(r.created_at)], ["من", r.from_branch?.name ?? "—"], ["إلى", r.to_branch?.name ?? "—"],
+                      ["المبلغ", formatEGP(r.amount)], ["الوعاء", vesselName(r.payment_method ?? "cash")],
+                      ["العمولة", Number(r.fee_amount) > 0 ? formatEGP(r.fee_amount) : "—"],
+                      ["اتستلم", r.received_amount != null ? formatEGP(r.received_amount) : "—"], ["رجع للمرسل", Number(r.returned_amount) > 0 ? formatEGP(r.returned_amount) : "—"],
+                      ["الحالة", MONEY_TRANSFER_STATE_LABEL[moneyTransferState(r)] ?? "—"], ["رقم العملية", r.reference_number ?? "—"], ["السبب", r.reason ?? "—"],
+                    ]} />
                   {r.from_branch_id === branchId && canTransfer && senderCanChange(r) && (
                     <>
                       <Button size="sm" variant="outline" onClick={() => setEditTransfer(r)}>تعديل</Button>
-                      <Button size="sm" variant="outline" className="text-destructive" onClick={() => setCancelTransfer(r)}>إلغاء</Button>
+                      <Button size="sm" variant="outline" className="text-destructive" data-own-confirm="" onClick={() => setCancelTransfer(r)}>إلغاء</Button>
                     </>
                   )}
                   <AttachmentsDialogButton recordType="treasury_transfer" recordId={r.id} count={transferAttCounts[r.id] ?? 0} />
@@ -996,6 +1029,7 @@ export default function Treasury() {
       />
 
 
+      {va.dialogs}
     </BranchLayout>
   );
 }

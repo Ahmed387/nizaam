@@ -1,0 +1,145 @@
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { VoucherDialog } from "@/components/VoucherDialog";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { fetchVoucherCategories, type Voucher, type VoucherCategory, type VoucherType } from "@/lib/vouchers";
+import { formatEGP } from "@/lib/format";
+
+/**
+ * The voucher actions «تعديل / تغيير التصنيف / إلغاء» with their dialogs — ONE place for the receipt / payment tabs and
+ * the till's «حركة الخزنة» (owner 2026-11-28 «نفس الإجراءات الموجودة فى سندات القبض وسندات الصرف»), with the SAME rules:
+ * تعديل = admin, active; تغيير التصنيف = owner, active manual voucher with no customer / supplier (0191);
+ * إلغاء = active, admin or whoever has «…vouchers.delete» on a manual voucher (`cancel_voucher` decides again).
+ */
+type V = Pick<Voucher, "id" | "type" | "status" | "branch_id"> & { source?: string | null; source_type?: string | null; party_id?: string | null; voucher_number?: string | null; amount?: number | string | null; category_id?: string | null };
+
+export function useVoucherActions(onDone: () => void) {
+  const { isAdmin, isOwner, can } = useAuth();
+  const [editTarget, setEditTarget] = useState<Voucher | null>(null);
+  const [editFocusDate, setEditFocusDate] = useState(false);
+  const [catTarget, setCatTarget] = useState<V | null>(null);
+  const [catNew, setCatNew] = useState("");
+  const [catReason, setCatReason] = useState("");
+  const [catBusy, setCatBusy] = useState(false);
+  const [catList, setCatList] = useState<VoucherCategory[]>([]);
+  const [cancelTarget, setCancelTarget] = useState<V | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+
+  useEffect(() => {
+    if (!catTarget) return;
+    setCatNew(""); setCatReason("");
+    fetchVoucherCategories(catTarget.type as VoucherType).then(setCatList).catch(() => setCatList([]));
+  }, [catTarget]);
+
+  const canEdit = (v: V) => isAdmin && v.status === "active";
+  const canCategory = (v: V) => isOwner && v.status === "active" && v.source === "manual" && !v.party_id;
+  const canCancel = (v: V) => v.status === "active" && (isAdmin || (can(`${v.type === "receipt" ? "receipt_vouchers" : "payment_vouchers"}.delete`) && v.source === "manual"));
+
+  const doChangeCategory = async () => {
+    if (!catTarget || !catNew) return;
+    setCatBusy(true);
+    try {
+      const { data, error } = await (supabase.rpc as any)("change_voucher_category", { p_voucher: catTarget.id, p_category: catNew, p_reason: catReason.trim() || null });
+      if (error) throw error;
+      toast.success(`اتغير تصنيف ${data?.voucher ?? ""} من «${data?.from ?? "—"}» إلى «${data?.to ?? ""}»${data?.entry ? " — واتسجل قيد إعادة التبويب" : ""}`);
+      setCatTarget(null);
+      onDone();
+    } catch (e: any) { toast.error(e?.message ?? "تعذر تغيير التصنيف"); } finally { setCatBusy(false); }
+  };
+  const confirmCancel = async () => {
+    if (!cancelTarget) return;
+    if (!cancelReason.trim()) return toast.error("اكتب سبب الإلغاء");
+    const { error } = await supabase.rpc("cancel_voucher" as any, { p_voucher_id: cancelTarget.id, p_reason: cancelReason.trim() });
+    if (error) return toast.error(error.message);
+    toast.success("تم إلغاء السند");
+    setCancelTarget(null);
+    setCancelReason("");
+    onDone();
+  };
+
+  const dialogs = (
+    <>
+      {editTarget && (
+        <VoucherDialog
+          open={!!editTarget}
+          onOpenChange={(o) => { if (!o) { setEditTarget(null); setEditFocusDate(false); } }}
+          branchId={editTarget.branch_id}
+          type={editTarget.type}
+          editingVoucher={editTarget}
+          focusDate={editFocusDate}
+          onSuccess={onDone}
+        />
+      )}
+      <Dialog open={!!catTarget} onOpenChange={(o) => !o && setCatTarget(null)}>
+        <DialogContent dir="rtl">
+          <DialogHeader><DialogTitle>تغيير تصنيف السند {catTarget?.voucher_number}</DialogTitle></DialogHeader>
+          <div className="space-y-3 text-sm">
+            <p className="text-muted-foreground">
+              المبلغ والتاريخ والخزنة ما بيتغيروش. لو التصنيف الجديد على حساب مختلف، بيتسجل قيد إعادة تبويب بتاريخ السند، وربح شهر السند بيتغير.
+            </p>
+            <div>التصنيف الحالي: <b>{catList.find((c) => c.id === catTarget?.category_id)?.name ?? "—"}</b> — المبلغ: <b>{formatEGP(Number(catTarget?.amount ?? 0))}</b></div>
+            <div>
+              <Label>التصنيف الجديد</Label>
+              <Select value={catNew} onValueChange={setCatNew}>
+                <SelectTrigger><SelectValue placeholder="اختار التصنيف" /></SelectTrigger>
+                <SelectContent>
+                  {catList.filter((c) => (c as any).is_active !== false && c.id !== catTarget?.category_id).map((c) => (
+                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div><Label>السبب (اختياري)</Label><Textarea value={catReason} onChange={(e) => setCatReason(e.target.value)} rows={2} /></div>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setCatTarget(null)} disabled={catBusy}>إلغاء</Button>
+            <Button className="btn-gradient" disabled={catBusy || !catNew} onClick={doChangeCategory}>{catBusy ? "بغيّر…" : "تغيير التصنيف"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!cancelTarget} onOpenChange={(o) => !o && setCancelTarget(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>إلغاء السند {cancelTarget?.voucher_number}</DialogTitle></DialogHeader>
+          <div className="space-y-2 py-2">
+            <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs leading-relaxed">
+              <b>إلغاء السند ≠ حذف السند.</b><br />
+              السند هيفضل ظاهر في الجدول بحالة <b>«ملغي»</b> مع سبب الإلغاء واسم اللي ألغاه — للتدقيق والمراجعة.<br />
+              <b>أثره المحاسبي على الخزينة هيترجع تلقائياً</b> على يوم السند نفسه.<br />
+              لو السند ده سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها هتتلغي معاه</b> والفاتورة ترجع مفتوحة بالمبلغ ده. ولو سند رد فلوس فاتورة ملغاة، الفلوس ترجع تحت حساب العميل.
+            </div>
+            <Label>سبب الإلغاء *</Label>
+            <Textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} />
+            {cancelTarget?.source === "system" && cancelTarget.source_type !== "treasury" && (
+              <p className="text-sm text-warning">السند مرتبط بـ {cancelTarget.source_type}. لإلغائه يجب إلغاء المصدر أولاً.</p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setCancelTarget(null)}>تراجع</Button>
+            <Button variant="destructive" onClick={confirmCancel}>تأكيد الإلغاء</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+
+  return {
+    canEdit, canCategory, canCancel,
+    openEdit: (v: Voucher, focusDate = false) => { setEditFocusDate(focusDate); setEditTarget(v); },
+    openCategory: (v: V) => setCatTarget(v),
+    openCancel: (v: V) => { setCancelReason(""); setCancelTarget(v); },
+    dialogs,
+  };
+}
+
+/** a till row's voucher, read in full when one of its actions is chosen (the till table keeps only a few voucher fields) */
+export async function fetchVoucher(id: string): Promise<Voucher | null> {
+  const { data, error } = await supabase.from("vouchers" as any).select("*").eq("id", id).maybeSingle();
+  if (error) { toast.error(error.message); return null; }
+  return (data as any) ?? null;
+}

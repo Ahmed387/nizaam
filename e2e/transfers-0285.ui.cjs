@@ -153,6 +153,12 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   const page = a.page;
   await page.goto(`${BASE}/branch/${B1}/treasury?tab=transfers`); await settle(page);
   const row = (amt) => page.locator("tr", { hasText: amt });
+  // «عرض» + «إذن تحويل» A4 / 80مم on every transfer row (owner 2026-11-28)
+  check("1a. كل تحويل فيه «عرض» و«طباعة A4» و«طباعة 80مم»", await vis(row("1,000").getByTitle("عرض")) && await vis(row("1,000").getByTitle("طباعة A4")) && await vis(row("1,000").getByTitle("طباعة 80مم")));
+  const [slip] = await Promise.all([page.waitForEvent("popup", { timeout: 5000 }).catch(() => null), row("1,000").getByTitle("طباعة A4").click()]);
+  const slipText = slip ? await slip.locator("body").innerText().catch(() => "") : "";
+  check("1b. «إذن تحويل بين الفروع»: من، إلى، المبلغ، العمولة، اتستلم، رجع", !!slip && ["إذن تحويل بين الفروع", "من", "إلى", "المبلغ", "العمولة", "اتستلم", "رجع للمرسل"].every((x) => slipText.includes(x)), slipText.replace(/\s+/g, " ").slice(0, 100));
+  if (slip) await slip.close().catch(() => {});
   check("1. المرسل: «تعديل» و«إلغاء» على تحويل لسه ما اتستلمش", await vis(row("1,000").getByRole("button", { name: "تعديل" })) && await vis(row("1,000").getByRole("button", { name: "إلغاء" })));
   check("2. «مستني موافقة المالك» على التحويل الكبير وفيه تعديل / إلغاء", await vis(row("5,000").getByText(/مستني موافقة المالك/)) && await vis(row("5,000").getByRole("button", { name: "إلغاء" })));
   check("3. الملغي: «اتلغى — غلط» ومفيش زراير", await vis(row("300").getByText(/اتلغى — غلط/)) && !(await vis(row("300").getByRole("button", { name: "تعديل" }))));

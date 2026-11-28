@@ -18,6 +18,7 @@ import {
   submitVesselCount, TREATMENT_LABEL, treatmentOptions, type Treatment, type VesselCountBoard, type VesselCountRow,
 } from "@/lib/vesselCount";
 import { Scale } from "lucide-react";
+import { SlipActions } from "@/components/treasury/SlipActions";
 import { toast } from "sonner";
 
 /**
@@ -248,10 +249,20 @@ export function VesselCountsTable({ branchId, board, onDone }: { branchId: strin
                 title={r.cancel_reason ?? r.reason ?? ""}>
                 {STATUS_LABEL[r.status]}{r.status === "rejected" && r.reason ? ` — ${r.reason}` : ""}{r.status === "cancelled" && r.cancel_reason ? ` — ${r.cancel_reason}` : ""}
               </span>) },
-          { key: "actions", header: "", render: (r: VesselCountRow) => !isOwner ? null : r.status === "pending"
-              ? <Button size="sm" variant="outline" onClick={() => setDecide(r)} data-testid={`vc-decide-${r.number}`}>وافق / ارفض</Button>
-              : r.status === "applied" && Math.abs(r.difference) >= 0.01
-                ? <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setCancel(r)} data-testid={`vc-cancel-${r.number}`}>إلغاء</Button> : null },
+          { key: "actions", header: "إجراءات", render: (r: VesselCountRow) => (
+              <div className="flex items-center justify-center gap-1">
+                {/* عرض + طباعة A4 / 80مم (owner 2026-11-28); the owner's decide / cancel stay as they were */}
+                <SlipActions title={`تسوية وعاء ${r.number}`} testId={`vc-slip-${r.number}`} lines={[
+                  ["الرقم", r.number], ["التاريخ", formatDate(r.date)], ["الوعاء", r.label],
+                  ["في السيستم", formatEGP(r.system)], ["الفعلي", formatEGP(r.actual)],
+                  ["الفرق", Math.abs(r.difference) < 0.01 ? "مطابق" : `${r.difference < 0 ? "عجز" : "زيادة"} ${formatEGP(Math.abs(r.difference))}`],
+                  ["اتسجل كـ", r.treatment ? `${TREATMENT_LABEL[r.treatment]}${r.employee ? ` — ${r.employee}` : ""}${r.voucher ? ` (${r.voucher})` : ""}` : "—"],
+                  ["عدّها", r.counted_by ?? "—"], ["الحالة", STATUS_LABEL[r.status]],
+                  ...(r.reason ? [["السبب", r.reason] as [string, string]] : []), ...(r.cancel_reason ? [["سبب الإلغاء", r.cancel_reason] as [string, string]] : []),
+                ]} />
+                {isOwner && r.status === "pending" && <Button size="sm" variant="outline" onClick={() => setDecide(r)} data-testid={`vc-decide-${r.number}`}>وافق / ارفض</Button>}
+                {isOwner && r.status === "applied" && Math.abs(r.difference) >= 0.01 && <Button size="sm" variant="ghost" className="text-destructive" data-own-confirm="" onClick={() => setCancel(r)} data-testid={`vc-cancel-${r.number}`}>إلغاء</Button>}
+              </div>) },
         ]} />
 
       <Dialog open={!!decide} onOpenChange={(o) => { if (!o) close(); }}>

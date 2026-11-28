@@ -16,6 +16,7 @@ import { Checkbox } from "./ui/checkbox";
 import { VoucherDialog } from "./VoucherDialog";
 import { InlineVoucherDate } from "./InlineVoucherDate";
 import { VoucherViewDialog } from "./VoucherViewDialog";
+import { useVoucherActions } from "@/components/vouchers/VoucherActions";
 import { supabase } from "@/integrations/supabase/client";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { fetchVoucherCategories, PARTY_TYPE_LABEL, Voucher, VoucherCategory, VoucherType, VOUCHER_TYPE_LABEL } from "@/lib/vouchers";
@@ -58,38 +59,15 @@ interface Props {
 
 export function VouchersTable({ branchId, type, adminAllBranches, tenantId, initialFrom, initialTo, onlyDeductedFromProfit }: Props) {
   const { isAdmin, user, profile, isOwner, can } = useAuth();
-  // «تغيير تصنيف السند» — owner only (0191): income / expense vouchers with no customer / supplier on them
-  const [catTarget, setCatTarget] = useState<Voucher | null>(null);
-  const [catNew, setCatNew] = useState("");
-  const [catReason, setCatReason] = useState("");
-  const [catBusy, setCatBusy] = useState(false);
-  const [catList, setCatList] = useState<VoucherCategory[]>([]);
-  useEffect(() => {
-    if (!catTarget) return;
-    setCatNew(""); setCatReason("");
-    fetchVoucherCategories(catTarget.type as VoucherType).then(setCatList).catch(() => setCatList([]));
-  }, [catTarget]);
-  const doChangeCategory = async () => {
-    if (!catTarget || !catNew) return;
-    setCatBusy(true);
-    try {
-      const { data, error } = await (supabase.rpc as any)("change_voucher_category", { p_voucher: catTarget.id, p_category: catNew, p_reason: catReason.trim() || null });
-      if (error) throw error;
-      toast.success(`اتغير تصنيف ${data?.voucher ?? ""} من «${data?.from ?? "—"}» إلى «${data?.to ?? ""}»${data?.entry ? " — واتسجل قيد إعادة التبويب" : ""}`);
-      setCatTarget(null);
-    } catch (e: any) { toast.error(e?.message ?? "تعذر تغيير التصنيف"); } finally { setCatBusy(false); }
-  };
   const [rows, setRows] = useState<Voucher[]>([]);
   const [cats, setCats] = useState<VoucherCategory[]>([]);
   const [branches, setBranches] = useState<any[]>([]);
   const { filterBranches } = useBranchScope();
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [cancelTarget, setCancelTarget] = useState<Voucher | null>(null);
-  const [cancelReason, setCancelReason] = useState("");
   const [viewTarget, setViewTarget] = useState<Voucher | null>(null);
-  const [editTarget, setEditTarget] = useState<Voucher | null>(null);
-  const [editFocusDate, setEditFocusDate] = useState(false);
+  // تعديل / تغيير التصنيف / إلغاء — shared with the till's «حركة الخزنة» (same rules, same dialogs)
+  const va = useVoucherActions(() => load());
   const [isExporting, setIsExporting] = useState(false);
   const deductibleRef = useRef<string[] | null>(null);
   // ===== Excel filters (owner 2026-10-26), remembered per screen and type. The bar's period, type, categories, wallet
@@ -305,19 +283,6 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
   const viewType: VoucherType | "" = type ?? (onlyDeductedFromProfit ? "payment" : filters.type);
   const bulkKind = viewType === "receipt" ? "income" as const : viewType === "payment" ? "expense" as const : null;
 
-  const confirmCancel = async () => {
-    if (!cancelTarget) return;
-    if (!cancelReason.trim()) return toast.error("اكتب سبب الإلغاء");
-    const { error } = await supabase.rpc("cancel_voucher" as any, {
-      p_voucher_id: cancelTarget.id,
-      p_reason: cancelReason.trim(),
-    });
-    if (error) return toast.error(error.message);
-    toast.success("تم إلغاء السند");
-    setCancelTarget(null);
-    setCancelReason("");
-    load();
-  };
 
   const printVoucher = (r: Voucher) => {
     const w = window.open("", "_blank", "width=720,height=800");
@@ -529,19 +494,18 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
           ) },
           ...(adminAllBranches ? [{ key: "branch", header: "الفرع", render: (r: Voucher) => branchMap[r.branch_id] ?? "—" }] : []),
           { key: "actions", header: "الإجراءات", render: (r: Voucher) => {
-            const canCancel = r.status === "active" && (isAdmin || (can(`${r.type === "receipt" ? "receipt_vouchers" : "payment_vouchers"}.delete`) && r.source === "manual"));
             return (
               <div className="flex items-center gap-1 justify-center" onClick={(e) => e.stopPropagation()}>
                 <Button size="sm" variant="ghost" onClick={() => setViewTarget(r)} title="عرض السند والمرفقات">
                   <Eye className="w-4 h-4" />
                 </Button>
-                {isAdmin && r.status === "active" && (
-                  <Button size="sm" variant="ghost" onClick={() => setEditTarget(r)} title="تعديل السند">
+                {va.canEdit(r) && (
+                  <Button size="sm" variant="ghost" onClick={() => va.openEdit(r)} title="تعديل السند">
                     <Pencil className="w-4 h-4" />
                   </Button>
                 )}
-                {isOwner && r.status === "active" && r.source === "manual" && !(r as any).party_id && (
-                  <Button size="sm" variant="ghost" onClick={() => setCatTarget(r)} title="تغيير تصنيف السند (للمالك) — الخزنة ما بتتغيرش، والربح بيتغير في شهر السند لو التصنيف الجديد من نوع تاني">
+                {va.canCategory(r as any) && (
+                  <Button size="sm" variant="ghost" onClick={() => va.openCategory(r as any)} title="تغيير تصنيف السند (للمالك) — الخزنة ما بتتغيرش، والربح بيتغير في شهر السند لو التصنيف الجديد من نوع تاني">
                     <Tags className="w-4 h-4" />
                   </Button>
                 )}
@@ -549,9 +513,9 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
                   <Printer className="w-4 h-4" />
                 </Button>
                 <AttachmentsDialogButton recordType="voucher" recordId={r.id} count={attCounts[r.id] ?? 0} />
-                {canCancel && (
+                {va.canCancel(r as any) && (
                   <Button
-                    size="sm" variant="ghost" onClick={() => setCancelTarget(r)} className="text-warning"
+                    size="sm" variant="ghost" onClick={() => va.openCancel(r as any)} className="text-warning"
                     title="إلغاء السند — يفضل ظاهر في السجلات كـ (ملغي) ويعكس أثره المحاسبي. يُستخدم لو السند اتنفذ بالغلط بعد ما أثّر على الرصيد."
                   >
                     <XCircle className="w-4 h-4" />
@@ -577,70 +541,8 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
         />
       )}
 
-      {/* Edit dialog - works for any voucher type */}
-      {editTarget && (
-        <VoucherDialog
-          open={!!editTarget}
-          onOpenChange={(o) => { if (!o) { setEditTarget(null); setEditFocusDate(false); } }}
-          branchId={editTarget.branch_id}
-          type={editTarget.type}
-          editingVoucher={editTarget}
-          focusDate={editFocusDate}
-          onSuccess={load}
-        />
-      )}
 
-      <Dialog open={!!catTarget} onOpenChange={(o) => !o && setCatTarget(null)}>
-        <DialogContent dir="rtl">
-          <DialogHeader><DialogTitle>تغيير تصنيف السند {catTarget?.voucher_number}</DialogTitle></DialogHeader>
-          <div className="space-y-3 text-sm">
-            <p className="text-muted-foreground">
-              المبلغ والتاريخ والخزنة ما بيتغيروش. لو التصنيف الجديد على حساب مختلف، بيتسجل قيد إعادة تبويب بتاريخ السند، وربح شهر السند بيتغير.
-            </p>
-            <div>التصنيف الحالي: <b>{cats.find((c) => c.id === (catTarget as any)?.category_id)?.name ?? catList.find((c) => c.id === (catTarget as any)?.category_id)?.name ?? "—"}</b> — المبلغ: <b>{formatEGP(Number(catTarget?.amount ?? 0))}</b></div>
-            <div>
-              <Label>التصنيف الجديد</Label>
-              <Select value={catNew} onValueChange={setCatNew}>
-                <SelectTrigger><SelectValue placeholder="اختار التصنيف" /></SelectTrigger>
-                <SelectContent>
-                  {catList.filter((c) => (c as any).is_active !== false && c.id !== (catTarget as any)?.category_id).map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div><Label>السبب (اختياري)</Label><Textarea value={catReason} onChange={(e) => setCatReason(e.target.value)} rows={2} /></div>
-          </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setCatTarget(null)} disabled={catBusy}>إلغاء</Button>
-            <Button className="btn-gradient" disabled={catBusy || !catNew} onClick={doChangeCategory}>{catBusy ? "بغيّر…" : "تغيير التصنيف"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={!!cancelTarget} onOpenChange={(o) => !o && setCancelTarget(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>إلغاء السند {cancelTarget?.voucher_number}</DialogTitle></DialogHeader>
-          <div className="space-y-2 py-2">
-            <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs leading-relaxed">
-              <b>إلغاء السند ≠ حذف السند.</b><br />
-              السند هيفضل ظاهر في الجدول بحالة <b>«ملغي»</b> مع سبب الإلغاء واسم اللي ألغاه — للتدقيق والمراجعة.<br />
-              <b>أثره المحاسبي على الخزينة هيترجع تلقائياً</b> على يوم السند نفسه.<br />
-              لو السند ده سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها هتتلغي معاه</b> والفاتورة ترجع مفتوحة بالمبلغ ده. ولو سند رد فلوس فاتورة ملغاة، الفلوس ترجع تحت حساب العميل.
-            </div>
-            <Label>سبب الإلغاء *</Label>
-            <Textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} />
-            {cancelTarget?.source === "system" && cancelTarget.source_type !== "treasury" && (
-              <p className="text-sm text-warning">
-                السند مرتبط بـ {cancelTarget.source_type}. لإلغائه يجب إلغاء المصدر أولاً.
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setCancelTarget(null)}>تراجع</Button>
-            <Button variant="destructive" onClick={confirmCancel}>تأكيد الإلغاء</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {va.dialogs}
 
 
       <VoucherViewDialog
@@ -648,7 +550,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
         open={!!viewTarget}
         onOpenChange={(o) => !o && setViewTarget(null)}
         categoryName={viewTarget ? catMap[viewTarget.category_id] : undefined}
-        onEdit={(v, focus) => { setViewTarget(null); setEditFocusDate(!!focus); setEditTarget(v); }}
+        onEdit={(v, focus) => { setViewTarget(null); va.openEdit(v, !!focus); }}
       />
     </div>
   );
