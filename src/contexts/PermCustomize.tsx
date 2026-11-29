@@ -1,5 +1,5 @@
 import { cloneElement, createContext, Fragment, isValidElement, ReactElement, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, setButtonWrap } from "@/components/ui/button";
 import { useInRouterContext, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Lock, Loader2, Save, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -386,8 +386,15 @@ export function textOfNode(n: ReactNode): string {
 
 /** A button of any page (Excel, PDF, «موظف جديد» …): its own switch, keyed by its text. */
 export function PermButton({ label, children }: { label: string; children: ReactNode }) {
-  return <AutoPartInner prefix="btn" label={label} kind="زرار">{children}</AutoPartInner>;
+  return <InButton.Provider value={true}><AutoPartInner prefix="btn" label={label} kind="زرار">{children}</AutoPartInner></InButton.Provider>;
 }
+
+/** inside a PermButton already (header buttons wrapped by autoButtons): the Button itself adds no second switch */
+const InButton = createContext(false);
+function SwitchedButton({ label, children }: { label: string; children: ReactNode }) {
+  return useContext(InButton) ? <>{children}</> : <PermButton label={label}>{children}</PermButton>;
+}
+setButtonWrap((label, el) => <SwitchedButton label={label}>{el}</SwitchedButton>);
 
 /**
  * Wraps every <Button> found in a header's actions (through divs, fragments and gates like PermGate) in its own

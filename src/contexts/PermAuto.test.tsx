@@ -121,4 +121,19 @@ describe("every card, tab and column tags itself on a catalogue page", () => {
     expect(await screen.findByRole("button", { name: /إخفاء عمود الأسعار عن mohayassr07/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /إخفاء كارت «أعلى العملاء» عن mohayassr07/ })).toBeInTheDocument();
   });
+
+  it("a print / export / «… جديد» button in a page's body gets its own switch; other buttons don't (owner 2026-11-29)", () => {
+    hidden.add(`part.reports.${autoPartId("btn", "طباعة الكشف")}.view`);
+    hidden.add(`part.reports.${autoPartId("btn", "سند جديد")}.view`);
+    hidden.add(`part.reports.${autoPartId("btn", "حفظ")}.view`);
+    render(<MemoryRouter initialEntries={["/branch/b1/reports"]}><PermCustomizeProvider>
+      <div><Button>طباعة الكشف</Button><Button>سند جديد</Button><Button>تصدير PDF</Button><Button>حفظ</Button></div>
+    </PermCustomizeProvider></MemoryRouter>);
+    expect(screen.queryByRole("button", { name: "طباعة الكشف" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "سند جديد" })).toBeNull();
+    expect(screen.getByRole("button", { name: "تصدير PDF" })).toBeInTheDocument();
+    // «حفظ» is not a switched button: a rule for it changes nothing
+    expect(screen.getByRole("button", { name: "حفظ" })).toBeInTheDocument();
+  });
+
 });

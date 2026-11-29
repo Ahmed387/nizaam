@@ -36,10 +36,32 @@ export interface ButtonProps
   asChild?: boolean;
 }
 
+/**
+ * Owner 2026-11-29 («العين على كل زرار طباعة / تصدير»): a print / export / share / «… جديد» button anywhere on a
+ * permissions-catalogue page gets its own show / hide switch, keyed by its text. The switch itself lives in
+ * PermCustomize, which registers it here (no import back from this file).
+ */
+let wrapButton: ((label: string, el: React.ReactElement) => React.ReactNode) | null = null;
+export const setButtonWrap = (fn: typeof wrapButton) => { wrapButton = fn; };
+const SWITCHED = /طباع|اطبع|تصدير|Excel|إكسل|اكسل|PDF|CSV|مشاركة|واتساب|جديد/i;
+const textOf = (n: React.ReactNode): string => {
+  if (n == null || typeof n === "boolean") return "";
+  if (typeof n === "string" || typeof n === "number") return String(n);
+  if (Array.isArray(n)) return n.map(textOf).join(" ");
+  if (React.isValidElement(n)) return textOf((n.props as { children?: React.ReactNode }).children);
+  return "";
+};
+export const switchedButtonLabel = (props: { children?: React.ReactNode; title?: string; "aria-label"?: string }): string | null => {
+  const label = (textOf(props.children).replace(/\s+/g, " ").trim() || props["aria-label"] || props.title || "").trim();
+  return label && label.length <= 60 && SWITCHED.test(label) ? label : null;
+};
+
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
-    return <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
+    const el = <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
+    const label = !asChild && wrapButton ? switchedButtonLabel(props) : null;
+    return label ? <>{wrapButton!(label, el)}</> : el;
   },
 );
 Button.displayName = "Button";
