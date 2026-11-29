@@ -1,3 +1,5 @@
+import { MoreVertical } from "lucide-react";
+import { shownBackground } from "@/lib/opaqueBg";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { holderOf } from "@/components/table/holder";
@@ -189,6 +191,48 @@ export function RowActionsLayer({ table, uid, cols }: { table: HTMLTableElement;
     return () => { mo.disconnect(); window.clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table, colsSig]);
+  // owner 2026-11-29 «عمود الإجراءات مش واخد نفس لون الجدول»: each row (and the title row) carries the opaque colour it
+  // really shows in --ra-bg; the sticky ⋮ cells paint it (striped rows are see-through over the card)
+  useEffect(() => {
+    let timer: number | undefined;
+    // the colour of the row as it shows: read from an ordinary cell of it (zebra / hover colours sit on the cells too)
+    const tint = (tr: HTMLTableRowElement) => {
+      const cells = Array.from(tr.children) as HTMLElement[];
+      // any cell but the last (the sticky one itself), spanning one column; a row with nothing else reads itself
+      const plain = cells.slice(0, -1).find((c) => ((c as HTMLTableCellElement).colSpan || 1) === 1) ?? tr;
+      const c = shownBackground(plain);
+      if (c && tr.style.getPropertyValue("--ra-bg") !== c) tr.style.setProperty("--ra-bg", c);
+    };
+    const paint = () => {
+      table.querySelectorAll<HTMLTableRowElement>(":scope > thead > tr, :scope > tbody > tr").forEach(tint);
+    };
+    let late: number | undefined;
+    // colours move with a short transition (rows, light / dark): paint now and once more when it has settled
+    const later = () => {
+      window.clearTimeout(timer); window.clearTimeout(late);
+      timer = window.setTimeout(paint, 60); late = window.setTimeout(paint, 450);
+    };
+    paint();
+    const mo = new MutationObserver(later);
+    mo.observe(table, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    const theme = new MutationObserver(later);
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] });
+    // a row's own colour changed (hover / selection): repaint that row when its transition ends, and right away
+    const one = (e: Event) => {
+      const tr = (e.target as HTMLElement | null)?.closest?.("tr") as HTMLTableRowElement | null;
+      if (!tr || tr.closest("table") !== table) return;
+      tint(tr);
+      // the hover colour of the cells is applied right after the event
+      window.requestAnimationFrame(() => tint(tr));
+    };
+    table.addEventListener("transitionend", one);
+    table.addEventListener("mouseover", one);
+    table.addEventListener("mouseout", one);
+    return () => {
+      mo.disconnect(); theme.disconnect(); window.clearTimeout(timer); window.clearTimeout(late);
+      table.removeEventListener("transitionend", one); table.removeEventListener("mouseover", one); table.removeEventListener("mouseout", one);
+    };
+  }, [table]);
   const menu = useActionMenu();
   // the ⋮ column, when it is the table's last one, stays on the visible end edge while the table scrolls sideways
   // (owner 2026-11-29: «ثابت على الحافة الشمال مع الـ scroll»), and its title is never cut
@@ -198,7 +242,7 @@ export function RowActionsLayer({ table, uid, cols }: { table: HTMLTableElement;
   [data-cr="${uid}"] > tbody > tr > td:nth-child(${k})[data-ra] { text-align: center; }
   [data-cr="${uid}"] > thead > tr:last-child > th:nth-child(${k}) { white-space: nowrap; min-width: 150px; }${k === last ? `
   [data-cr="${uid}"] > tbody > tr > td:nth-child(${k}):not([colspan]),
-  [data-cr="${uid}"] > thead > tr:last-child > th:nth-child(${k}) { position: sticky; inset-inline-end: 0; z-index: 2; background: hsl(var(--card)); box-shadow: inset 1px 0 0 hsl(var(--border)); }` : ""}
+  [data-cr="${uid}"] > thead > tr:last-child > th:nth-child(${k}) { position: sticky; inset-inline-end: 0; z-index: 2; background-color: var(--ra-bg, hsl(var(--card))); box-shadow: inset 1px 0 0 hsl(var(--border)); }` : ""}
 }
 @media (max-width: 767px) { [data-cr="${uid}"] [data-ra-button] { display: none !important; } }
 @media print { [data-cr="${uid}"] [data-ra-button] { display: none !important; } }`).join("\n"), [cols, uid, last]);
@@ -213,7 +257,8 @@ export function RowActionsLayer({ table, uid, cols }: { table: HTMLTableElement;
             menu.toggle(td, e.currentTarget as HTMLElement);
           }}
           onMouseDown={(e) => e.stopPropagation()}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-lg leading-none text-muted-foreground hover:bg-muted hover:text-foreground">⋮</button>,
+          // owner 2026-11-29: the same look as the columns ⋯ («زي اللي في كلود»)
+          className="dots-btn h-8 w-8"><MoreVertical className="h-4 w-4" strokeWidth={3} aria-hidden="true" /></button>,
         holderOf(td, "data-ra-holder"),
         `ra-${i}`,
       ))}

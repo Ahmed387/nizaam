@@ -489,9 +489,10 @@ function HeaderArrow(p: {
       aria-label={`فلتر وترتيب عمود ${p.label}${p.filter ? " (عليه فلتر)" : ""}`}
       aria-haspopup="dialog"
       aria-expanded={p.open}
-      className={`mr-1 inline-flex align-middle items-center justify-center w-7 h-7 min-w-7 rounded-md transition-[opacity,colors] ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+      // owner 2026-11-29: the same look as the table's ⋯ («زي اللي في كلود»); filled when the column is filtered / sorted
+      className={`dots-btn mr-1 align-middle w-7 h-7 min-w-7 !rounded-[9px] ${on ? "!bg-primary !text-primary-foreground !border-primary" : ""}`}
     >
-      <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+      <MoreHorizontal className="w-4 h-4" strokeWidth={3} aria-hidden="true" />
     </button>
   );
   const toolsPart = tools.length > 0 && (

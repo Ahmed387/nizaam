@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { MoreHorizontal } from "lucide-react";
 import { avgLen, colKind, isEssential, KIND_MIN, matchCol, pickFlex, pinOffsets, scaleWidths, shortView, tableMinWidth, type ColKind } from "@/lib/tableLayout";
 import { RowActionsLayer } from "@/components/table/RowActions";
 import { setColumnTools } from "@/components/table/columnTools";
@@ -166,6 +167,21 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
     table.setAttribute("data-cr", uid);
     return () => table.removeAttribute("data-cr");
   }, [table, uid]);
+  // owner 2026-11-29 «الطول بين الصفوف ثابت»: every row is one line (CSS below); a cell cut with «…» shows its whole
+  // text when the mouse rests on it (only the title attribute is touched — React owns the cell's children)
+  useEffect(() => {
+    if (!table) return;
+    const onOver = (e: Event) => {
+      const td = (e.target as HTMLElement | null)?.closest?.("td") as HTMLTableCellElement | null;
+      if (!td || td.closest("table") !== table || td.hasAttribute("title")) return;
+      if (td.scrollWidth > td.clientWidth + 1) {
+        const t = (td.innerText || "").replace(/\s+/g, " ").trim();
+        if (t) { td.setAttribute("title", t); td.setAttribute("data-cut-title", ""); }
+      }
+    };
+    table.addEventListener("mouseover", onOver);
+    return () => table.removeEventListener("mouseover", onOver);
+  }, [table]);
 
   const kindOf = (label: string): ColKind => kinds[label]?.kind ?? "text";
   const minOf = (label: string) => KIND_MIN[kindOf(label)];
@@ -225,7 +241,7 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
       const px = widthOf(h);
       const cell = `[data-cr="${uid}"] > * > tr > :nth-child(${h.idx}):not([colspan])`;
       // the flexible column has no width of its own: it takes what the frame leaves (its own width is its floor in the total)
-      const size = h.label === flex ? "" : `width: ${px}px !important; min-width: ${px}px !important; max-width: ${px}px !important; `;
+      const size = h.label === flex ? "max-width: none !important; " : `width: ${px}px !important; min-width: ${px}px !important; max-width: ${px}px !important; `;
       return `${cell} { ${size}overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
 ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-perm-label] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; max-width: 100%; }`;
     });
@@ -386,8 +402,8 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
             style={{ marginTop: "var(--cols-top, 4px)", marginInlineEnd: 6 }}
             // owner 2026-11-29 «زي اللي في كلود»: a 32px rounded square raised over the last title (opaque, thin border,
             // soft shadow), three bold dots in the text colour
-            className={`relative flex h-8 w-8 items-center justify-center rounded-[10px] border bg-background text-foreground shadow-[0_1px_3px_rgba(0,0,0,0.18)] transition-colors hover:bg-muted ${hidden.length ? "border-primary/60" : "border-border"}`}>
-            <span aria-hidden className="text-[17px] font-black leading-none tracking-[-0.05em] before:content-['•••']" />
+            className={`dots-btn relative h-8 w-8 ${hidden.length ? "!border-primary/60" : ""}`}>
+            <MoreHorizontal className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
             {hidden.length > 0 && (
               <span aria-hidden className="absolute -top-1.5 -end-1.5 min-w-[14px] rounded-full bg-primary px-0.5 text-[9px] font-bold leading-[14px] text-primary-foreground after:content-[attr(data-n)]" data-n={hidden.length} />
             )}
@@ -410,6 +426,13 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
             </div>, document.body)}
         </div>, host)}
       <style>{`[data-cr="${uid}"] > thead > tr:last-child > *:not(.sticky) { position: relative; }
+@media (min-width: 768px) {
+  [data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) { white-space: nowrap; max-width: 22rem; overflow: hidden; text-overflow: ellipsis; }
+  [data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) :is(div, p):not([class*="flex"]):not([class*="grid"]):not([class*="hidden"]):not([hidden]):not(.sr-only):not([data-ra-holder]):not([data-cr-holder]) { display: inline; }
+  [data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) :is(div, p):not([class*="flex"]):not([class*="grid"]):not([class*="hidden"]) + :is(div, p, span) { margin-inline-start: 0.4rem; }
+  [data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) [class*="flex-col"] { flex-direction: row !important; align-items: center; gap: 0.4rem; }
+  [data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) [class*="flex-wrap"] { flex-wrap: nowrap !important; }
+}
 [data-cr="${uid}"] > thead > tr:last-child > *:hover [data-cr-more], [data-cr="${uid}"] [data-cr-more][aria-expanded="true"] { opacity: 1; }
 @media (hover: none) { [data-cr="${uid}"] [data-cr-more] { opacity: .6; } }${active || pinned.length ? `\n*:has(> [data-cr="${uid}"]) { overflow-x: auto !important; }` : ""}`}</style>
       {heads.map((h, i) => {
@@ -450,8 +473,8 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
                   setColMenu({ label: h.label, top: Math.round(r.bottom + 2), right: Math.round(Math.max(4, window.innerWidth - r.right)) });
                 }}
                 onMouseDown={(e) => e.stopPropagation()} draggable={false}
-                className="print:hidden absolute top-1/2 -translate-y-1/2 z-[11] rounded px-0.5 text-sm leading-none text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground"
-                style={{ insetInlineEnd: 9 }}><span aria-hidden className="before:content-['⋯']" /></button>
+                className="dots-btn print:hidden absolute top-1/2 -translate-y-1/2 z-[11] h-7 w-7 !rounded-[9px] opacity-0"
+                style={{ insetInlineEnd: 9 }}><MoreHorizontal className="h-4 w-4" strokeWidth={3} aria-hidden="true" /></button>
             )}
             {grip(h, "end", 7)}
             {prev && grip(prev, "start", 5)}

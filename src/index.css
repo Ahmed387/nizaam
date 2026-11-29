@@ -610,3 +610,15 @@ th:has([data-xf-more]) [data-cr-more] { display: none !important; }
    A page whose tables must keep theirs puts `data-keep-lines` on a parent (the owner's personal ledger, untouched by rule). */
 [data-cr]:not([data-keep-lines] [data-cr]) > * > tr > th,
 [data-cr]:not([data-keep-lines] [data-cr]) > * > tr > td { border-left-width: 0 !important; border-right-width: 0 !important; }
+
+/* owner 2026-11-29 «زي اللي في كلود»: every table «⋯ / ⋮» button (columns, a column's menu, a row's actions) is a rounded
+   square raised over the table — opaque, thin border, soft shadow, bold dots in the text colour */
+.dots-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  border: 1px solid hsl(var(--border)); border-radius: 10px;
+  background-color: hsl(var(--background)); color: hsl(var(--foreground));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+  transition: background-color .15s, opacity .15s, border-color .15s;
+}
+.dots-btn:hover { background-color: hsl(var(--muted)); }
+.dots-btn:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }

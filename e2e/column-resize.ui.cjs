@@ -202,8 +202,8 @@ const th = (page, label) => page.locator("table[data-cr] thead th").filter({ has
     const t = document.querySelector("table[data-cr]");
     const idx = Array.from(t.querySelectorAll(":scope > thead > tr:last-child > th")).findIndex((x) => x.textContent.includes("المورد"));
     const td = t.querySelector(`:scope > tbody > tr > td:nth-child(${idx + 1})`);
-    const div = td.querySelector("div");
-    return { ws: getComputedStyle(td).whiteSpace, to: getComputedStyle(div).textOverflow, cut: div.scrollWidth > div.clientWidth, h: Math.round(td.getBoundingClientRect().height) };
+    // owner 2026-11-29: rows are one line — the cell itself is cut with «…» (its inner blocks run inline)
+    return { ws: getComputedStyle(td).whiteSpace, to: getComputedStyle(td).textOverflow, cut: td.scrollWidth > td.clientWidth, h: Math.round(td.getBoundingClientRect().height) };
   });
   check("4. العمود الضيق: سطر واحد ويتقص بـ«…»", cut.ws === "nowrap" && cut.to === "ellipsis" && cut.cut, JSON.stringify(cut));
   const tdSup = page.locator("table[data-cr] tbody tr").first().locator("td").nth(2);
@@ -305,6 +305,21 @@ const th = (page, label) => page.locator("table[data-cr] thead th").filter({ has
   const p1 = await colsPos();
   check("12-0b. وانت بتمرر الجدول يمين وشمال الزرار فاضل ظاهر على الحافة", !!p1 && p1.visible && p1.inRow, JSON.stringify(p1));
   await page.evaluate(() => { const t = document.querySelector("table[data-cr]"); t.parentElement.scrollLeft = 0; });
+
+  // owner 2026-11-29: one row height (one line each); a cut cell shows its whole text on hover
+  const rows = await page.evaluate(() => {
+    const t = document.querySelector("table[data-cr]");
+    const hs = [...t.querySelectorAll(":scope > tbody > tr:not([data-xf-detail])")].map((r) => Math.round(r.getBoundingClientRect().height));
+    const wrap = [...t.querySelectorAll(":scope > tbody > tr > td:not([colspan])")].filter((td) => getComputedStyle(td).whiteSpace !== "nowrap").length;
+    return { min: Math.min(...hs), max: Math.max(...hs), n: hs.length, wrap };
+  });
+  check("12-0c. كل الصفوف بنفس الارتفاع (سطر واحد)", rows.n > 1 && rows.max - rows.min <= 1 && rows.wrap === 0, JSON.stringify(rows));
+  const look = await page.evaluate(() => {
+    const b = document.querySelector('[data-testid="cols-button"]'); const cs = b && getComputedStyle(b);
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return cs ? { w: Math.round(b.getBoundingClientRect().width / rem * 16), radius: cs.borderTopLeftRadius, shadow: cs.boxShadow !== "none", cls: b.className.includes("dots-btn") } : null;
+  });
+  check("12-0d. زرار ⋯ بشكل كلود (2rem، حواف مدورة، ظل)", !!look && look.w === 32 && look.shadow && look.cls, JSON.stringify(look));
 
   // 12. «الأعمدة»: search, groups, «مختصر» / «الكل»
   await page.getByTestId("cols-button").first().click(); await page.waitForTimeout(150);
