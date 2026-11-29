@@ -109,8 +109,13 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
     table.parentElement.insertBefore(el, table);
     const fit = () => {
       el.style.width = `${Math.max(table.offsetWidth, 1)}px`;
+      // measured against the table itself (the strip sits right on the table's top edge): `offsetTop` counted from
+      // whatever positioned box held the table and put the ⋯ 300px down, in the middle of the rows (owner screenshot
+      // 2026-11-29, invoices page)
       const row = table.querySelector(":scope > thead > tr:last-child") as HTMLElement | null;
-      const top = row ? row.offsetTop + row.offsetHeight / 2 - 11 : 6;
+      const rr = row?.getBoundingClientRect();
+      const tr = table.getBoundingClientRect();
+      const top = rr && rr.height > 0 ? rr.top - tr.top + rr.height / 2 - 11 : 6;
       el.style.setProperty("--cols-top", `${Math.max(0, Math.round(top))}px`);
     };
     fit();
