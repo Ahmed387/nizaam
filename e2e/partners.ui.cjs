@@ -423,8 +423,12 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   await page.locator("[data-sonner-toast]").first().waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
   await page.getByRole("tab", { name: "الشركاء" }).click(); await settle(page);
   await page.getByRole("button", { name: /شريك جديد/ }).click(); await page.waitForTimeout(500);
-  check("17. فورم الشريك الجديد من غير خانات مرتب / حصة تشغيل (بقت في «توزيع الأرباح»)",
-    !(await vis(page.getByRole("dialog").getByText("حصة تشغيل؟"))) && await vis(page.getByRole("dialog").getByText(/توزيع الأرباح/).first()));
+  check("17. «شريك جديد» = 4 حالات ومن غير خانات مرتب / حصة تشغيل (بقت في صفحته)",
+    !(await vis(page.getByRole("dialog").getByText("حصة تشغيل؟"))) && await vis(page.getByRole("dialog").getByText("شريك بحساب"))
+    && await vis(page.getByRole("dialog").getByText("موظف جديد + شريك")) && await vis(page.getByRole("dialog").getByText(/مرتبه/).first()));
+  await page.getByRole("dialog").getByText("شريك بحساب").click(); await page.waitForTimeout(200);
+  check("17b. «شريك بحساب»: نموذج حساب واحد (إيميل إجباري + كلمة السر + رقم دخول اختياري)",
+    await vis(page.getByRole("dialog").getByLabel("الإيميل")) && await vis(page.getByRole("dialog").getByLabel("رقم الدخول")));
   await shot(page, "partners-4-form");
   await page.keyboard.press("Escape");
 

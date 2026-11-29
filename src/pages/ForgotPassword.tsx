@@ -6,26 +6,27 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, Store, Mail } from "lucide-react";
+import { FORGOT_REPLY } from "@/lib/loginInput";
+import { isNetworkError } from "@/lib/authRetry";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
 
+  // The same reply whatever happened (owner 2026-11-29): no hint whether the email exists. Only a lost connection is said.
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return toast.error("أدخل بريدك الإلكتروني");
+    const mail = email.trim().toLowerCase();
+    if (!mail) return toast.error("أدخل بريدك الإلكتروني");
     setBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    const { error } = await supabase.auth.resetPasswordForEmail(mail, {
       redirectTo: `${window.location.origin}/reset-password`,
-    });
+    }).catch((err) => ({ error: err }));
     setBusy(false);
-    if (error) {
-      toast.error(error.message);
-    } else {
-      setSent(true);
-      toast.success("تم إرسال رابط الاستعادة");
-    }
+    if (error && isNetworkError(error)) return toast.error("تعذر الاتصال بالخادم — تأكد من الإنترنت وحاول مرة أخرى");
+    setSent(true);
+    toast.success(FORGOT_REPLY);
   };
 
   return (
@@ -54,7 +55,7 @@ export default function ForgotPassword() {
             <div>
               <p className="font-semibold">تحقق من بريدك الإلكتروني</p>
               <p className="text-sm text-muted-foreground mt-1">
-                أرسلنا رابط استعادة إلى <span dir="ltr" className="font-mono">{email}</span>
+                {FORGOT_REPLY}
               </p>
             </div>
             <Link to="/login" className="text-primary hover:underline text-sm font-medium block">

@@ -9,6 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, Store, Eye, EyeOff } from "lucide-react";
+import { loginKind, loginToSend } from "@/lib/loginInput";
+
+const BAD_LOGIN = "الإيميل أو الرقم أو كلمة السر غلط";
+const NET = "تعذر الاتصال بالخادم — تأكد من الإنترنت وحاول مرة أخرى";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -36,55 +40,33 @@ export default function Login() {
     else toast.error("حسابك غير مرتبط بأي فرع أو صلاحية — كلّم مدير الشركة");
   }, [user, isAdmin, isSuperAdmin, branches, loading, hasRole, nav, ctxReady, roles, can]);
 
+  // ONE door (owner 2026-11-29): email OR mobile + password through `guarded-login` (lockout, number → email on the
+  // server, one sentence for every failure, a clear «حسابك موقوف»). If that door can't be reached at all, an email
+  // still signs in directly so the shops never stop; a number needs the server.
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const mail = email.trim().toLowerCase();
-    if (!mail || !password) return toast.error("اكتب البريد الإلكتروني وكلمة المرور");
+    const kind = loginKind(email);
+    if (kind === "empty" || !password) return toast.error("اكتب الإيميل أو رقم الموبايل وكلمة السر");
+    if (kind === "bad") return toast.error("اكتب إيميل صحيح أو رقم موبايل 11 رقم بيبدأ بـ 01");
+    const login = loginToSend(email);
     setBusy(true);
     try {
-      // 1) Standard sign-in (works for owners, managers and any employee with an account)
-      const { error } = await withAuthRetry(() =>
-        supabase.auth.signInWithPassword({ email: mail, password }),
-      );
-      if (!error) {
+      const { data, error: fnErr } = await supabase.functions.invoke("guarded-login", { body: { email: login, password } });
+      if (!fnErr && data) {
+        if (!data.ok) { toast.error(data.error || BAD_LOGIN); return; }
+        const { error: setErr } = await supabase.auth.setSession(data.session);
+        if (setErr) { toast.error(isNetworkError(setErr) ? NET : BAD_LOGIN); return; }
         toast.success("تم تسجيل الدخول بنجاح");
         return;
       }
-      if (isNetworkError(error)) {
-        toast.error("تعذر الاتصال بالخادم — تأكد من الإنترنت وحاول مرة أخرى");
-        return;
-      }
-
-      // 2) Fallback for legacy employees whose auth account isn't synced yet
-      const { data, error: fnErr } = await supabase.functions.invoke("employee-signin", {
-        body: { email: mail, password },
-      });
-      let resolvedCredentials = !fnErr && data?.ok ? data : null;
-
-      // 3) Compatibility path for older partner accounts whose visible email was
-      // historically stored as a username while Auth used an internal address.
-      if (!resolvedCredentials) {
-        const { data: partnerData, error: partnerErr } = await supabase.functions.invoke("partner-signin", {
-          body: { email: mail, password },
-        });
-        if (!partnerErr && partnerData?.ok) resolvedCredentials = partnerData;
-      }
-
-      if (!resolvedCredentials) {
-        toast.error("البريد الإلكتروني أو كلمة المرور غير صحيحة");
-        return;
-      }
-
-      const { error: signErr } = await withAuthRetry(() =>
-        supabase.auth.signInWithPassword({ email: resolvedCredentials.email, password }),
-      );
-      if (signErr) {
-        toast.error("البريد الإلكتروني أو كلمة المرور غير صحيحة");
-        return;
-      }
-      toast.success("تم تسجيل الدخول بنجاح");
+      // the door itself is unreachable → direct sign-in for an email only
+      if (kind !== "email") { toast.error("الدخول بالرقم محتاج اتصال بالسيرفر — جرّب تاني أو ادخل بالإيميل"); return; }
+      const { error } = await withAuthRetry(() => supabase.auth.signInWithPassword({ email: login, password }));
+      if (!error) { toast.success("تم تسجيل الدخول بنجاح"); return; }
+      if (isNetworkError(error)) { toast.error(NET); return; }
+      toast.error(String(error.message ?? "").includes("موقوف") ? String(error.message) : BAD_LOGIN);
     } catch (err: any) {
-      toast.error(err?.message ?? "حدث خطأ أثناء تسجيل الدخول");
+      toast.error(isNetworkError(err) ? NET : "حصل خطأ أثناء الدخول — جرّب تاني");
     } finally {
       setBusy(false);
     }
@@ -116,14 +98,14 @@ export default function Login() {
 
         <form onSubmit={submit} className="space-y-4">
           <div>
-            <Label htmlFor="email">البريد الإلكتروني</Label>
-            <Input id="email" type="email" required dir="ltr" className="text-right mt-1.5"
+            <Label htmlFor="email">الإيميل أو رقم الموبايل</Label>
+            <Input id="email" type="text" inputMode="email" required dir="ltr" className="text-right mt-1.5"
               autoComplete="username"
               value={email} onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@company.com" />
+              placeholder="name@company.com أو 01012345678" />
           </div>
           <div>
-            <Label htmlFor="password">كلمة المرور</Label>
+            <Label htmlFor="password">كلمة السر</Label>
             <div className="relative mt-1.5">
               <Input id="password" type={showPassword ? "text" : "password"} required className="pl-10"
                 autoComplete="current-password"

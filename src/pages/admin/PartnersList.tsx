@@ -10,7 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatEGP } from "@/lib/format";
 import { pct, payRuleText, ruleForMonth, type PartnerCards } from "@/lib/partners";
 import { cairoTodayDay } from "@/lib/cairoDate";
-import { PartnerFormDialog } from "@/components/partners/PartnerFormDialog";
+import { PartnerWizard } from "@/components/partners/PartnerWizard";
 import { PartnerMoneyDialog } from "@/components/partners/PartnerMoneyDialog";
 import { PartnerArchiveActions } from "@/components/partners/PartnerArchiveActions";
 import type { usePartnersData } from "@/components/partners/usePartnersData";
@@ -48,7 +48,8 @@ export default function PartnersList({ data }: { data: ReturnType<typeof usePart
         </div>
         {canWrite && (
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setAdding(true)} className="gap-2"><PlusCircle className="w-4 h-4" /> شريك جديد</Button>
+            {/* 0300: a new partner is the company owner's only */}
+            {isOwner && <Button onClick={() => setAdding(true)} className="gap-2"><PlusCircle className="w-4 h-4" /> شريك جديد</Button>}
           </div>
         )}
       </div>
@@ -122,7 +123,7 @@ export default function PartnersList({ data }: { data: ReturnType<typeof usePart
         )}
       </div>
 
-      {adding && <PartnerFormDialog onClose={() => setAdding(false)} onDone={load} />}
+      {adding && <PartnerWizard onClose={() => setAdding(false)} onDone={load} />}
       {money && <PartnerMoneyDialog kind={money.kind} cards={money.cards} active={active} onClose={() => setMoney(null)} onDone={load} />}
     </div>
   );
