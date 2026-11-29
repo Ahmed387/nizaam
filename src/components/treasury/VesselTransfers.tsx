@@ -1,4 +1,6 @@
 import { SlipActions } from "@/components/treasury/SlipActions";
+import { AttachmentsDialogButton } from "@/components/AttachmentsDialogButton";
+import { useAttachmentCounts } from "@/hooks/useAttachmentCounts";
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
 import { accountKey } from "@/lib/vesselAccounts";
 import { useEffect, useMemo, useState } from "react";
@@ -150,6 +152,8 @@ export function VesselTransfersTable({ branchId, canCancel }: { branchId: string
     && (!af.status || r.status === af.status) && (!af.recipient || r.created_by === af.recipient)), [rows, af]);
   useEffect(() => { load(); loadAllPaymentMethods().then((m) => setLabels(Object.fromEntries(m.map((x) => [x.value, x.label])))); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [branchId]);
   useRealtimeRefresh(["vessel_transfers"], load);
+  const attIds = useMemo(() => rows.map((r) => r.id as string), [rows]);
+  const attCounts = useAttachmentCounts("vessel_transfer", attIds);
   const lb = (k: string) => labels[k] ?? k;
   const total = useMemo(() => shown.filter((r) => r.status === "active").reduce((s, r) => s + Number(r.fee_amount || 0), 0), [shown]);
   const vesselOpts = useMemo(() => Object.entries(labels).map(([value, label]) => ({ value, label })), [labels]);
@@ -195,6 +199,8 @@ export function VesselTransfersTable({ branchId, canCancel }: { branchId: string
                   ["المبلغ", formatEGP(r.amount)], ["العمولة (مصروف)", Number(r.fee_amount) > 0 ? formatEGP(r.fee_amount) : "—"],
                   ["ملاحظات", r.notes ?? "—"], ["الحالة", r.status === "cancelled" ? `ملغي${r.cancel_reason ? ` — ${r.cancel_reason}` : ""}` : "تم"],
                 ]} />
+                {/* 0297: a photo of the transfer receipt / the counted money */}
+                <AttachmentsDialogButton recordType="vessel_transfer" recordId={r.id} count={attCounts[r.id] ?? 0} />
                 {canCancel && r.status === "active" && <Button size="sm" variant="ghost" className="text-destructive" data-own-confirm="" onClick={() => setCancelRow(r)}>إلغاء</Button>}
               </div>) },
         ]} />

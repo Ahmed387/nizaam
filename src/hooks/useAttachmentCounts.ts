@@ -12,7 +12,9 @@ export type RecordType =
   | "inventory_adjustment"
   | "quote"
   | "personal_expense"
-  | "partner_transaction";
+  | "partner_transaction"
+  | "vessel_transfer"
+  | "vessel_count";
 
 /**
  * Returns a map of record_id → attachment count for the given record_type, filtered

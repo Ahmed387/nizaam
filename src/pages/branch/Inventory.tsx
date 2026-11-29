@@ -20,6 +20,7 @@ import { useHideZero } from "@/lib/hideZero";
 import { HideZeroToggle } from "@/components/HideZeroToggle";
 import { useAuth } from "@/contexts/AuthContext";
 import { PackSizeButton, packOf, packText } from "@/components/PackUnits";
+import { MergeProductButton } from "@/components/inventory/MergeProductButton";
 import { logAudit } from "@/lib/roles";
 import { formatEGP } from "@/lib/format";
 import { normalizeForSearch, searchMatch, productSearchMatch } from "@/lib/search";
@@ -880,6 +881,8 @@ export default function Inventory() {
                                   <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => nav(`/branch/${branchId}/inventory/${r.id}/movements`)} title="حركة المنتج">
                                     <Activity className="w-4 h-4" />
                                   </Button>
+                                  {/* 0298: owner only — the component renders nothing for anybody else */}
+                                  <MergeProductButton icon sku={r.sku} name={r.name} onDone={() => load()} />
                                   {canArchiveProduct && <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => openDelete(r)} title="حذف / أرشفة المنتج">
                                     <Trash2 className="w-4 h-4" />
                                   </Button>}

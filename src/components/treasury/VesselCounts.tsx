@@ -19,6 +19,8 @@ import {
 } from "@/lib/vesselCount";
 import { Scale } from "lucide-react";
 import { SlipActions } from "@/components/treasury/SlipActions";
+import { AttachmentsDialogButton } from "@/components/AttachmentsDialogButton";
+import { useAttachmentCounts } from "@/hooks/useAttachmentCounts";
 import { toast } from "sonner";
 
 /**
@@ -198,6 +200,7 @@ export function VesselCountsTable({ branchId, board, onDone }: { branchId: strin
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const rows = board?.counts ?? [];
+  const attCounts = useAttachmentCounts("vessel_count", rows.map((r) => r.id));
   const isOwner = !!board?.is_owner;
   const close = () => { setDecide(null); setCancel(null); setTreatment(""); setEmployeeId(""); setReason(""); };
   const pendingCount = useMemo(() => rows.filter((r) => r.status === "pending").length, [rows]);
@@ -260,6 +263,8 @@ export function VesselCountsTable({ branchId, board, onDone }: { branchId: strin
                   ["عدّها", r.counted_by ?? "—"], ["الحالة", STATUS_LABEL[r.status]],
                   ...(r.reason ? [["السبب", r.reason] as [string, string]] : []), ...(r.cancel_reason ? [["سبب الإلغاء", r.cancel_reason] as [string, string]] : []),
                 ]} />
+                {/* 0297: a photo of the transfer receipt / the counted money */}
+                <AttachmentsDialogButton recordType="vessel_count" recordId={r.id} count={attCounts[r.id] ?? 0} />
                 {isOwner && r.status === "pending" && <Button size="sm" variant="outline" onClick={() => setDecide(r)} data-testid={`vc-decide-${r.number}`}>وافق / ارفض</Button>}
                 {isOwner && r.status === "applied" && Math.abs(r.difference) >= 0.01 && <Button size="sm" variant="ghost" className="text-destructive" data-own-confirm="" onClick={() => setCancel(r)} data-testid={`vc-cancel-${r.number}`}>إلغاء</Button>}
               </div>) },

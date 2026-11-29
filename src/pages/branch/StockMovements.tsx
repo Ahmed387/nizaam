@@ -1,4 +1,5 @@
 import { ActionsMenu } from "@/components/table/ActionsMenu";
+import { MergeProductButton } from "@/components/inventory/MergeProductButton";
 import { PackSizeButton } from "@/components/PackUnits";
 import { ProductDocMovements } from "@/components/ProductDocMovements";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -331,12 +332,13 @@ export default function StockMovements() {
         actions={
           <div className="flex flex-wrap gap-2">
             {/* the item's actions in ONE «⋮ إجراءات» (owner 2026-11-28): edit / price, pack, price history, archive — the
-                same dialogs as the inventory row (opened there by ?act=…&pid=…); «دمج صنف تاني» joins when it exists */}
+                same dialogs as the inventory row (opened there by ?act=…&pid=…) + «دمج صنف تاني» (owner, 0298) */}
             {product && (
               <ActionsMenu testId="product-actions">
                 {canInBranch("inventory.update", branchId ?? null) && <Button variant="outline" onClick={() => nav(`/branch/${branchId}/inventory?act=edit&pid=${product.id}`)}><Pencil className="w-4 h-4 ml-1" /> تعديل البيانات والسعر</Button>}
                 {canInBranch("inventory.update", branchId ?? null) && <PackSizeButton product={product as any} onDone={() => setTick((t: number) => t + 1)} />}
                 <Button variant="outline" onClick={() => nav(`/branch/${branchId}/inventory?act=history&pid=${product.id}`)}><History className="w-4 h-4 ml-1" /> تاريخ الأسعار</Button>
+                <MergeProductButton sku={product.sku} name={product.name} onDone={() => nav(`/branch/${branchId}/inventory`)} />
                 {(canInBranch("inventory.delete", branchId ?? null) || isAdmin) && <Button variant="outline" data-own-confirm="" className="text-destructive" onClick={() => nav(`/branch/${branchId}/inventory?act=archive&pid=${product.id}`)}><Trash2 className="w-4 h-4 ml-1" /> أرشفة</Button>}
               </ActionsMenu>
             )}

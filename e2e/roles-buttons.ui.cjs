@@ -185,6 +185,15 @@ async function open(browser, db, me) {
       if (name === "contact_account_movements") return json(contactLines());
       if (name === "ledger_contact_overview") return json({ contact: { id: CONTACT, name: "اسامة الراعى الصالح", type: "customer", phone: "01000000001" }, customer: { balance: 21000, debit: 21000, credit: 0 }, supplier: null });
       if (name === "product_document_movements") return json(productLines());
+      // «دمج صنف تاني» (0298) — the owner's dialog
+      if (name === "merge_product_candidates") return json({ mode: body.p_query ? "search" : "similar", words: ["ثلاجه"], results: [
+        { sku: "1001-ش", name: "ثلاجة توشيبا 16 قدم نوفروست", legacy_code: null, branches: 1, branch_names: "معرض سكة تلة", quantity: 2, selling_price: 18000, documents: 4, shared_words: 2 }] });
+      if (name === "merge_products") { db.merges = (db.merges ?? []).concat([body]); return json({
+        from: { sku: body.p_from_sku, name: "ثلاجة توشيبا 16 قدم نوفروست", rows: 1 }, into: { sku: body.p_into_sku, name: "ثلاجة توشيبا 16 قدم", rows: 1 },
+        after: { sku: body.p_into_sku, name: body.p_name, min_stock_level: body.p_min_level ?? 0, low_stock_alert: 1, old_code_in_legacy: true, legacy_rows: 1, legacy_full: 0 },
+        branches: [{ branch_id: B1, branch_name: "معرض سكة تلة", had_from: true, had_into: true, from_qty: 2, into_qty: 3, from_avg: 14000, into_avg: 15000, value_before: 73000, qty_after: 5, avg_after: 14600, value_after: 73000 }],
+        months: [{ month: "2026-10", lines: 2, cogs_change: -800, profit_change: 800, distributed: false }], profit_change: 800, recost: null,
+        moved: { invoice_items: 4, stock_movements: 6 }, ok: true, problems: [], applied: !!body.p_apply }); }
       if (name === "treasury_row_links") {
         return json((body.p_ids || []).map((tid) => {
           const v = db.vouchers.find((x) => x.treasury_id === tid);
@@ -318,6 +327,7 @@ async function countChecks(page, label, sc) {
     await look("«منتج جديد»", p.newProduct, page.getByRole("button", { name: "منتج جديد", exact: true }));
     await look("تعديل الصنف", p.editProduct, page.getByTitle("تعديل بيانات المنتج"));
     await look("أرشفة الصنف", p.archiveProduct, page.getByTitle("حذف / أرشفة المنتج"));
+    await look("«دمج صنف تاني» (للمالك بس)", false, page.getByTitle("دمج صنف تاني"));
     // sales list: cancel
     await page.evaluate(() => sessionStorage.setItem("keepRowMenu", "1"));
     await page.goto(`${BASE}/branch/${B1}/invoices?tab=sale`); await settle(page);
@@ -390,6 +400,29 @@ async function countChecks(page, label, sc) {
     check("صاحب الشركة: الجرد — «إلغاء الجرد المعتمد» ظاهر", v, `ظاهر=${v}`);
     const errs = db.calls.filter((c) => c.pageerror);
     check("صاحب الشركة: مفيش أخطاء في صفحة الجرد", errs.length === 0, errs.map((e) => e.pageerror).join(" | ").slice(0, 200));
+    // «دمج صنف تاني» (0298): only the owner has it; preview first, then the same call with p_apply
+    await page.goto(`${BASE}/branch/${B1}/inventory`); await settle(page);
+    const mb = page.getByTitle("دمج صنف تاني");
+    check("صاحب الشركة: «دمج صنف تاني» ظاهر في صف الصنف", await vis(mb), `عدد=${await mb.count()}`);
+    if (await mb.count()) {
+      await mb.first().click(); await page.waitForTimeout(800);
+      const dlg = page.getByRole("dialog");
+      check("دمج صنف: بيعرض الأصناف القريبة من الاسم", await dlg.getByText("ثلاجة توشيبا 16 قدم نوفروست").isVisible().catch(() => false));
+      await dlg.getByRole("button", { name: /نوفروست/ }).click(); await page.waitForTimeout(300);
+      await dlg.getByLabel("الحد الأدنى").fill("2");
+      await dlg.getByRole("button", { name: "معاينة قبل الدمج" }).click(); await page.waitForTimeout(800);
+      const m0 = (db.merges ?? [])[0];
+      check("دمج صنف: المعاينة بتبعت الكودين والحد الأدنى من غير حفظ", !!m0 && m0.p_apply === false && m0.p_min_level === 2 && m0.p_into_sku === "1001" && m0.p_from_sku === "1001-ش", JSON.stringify(m0));
+      check("دمج صنف: المعاينة فيها جدول الفروع وتغيير الربح", await dlg.getByText("أكتوبر 2026").isVisible().catch(() => false) && await dlg.getByText("المخزون في كل فرع قبل وبعد").isVisible().catch(() => false));
+      await dlg.screenshot({ path: `${OUT}/merge-product-preview.png` }).catch(() => {});
+      const box = await dlg.boundingBox();
+      check("دمج صنف: النافذة جوه الشاشة", !!box && box.y >= 0 && box.x >= 0 && box.x + box.width <= 1440, JSON.stringify(box));
+      await dlg.getByRole("button", { name: "تأكيد الدمج" }).click(); await page.waitForTimeout(800);
+      const m1 = (db.merges ?? [])[1];
+      check("دمج صنف: «تأكيد الدمج» = نفس الطلب بـ p_apply", !!m1 && m1.p_apply === true && m1.p_from_sku === "1001-ش");
+      const e2 = db.calls.filter((c) => c.pageerror);
+      check("صاحب الشركة: مفيش أخطاء في المخزون والدمج", e2.length === 0, e2.map((e) => e.pageerror).join(" | ").slice(0, 200));
+    }
     await ctx.close();
   }
   console.log(results.join("\n"));

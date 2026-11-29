@@ -9,6 +9,7 @@ import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { PageHeader } from "@/components/layout/AppShell";
 import { DataTable } from "@/components/DataTable";
 import { Button } from "@/components/ui/button";
+import { MergeProductButton } from "@/components/inventory/MergeProductButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -429,6 +430,8 @@ export default function AllInventory({ embedded }: { embedded?: boolean } = {}) 
               <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setPendingImageDeletes([]); setEditOriginalImage(String(r.image ?? "")); setEditing({ ...r }); }} title="تعديل المنتج">
                 <Pencil className="w-3.5 h-3.5" />
               </Button>
+              {/* 0298: owner only; clicks inside its dialog must not reach the row */}
+              <span className="contents" onClick={(e) => e.stopPropagation()}><MergeProductButton icon sku={r.sku} name={r.name} onDone={() => load()} /></span>
               <Button size="sm" variant="outline" className="text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30" onClick={(e) => { e.stopPropagation(); setDeleteConfirm(r); }}>
                 <Trash2 className="w-3.5 h-3.5" />
               </Button>

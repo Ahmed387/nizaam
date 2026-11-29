@@ -27,3 +27,15 @@
 3. `merge_product_candidates(p_sku, p_query)` بحث بالكلمات (قواعد `normalize_search_text`).
 4. UI: «دمج صنف تاني» في ⋮ صف الصنف (المخزون / كل الفروع) + المعاينة.
 5. dry-run على البيانات الحقيقية في `execute_sql` واحد ينتهي بـ `raise exception 'DRY'` (sequences ترجع)، ثم التطبيق بعد «نفذ».
+
+## الحالة 2026-11-29 (مكتوب ومستني الربط — مش مرفوع)
+- [x] `drizzle/migrations/0298_merge_products.sql`: `product_merges` (سجل)، `merge_products` (معاينة بترجع / تطبيق)، `merge_product_candidates`، allowlist.
+- [x] UI: `MergeProductButton` (src/components/inventory) — صف المخزون، كل الفروع، «⋮ إجراءات» في صفحة الصنف؛ للمالك بس.
+- [x] اختبارات: `src/lib/productMerge.test.ts` (5)، `MergeProductButton.test.tsx` (3)، `e2e/roles-buttons.ui.cjs` (+14 فحص دمج).
+- [ ] لما الربط يرجع: dry-run في `execute_sql` واحد على كودين حقيقيين (preview ثم apply ثم raise DRY، sequences ترجع). حاجات لازم تتأكد في الـ dry-run:
+  - `ALTER TABLE … DISABLE TRIGGER USER` جوه الدالة شغال (الدالة owner = postgres) — وإلا نرجع لعلامة `app.product_merge` في التريجرات.
+  - مفيش unique constraint على `product_id` في جدول من الجداول اللي بتتنقل (sizes / inventory_session_items / price_list_sources …).
+  - `inventory_session_items.session_id` و `stock_transfers.status = 'pending'` بنفس الأسماء دي في القاعدة الحالية.
+  - `profit_distributions.period_from / period_to / status = 'posted'` موجودين (0289).
+  - المعاينة بترجع كل حاجة (ولا صف في `product_merges` بعد preview).
+- [ ] بعد التطبيق: commit للملفات (migration + UI + tests) + bullet في AGENTS.md + Publish.
