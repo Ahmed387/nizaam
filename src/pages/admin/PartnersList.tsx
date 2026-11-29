@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowDownCircle, ArrowUpCircle, Gift, PlusCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,8 @@ import { pct, payRuleText, ruleForMonth, type PartnerCards } from "@/lib/partner
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { PartnerWizard } from "@/components/partners/PartnerWizard";
 import { PartnerMoneyDialog } from "@/components/partners/PartnerMoneyDialog";
+import { PartnerPayDialog } from "@/components/partners/PartnerPayDialog";
+import { takeDraft, type WizardDraft } from "@/lib/partnerWizard";
 import { PartnerArchiveActions } from "@/components/partners/PartnerArchiveActions";
 import type { usePartnersData } from "@/components/partners/usePartnersData";
 
@@ -25,6 +27,19 @@ export default function PartnersList({ data }: { data: ReturnType<typeof usePart
   const { isOwner, isAdmin } = useAuth();
   const canWrite = isOwner || isAdmin;
   const [adding, setAdding] = useState(false);
+  // «موظف وشريك جديد»: back from the employees page (?partner_employee=<id>) → the wizard opens again to finish him
+  const [params, setParams] = useSearchParams();
+  const [resume, setResume] = useState<{ employeeId: string; draft: WizardDraft | null } | null>(null);
+  useEffect(() => {
+    const emp = params.get("partner_employee");
+    if (!emp) return;
+    setResume({ employeeId: emp, draft: takeDraft() });
+    setAdding(true);
+    const next = new URLSearchParams(params); next.delete("partner_employee"); setParams(next, { replace: true });
+  }, [params, setParams]);
+  // «تحديد حصة التشغيل» right after an employee-partner is added: opens once his row is loaded
+  const [payFor, setPayFor] = useState<string | null>(null);
+  const payCards = payFor ? rows.find((r) => r.partner.id === payFor) ?? null : null;
   const [money, setMoney] = useState<{ kind: "contribution" | "withdrawal"; cards: PartnerCards } | null>(null);
   const [showOld, setShowOld] = useState<"none" | "stopped" | "archived">("none");
   const thisMonth = cairoTodayDay().slice(0, 7);
@@ -123,7 +138,8 @@ export default function PartnersList({ data }: { data: ReturnType<typeof usePart
         )}
       </div>
 
-      {adding && <PartnerWizard onClose={() => setAdding(false)} onDone={load} />}
+      {adding && <PartnerWizard resume={resume ?? undefined} onClose={() => { setAdding(false); setResume(null); }} onDone={load} onSetPay={setPayFor} />}
+      {payCards && <PartnerPayDialog cards={payCards} active={active} shares={shareOf} rules={rules} onClose={() => setPayFor(null)} onDone={load} />}
       {money && <PartnerMoneyDialog kind={money.kind} cards={money.cards} active={active} onClose={() => setMoney(null)} onDone={load} />}
     </div>
   );

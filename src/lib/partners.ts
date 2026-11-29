@@ -21,6 +21,8 @@ export type PartnerInfo = {
   salary_mode: "none" | "fixed" | "percent"; salary_amount: number; salary_percent: number;
   salary_base: "company" | "branch"; salary_branch_id: string | null; salary_when: "before" | "after";
   start_date: string | null; notes: string | null; initial_capital: number;
+  /** 0302 «يتحاسب من إمتى»: first day his profit share counts (null = from start_date) */
+  accounting_from?: string | null;
   /** 0295b: archived (هو كمان is_active = false) */
   archived_at?: string | null; archive_reason?: string | null;
   /** 0296: the maximum open advances (NULL = no limit) */
@@ -273,6 +275,8 @@ export type PartnerForm = {
   salary_mode: "none" | "fixed" | "percent"; salary_amount: string; salary_percent: string;
   salary_base: "company" | "branch"; salary_branch_id: string | null; salary_when: "before" | "after";
   start_date: string; notes: string;
+  /** 0302 «يتحاسب من إمتى» — empty = from the partnership start */
+  accounting_from?: string;
 };
 
 /** The form → the server's jsonb (percent boxes are typed as 10 for 10%). */
@@ -291,12 +295,15 @@ export function partnerPayload(f: PartnerForm): Record<string, unknown> {
     salary_branch_id: f.salary_base === "branch" ? f.salary_branch_id : null,
     salary_when: f.salary_when,
     start_date: f.start_date || null,
+    // only sent when the form carries it (an older form never clears it by accident)
+    ...(f.accounting_from !== undefined ? { accounting_from: f.accounting_from || null } : {}),
     notes: f.notes,
   };
 }
 
 /** The first thing wrong with the partner form, or null. */
 export function partnerFormProblem(f: PartnerForm): string | null {
+  if (f.accounting_from && f.start_date && f.accounting_from < f.start_date) return "«يتحاسب من» مينفعش يبقى قبل بداية الشراكة";
   if (f.role_kind === "employee_partner" && !f.employee_id) return "اختار الموظف";
   if (f.role_kind === "partner" && !f.employee_id && !f.name.trim()) return "اكتب اسم الشريك";
   if (f.operating_on && !(Number(f.operating_percent) > 0 && Number(f.operating_percent) <= 100)) return "اكتب نسبة التشغيل (من 1 لـ 100)";
@@ -317,7 +324,7 @@ export function formFromPartner(p: PartnerInfo): PartnerForm {
     salary_mode: p.salary_mode, salary_amount: p.salary_amount ? String(p.salary_amount) : "",
     salary_percent: p.salary_percent ? String(round2(p.salary_percent * 100)) : "",
     salary_base: p.salary_base, salary_branch_id: p.salary_branch_id, salary_when: p.salary_when,
-    start_date: p.start_date ?? "", notes: p.notes ?? "",
+    start_date: p.start_date ?? "", notes: p.notes ?? "", accounting_from: p.accounting_from ?? "",
   };
 }
 

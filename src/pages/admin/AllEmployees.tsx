@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { PermCard, autoButtons } from "@/contexts/PermCustomize";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { backToPartnerUrl } from "@/lib/partnerWizard";
 import * as XLSX from "xlsx";
 import { AdminLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
@@ -166,6 +167,24 @@ export default function AllEmployees() {
     setEditing(null);
     setOpen(true);
   };
+  // «شريك جديد» ← «موظف وشريك جديد» (owner 2026-11-29): opened with ?new=1&for_partner=1&name=… — after saving him,
+  // back to the partner wizard to finish (backToPartnerUrl)
+  const forPartner = searchParams.get("for_partner") === "1";
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    openNew();
+    const nm = searchParams.get("name");
+    if (nm) setForm((f) => ({ ...f, name: nm }));
+    const next = new URLSearchParams(searchParams); next.delete("new"); next.delete("name"); setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // closed without saving: the next new employee is an ordinary one
+  const [wasOpen, setWasOpen] = useState(false);
+  useEffect(() => {
+    if (open) { setWasOpen(true); return; }
+    if (wasOpen && forPartner) { const next = new URLSearchParams(searchParams); next.delete("for_partner"); setSearchParams(next, { replace: true }); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   const openEdit = (e: any) => {
     setEditing(e);
     setPayEdit({ payType: payTypeOf(e), dailyWage: e.daily_wage != null ? String(e.daily_wage) : "" });
@@ -245,6 +264,7 @@ export default function AllEmployees() {
     }
     toast.success(editing ? "تم التعديل" : "تمت إضافة الموظف وربط حسابه بالفروع");
     setOpen(false);
+    if (!editing && forPartner && empId) { nav(backToPartnerUrl(String(empId))); return; }
     load();
   };
 
@@ -478,6 +498,11 @@ export default function AllEmployees() {
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader className="pb-2 border-b">
             <DialogTitle className="text-lg">{editing ? "تعديل موظف" : "موظف جديد"}</DialogTitle>
+            {!editing && forPartner && (
+              <p className="rounded-md bg-primary/10 px-3 py-2 text-xs text-primary" data-testid="for-partner-note">
+                ده موظف وشريك جديد — بعد ما تحفظه هترجع لصفحة الشركاء تكمّل بياناته كشريك.
+              </p>
+            )}
           </DialogHeader>
 
           <div className="space-y-5 pt-2">

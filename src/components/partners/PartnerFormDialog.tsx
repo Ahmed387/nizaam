@@ -14,7 +14,7 @@ import { partnerFormProblem, savePartner, type PartnerForm } from "@/lib/partner
 const EMPTY: PartnerForm = {
   name: "", role_kind: "partner", employee_id: null, operating_on: false, operating_percent: "",
   salary_mode: "none", salary_amount: "", salary_percent: "", salary_base: "company", salary_branch_id: null, salary_when: "before",
-  start_date: cairoTodayDay(), notes: "",
+  start_date: cairoTodayDay(), notes: "", accounting_from: "",
 };
 
 /**
@@ -96,6 +96,11 @@ export function PartnerFormDialog({ initial, onClose, onDone }: { initial?: Part
             <div>
               <Label>بداية الشراكة</Label>
               <Input type="date" value={f.start_date} onChange={(e) => set({ start_date: e.target.value })} />
+            </div>
+            <div>
+              <Label>يتحاسب من إمتى</Label>
+              <Input type="date" value={f.accounting_from ?? ""} min={f.start_date || undefined} onChange={(e) => set({ accounting_from: e.target.value })} aria-label="يتحاسب من إمتى" />
+              <p className="text-[11px] text-muted-foreground mt-1">أول يوم نصيبه من الربح يتحسب منه — فاضي = من بداية الشراكة</p>
             </div>
           </div>
 

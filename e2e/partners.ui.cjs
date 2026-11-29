@@ -423,14 +423,26 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   await page.locator("[data-sonner-toast]").first().waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
   await page.getByRole("tab", { name: "الشركاء" }).click(); await settle(page);
   await page.getByRole("button", { name: /شريك جديد/ }).click(); await page.waitForTimeout(500);
-  check("17. «شريك جديد» = 4 حالات ومن غير خانات مرتب / حصة تشغيل (بقت في صفحته)",
-    !(await vis(page.getByRole("dialog").getByText("حصة تشغيل؟"))) && await vis(page.getByRole("dialog").getByText("شريك بحساب"))
-    && await vis(page.getByRole("dialog").getByText("موظف جديد + شريك")) && await vis(page.getByRole("dialog").getByText(/مرتبه/).first()));
-  await page.getByRole("dialog").getByText("شريك بحساب").click(); await page.waitForTimeout(200);
-  check("17b. «شريك بحساب»: نموذج حساب واحد (إيميل إجباري + كلمة السر + رقم دخول اختياري)",
-    await vis(page.getByRole("dialog").getByLabel("الإيميل")) && await vis(page.getByRole("dialog").getByLabel("رقم الدخول")));
+  const wiz = page.getByRole("dialog");
+  check("17. «شريك جديد»: خطوتين «موظف وشريك» / «شريك بس» ومن غير خانات مرتب (بقت «تحديد حصة التشغيل» بعد الإضافة)",
+    !(await vis(wiz.getByText("حصة تشغيل؟"))) && await vis(wiz.getByText("موظف وشريك", { exact: true })) && await vis(wiz.getByText("شريك بس", { exact: true }))
+    && !(await vis(wiz.getByText("بحساب إلكتروني"))));
+  await wiz.getByText("موظف وشريك", { exact: true }).click(); await page.waitForTimeout(150);
+  check("17a. «موظف وشريك» ← «موظف موجود بالفعل» / «موظف وشريك جديد»",
+    await vis(wiz.getByText("موظف موجود بالفعل")) && await vis(wiz.getByText("موظف وشريك جديد")));
+  await wiz.getByText("شريك بس", { exact: true }).click(); await page.waitForTimeout(150);
+  await wiz.getByText("بحساب إلكتروني").click(); await page.waitForTimeout(200);
+  check("17b. «شريك بس ← بحساب إلكتروني»: حساب واحد (إيميل + كلمة السر + رقم دخول) + الاسم في شاشة الشريك + بداية الشراكة + يتحاسب من + ملاحظات",
+    await vis(wiz.getByLabel("الإيميل")) && await vis(wiz.getByLabel("رقم الدخول")) && await vis(wiz.getByLabel("الاسم في شاشة الشريك"))
+    && await vis(wiz.getByLabel("بداية الشراكة")) && await vis(wiz.getByLabel("يتحاسب من إمتى")) && await vis(wiz.getByLabel("ملاحظات")));
   await shot(page, "partners-4-form");
   await page.keyboard.press("Escape");
+  // 17c. «موظف وشريك جديد» opens the employees page's «موظف جديد» with his name and a note that it comes back
+  await page.goto(`${BASE}/admin/employees?new=1&for_partner=1&name=${encodeURIComponent("كريم الشريك")}`); await settle(page); await page.waitForTimeout(600);
+  check("17c. صفحة الموظفين اتفتحت على «موظف جديد» بالاسم + ملاحظة إنه هيرجع يكمّل الشريك",
+    await vis(page.getByTestId("for-partner-note")) && (await page.getByRole("dialog").locator("input").first().inputValue().catch(() => "")) === "كريم الشريك");
+  await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+  check("17d. لو قفلت من غير حفظ: الصفحة رجعت عادي (مش هترجعك للشركاء)", !page.url().includes("for_partner"), page.url().replace(BASE, ""));
 
   // 7. the partner page still works
   await page.goto(`${BASE}/admin/financial-position/partner/${P1}`); await settle(page);

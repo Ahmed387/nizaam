@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }));
 const rpc = vi.fn();
 const invoke = vi.fn();
 const table = (rows: unknown[]) => {
@@ -18,46 +18,92 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
+const nav = vi.fn();
+vi.mock("react-router-dom", () => ({ useNavigate: () => nav }));
+
 import { PartnerWizard } from "./PartnerWizard";
 
-describe("«شريك جديد» wizard", () => {
+const pick = (t: string) => fireEvent.click(screen.getByText(t));
+
+describe("«شريك جديد» wizard (agreed steps)", () => {
   beforeEach(() => {
-    rpc.mockReset(); invoke.mockReset();
+    rpc.mockReset(); invoke.mockReset(); nav.mockReset(); sessionStorage.clear();
     rpc.mockResolvedValue({ data: "p1", error: null });
     invoke.mockResolvedValue({ data: { ok: true }, error: null });
   });
 
-  it("shows the four cases", () => {
+  it("step 1 «موظف وشريك» / «شريك بس», then the second choice", () => {
     render(<PartnerWizard onClose={() => {}} onDone={() => {}} />);
-    for (const t of ["موظف موجود", "موظف جديد + شريك", "شريك بحساب", "شريك من غير حساب"]) expect(screen.getByText(t)).toBeInTheDocument();
+    expect(screen.getByText("موظف وشريك")).toBeInTheDocument();
+    expect(screen.getByText("شريك بس")).toBeInTheDocument();
+    expect(screen.queryByText("موظف موجود بالفعل")).toBeNull();
+    pick("موظف وشريك");
+    expect(screen.getByText("موظف موجود بالفعل")).toBeInTheDocument();
+    expect(screen.getByText("موظف وشريك جديد")).toBeInTheDocument();
+    pick("شريك بس");
+    expect(screen.getByText("بحساب إلكتروني")).toBeInTheDocument();
+    expect(screen.getByText("بدون حساب")).toBeInTheDocument();
   });
 
-  it("«شريك بحساب»: saves the partner, then makes his account with the one account form", async () => {
+  it("«بحساب إلكتروني»: account details + the fields; saves the partner with «يتحاسب من», then makes his account", async () => {
     const done = vi.fn();
     render(<PartnerWizard onClose={() => {}} onDone={done} />);
-    fireEvent.click(screen.getByText("شريك بحساب"));
-    fireEvent.change(screen.getByLabelText("الاسم"), { target: { value: "الحاج ناصر" } });
+    pick("شريك بس"); pick("بحساب إلكتروني");
     fireEvent.change(screen.getByLabelText("الإيميل"), { target: { value: "Naser@Gmail.com" } });
     fireEvent.change(screen.getByLabelText("كلمة السر"), { target: { value: "abc12345" } });
     fireEvent.change(screen.getByLabelText("رقم الدخول"), { target: { value: "٠١٠١٢٣٤٥٦٧٨" } });
-    fireEvent.click(screen.getByRole("button", { name: "ضيف الشريك" }));
+    fireEvent.change(screen.getByLabelText("الاسم في شاشة الشريك"), { target: { value: "الحاج ناصر" } });
+    fireEvent.change(screen.getByLabelText("بداية الشراكة"), { target: { value: "2026-01-01" } });
+    fireEvent.change(screen.getByLabelText("يتحاسب من إمتى"), { target: { value: "2026-03-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "ضيف" }));
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("partner-account", { body: { partner_id: "p1", email: "naser@gmail.com", password: "abc12345", phone: "01012345678" } }));
-    expect(rpc).toHaveBeenCalledWith("save_partner", expect.objectContaining({ p: expect.objectContaining({ role_kind: "partner", name: "الحاج ناصر" }) }));
+    expect(rpc).toHaveBeenCalledWith("save_partner", expect.objectContaining({ p: expect.objectContaining({
+      role_kind: "partner", name: "الحاج ناصر", start_date: "2026-01-01", accounting_from: "2026-03-01" }) }));
     expect(done).toHaveBeenCalledWith("p1");
   });
 
-  it("«شريك من غير حساب» makes no account; a weak password is refused before anything is saved", async () => {
+  it("«بدون حساب» makes no account; «يتحاسب من» before the start is refused before anything is saved", async () => {
     render(<PartnerWizard onClose={() => {}} onDone={() => {}} />);
-    fireEvent.click(screen.getByText("شريك بحساب"));
-    fireEvent.change(screen.getByLabelText("الاسم"), { target: { value: "س" } });
-    fireEvent.change(screen.getByLabelText("الإيميل"), { target: { value: "s@x.com" } });
-    fireEvent.change(screen.getByLabelText("كلمة السر"), { target: { value: "123" } });
-    fireEvent.click(screen.getByRole("button", { name: "ضيف الشريك" }));
+    pick("شريك بس"); pick("بدون حساب");
+    expect(screen.queryByLabelText("الإيميل")).toBeNull();
+    fireEvent.change(screen.getByLabelText("الاسم في شاشة الشريك"), { target: { value: "س" } });
+    fireEvent.change(screen.getByLabelText("بداية الشراكة"), { target: { value: "2026-05-01" } });
+    fireEvent.change(screen.getByLabelText("يتحاسب من إمتى"), { target: { value: "2026-04-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "ضيف" }));
     await new Promise((r) => setTimeout(r, 20));
     expect(rpc).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText("شريك من غير حساب"));
-    fireEvent.click(screen.getByRole("button", { name: "ضيف الشريك" }));
+    fireEvent.change(screen.getByLabelText("يتحاسب من إمتى"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "ضيف" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
     expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("«موظف موجود بالفعل»: pick him, his name is the default on the partner screen; after «ضيف» → «تحديد حصة التشغيل»", async () => {
+    const setPay = vi.fn();
+    render(<PartnerWizard onClose={() => {}} onDone={() => {}} onSetPay={setPay}
+      resume={{ employeeId: "e1", draft: { name: "", start_date: "2026-02-01", accounting_from: "", notes: "" } }} />);
+    await waitFor(() => expect((screen.getByLabelText("الاسم في شاشة الشريك") as HTMLInputElement).value).toBe("م/محمد ناصر"));
+    fireEvent.change(screen.getByLabelText("الاسم في شاشة الشريك"), { target: { value: "محمد" } });
+    fireEvent.click(screen.getByRole("button", { name: "ضيف" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "تحديد حصة التشغيل" })).toBeInTheDocument());
+    expect(rpc).toHaveBeenCalledWith("save_partner", expect.objectContaining({ p: expect.objectContaining({
+      role_kind: "employee_partner", employee_id: "e1", name: "محمد", start_date: "2026-02-01" }) }));
+    fireEvent.click(screen.getByRole("button", { name: "تحديد حصة التشغيل" }));
+    expect(setPay).toHaveBeenCalledWith("p1");
+  });
+
+  it("«موظف وشريك جديد»: keeps what was typed and goes to the employees page to make him (nothing saved yet)", () => {
+    const close = vi.fn();
+    render(<PartnerWizard onClose={close} onDone={() => {}} />);
+    pick("موظف وشريك"); pick("موظف وشريك جديد");
+    expect(screen.queryByLabelText("الموظف")).toBeNull();
+    fireEvent.change(screen.getByLabelText("الاسم في شاشة الشريك"), { target: { value: "كريم" } });
+    fireEvent.change(screen.getByLabelText("يتحاسب من إمتى"), { target: { value: "2099-01-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "ضيف — واعمله حساب موظف" }));
+    expect(rpc).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
+    expect(nav).toHaveBeenCalledWith(expect.stringMatching(/^\/admin\/employees\?new=1&for_partner=1&name=/));
+    expect(JSON.parse(sessionStorage.getItem("partner-wizard-draft") ?? "{}")).toMatchObject({ name: "كريم", accounting_from: "2099-01-01" });
+    expect(close).toHaveBeenCalled();
   });
 });
