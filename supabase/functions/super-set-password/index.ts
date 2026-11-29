@@ -38,6 +38,8 @@ Deno.serve(async (req) => {
       return json({ error: friendly }, 422);
     }
     await admin.from('profiles').update({ is_active: true }).eq('id', user_id);
+    // S6: his open sessions end
+    if (user_id !== callerId) await admin.rpc('revoke_user_sessions', { p_user: user_id });
 
     const { data: prof } = await admin.from('profiles').select('tenant_id, name').eq('id', user_id).maybeSingle();
     await admin.from('audit_log').insert({

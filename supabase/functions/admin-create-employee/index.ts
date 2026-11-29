@@ -153,8 +153,15 @@ Deno.serve(async (req) => {
           authChanges.email_confirm = true;
         }
         if (Object.keys(authChanges).length > 0) {
+          // the company owner's sign-in is changed only by himself
+          const { data: targetIsOwner } = await admin.rpc('is_owner', { _user_id: existing.user_id });
+          if (targetIsOwner && existing.user_id !== callerId) {
+            return json({ error: 'إيميل وكلمة سر المالك بيغيرهم المالك بنفسه بس' }, 403);
+          }
           const { error: authUpdateErr } = await admin.auth.admin.updateUserById(existing.user_id as string, authChanges);
           if (authUpdateErr) return json({ error: friendlyAuthError(authUpdateErr.message) }, 422);
+          // S6: his open sessions end (he signs in again with the new password / email)
+          if (existing.user_id !== callerId) await admin.rpc('revoke_user_sessions', { p_user: existing.user_id });
         }
         // Linked accounts authenticate only through Auth. Removing the legacy hash prevents
         // an old employee password from silently overwriting the newly saved Auth password.
@@ -251,7 +258,7 @@ async function createAccount(
   opts: { email: string; password: string; name: string; tenantId: string; role: string },
 ): Promise<{ userId: string; created: boolean } | { error: string }> {
   let userId: string | null = null;
-  let createdNew = true;
+  const createdNew = true;
   const { data: authUser, error: authErr } = await admin.auth.admin.createUser({
     email: opts.email,
     password: opts.password,
@@ -262,25 +269,11 @@ async function createAccount(
   });
 
   if (authErr || !authUser?.user) {
-    // Account already exists in auth (e.g. created earlier / left over) → reuse it
+    // S1 (owner 2026-11-29): an email that already has an account is refused — never reuse it or reset its password
+    // (that let the employees screen take over any account of the company, the owner's included).
     const existingId = await findUserIdByEmail(opts.email);
-    if (!existingId) return { error: authErr?.message ?? 'فشل إنشاء حساب الدخول' };
-
-    // Make sure the existing account belongs to this tenant before reusing it
-    const { data: prof } = await admin
-      .from('profiles').select('tenant_id').eq('id', existingId).maybeSingle();
-    if (prof?.tenant_id && prof.tenant_id !== opts.tenantId) {
-      return { error: 'الإيميل ده مستخدم بالفعل في شركة تانية — استخدم إيميل مختلف' };
-    }
-
-    await admin.auth.admin.updateUserById(existingId, {
-      password: opts.password,
-      email_confirm: true,
-      user_metadata: { name: opts.name, username: opts.email.split('@')[0] },
-      app_metadata: { tenant_id: opts.tenantId },
-    });
-    userId = existingId;
-    createdNew = false;
+    if (existingId) return { error: 'الإيميل ده عنده حساب دخول بالفعل — استخدم إيميل تاني' };
+    return { error: friendlyAuthError(authErr?.message ?? 'فشل إنشاء حساب الدخول') };
   } else {
     userId = authUser.user.id as string;
   }

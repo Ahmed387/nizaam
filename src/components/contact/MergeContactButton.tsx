@@ -42,8 +42,8 @@ const typeName = contactTypeName;
 const sideText = (side: "customer" | "supplier", v: number) => {
   const a = Math.abs(Number(v) || 0);
   if (a < 0.005) return "—";
-  if (side === "customer") return v > 0 ? `${formatEGP(a)} عليه (مدين)` : `${formatEGP(a)} مقدم منه (دائن)`;
-  return v > 0 ? `${formatEGP(a)} علينا له (دائن)` : `${formatEGP(a)} مقدم دفعناه له (مدين)`;
+  if (side === "customer") return v > 0 ? `${formatEGP(a)} مدين` : `${formatEGP(a)} دائن`;
+  return v > 0 ? `${formatEGP(a)} دائن` : `${formatEGP(a)} مدين`;
 };
 
 export function MergeContactButton({ contactId, contactName, branchId = null, branchName = null, openingBalance = 0, onDone }: {

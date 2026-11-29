@@ -24,6 +24,8 @@ interface DataTableProps<T> {
     filter?: false | CellKind;
     /** totals row: true / false forces adding (or not) this column; by default number columns that are amounts */
     total?: boolean;
+    /** a control shown in the title cell before its text (e.g. «تحديد الكل» box); not part of the column's name */
+    headerExtra?: ReactNode;
   }[];
   rows: T[];
   loading?: boolean;
@@ -235,6 +237,7 @@ function DataTableInner<T>(
                       onClick={(e) => e.stopPropagation()}
                       className="print:hidden absolute left-1/2 top-0 -translate-x-1/2 z-[12] cursor-grab select-none rounded-b px-1.5 text-[9px] leading-[10px] tracking-[-1px] text-muted-foreground opacity-0 transition-opacity hover:bg-muted group-hover/th:opacity-80 before:content-['⠿']" />
                   )}
+                  {c.headerExtra && <span data-xf-ui="" data-xf-ignore="" className="inline-flex align-middle ml-1">{c.headerExtra}</span>}
                   {c.header}
                 </th>
               ))}

@@ -3,6 +3,7 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 import { FinancialAmount } from "@/components/FinancialAmount";
 import { MetricHint, type MetricHintProps } from "@/components/ui/MetricHint";
 import { AutoPart } from "@/contexts/PermCustomize";
+import { CardHoverBox } from "@/components/ui/CardHoverBox";
 
 type Accent = "primary" | "success" | "warning" | "destructive" | "secondary";
 
@@ -65,6 +66,7 @@ const StatCardInner = forwardRef<HTMLDivElement, StatCardProps>(function StatCar
   const a = ACCENTS[accent];
   const isCurrency = typeof value === "string" && /ج\.م\s*$/u.test(value);
   return (
+    <CardHoverBox label={label} value={value} hint={metricHint}>
     <div
       ref={ref}
       {...rest}
@@ -73,16 +75,17 @@ const StatCardInner = forwardRef<HTMLDivElement, StatCardProps>(function StatCar
     >
       <div className="flex items-center justify-center gap-2 mb-3 w-full max-w-full min-w-0">
         <span className={`text-sm font-semibold break-words ${a.label}`}>{label}</span>
-        {metricHint && <MetricHint {...metricHint} label={`شرح ${label}`} />}
+        {metricHint && <MetricHint {...metricHint} label={`شرح ${label}`} touchOnly />}
         <div className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${a.chip} [&_svg]:w-3.5 [&_svg]:h-3.5`}>
           {icon}
         </div>
       </div>
-      <div className={`stat-value w-full min-w-0 max-w-full ${a.value}`}>
+      {/* data-fit: the value shrinks to the card's width instead of wrapping (CardGridFill) */}
+      <div data-fit="" className={`stat-value w-full min-w-0 max-w-full ${a.value}`}>
         {isCurrency ? (
-          <FinancialAmount value={String(value)} size="lg" className="w-full font-extrabold" />
+          <FinancialAmount value={String(value)} size="lg" className="font-extrabold flex-nowrap whitespace-nowrap" />
         ) : (
-          <span className="block max-w-full break-words text-xl sm:text-2xl lg:text-xl xl:text-2xl 2xl:text-3xl font-extrabold" title={String(value)}>
+          <span className="inline-block whitespace-nowrap text-xl sm:text-2xl lg:text-xl xl:text-2xl 2xl:text-3xl font-extrabold" title={String(value)}>
             {value}
           </span>
         )}
@@ -98,5 +101,6 @@ const StatCardInner = forwardRef<HTMLDivElement, StatCardProps>(function StatCar
       )}
       {hint && !trend && <div className="mt-2 text-xs text-muted-foreground font-medium">{hint}</div>}
     </div>
+    </CardHoverBox>
   );
 });

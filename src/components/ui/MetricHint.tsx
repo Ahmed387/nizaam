@@ -8,12 +8,14 @@ export interface MetricHintProps {
   source: string;
   formula: string;
   label?: string;
+  /** the card shows its own hover box: the ⓘ stays only for touch screens */
+  touchOnly?: boolean;
 }
 
 const CLOSE_DELAY_MS = 120;
 
 /** شرح موحّد لمعنى المؤشر ومصدره ومعادلته؛ يدعم المرور بالماوس والنقر واللمس. */
-export function MetricHint({ meaning, source, formula, label = "شرح الرقم وطريقة حسابه" }: MetricHintProps) {
+export function MetricHint({ meaning, source, formula, label = "شرح الرقم وطريقة حسابه", touchOnly }: MetricHintProps) {
   const [open, setOpen] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -32,7 +34,7 @@ export function MetricHint({ meaning, source, formula, label = "شرح الرق�
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <span className="inline-flex shrink-0" onMouseEnter={openHint} onMouseLeave={scheduleClose}>
+      <span className={`inline-flex shrink-0 ${touchOnly ? "[@media(hover:hover)]:hidden" : ""}`} onMouseEnter={openHint} onMouseLeave={scheduleClose}>
         <PopoverTrigger asChild>
           <Button
             type="button"

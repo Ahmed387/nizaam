@@ -190,12 +190,18 @@ export function RowActionsLayer({ table, uid, cols }: { table: HTMLTableElement;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table, colsSig]);
   const menu = useActionMenu();
+  // the ⋮ column, when it is the table's last one, stays on the visible end edge while the table scrolls sideways
+  // (owner 2026-11-29: «ثابت على الحافة الشمال مع الـ scroll»), and its title is never cut
+  const last = table?.querySelector(":scope > thead > tr:last-child")?.children.length ?? 0;
   const css = useMemo(() => cols.map((k) => `@media (min-width: 768px) {
   [data-cr="${uid}"] > tbody > tr > td:nth-child(${k})[data-ra]:not([data-ra-show]) > *:not([data-ra-holder]) { display: none !important; }
   [data-cr="${uid}"] > tbody > tr > td:nth-child(${k})[data-ra] { text-align: center; }
+  [data-cr="${uid}"] > thead > tr:last-child > th:nth-child(${k}) { white-space: nowrap; }${k === last ? `
+  [data-cr="${uid}"] > tbody > tr > td:nth-child(${k}):not([colspan]),
+  [data-cr="${uid}"] > thead > tr:last-child > th:nth-child(${k}) { position: sticky; inset-inline-end: 0; z-index: 2; background: hsl(var(--card)); box-shadow: inset 1px 0 0 hsl(var(--border)); }` : ""}
 }
 @media (max-width: 767px) { [data-cr="${uid}"] [data-ra-button] { display: none !important; } }
-@media print { [data-cr="${uid}"] [data-ra-button] { display: none !important; } }`).join("\n"), [cols, uid]);
+@media print { [data-cr="${uid}"] [data-ra-button] { display: none !important; } }`).join("\n"), [cols, uid, last]);
   return (
     <>
       <style>{css}</style>

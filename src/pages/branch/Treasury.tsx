@@ -706,10 +706,23 @@ export default function Treasury() {
             isRowExpanded={(r: any) => expandedId === r.id}
             renderExpandedRow={(r: any) => <MovementDetailsRow r={r} branchId={branchId!} />}
             footer={filtered.length ? (
-              <div className="flex flex-wrap items-center justify-end gap-4 px-3 py-2 text-sm">
-                <span>داخل {wholeMode ? "في كل الصفحات" : "في الصفحة"}: <b className="text-success tabular-nums">{formatEGP(footerRows.filter((r: any) => r.type === "income").reduce((x: number, r: any) => x + Number(r.amount || 0), 0))}</b></span>
-                <span>خارج {wholeMode ? "في كل الصفحات" : "في الصفحة"}: <b className="text-destructive tabular-nums">{formatEGP(footerRows.filter((r: any) => r.type !== "income").reduce((x: number, r: any) => x + Number(r.amount || 0), 0))}</b></span>
-              </div>
+              // owner 2026-11-29: say plainly what these sums cover (this page's rows, or every page) + the net
+              (() => {
+                const inn = footerRows.filter((r: any) => r.type === "income").reduce((x: number, r: any) => x + Number(r.amount || 0), 0);
+                const out = footerRows.filter((r: any) => r.type !== "income").reduce((x: number, r: any) => x + Number(r.amount || 0), 0);
+                return (
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2 text-sm" data-testid="treasury-page-sums">
+                    <span className="text-xs text-muted-foreground">
+                      {wholeMode ? `مجموع كل الحركات اللي بالفلتر (${footerRows.length} حركة)` : `مجموع الحركات اللي في الصفحة دي بس (${footerRows.length} حركة) — مش الفترة كلها`}
+                    </span>
+                    <span className="flex flex-wrap items-center gap-4">
+                      <span>داخل: <b className="text-success tabular-nums">{formatEGP(inn)}</b></span>
+                      <span>خارج: <b className="text-destructive tabular-nums">{formatEGP(out)}</b></span>
+                      <span>الصافي: <b className={`tabular-nums ${inn - out < 0 ? "text-destructive" : "text-success"}`}>{formatEGP(inn - out)}</b></span>
+                    </span>
+                  </div>
+                );
+              })()
             ) : undefined}
             columns={[
               // owner order 2026-10-16: ✓ · رقم السند · اسم الحساب · المبلغ · التصنيف · طريقة الدفع · التاريخ · الحالة · المصدر · … · إجراءات

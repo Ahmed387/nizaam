@@ -174,7 +174,8 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
 
       {picked.size > 0 && (
         <div className="card-elevated p-2 flex flex-wrap items-center gap-2 border-primary/40 bg-primary/5 text-sm" data-testid="movements-selection">
-          <b>{picked.size} محدد</b>
+          <b data-testid="movements-picked">{picked.size} محدد من {body.length}</b>
+          {!allPicked && <Button size="sm" variant="outline" onClick={() => setPicked(new Set(body.map((l) => l.line_no)))}>تحديد الكل ({body.length})</Button>}
           <Button size="sm" variant="outline" onClick={openChosen} title="بيفتح كل مستند محدد كتاب فوق — التعديل والإلغاء من جوه كل مستند"><ExternalLink className="w-4 h-4 ml-1" /> فتح المحدد (تعديل / إلغاء)</Button>
           <Button size="sm" variant="outline" onClick={() => printList(chosen)}><Printer className="w-4 h-4 ml-1" /> طباعة المحدد</Button>
           <Button size="sm" variant="outline" onClick={() => exportList(chosen)}><Download className="w-4 h-4 ml-1" /> تصدير المحدد</Button>
@@ -212,7 +213,8 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
         empty="لا توجد حركات"
         onRowClick={(l: AccountMovement) => { const p = movementPath(l); if (p) nav(p); }}
         columns={[
-          { key: "sel", header: "التحديد", filter: false, render: (l: AccountMovement) => (l.line_no === 0 ? null : (
+          { key: "sel", header: "التحديد", filter: false, headerExtra: <HeadCheck all={allPicked} some={picked.size > 0} total={body.length}
+              onChange={() => setPicked(allPicked ? new Set() : new Set(body.map((l) => l.line_no)))} />, render: (l: AccountMovement) => (l.line_no === 0 ? null : (
             <input type="checkbox" aria-label="تحديد الحركة" className="h-4 w-4 cursor-pointer" checked={picked.has(l.line_no)}
               onClick={(e) => e.stopPropagation()} onChange={() => toggle(l.line_no)} />
           )) },
@@ -241,12 +243,16 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
             );
           } },
         ]}
-        footer={body.length > 0 ? (
-          <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
-            <input type="checkbox" className="h-4 w-4" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(body.map((l) => l.line_no)))} /> تحديد كل الحركات
-          </label>
-        ) : undefined}
       />
     </div>
+  );
+}
+
+/** The «تحديد الكل» box in the selection column's title: ticked = all, a dash = some (owner 2026-11-29). */
+function HeadCheck({ all, some, total, onChange }: { all: boolean; some: boolean; total: number; onChange: () => void }) {
+  return (
+    <input type="checkbox" aria-label={`تحديد كل الحركات (${total})`} title={`تحديد كل الحركات (${total})`} className="h-4 w-4 cursor-pointer accent-primary"
+      checked={all} ref={(el) => { if (el) el.indeterminate = some && !all; }}
+      onClick={(e) => e.stopPropagation()} onChange={onChange} disabled={total === 0} />
   );
 }

@@ -616,7 +616,7 @@ export default function NewSaleReturn() {
               <div className="p-3 rounded-lg border border-primary/30 bg-primary/5 text-sm flex flex-wrap items-center gap-x-4 gap-y-1">
                 {customer?.phone && <span dir="ltr" className="font-mono">{customer.phone}</span>}
                 {customer && accountNet != null && (
-                  <span>رصيد حسابه: <b className={accountNet > 0.005 ? "text-success" : accountNet < -0.005 ? "text-destructive" : ""}>{formatEGP(Math.abs(accountNet))} {accountNet > 0.005 ? "مدين (لنا عنده)" : accountNet < -0.005 ? "دائن (علينا له)" : "صفر"}</b></span>
+                  <span>رصيد حسابه: <b className={accountNet > 0.005 ? "text-success" : accountNet < -0.005 ? "text-destructive" : ""}>{formatEGP(Math.abs(accountNet))} {accountNet > 0.005 ? "مدين" : accountNet < -0.005 ? "دائن" : "صفر"}</b></span>
                 )}
                 <span>فاتورة: <b className="font-mono text-primary">{invoice.invoice_number}</b></span>
                 <span>الإجمالي: <b className="text-primary">{formatEGP(invoice.total)}</b></span>

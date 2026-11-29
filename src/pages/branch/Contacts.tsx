@@ -202,7 +202,7 @@ export default function Contacts() {
 
   // Excel / PDF export of the current filtered view
   const sideText = (side: "c" | "s", v: number) => Math.abs(v) <= 0.005 ? "مسدد"
-    : side === "c" ? (v > 0 ? "لنا عليه" : "مقدم منه") : (v > 0 ? "علينا له" : "مقدم لينا عنده");
+    : side === "c" ? (v > 0 ? "مدين" : "دائن") : (v > 0 ? "دائن" : "مدين");
   const exportRows = async () => {
     const read: any[] = [];
     for (let off = 0; ; off += 1000) {

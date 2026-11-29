@@ -201,9 +201,9 @@ export async function printStatements(contacts: { id: string; name: string; type
       for (const side of sides) {
         const lines = await fetchContactStatement(c.id, side, branchId, null, null);
         const last = lines.length ? lines[lines.length - 1].balance : 0;
-        const label = side === "customer"
-          ? (last > 0.005 ? "لينا عنده" : last < -0.005 ? "له عندنا (مقدم)" : "مسدد")
-          : (last > 0.005 ? "علينا له" : last < -0.005 ? "لينا عنده (مقدم)" : "مسدد");
+        // «الحساب الجاري» words (owner 2026-11-29): مدين = لنا عنده، دائن = علينا له — never «مستحق لنا / علينا»
+        const label = Math.abs(last) <= 0.005 ? "مسدد"
+          : side === "customer" ? (last > 0 ? "مدين" : "دائن") : (last > 0 ? "دائن" : "مدين");
         parts.push(`<section class="doc">
           <header>
             ${company?.name ? `<div class="company">${esc(company.name)}</div>` : ""}

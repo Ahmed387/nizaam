@@ -4,7 +4,7 @@
 // If valid → ensures auth user exists, syncs auth password, returns credentials
 // Plaintext passwords are NEVER stored in DB.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -46,10 +46,17 @@ Deno.serve(async (req) => {
     const { data: candidates, error: lookupErr } = await admin
       .from("employees")
       .select("*")
-      .ilike("email", email)
+      .eq("email", email)
       .eq("is_active", true);
     if (lookupErr) throw lookupErr;
 
+    // S3: one exact email = one person; two active rows with the same email → nobody signs in through here
+    if ((candidates ?? []).length > 1) {
+      return new Response(
+        JSON.stringify({ error: "Access Denied — البريد أو كلمة المرور غير صحيحة" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
     const orderedCandidates = [...(candidates ?? [])].sort((a: any, b: any) => {
       if (!phone) return 0;
       const aMatch = normalizePhone(a.phone ?? "") === phone ? 0 : 1;
@@ -152,7 +159,7 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ ok: true, email, password }),
+      JSON.stringify({ ok: true, email }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err: any) {

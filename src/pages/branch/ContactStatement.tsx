@@ -147,7 +147,7 @@ export default function ContactStatement() {
   const isNet = side === "net";
   const balLabel = (b: number) => Math.abs(b) <= 0.005 ? "مسدد"
     : isNet ? (b > 0 ? "مدين (عليه)" : "دائن (له)")
-    : isC ? (b > 0 ? "عليه لنا" : "مقدم منه عندنا") : (b > 0 ? "علينا له" : "مقدم لينا عنده");
+    : isC ? (b > 0 ? "مدين" : "دائن") : (b > 0 ? "دائن" : "مدين");
   const debitHdr = isNet ? "مدين (عليه)" : isC ? "مدين (فواتير عليه)" : "دائن له (فواتير شراء)";
   const creditHdr = isNet ? "دائن (له)" : isC ? "دائن (مقبوضات ورصيد)" : "مدين (مدفوعات ورصيد)";
 
