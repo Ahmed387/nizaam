@@ -84,3 +84,55 @@ export function canEditReturn(ret: { status?: string | null; invoice_date?: stri
   const d = String(ret.invoice_date ?? ret.created_at ?? "");
   return d >= "2026-01-01";
 }
+
+/** The old return's quantity and money per product (sale: refund, purchase: total). */
+export function oldAmountByProduct(items: Array<{ product_id: string | null; quantity: number | string; amount: number | string | null }>): Record<string, { qty: number; amount: number }> {
+  const out: Record<string, { qty: number; amount: number }> = {};
+  for (const it of items ?? []) {
+    if (!it.product_id) continue;
+    const o = (out[it.product_id] ??= { qty: 0, amount: 0 });
+    o.qty += Number(it.quantity ?? 0);
+    o.amount += Number(it.amount ?? 0);
+  }
+  return out;
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * The full «قبل ← بعد» of a return edit (owner 2026-11-29 «طلب الموافقة يوضّح كل التغيير»): per product its quantity and
+ * its unit price (money ÷ pieces) when they change, then the return's total. Empty when nothing changes.
+ * Example: «كمية «تلاجة»: 2 ← 1», «سعر «تلاجة»: 12,000 ← 11,500», «إجمالي المرتجع: 24,000 ← 11,500».
+ */
+export function fullEditDiff(
+  old: Record<string, { qty: number; amount: number }>,
+  newLines: Array<{ product_id: string; product_name: string; quantity: number; unit: number }>,
+  fmt: (n: number) => string,
+  names: Record<string, string> = {},
+): string[] {
+  const after: Record<string, { qty: number; amount: number }> = {};
+  const label: Record<string, string> = { ...names };
+  for (const l of newLines) {
+    if (!(l.quantity > 0)) continue;
+    const a = (after[l.product_id] ??= { qty: 0, amount: 0 });
+    a.qty += l.quantity;
+    a.amount += l.quantity * l.unit;
+    label[l.product_id] = label[l.product_id] ?? l.product_name;
+  }
+  const out: string[] = [];
+  const ids = Array.from(new Set([...Object.keys(old), ...Object.keys(after)]));
+  for (const id of ids) {
+    const b = old[id] ?? { qty: 0, amount: 0 };
+    const a = after[id] ?? { qty: 0, amount: 0 };
+    const name = label[id] ?? "—";
+    if (b.qty !== a.qty) out.push(`كمية «${name}»: ${b.qty} ← ${a.qty}`);
+    if (b.qty > 0 && a.qty > 0) {
+      const bu = r2(b.amount / b.qty), au = r2(a.amount / a.qty);
+      if (Math.abs(bu - au) >= 0.01) out.push(`سعر «${name}»: ${fmt(bu)} ← ${fmt(au)}`);
+    }
+  }
+  const bt = r2(Object.values(old).reduce((s, x) => s + x.amount, 0));
+  const at = r2(Object.values(after).reduce((s, x) => s + x.amount, 0));
+  if (out.length || Math.abs(bt - at) >= 0.01) out.push(`إجمالي المرتجع: ${fmt(bt)} ← ${fmt(at)}`);
+  return out;
+}

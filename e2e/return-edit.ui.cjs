@@ -132,14 +132,20 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   // 2. edit screen, pre-filled
   await btn.first().click(); await settle(page); await page.waitForTimeout(800);
   check("2. اتفتحت شاشة التعديل", page.url().includes(`edit=${R1}`) && await vis(page.getByText(/تعديل مرتجع بيع SR00076/)), page.url());
-  const qty = page.locator('input[type="number"]');
+  const qty = page.locator('input[type="number"]:not([aria-label^="سعر الوحدة"])');
   const q0 = await qty.nth(0).inputValue().catch(() => "?"), q1 = await qty.nth(1).inputValue().catch(() => "?");
   check("3. الكميات القديمة متملية (كنكة 1 + غسالة 1)", q0 === "1" && q1 === "1", `${q0} / ${q1}`);
   check("4. التاريخ مقفول على تاريخ القديم والفاتورة مقفولة", await vis(page.getByText(/نفس تاريخ المرتجع القديم/)) && await vis(page.getByText("IN03400")) && !(await vis(page.getByRole("button", { name: /تغيير الفاتورة/ }))));
 
+  // 2b. owner 2026-11-29: the price per piece is editable, never above the invoice's
+  const price = page.locator('input[aria-label^="سعر الوحدة"]');
+  check("4b. سعر الوحدة بيتكتب، وأقصاه سعره في الفاتورة", (await price.count()) === 2 && (await price.nth(0).getAttribute("max")) === "280" && await vis(page.getByText(/سعره في الفاتورة/).first()));
+  await price.nth(0).fill("500"); await page.waitForTimeout(200);
+  check("4c. سعر أعلى من الفاتورة بيرجع لسعرها (280)", (await price.nth(0).inputValue()) === "280", await price.nth(0).inputValue());
+
   // 3. remove the washer → «قبل ← بعد»
   await qty.nth(1).fill("0"); await page.waitForTimeout(400);
-  check("5. «قبل ← بعد» بيبيّن الغسالة 1 ← 0 والقيمة 2,080 ← 280", await vis(page.getByText(/1 ← 0/)) && await vis(page.getByText(/2,080.*←.*280|٢٬?٠٨٠.*←.*٢٨٠/)));
+  check("5. «قبل ← بعد» بيبيّن الغسالة 1 ← 0 والقيمة 2,080 ← 280", await vis(page.getByText(/كمية «غسالة ملابس أطفال كاسيل»: 1 ← 0/)) && await vis(page.getByText(/2,080.*←.*280|٢٬?٠٨٠.*←.*٢٨٠/)));
   await shot(page, "return-edit-2-form");
 
   // 4. reason required

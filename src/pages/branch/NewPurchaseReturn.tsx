@@ -39,7 +39,7 @@ import { loadAllPaymentMethods, choosable, PaymentMethodOption, methodRequiresRe
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
 import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
-import { canEditReturn, capsForEdit, editDiff, oldQtyByProduct } from "@/lib/returnEdit";
+import { canEditReturn, capsForEdit, fullEditDiff, oldAmountByProduct, oldQtyByProduct } from "@/lib/returnEdit";
 import { submitDocumentEdit, submitMessage } from "@/lib/documentEdit";
 
 interface Line extends VariantAttrs {
@@ -47,6 +47,8 @@ interface Line extends VariantAttrs {
   product_id: string;
   product_name: string;
   unit_cost: number;
+  /** the price on the purchase invoice — a purchase return goes back at it or higher, never lower (server too) */
+  min_unit: number;
   received_qty: number;
   already_returned: number;
   max_qty: number;
@@ -72,6 +74,8 @@ export default function NewPurchaseReturn() {
   // «تعديل المرتجع» (0131): ?edit=<return id> — saving cancels the old return and records the new one on its day
   const editId = params.get("edit");
   const [editOld, setEditOld] = useState<{ id: string; number: string; total: number; day: string; qty: Record<string, number>; balance?: number } | null>(null);
+  // the old return's quantity and money per product (edit mode) — for its prices and the full «قبل ← بعد»
+  const oldAmounts = useRef<Record<string, { qty: number; amount: number }>>({});
   const [editReason, setEditReason] = useState("");
   const nav = useNavigate();
 
@@ -170,6 +174,7 @@ export default function NewPurchaseReturn() {
           capacity: it.capacity ?? null,
           size: it.size ?? null,
           unit_cost: Number(it.cost_price),
+          min_unit: Number(it.cost_price),
           received_qty: recv,
           already_returned: ret,
           max_qty: max,
@@ -181,6 +186,11 @@ export default function NewPurchaseReturn() {
       // the old return counts as not there: its pieces are back in stock and pre-filled
       const caps = capsForEdit(newLines.map((l) => ({ product_id: l.product_id, doc_qty: l.received_qty, already_returned: l.already_returned, stock: stockById[l.product_id] ?? 0 })), editQty);
       newLines.forEach((l, i) => Object.assign(l, caps[i]));
+      // and the price per piece it went back at (owner 2026-11-29: typed, never below the invoice's)
+      newLines.forEach((l) => {
+        const o = oldAmounts.current[l.product_id];
+        if (o && o.qty > 0) l.unit_cost = Math.max(l.min_unit, Math.round((o.amount / o.qty) * 100) / 100);
+      });
     }
 
     setShipment(sh);
@@ -202,8 +212,9 @@ export default function NewPurchaseReturn() {
         nav(`/branch/${branchId}/purchase-returns/${editId}`);
         return;
       }
-      const { data: its } = await (supabase.from("purchase_return_items" as any) as any).select("product_id, quantity").eq("purchase_return_id", editId);
+      const { data: its } = await (supabase.from("purchase_return_items" as any) as any).select("product_id, quantity, total").eq("purchase_return_id", editId);
       const qty = oldQtyByProduct(its ?? []);
+      oldAmounts.current = oldAmountByProduct(((its ?? []) as any[]).map((x) => ({ product_id: x.product_id, quantity: x.quantity, amount: x.total })));
       setEditOld({ id: r.id, number: r.return_number, total: Number(r.total_amount ?? 0), day: String(r.invoice_date ?? r.created_at ?? ""), qty, balance: Number(r.refund_balance_amount ?? 0) });
       if (r.reason && COMMON_REASONS.includes(r.reason)) setReasonPick(r.reason);
       else if (r.reason) { setReasonPick("أخرى"); setReasonOther(r.reason); }
@@ -269,7 +280,7 @@ export default function NewPurchaseReturn() {
     setLines((cur) =>
       cur.map((l) => {
         const saved = (d.lines ?? []).find((x: Line) => x.product_id === l.product_id);
-        return saved ? { ...l, quantity: Math.min(saved.quantity, l.max_qty) } : l;
+        return saved ? { ...l, quantity: Math.min(saved.quantity, l.max_qty), unit_cost: Math.max(l.min_unit, Number(saved.unit_cost ?? l.unit_cost)) } : l;
       }),
     );
     setReasonPick(d.reasonPick ?? reasonPick);
@@ -306,7 +317,11 @@ export default function NewPurchaseReturn() {
       if (l.quantity > l.max_qty) return toast.error(`الكمية أكبر من المتاح للمنتج ${l.product_name} (متاح: ${l.max_qty})`);
     }
     if (editId && !editReason.trim()) return toast.error("اكتب سبب التعديل");
-    if (editId && editOld && editDiff(editOld.qty, activeLines).length === 0 && !window.confirm("الكميات زي ما هي — تحفظ التعديل (السبب / الملاحظات / طريقة الرد) برضه؟")) return;
+    for (const l of activeLines) {
+      if (!(l.unit_cost >= l.min_unit - 0.005)) return toast.error(`سعر مرتجع «${l.product_name}» مينفعش يبقى أقل من سعره في فاتورة الشراء (${formatEGP(l.min_unit)})`);
+    }
+    const fullDiff = editId && editOld ? fullEditDiff(oldAmounts.current, activeLines.map((l) => ({ product_id: l.product_id, product_name: l.product_name, quantity: l.quantity, unit: l.unit_cost })), formatEGP, Object.fromEntries(lines.map((l) => [l.product_id, l.product_name]))) : [];
+    if (editId && editOld && fullDiff.length === 0 && !window.confirm("الكميات والأسعار زي ما هي — تحفظ التعديل (السبب / الملاحظات / طريقة الرد) برضه؟")) return;
     if (!asDraft) {
       if (!mixedValid) return toast.error("مجموع التوزيع لازم يساوي إجمالي المرتجع");
       const needsRef = refundMode === "transfer" || (refundMode === "mixed" && transferPart > 0);
@@ -341,7 +356,8 @@ export default function NewPurchaseReturn() {
         refund_balance_amount: balancePart,
         invoice_date: invoiceDate,
       };
-      const itemsPayload = activeLines.map((l) => ({ shipment_item_id: l.shipment_item_id, quantity: l.quantity }));
+      // the typed price per piece (create_purchase_return refuses one below the invoice's)
+      const itemsPayload = activeLines.map((l) => ({ shipment_item_id: l.shipment_item_id, quantity: l.quantity, unit_cost: l.unit_cost }));
       if (editId) {
         // One transaction on the server: old return cancelled, new one on the old day (0131). The server keeps the
         // old recipient and the same purchase invoice; the date comes from the old return.
@@ -351,7 +367,7 @@ export default function NewPurchaseReturn() {
         const sub = await submitDocumentEdit({
           entity: "purchase_return", entityId: editId, label, reason: editReason.trim(),
           payload: { rpc: "edit_purchase_return", args: { _return_id: editId, _edit_reason: editReason.trim(), p_header: rest, p_items: itemsPayload },
-            diff: editOld ? editDiff(editOld.qty, activeLines as any).map((d) => `كمية «${d.name}»: ${d.before} ← ${d.after}`) : [] },
+            diff: fullDiff },
         });
         if (sub.mode === "requested") {
           formDraft.clear();
@@ -594,7 +610,12 @@ export default function NewPurchaseReturn() {
                       />
                     </div>
                     <div className="col-span-3 text-sm text-muted-foreground text-center">
-                      التكلفة: <b>{formatEGP(l.unit_cost)}</b>
+                      {/* owner 2026-11-29: the price is typed — the invoice's or higher, never lower */}
+                      <Input type="number" min={l.min_unit} step="0.01" value={l.unit_cost} disabled={l.max_qty === 0}
+                        aria-label={`سعر الوحدة — ${l.product_name}`} className="h-8 text-center tabular-nums"
+                        onChange={(e) => updateLine(i, { unit_cost: Number(e.target.value) || 0 })}
+                        onBlur={() => { if (!(l.unit_cost >= l.min_unit)) updateLine(i, { unit_cost: l.min_unit }); }} />
+                      <div className="text-[10px] mt-0.5">سعره في الفاتورة {formatEGP(l.min_unit)} (أو أكتر)</div>
                     </div>
                     <div className="col-span-2 text-sm text-center font-bold text-primary">
                       {formatEGP(l.quantity * l.unit_cost)}
@@ -745,12 +766,11 @@ export default function NewPurchaseReturn() {
               <div className="space-y-2 border-t pt-3">
                 <div className="text-xs font-bold text-muted-foreground">قبل ← بعد</div>
                 {(() => {
-                  const d = editDiff(editOld.qty, lines.filter((l) => l.quantity > 0), Object.fromEntries(lines.map((l) => [l.product_id, l.product_name])));
+                  const d = fullEditDiff(oldAmounts.current, lines.filter((l) => l.quantity > 0).map((l) => ({ product_id: l.product_id, product_name: l.product_name, quantity: l.quantity, unit: l.unit_cost })), formatEGP, Object.fromEntries(lines.map((l) => [l.product_id, l.product_name])));
                   return d.length === 0
-                    ? <div className="text-xs text-muted-foreground">الكميات زي ما هي</div>
-                    : d.map((r) => <div key={r.product_id} className="text-xs flex justify-between gap-2"><span className="truncate">{r.name}</span><b>{r.before} ← {r.after}</b></div>);
+                    ? <div className="text-xs text-muted-foreground">الكميات والأسعار زي ما هي</div>
+                    : d.map((t) => <div key={t} className="text-xs" data-testid="return-edit-diff">{t}</div>);
                 })()}
-                <div className="flex justify-between text-sm"><span>القيمة</span><b>{formatEGP(editOld.total)} ← {formatEGP(total)}</b></div>
                 <Label className="text-xs">سبب التعديل *</Label>
                 <Textarea rows={2} value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="مثال: المورد استلم 3 بس مش 5" />
               </div>

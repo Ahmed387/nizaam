@@ -25,6 +25,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { logAudit } from "@/lib/roles";
+import { belowCostLines, belowCostMessage, SELL_BELOW_COST_KEY } from "@/lib/sellBelowCost";
 import { formatEGP } from "@/lib/format";
 import { searchMatch, filterProductsBySearch } from "@/lib/search";
 import { toast } from "sonner";
@@ -621,7 +622,9 @@ export default function NewSale() {
     const effUnit = lineTotal / Math.max(1, i.quantity);
     return effUnit < i.cost_price;
   }), [items]);
-  const hasLoss = lossItems.length > 0;
+  // 0303: under the purchase price is allowed only with «البيع بأقل من سعر الشراء» (owner-granted; the server checks too)
+  const canSellBelowCost = canInBranch(SELL_BELOW_COST_KEY, branchId);
+  const hasLoss = lossItems.length > 0 && !canSellBelowCost;
 
   // ===== Total invoice discount % vs branch limit (real-time) =====
   const [allowedPct, setAllowedPct] = useState<number>(10);
@@ -1015,9 +1018,11 @@ export default function NewSale() {
         for (const it of items) {
           const lineTotal = Math.max(0, it.quantity * it.selling_price - it.line_discount);
           const eff = lineTotal / Math.max(1, it.quantity);
-          const floor = priceFloor === "cost" ? it.cost_price : it.market_price;
+          // 0303: the purchase-price floor is a permission now (below, for everyone); the market floor stays for cashiers
+          if (priceFloor === "cost") continue;
+          const floor = it.market_price;
           if (floor > 0 && eff < floor) {
-            return toast.error(`«${it.product_name}» — السعر أقل من ${priceFloor === "cost" ? "التكلفة" : "سعر السوق"} (${formatEGP(floor)})`);
+            return toast.error(`«${it.product_name}» — السعر أقل من سعر السوق (${formatEGP(floor)})`);
           }
         }
       }
@@ -1033,7 +1038,12 @@ export default function NewSale() {
     }
 
 
-    if (hasLoss && isCashierOnly) return toast.error(`لا يمكن إصدار الفاتورة — بيع بخسارة: ${lossItems.map(i => i.product_name).join("، ")}`);
+    // 0303 (owner 2026-11-29): under the purchase price only with «البيع بأقل من سعر الشراء» (the owner opens it per
+    // employee) — the server refuses it too; the owner / admins get a notification for every such sale
+    {
+      const below = belowCostLines(items);
+      if (below.length && !canInBranch(SELL_BELOW_COST_KEY, branchId)) return toast.error(belowCostMessage(below[0], formatEGP));
+    }
 
     // owner 2026-11-14 «يتشال»: no «تخصم من تحت حسابه؟» — the invoice records only the money really paid on it; the
     // customer's current account nets his old credit by itself (creditToApply stays 0)
@@ -2156,16 +2166,18 @@ export default function NewSale() {
               )}
             </div>
 
-            {hasLoss && (
-              <div className="mt-3 p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs">
+            {lossItems.length > 0 && (
+              <div data-testid="below-cost-box" className={`mt-3 p-3 rounded-lg text-xs ${hasLoss ? "bg-destructive/10 border border-destructive/30 text-destructive" : "bg-warning/10 border border-warning/40 text-warning"}`}>
                 <div className="flex items-center gap-2 font-bold mb-1">
-                  <AlertTriangle className="w-4 h-4" /> مش ممكن إصدار الفاتورة
+                  <AlertTriangle className="w-4 h-4" /> {hasLoss ? "مش ممكن إصدار الفاتورة" : "بيع بأقل من سعر الشراء"}
                 </div>
-                <div>المنتجات التالية بتتباع بأقل من سعر التكلفة:</div>
+                <div>المنتجات التالية بتتباع بأقل من سعر الشراء:</div>
                 <ul className="mt-1 list-disc list-inside">
                   {lossItems.map((i) => <li key={i.product_id}>{i.product_name}</li>)}
                 </ul>
-                <div className="mt-1">عدّل السعر أو خفّض الخصم أو تواصل مع المدير.</div>
+                <div className="mt-1">{hasLoss
+                  ? "عدّل السعر أو خفّض الخصم — البيع بأقل من سعر الشراء محتاج صلاحية بيفتحها المالك."
+                  : "مسموحلك — والمالك هيوصله إشعار بالفاتورة دي."}</div>
               </div>
             )}
 

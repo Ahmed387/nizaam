@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { formatEGP } from "@/lib/format";
+import { belowCostLines, netUnit } from "@/lib/sellBelowCost";
 import { Trash2, Plus, ArrowRight, Loader2, AlertTriangle, CreditCard, CalendarClock, User, Package, Calculator } from "lucide-react";
 import {
   AlertDialog,
@@ -466,8 +467,10 @@ export default function EditSaleInvoice() {
     const diff = buildDiff();
     // Include staged payment ops as changes
     const stagedLabels = stagedOps.map((op) => stagedOpLabel(op));
-    const fullDiff = [...diff, ...stagedLabels];
-    if (fullDiff.length === 0) {
+    // 0303: the owner reads, on the request, every line that goes under its purchase price (he gets a notification too)
+    const belowNotes = diff.length ? belowCostLines(clean).map((l) => `تحت سعر الشراء: «${l.product_name}» بـ ${formatEGP(netUnit(l))} وسعر شرائه ${formatEGP(l.cost_price)}`) : [];
+    const fullDiff = [...diff, ...stagedLabels, ...belowNotes];
+    if (diff.length === 0 && stagedLabels.length === 0) {
       toast.info("لم يتم تعديل أي بيانات");
       return;
     }

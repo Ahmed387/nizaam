@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canEditReturn, capsForEdit, editDiff, oldQtyByProduct } from "./returnEdit";
+import { canEditReturn, capsForEdit, editDiff, fullEditDiff, oldAmountByProduct, oldQtyByProduct } from "./returnEdit";
 import { DEFAULT_ROLE_PERMISSIONS, MANAGED_ROLES } from "./roles";
 
 describe("oldQtyByProduct", () => {
@@ -78,5 +78,28 @@ describe("«returns.update» (0132) — on for everyone but the viewer", () => {
     for (const role of MANAGED_ROLES) {
       expect(!!DEFAULT_ROLE_PERMISSIONS[role]?.["returns.update"], role).toBe(role !== "viewer");
     }
+  });
+});
+
+describe("«قبل ← بعد» كامل لطلب تعديل المرتجع (owner 2026-11-29)", () => {
+  const fmt = (n: number) => n.toLocaleString("en-US");
+  const old = oldAmountByProduct([{ product_id: "p1", quantity: 2, amount: 24000 }, { product_id: "p2", quantity: 1, amount: 500 }]);
+  it("quantity, unit price and the total", () => {
+    expect(fullEditDiff(old, [
+      { product_id: "p1", product_name: "تلاجة", quantity: 1, unit: 11500 },
+      { product_id: "p2", product_name: "خلاط", quantity: 1, unit: 500 },
+    ], fmt)).toEqual(["كمية «تلاجة»: 2 ← 1", "سعر «تلاجة»: 12,000 ← 11,500", "إجمالي المرتجع: 24,500 ← 12,000"]);
+  });
+  it("a price change alone shows the price and the total", () => {
+    expect(fullEditDiff(old, [
+      { product_id: "p1", product_name: "تلاجة", quantity: 2, unit: 11000 },
+      { product_id: "p2", product_name: "خلاط", quantity: 1, unit: 500 },
+    ], fmt)).toEqual(["سعر «تلاجة»: 12,000 ← 11,000", "إجمالي المرتجع: 24,500 ← 22,500"]);
+  });
+  it("nothing changed → nothing", () => {
+    expect(fullEditDiff(old, [
+      { product_id: "p1", product_name: "تلاجة", quantity: 2, unit: 12000 },
+      { product_id: "p2", product_name: "خلاط", quantity: 1, unit: 500 },
+    ], fmt)).toEqual([]);
   });
 });

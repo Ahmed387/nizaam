@@ -251,6 +251,7 @@ export const PERM_HELP: Record<string, string> = {
   net_profit: "رؤية أرقام صافي الربح في الكروت والتقارير. لو مقفولة الموظف هيشوف «غير مصرح» مكان الرقم.",
 
   // تعديل المستندات (0257): صاحب الشركة بس اللي يفتحها، وكل تعديل بيروح له طلب موافقة
+  sell_below_cost: "يبيع صنف بسعر (بعد خصم السطر) أقل من سعر شرائه — في فاتورة جديدة أو تعديل. من غيرها السيستم بيرفض الفاتورة. صاحب الشركة بس اللي بيفتحها، لموظف بعينه، وبيوصله إشعار بكل بيعة زي دي.",
   doc_edit_sales: "يطلب تعديل فاتورة بيع (أصنافها أو تاريخها) أو استرجاعها من الملغاة. التعديل بيستنى موافقة صاحب الشركة.",
   doc_edit_purchases: "يطلب تعديل فاتورة شراء (أصنافها أو تاريخها) أو استرجاعها. التعديل بيستنى موافقة صاحب الشركة.",
   doc_edit_returns: "يطلب تعديل مرتجع بيع أو شراء أو استرجاعه. التعديل بيستنى موافقة صاحب الشركة.",
@@ -264,10 +265,12 @@ export const SENSITIVE_PERMISSION_GROUPS: PermGroup[] = [
   { key: "doc_edit_purchases", label: "تعديل فواتير الشراء (بموافقة المالك)", actions: ["update"] },
   { key: "doc_edit_returns", label: "تعديل المرتجعات (بموافقة المالك)", actions: ["update"] },
   { key: "doc_edit_vouchers", label: "تعديل السندات (بموافقة المالك)", actions: ["update"] },
+  // 0303 (owner 2026-11-29): owner-granted, one employee at a time; the server refuses a sale line under its purchase price
+  { key: "sell_below_cost", label: "البيع بأقل من سعر الشراء (المالك بيفتحها)", actions: ["create"] },
 ];
 
-/** 0257: keys only the company owner grants, one employee at a time — no role, template, manager or default gives them. */
-export const isOwnerOnlyKey = (key: string) => /^doc_edit_[a-z]+\.update$/.test(key);
+/** 0257 / 0303: keys only the company owner grants, one employee at a time — no role, template, manager or default gives them. */
+export const isOwnerOnlyKey = (key: string) => /^(doc_edit_[a-z]+\.update|sell_below_cost\.create)$/.test(key);
 
 
 /** Full permission catalog used by the admin Role Permissions panel. */
