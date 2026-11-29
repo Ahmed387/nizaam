@@ -115,7 +115,7 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
       const row = table.querySelector(":scope > thead > tr:last-child") as HTMLElement | null;
       const rr = row?.getBoundingClientRect();
       const tr = table.getBoundingClientRect();
-      const top = rr && rr.height > 0 ? rr.top - tr.top + rr.height / 2 - 11 : 6;
+      const top = rr && rr.height > 0 ? rr.top - tr.top + rr.height / 2 - 16 : 4;
       el.style.setProperty("--cols-top", `${Math.max(0, Math.round(top))}px`);
     };
     fit();
@@ -383,9 +383,11 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
           <button type="button" ref={btnRef} aria-expanded={!!menu} data-testid="cols-button"
             aria-label={hidden.length ? `الأعمدة (${hidden.length} مخفي)` : "الأعمدة"} title={hidden.length ? `الأعمدة — ${hidden.length} مخفي` : "الأعمدة"}
             onClick={() => { if (menu) setMenu(null); else place(); }}
-            style={{ marginTop: "var(--cols-top, 6px)", marginInlineEnd: 2 }}
-            className={`relative flex h-[22px] w-[22px] items-center justify-center rounded-md border bg-card text-sm leading-none shadow-sm hover:bg-muted ${hidden.length ? "text-primary border-primary/50" : "text-muted-foreground"}`}>
-            <span aria-hidden className="before:content-['⋯']" />
+            style={{ marginTop: "var(--cols-top, 4px)", marginInlineEnd: 6 }}
+            // owner 2026-11-29 «زي اللي في كلود»: a 32px rounded square raised over the last title (opaque, thin border,
+            // soft shadow), three bold dots in the text colour
+            className={`relative flex h-8 w-8 items-center justify-center rounded-[10px] border bg-background text-foreground shadow-[0_1px_3px_rgba(0,0,0,0.18)] transition-colors hover:bg-muted ${hidden.length ? "border-primary/60" : "border-border"}`}>
+            <span aria-hidden className="text-[17px] font-black leading-none tracking-[-0.05em] before:content-['•••']" />
             {hidden.length > 0 && (
               <span aria-hidden className="absolute -top-1.5 -end-1.5 min-w-[14px] rounded-full bg-primary px-0.5 text-[9px] font-bold leading-[14px] text-primary-foreground after:content-[attr(data-n)]" data-n={hidden.length} />
             )}
