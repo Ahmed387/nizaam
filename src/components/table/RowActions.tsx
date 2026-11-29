@@ -196,7 +196,7 @@ export function RowActionsLayer({ table, uid, cols }: { table: HTMLTableElement;
   const css = useMemo(() => cols.map((k) => `@media (min-width: 768px) {
   [data-cr="${uid}"] > tbody > tr > td:nth-child(${k})[data-ra]:not([data-ra-show]) > *:not([data-ra-holder]) { display: none !important; }
   [data-cr="${uid}"] > tbody > tr > td:nth-child(${k})[data-ra] { text-align: center; }
-  [data-cr="${uid}"] > thead > tr:last-child > th:nth-child(${k}) { white-space: nowrap; }${k === last ? `
+  [data-cr="${uid}"] > thead > tr:last-child > th:nth-child(${k}) { white-space: nowrap; min-width: 150px; }${k === last ? `
   [data-cr="${uid}"] > tbody > tr > td:nth-child(${k}):not([colspan]),
   [data-cr="${uid}"] > thead > tr:last-child > th:nth-child(${k}) { position: sticky; inset-inline-end: 0; z-index: 2; background: hsl(var(--card)); box-shadow: inset 1px 0 0 hsl(var(--border)); }` : ""}
 }

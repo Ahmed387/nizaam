@@ -289,6 +289,23 @@ const th = (page, label) => page.locator("table[data-cr] thead th").filter({ has
   const vatGone = await widths(page);
   check("11b. «إخفاء العمود» من ⋯", vatGone["الضريبة"] === 0 || vatGone["الضريبة"] === undefined, String(vatGone["الضريبة"]));
 
+  // 12-0. owner 2026-11-29: the columns button is an icon ⋯ inside the title row, on the visible edge while scrolling sideways
+  const colsPos = async () => page.evaluate(() => {
+    const b = document.querySelector('[data-testid="cols-button"]'); const t = b && document.querySelector("table[data-cr]");
+    if (!b || !t) return null;
+    const row = t.querySelector(":scope > thead > tr:last-child").getBoundingClientRect(); const r = b.getBoundingClientRect();
+    const sc = t.parentElement; const box = sc.getBoundingClientRect();
+    return { inRow: r.top >= row.top - 1 && r.bottom <= row.bottom + 1, visible: r.left >= box.left - 1 && r.right <= box.right + 1,
+      text: (b.textContent || "").trim(), label: b.getAttribute("aria-label"), canScroll: sc.scrollWidth > sc.clientWidth + 4, sc: !!sc };
+  });
+  const p0 = await colsPos();
+  check("12-0a. زرار الأعمدة أيقونة ⋯ جوه صف العناوين (مش زرار مكتوب فوق الجدول)", !!p0 && p0.inRow && p0.text === "" && /الأعمدة/.test(p0.label || ""), JSON.stringify(p0));
+  await page.evaluate(() => { const t = document.querySelector("table[data-cr]"); t.parentElement.scrollLeft = -t.parentElement.scrollWidth; t.parentElement.dispatchEvent(new Event("scroll")); });
+  await page.waitForTimeout(150);
+  const p1 = await colsPos();
+  check("12-0b. وانت بتمرر الجدول يمين وشمال الزرار فاضل ظاهر على الحافة", !!p1 && p1.visible && p1.inRow, JSON.stringify(p1));
+  await page.evaluate(() => { const t = document.querySelector("table[data-cr]"); t.parentElement.scrollLeft = 0; });
+
   // 12. «الأعمدة»: search, groups, «مختصر» / «الكل»
   await page.getByTestId("cols-button").first().click(); await page.waitForTimeout(150);
   const menuText = await page.getByTestId("cols-menu").innerText();

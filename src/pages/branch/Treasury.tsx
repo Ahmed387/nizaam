@@ -700,29 +700,15 @@ export default function Treasury() {
           <TooltipProvider delayDuration={200}>
           <PermPart page="treasury" part="selection_bar"><TreasurySelectionBar rows={Array.from(selected.values())} branchId={branchId!} onSelectPage={() => setSelected(new Map(filtered.map((r: any) => [r.id, r])))}
                                 onClear={() => setSelected(new Map())} /></PermPart>
+          {/* owner 2026-11-29: above the table, plainly — «داخل / خارج» are the sums of THIS page's movements, + the net */}
+          {filtered.length > 0 && <PageSums rows={footerRows} wholeMode={wholeMode} testId="treasury-page-sums" top />}
           <DataTable mobileCards permPage="treasury" permTable="moves" loading={wholeMode ? !listRes : loading} rows={filtered} indexColumn={{ offset: (page - 1) * PAGE_SIZE }} minTableWidth="1500px"
             excel={{ id: reversalView ? "reversals" : "movements", server: tableAdapter }}
             getRowKey={(r: any) => r.id}
             isRowExpanded={(r: any) => expandedId === r.id}
             renderExpandedRow={(r: any) => <MovementDetailsRow r={r} branchId={branchId!} />}
             footer={filtered.length ? (
-              // owner 2026-11-29: say plainly what these sums cover (this page's rows, or every page) + the net
-              (() => {
-                const inn = footerRows.filter((r: any) => r.type === "income").reduce((x: number, r: any) => x + Number(r.amount || 0), 0);
-                const out = footerRows.filter((r: any) => r.type !== "income").reduce((x: number, r: any) => x + Number(r.amount || 0), 0);
-                return (
-                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2 text-sm" data-testid="treasury-page-sums">
-                    <span className="text-xs text-muted-foreground">
-                      {wholeMode ? `مجموع كل الحركات اللي بالفلتر (${footerRows.length} حركة)` : `مجموع الحركات اللي في الصفحة دي بس (${footerRows.length} حركة) — مش الفترة كلها`}
-                    </span>
-                    <span className="flex flex-wrap items-center gap-4">
-                      <span>داخل: <b className="text-success tabular-nums">{formatEGP(inn)}</b></span>
-                      <span>خارج: <b className="text-destructive tabular-nums">{formatEGP(out)}</b></span>
-                      <span>الصافي: <b className={`tabular-nums ${inn - out < 0 ? "text-destructive" : "text-success"}`}>{formatEGP(inn - out)}</b></span>
-                    </span>
-                  </div>
-                );
-              })()
+              <tr><td colSpan={99} className="p-0"><PageSums rows={footerRows} wholeMode={wholeMode} testId="treasury-page-sums-bottom" /></td></tr>
             ) : undefined}
             columns={[
               // owner order 2026-10-16: ✓ · رقم السند · اسم الحساب · المبلغ · التصنيف · طريقة الدفع · التاريخ · الحالة · المصدر · … · إجراءات
@@ -1115,6 +1101,25 @@ function TreasurySelectionBar({ rows, branchId, onSelectPage, onClear }: { rows:
           <Button size="sm" variant="ghost" className="h-7" onClick={onClear}>إلغاء التحديد</Button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** «داخل / خارج / الصافي» of the movements the table shows, with a line saying what they cover (owner 2026-11-29). */
+function PageSums({ rows, wholeMode, testId, top }: { rows: any[]; wholeMode: boolean; testId: string; top?: boolean }) {
+  const inn = rows.filter((r) => r.type === "income").reduce((x, r) => x + Number(r.amount || 0), 0);
+  const out = rows.filter((r) => r.type !== "income").reduce((x, r) => x + Number(r.amount || 0), 0);
+  return (
+    <div data-testid={testId}
+      className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2 text-sm ${top ? "mb-2 rounded-lg border border-border bg-surface-2" : ""}`}>
+      <span className={top ? "text-xs font-semibold text-foreground" : "text-xs text-muted-foreground"}>
+        {wholeMode ? `«داخل / خارج» = مجموع كل الحركات اللي بالفلتر (${rows.length} حركة)` : `«داخل / خارج» = مجموع الحركات اللي في الصفحة دي بس (${rows.length} حركة) — مش الفترة كلها`}
+      </span>
+      <span className="flex flex-wrap items-center gap-4">
+        <span>داخل: <b className="text-success tabular-nums">{formatEGP(inn)}</b></span>
+        <span>خارج: <b className="text-destructive tabular-nums">{formatEGP(out)}</b></span>
+        <span>الصافي: <b className={`tabular-nums ${inn - out < 0 ? "text-destructive" : "text-success"}`}>{formatEGP(inn - out)}</b></span>
+      </span>
     </div>
   );
 }

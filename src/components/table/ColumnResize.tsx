@@ -97,16 +97,27 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
   const togglePinned = (label: string) => { const n = pinned.includes(label) ? pinned.filter((x) => x !== label) : [...pinned, label]; setPinned(n); saveList(pinKey, n); };
   const [menu, setMenu] = useState<{ top: number; right: number } | null>(null);
   const [colMenu, setColMenu] = useState<{ label: string; top: number; right: number } | null>(null);
-  // the «الأعمدة» button lives in a small host placed right before the table
+  // the columns button (owner 2026-11-29: an icon ⋯ inside the title row, not a «الأعمدة» button above the table): a
+  // zero-height strip right before the table, as wide as the table, holds it at the table's end; the button is sticky
+  // on the end edge, so while the table scrolls sideways it stays on the visible edge of the title row
   const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => {
     if (!table?.parentElement) { setHost(null); return; }
     const el = document.createElement("div");
-    el.setAttribute("data-no-print", ""); el.setAttribute("data-xf-ignore", "");
-    el.className = "print:hidden sticky right-0 z-20 flex justify-start h-6 w-max";
+    el.setAttribute("data-no-print", ""); el.setAttribute("data-xf-ignore", ""); el.setAttribute("data-cols-host", "");
+    el.className = "print:hidden relative z-30 flex justify-end h-0 overflow-visible";
     table.parentElement.insertBefore(el, table);
+    const fit = () => {
+      el.style.width = `${Math.max(table.offsetWidth, 1)}px`;
+      const row = table.querySelector(":scope > thead > tr:last-child") as HTMLElement | null;
+      const top = row ? row.offsetTop + row.offsetHeight / 2 - 11 : 6;
+      el.style.setProperty("--cols-top", `${Math.max(0, Math.round(top))}px`);
+    };
+    fit();
+    let ro: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== "undefined") { ro = new ResizeObserver(fit); ro.observe(table); }
     setHost(el);
-    return () => { el.remove(); setHost(null); };
+    return () => { ro?.disconnect(); el.remove(); setHost(null); };
   }, [table]);
 
   // the width of the frame the table sits in (the flexible column fills it; option ج scales to it)
@@ -306,7 +317,8 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
     const el = btnRef.current;
     if (!el || !el.isConnected) { setMenu(null); return; }
     const r = el.getBoundingClientRect();
-    const next = { top: Math.round(r.bottom + 2), right: Math.round(Math.max(4, window.innerWidth - r.right)) };
+    // the button sits on the table's end edge: the 240px list opens from it toward the inside of the page
+    const next = { top: Math.round(r.bottom + 2), right: Math.round(Math.min(Math.max(4, window.innerWidth - r.left - 240), Math.max(4, window.innerWidth - r.right))) };
     setMenu((m) => (m && m.top === next.top && m.right === next.right ? m : next));
   }, []);
   const open = !!menu || !!colMenu;
@@ -362,11 +374,16 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
       {hideCss && <style>{hideCss}</style>}
       {pinCss && <style>{pinCss}</style>}
       {host && heads.length > 1 && createPortal(
-        <div>
+        <div className="sticky h-0" style={{ insetInlineEnd: 0 }}>
           <button type="button" ref={btnRef} aria-expanded={!!menu} data-testid="cols-button"
+            aria-label={hidden.length ? `الأعمدة (${hidden.length} مخفي)` : "الأعمدة"} title={hidden.length ? `الأعمدة — ${hidden.length} مخفي` : "الأعمدة"}
             onClick={() => { if (menu) setMenu(null); else place(); }}
-            className={`rounded-md border px-2 py-0.5 text-[11px] leading-5 bg-background hover:bg-muted ${hidden.length ? "text-primary font-bold" : "text-muted-foreground"}`}>
-            الأعمدة{hidden.length ? ` (${hidden.length} مخفي)` : ""}
+            style={{ marginTop: "var(--cols-top, 6px)", marginInlineEnd: 2 }}
+            className={`relative flex h-[22px] w-[22px] items-center justify-center rounded-md border bg-card text-sm leading-none shadow-sm hover:bg-muted ${hidden.length ? "text-primary border-primary/50" : "text-muted-foreground"}`}>
+            <span aria-hidden className="before:content-['⋯']" />
+            {hidden.length > 0 && (
+              <span aria-hidden className="absolute -top-1.5 -end-1.5 min-w-[14px] rounded-full bg-primary px-0.5 text-[9px] font-bold leading-[14px] text-primary-foreground after:content-[attr(data-n)]" data-n={hidden.length} />
+            )}
           </button>
           {menu && createPortal(
             <div className="fixed z-[100] max-h-80 w-60 overflow-y-auto overscroll-contain rounded-lg border bg-popover p-1.5 text-[13px] shadow-lg" dir="rtl" style={{ top: menu.top, right: menu.right }} data-testid="cols-menu" data-cols-menu data-xf-ignore onPointerDown={(e) => e.stopPropagation()}>
