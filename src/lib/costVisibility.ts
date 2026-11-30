@@ -7,3 +7,7 @@
 export function canSeeCost(a: { isAdmin: boolean; hasRole: (r: any) => boolean }): boolean {
   return !!a.isAdmin || a.hasRole("branch_manager") || a.hasRole("accountant");
 }
+
+/** the cost shown for a product = its moving average when known, else its cost price */
+export const costOf = (r: { avg_cost?: number | null; cost_price?: number | null }) =>
+  Number(r.avg_cost) > 0 ? Number(r.avg_cost) : Number(r.cost_price ?? 0);

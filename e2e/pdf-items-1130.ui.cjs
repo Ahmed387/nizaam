@@ -10,6 +10,7 @@ const REF = "kkfiplnucefytutlwaiz";
 const T = "5316fbfe-b862-4c91-b48b-1d81c8aa5a71";
 const OWNER = "85c76e60-3d27-4a99-8cd7-c8f8b39d914a";
 const B1 = "1329f6cc-0000-0000-0000-000000000001";
+const B2 = "1329f6cc-0000-0000-0000-000000000002";
 
 const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const jwt = (sub) => `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url({ sub, role: "authenticated", aud: "authenticated", exp: 4102444800 })}.sig`;
@@ -86,7 +87,9 @@ function makeDb() {
     profiles: [{ id: OWNER, name: "احمد ناصر", username: "an.ayoub98", tenant_id: T, is_active: true }, { id: CASHIER, name: "ا/محمود علاء ضيف", username: "cashier1", tenant_id: T, is_active: true }],
     user_roles: [{ user_id: OWNER, role: "owner", tenant_id: T }, { user_id: OWNER, role: "admin", tenant_id: T }],
     branch_users: [],
-    branches: [{ id: B1, name: "معرض سكة تلة", code: "B1", tenant_id: T, is_active: true, is_system: false, platform_paused: false }],
+    branches: [{ id: B1, name: "معرض سكة تلة", code: "B1", tenant_id: T, is_active: true, is_system: false, platform_paused: false },
+      { id: B2, name: "معرض شلبى", code: "B2", tenant_id: T, is_active: true, is_system: false, platform_paused: false }],
+    price_list_sources: [],
     tenants: [{ id: T, name: "A & N", slug: "an", is_suspended: false, owner_user_id: OWNER, setup_completed: true }],
     employees: [],
     role_permissions: [],
@@ -99,6 +102,7 @@ function makeDb() {
     products: [
       { id: PRODUCT, name: "ثلاجة توشيبا 16 قدم", sku: "1001", branch_id: B1, tenant_id: T, quantity: 3, avg_cost: 15000, cost_price: 15000, selling_price: 18000, low_stock_alert: 1, initial_stock_date: "2026-01-01" },
       { id: uuid("e0000001", 2), name: "سخان اوليمبيك 50 لتر", sku: "1002", branch_id: B1, tenant_id: T, quantity: 5, avg_cost: 4000, cost_price: 4000, selling_price: 5200, low_stock_alert: 1, initial_stock_date: "2026-01-01" },
+      { id: uuid("e0000001", 9), name: "تكييف شارب 1.5 حصان", sku: "2001", branch_id: B2, tenant_id: T, quantity: 7, avg_cost: 20000, cost_price: 20000, selling_price: 24000, low_stock_alert: 1, initial_stock_date: "2026-01-01" },
       { id: uuid("e0000001", 3), name: "غسالة فريش 8 ك", sku: "1003", branch_id: B1, tenant_id: T, quantity: 2, avg_cost: 9000, cost_price: 9000, selling_price: 11500, low_stock_alert: 1, initial_stock_date: "2026-01-01" },
     ],
     profiles_extra: [],
@@ -274,14 +278,22 @@ async function menuItems(page, testId) {
   check("المخزون (المالك): عمود «متوسط سعر الشراء» ظاهر", await vis(page.locator("th", { hasText: "متوسط سعر الشراء" })));
   await shot(page, "pdf1130-1-inventory-owner");
 
-  await page.getByRole("tab", { name: "قائمة اسعار الشركات" }).click(); await settle(page);
-  const pl = page.getByTestId("company-price-list");
-  check("قائمة الأسعار: ظاهرة", await vis(pl));
-  check("قائمة الأسعار: فيها «المخزن»", await vis(page.getByTestId("price-list-store")));
-  check("قائمة الأسعار: 3 أصناف", await vis(pl.getByText("3 صنف — للعرض بس")));
-  check("قائمة الأسعار (المالك): سعر الشراء ظاهر", (await page.getByTestId("price-list-cost").count()) === 3);
-  check("قائمة الأسعار: مفيش زراير تعديل / حذف / أرشفة", (await pl.getByRole("button", { name: /تعديل|حذف|أرشف|حفظ/ }).count()) === 0);
-  check("قائمة الأسعار: صف الإجراءات مش ظاهر في التاب ده", !(await vis(page.getByTestId("inventory-actions-row"))));
+  // owner 2026-11-30 «انت فهمتني غلط»: «المخزن» is in «الأصناف المتاحة» (another branch = view only)
+  const store = page.getByTestId("inventory-store");
+  check("المخزون: «المخزن» في تاب الأصناف المتاحة", await vis(store));
+  await store.selectOption(B2); await settle(page);
+  check("المخزن التاني: أصنافه هو بس", /تكييف شارب/.test(await page.locator("main").innerText()) && !/ثلاجة توشيبا/.test(await page.locator("main").innerText()));
+  check("المخزن التاني: للعرض بس (من غير منتج جديد ولا ⋮ ولا تعديل)", await vis(page.getByTestId("inventory-other-store"))
+    && !(await vis(row.getByRole("button", { name: /منتج جديد/ }))) && !(await vis(page.getByTestId("inventory-actions")))
+    && (await page.getByTitle("تعديل بيانات المنتج").count()) === 0);
+  await shot(page, "pdf1130-2-other-store");
+  await page.getByRole("button", { name: "ارجع لمخزن الفرع ده" }).click(); await settle(page);
+  check("ارجع لمخزن الفرع: أصناف الفرع ورجع «منتج جديد»", /ثلاجة توشيبا/.test(await page.locator("main").innerText()) && await vis(row.getByRole("button", { name: /منتج جديد/ })));
+  // «قائمة اسعار الشركات» = the company price lists page
+  await page.getByRole("tab", { name: "قائمة اسعار الشركات" }).click(); await settle(page); await page.waitForTimeout(800);
+  const mainTxt = await page.locator("main").innerText();
+  check("قائمة اسعار الشركات: صفحة قائمة الأسعار (موردين / إضافة مورد)", /إضافة مورد/.test(mainTxt) || /لا يوجد موردين/.test(mainTxt), mainTxt.slice(0, 160).replace(/\n/g, " "));
+  check("قائمة اسعار الشركات: صف الإجراءات مش ظاهر في التاب ده", !(await vis(page.getByTestId("inventory-actions-row"))));
   await shot(page, "pdf1130-2-price-list-owner");
 
   // ===== 2) contacts as the owner
@@ -305,8 +317,8 @@ async function menuItems(page, testId) {
   check("المخزون (الكاشير): عمود «اخر سعر الشراء» مش ظاهر", !(await vis(c2.page.locator("th", { hasText: "اخر سعر الشراء" }))));
   check("المخزون (الكاشير): سعر البيع ظاهر", await vis(c2.page.locator("th", { hasText: "سعر البيع" })));
   await shot(c2.page, "pdf1130-4-inventory-cashier");
-  await c2.page.getByRole("tab", { name: "قائمة اسعار الشركات" }).click(); await settle(c2.page);
-  check("قائمة الأسعار (الكاشير): سعر الشراء مش ظاهر", (await c2.page.getByTestId("price-list-cost").count()) === 0 && (await vis(c2.page.getByTestId("company-price-list"))));
+  check("المخزون (الكاشير): مفيش «المخزن» (فرعه بس)", !(await vis(c2.page.getByTestId("inventory-store"))));
+  check("المخزون (الكاشير): مفيش تاب «قائمة اسعار الشركات»", !(await vis(c2.page.getByRole("tab", { name: "قائمة اسعار الشركات" }))));
   await c2.page.goto(`${BASE}/branch/${B1}/contacts`); await settle(c2.page);
   if (await vis(c2.page.getByRole("button", { name: /إضافة جهة/ }))) {
     await c2.page.getByRole("button", { name: /إضافة جهة/ }).first().click(); await c2.page.waitForTimeout(500);

@@ -1,12 +1,13 @@
 import { fetchLastPurchaseCosts } from "@/lib/lastPurchaseCost";
 import { readAll } from "@/hooks/useWholeList";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { PermTable } from "@/components/PermTable";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { PermPart, usePartVisible } from "@/contexts/PermCustomize";
-import { CompanyPriceList, costOf } from "@/components/inventory/CompanyPriceList";
+// «قائمة اسعار الشركات» = the admin price lists page, loaded only when its tab opens
+const CompanyPriceLists = lazy(() => import("@/pages/admin/PriceList"));
 import { HeaderActionsMenu } from "@/components/layout/HeaderActionsMenu";
-import { canSeeCost } from "@/lib/costVisibility";
+import { canSeeCost, costOf } from "@/lib/costVisibility";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
@@ -69,8 +70,8 @@ export default function Inventory() {
   const nav = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
-  const initialTab = ["products", "price_list", "transfers", "adjustments", "count"].includes(tabParam ?? "") ? tabParam! : "products";
-  const { user, profile, tenantId, isAdmin, hasRole, canInBranch } = useAuth();
+  const tabAsked = ["products", "price_list", "transfers", "adjustments", "count"].includes(tabParam ?? "") ? tabParam! : "products";
+  const { user, profile, tenantId, isAdmin, hasRole, canInBranch, can, branches } = useAuth();
   const [rows, setRows] = useState<any[]>([]);
   // «التحديد» (owner 2026-11-11): rows picked for «تصدير المحدد»
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -114,15 +115,25 @@ export default function Inventory() {
   // Reference detail drill-down
   const [refDetail, setRefDetail] = useState<{ type: string; title: string; rows: any[]; loading: boolean } | null>(null);
 
+  // owner 2026-11-30: «المخزن» in «الأصناف المتاحة» — owner / admin, branch manager and accountant may look at another
+  // branch's stock; it is READ ONLY there (no new / edit / archive / barcodes / import — those stay in that branch itself)
+  const [viewBranch, setViewBranch] = useState<string | undefined>(branchId);
+  useEffect(() => { setViewBranch(branchId); }, [branchId]);
+  const otherView = !!viewBranch && viewBranch !== branchId;
   // 0264 (owner 2026-11-18): the buttons follow «المخزون ← يضيف / يعدل / يلغي» in this branch (the server checks the same)
-  const canNewProduct = canInBranch("inventory.create", branchId);
-  const canEditProduct = canInBranch("inventory.update", branchId);
-  const canHardDelete = isAdmin;
-  const canArchiveProduct = canInBranch("inventory.delete", branchId) || canHardDelete;
+  const canNewProduct = canInBranch("inventory.create", branchId) && !otherView;
+  const canEditProduct = canInBranch("inventory.update", branchId) && !otherView;
+  const canHardDelete = isAdmin && !otherView;
+  const canArchiveProduct = (canInBranch("inventory.delete", branchId) || isAdmin) && !otherView;
   const canManageInventory = canNewProduct || canEditProduct || canArchiveProduct;
   // owner 2026-11-30: purchase prices only for owner / admin, branch manager, accountant (same rule as the sale screen)
   const seeCost = canSeeCost({ isAdmin, hasRole });
   const partShown = usePartVisible("inventory");
+  const storeChoices = canSeeCost({ isAdmin, hasRole }) ? branches : branches.filter((b) => b.id === branchId);
+  const viewName = branches.find((b) => b.id === viewBranch)?.name ?? "";
+  // «قائمة اسعار الشركات» = the company price lists page (same permission as «الفروع والمخزون ← قائمة الأسعار»)
+  const canPriceLists = can("admin_catalog_pricelist.view");
+  const initialTab = tabAsked === "price_list" && !canPriceLists ? "products" : tabAsked;
 
   const uploadImage = async (file: File) => {
     setUploading(true);
@@ -139,9 +150,10 @@ export default function Inventory() {
 
   const load = async () => {
     setLoading(true);
-    const data = await fetchAllRows<any>(() => supabase.from("products").select("*, categories(name)").eq("branch_id", branchId).order("created_at", { ascending: false }).order("id")).catch(() => [] as any[]);
+    const b = viewBranch ?? branchId;
+    const data = await fetchAllRows<any>(() => supabase.from("products").select("*, categories(name)").eq("branch_id", b).order("created_at", { ascending: false }).order("id")).catch(() => [] as any[]);
     // «آخر سعر الشراء» (0201): the newest purchase invoice line of each product; a failure only leaves the column empty
-    const last = await fetchLastPurchaseCosts(branchId ?? null).catch(() => new Map<string, number>());
+    const last = await fetchLastPurchaseCosts(b ?? null).catch(() => new Map<string, number>());
     setRows(data.map((r: any) => ({ ...r, last_purchase_cost: last.get(r.id) ?? null }))); setLoading(false);
   };
   useEffect(() => {
@@ -155,6 +167,7 @@ export default function Inventory() {
       }
     });
   }, [branchId]);
+  useEffect(() => { if (viewBranch) load(); }, [viewBranch]); // eslint-disable-line react-hooks/exhaustive-deps
   useRealtimeRefresh(["products", "categories", "stock_adjustments", "product_batches"], load);
 
   const openEditAll = (r: any) => {
@@ -665,7 +678,7 @@ export default function Inventory() {
       <Tabs value={initialTab} onValueChange={(v) => setSearchParams(v === "products" ? {} : { tab: v })}>
         <TabsList className="flex flex-wrap gap-1 h-auto p-1.5">
           <TabsTrigger value="products" className="text-base font-bold px-4 py-2">الأصناف المتاحة في المخزن</TabsTrigger>
-          <TabsTrigger value="price_list" className="text-base font-bold px-4 py-2">قائمة اسعار الشركات</TabsTrigger>
+          {canPriceLists && <TabsTrigger value="price_list" className="text-base font-bold px-4 py-2">قائمة اسعار الشركات</TabsTrigger>}
           <TabsTrigger value="transfers" className="text-base font-bold px-4 py-2">نقل المخزون بين الفروع</TabsTrigger>
           <div className="inline-flex items-center">
             <TabsTrigger value="adjustments" className="text-base font-bold px-4 py-2 rounded-l-none">
@@ -745,21 +758,38 @@ export default function Inventory() {
 
         {/* PDF item 2 (owner 2026-11-30): «منتج جديد» under the tabs on the left, the rest in ⋮ next to it */}
         {initialTab === "products" && (
-          <div className="flex flex-wrap justify-end gap-2 mt-3" data-testid="inventory-actions-row">
-            <HeaderActionsMenu testId="inventory-actions" items={[
+          <div className="flex flex-wrap items-center gap-2 mt-3" data-testid="inventory-actions-row">
+            {storeChoices.length > 1 && (
+              <label className="flex items-center gap-2 text-sm">
+                <span className="text-muted-foreground">المخزن</span>
+                <select className="h-9 rounded-md border bg-background px-2 text-sm min-w-[12rem]" value={viewBranch ?? ""} data-testid="inventory-store"
+                  onChange={(e) => { setPicked(new Set()); setViewBranch(e.target.value); }}>
+                  {storeChoices.map((b) => <option key={b.id} value={b.id}>{b.name}{b.id === branchId ? " (الفرع ده)" : ""}</option>)}
+                </select>
+              </label>
+            )}
+            <span className="flex-1" />
+            {!otherView && <HeaderActionsMenu testId="inventory-actions" items={[
               { label: "طباعة باركود", icon: <Barcode className="w-4 h-4" />, onClick: () => nav(`/branch/${branchId}/inventory/barcodes`), show: canManageInventory && partShown("barcode_buttons") },
               { label: "طباعة باركود الكل", icon: <Barcode className="w-4 h-4" />, onClick: () => nav(`/branch/${branchId}/inventory/barcodes?all=1`), show: canManageInventory && partShown("barcode_buttons") },
               { label: "استيراد Excel", icon: <Upload className="w-4 h-4" />, onClick: () => setImportOpen(true), show: canNewProduct && partShown("import_button") },
               { label: "تصدير Excel", icon: <FileSpreadsheet className="w-4 h-4" />, onClick: () => exportInventory("excel"), disabled: !filtered.length },
               { label: "تصدير PDF", icon: <Printer className="w-4 h-4" />, onClick: () => exportInventory("pdf"), disabled: !filtered.length },
-            ]} />
+            ]} />}
             {canNewProduct && <PermPart page="inventory" part="new_product_button"><Button className="btn-gradient" onClick={() => setOpen(true)}><Plus className="w-4 h-4 ml-1" /> منتج جديد</Button></PermPart>}
           </div>
         )}
 
-        <TabsContent value="price_list" className="mt-4">
-          {branchId && <CompanyPriceList branchId={branchId} />}
-        </TabsContent>
+        {initialTab === "products" && otherView && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="inventory-other-store">
+            <span>بتعرض مخزن <b>{viewName}</b> — <b>للعرض بس</b>. الإضافة والتعديل والأرشفة من الفرع نفسه.</span>
+            <Button size="sm" variant="outline" className="ms-auto" onClick={() => { setPicked(new Set()); setViewBranch(branchId); }}>ارجع لمخزن الفرع ده</Button>
+          </div>
+        )}
+
+        {canPriceLists && <TabsContent value="price_list" className="mt-4">
+          <Suspense fallback={<div className="p-12 text-center text-muted-foreground">جاري التحميل…</div>}><CompanyPriceLists embedded /></Suspense>
+        </TabsContent>}
 
         <TabsContent value="products" className="mt-4">
           <UnifiedDocumentFilters
@@ -848,7 +878,7 @@ export default function Inventory() {
                       <tr
                         key={r.id}
                         className={`border-b border-border last:border-0 hover:bg-muted/40 ${i % 2 ? "bg-surface/20" : "bg-card"}`}
-                        onDoubleClick={() => nav(`/branch/${branchId}/inventory/${r.id}/movements`)}
+                        onDoubleClick={() => nav(`/branch/${viewBranch ?? branchId}/inventory/${r.id}/movements`)}
                       >
                         <td className="px-2 py-3 align-middle text-center text-muted-foreground tabular-nums">{i + 1}</td>
                         <td className="px-2 py-3 align-middle text-center" onDoubleClick={(e) => e.stopPropagation()}>
@@ -905,7 +935,7 @@ export default function Inventory() {
                                   <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setHistoryFor(r)} title="تاريخ الأسعار">
                                     <History className="w-4 h-4" />
                                   </Button>
-                                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => nav(`/branch/${branchId}/inventory/${r.id}/movements`)} title="حركة المنتج">
+                                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => nav(`/branch/${viewBranch ?? branchId}/inventory/${r.id}/movements`)} title="حركة المنتج">
                                     <Activity className="w-4 h-4" />
                                   </Button>
                                   {/* 0298: owner only — the component renders nothing for anybody else */}
@@ -946,7 +976,7 @@ export default function Inventory() {
                     <div
                       key={r.id}
                       className="card-elevated p-3 flex gap-3"
-                      onDoubleClick={() => nav(`/branch/${branchId}/inventory/${r.id}/movements`)}
+                      onDoubleClick={() => nav(`/branch/${viewBranch ?? branchId}/inventory/${r.id}/movements`)}
                     >
                       {r.image ? (
                         <ClickableImagePreview src={r.image} alt={r.name} title={r.name} className="w-14 h-14 rounded object-cover shrink-0" />
@@ -986,7 +1016,7 @@ export default function Inventory() {
                                 <Button size="sm" variant="outline" className="h-8" onClick={() => setHistoryFor(r)}>
                                   <History className="w-3.5 h-3.5 ml-1" /> تاريخ
                                 </Button>
-                                <Button size="sm" variant="outline" className="h-8" onClick={() => nav(`/branch/${branchId}/inventory/${r.id}/movements`)}>
+                                <Button size="sm" variant="outline" className="h-8" onClick={() => nav(`/branch/${viewBranch ?? branchId}/inventory/${r.id}/movements`)}>
                                   <Activity className="w-3.5 h-3.5 ml-1" /> حركة
                                 </Button>
                                 {canArchiveProduct && <Button size="sm" variant="outline" className="h-8 text-destructive border-destructive/40 hover:bg-destructive/10" onClick={() => openDelete(r)}>
