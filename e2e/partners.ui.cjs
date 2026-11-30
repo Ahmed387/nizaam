@@ -540,6 +540,34 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   const rm2 = db.calls.filter((c) => c.rpc === "set_partner_advance_repay");
   check("27a. بعد السحب: set_partner_advance_repay(السلفة الجديدة، الاتنين، 2,000)", rm2.length === 2 && rm2[1].body.p_advance === "adv-new" && rm2[1].body.p_mode === "both" && rm2[1].body.p_monthly === 2000, JSON.stringify(rm2[1]?.body ?? {}));
 
+  // ===== 28) «حركات الشركاء» (owner 2026-11-30): ⋮ «الإجراءات» per row + tab «الملغاة»
+  await page.locator("[data-sonner-toast]").first().waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
+  await page.goto(`${BASE}/admin/financial-position?tab=transactions`); await page.waitForTimeout(1500);
+  check("28. الحركات: «الشغالة (5)» و«الملغاة (1)»", await vis(page.getByRole("tab", { name: "الشغالة (5)" })) && await vis(page.getByRole("tab", { name: "الملغاة (1)" })));
+  check("28a. الملغية مش في الشغالة", !(await vis(page.getByTestId("partner-move-m5"))));
+  const menuOf = async (id) => {
+    await page.getByTestId(`move-menu-${id}`).click(); await page.waitForTimeout(300);
+    const items = (await page.getByRole("menuitem").allInnerTexts()).map((x) => x.trim());
+    await page.keyboard.press("Escape"); await page.waitForTimeout(200);
+    return items;
+  };
+  const im1 = await menuOf("m1");
+  check("28b. مساهمة: تعديل / إلغاء / طباعة إيصال / افتح صفحة الشريك", ["تعديل", "إلغاء", "طباعة إيصال", "افتح صفحة الشريك"].every((w) => im1.includes(w)) && !im1.includes("افتح التوزيع"), im1.join("، "));
+  const im3 = await menuOf("m3");
+  check("28c. نصيب من التوزيع: «افتح التوزيع» ومفيش تعديل ولا إلغاء", im3.includes("افتح التوزيع") && !im3.includes("إلغاء") && !im3.includes("تعديل"), im3.join("، "));
+  const im8 = await menuOf("m8");
+  check("28d. سحب قبل السيستم من الربح: تعديل وإلغاء", im8.includes("تعديل") && im8.includes("إلغاء"), im8.join("، "));
+  await shot(page, "partners-12-transactions-actions");
+  const before28 = db.calls.filter((c) => c.rpc === "cancel_partner_transaction").length;
+  await page.getByTestId("move-menu-m2").click(); await page.waitForTimeout(300);
+  await page.getByRole("menuitem", { name: "إلغاء" }).click(); await page.waitForTimeout(400);
+  await page.getByRole("dialog").locator("textarea").fill("اتسجل غلط");
+  await page.getByRole("button", { name: "الغي الحركة" }).click(); await page.waitForTimeout(800);
+  const cx28 = db.calls.filter((c) => c.rpc === "cancel_partner_transaction").slice(before28);
+  check("28e. إلغاء من ⋮ = cancel_partner_transaction(m2, السبب)", cx28.length === 1 && cx28[0].body.p_tx === "m2" && cx28[0].body.p_reason === "اتسجل غلط", JSON.stringify(cx28[0]?.body ?? {}));
+  await page.getByRole("tab", { name: /^الملغاة/ }).click(); await page.waitForTimeout(400);
+  check("28f. تاب الملغاة فيه الحركة الملغية وسببها", await vis(page.getByTestId("partner-move-m5")) && (await page.getByTestId("partner-move-m5").innerText()).includes("اتعدلت"));
+
   check("18b. مفيش رسالة خطأ ظهرت (toast) في أي خطوة", !(await vis(page.getByText(/حصل خطأ/))));
   const errs = db.calls.filter((c) => c.pageerror);
   check("19. مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" | "));
