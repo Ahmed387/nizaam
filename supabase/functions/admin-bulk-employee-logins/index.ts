@@ -77,6 +77,22 @@ Deno.serve(async (req) => {
 
     const results: any[] = [];
 
+    // S4 (owner 2026-11-30): the same email on two employees of this batch → both are refused (the second one used to
+    // take the first one's account with a new password); an email that already has an account is refused too (S1 rule).
+    const emailOf = (e: any) => String(e.email ?? '').trim().toLowerCase();
+    const seen = new Map<string, number>();
+    for (const e of emps ?? []) {
+      const m = emailOf(e);
+      if (m && !e.user_id && e.has_system_access !== false) seen.set(m, (seen.get(m) ?? 0) + 1);
+    }
+    const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const accountExists = async (email: string) => {
+      const url = `${Deno.env.get('SUPABASE_URL')}/auth/v1/admin/users?filter=${encodeURIComponent(email)}`;
+      const res = await fetch(url, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+      if (!res.ok) return false;
+      return !!(await res.json())?.users?.some((u: any) => String(u.email ?? '').toLowerCase() === email);
+    };
+
     for (const e of emps ?? []) {
       const name = e.name as string;
       const email = String(e.email ?? '').trim().toLowerCase();
@@ -91,6 +107,15 @@ Deno.serve(async (req) => {
       }
       if (e.user_id) {
         results.push({ id: e.id, name, email, status: 'skipped', reason: 'عنده حساب دخول بالفعل' });
+        continue;
+      }
+
+      if ((seen.get(email) ?? 0) > 1) {
+        results.push({ id: e.id, name, email, status: 'failed', reason: 'نفس الإيميل مكتوب لأكتر من موظف — اكتب لكل واحد إيميل مختلف' });
+        continue;
+      }
+      if (await accountExists(email)) {
+        results.push({ id: e.id, name, email, status: 'failed', reason: 'الإيميل ده عنده حساب دخول بالفعل — استخدم إيميل تاني' });
         continue;
       }
 
@@ -113,35 +138,16 @@ Deno.serve(async (req) => {
         app_metadata: { tenant_id: tenantId },
       });
 
-      let userId: string | null = created.data?.user?.id ?? null;
+      const userId: string | null = created.data?.user?.id ?? null;
 
       if (!userId) {
-        // الحساب موجود في الأوث من قبل → نعيد استخدامه لو من نفس الشركة
-        const url = `${Deno.env.get('SUPABASE_URL')}/auth/v1/admin/users?filter=${encodeURIComponent(email)}`;
-        const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-        const res = await fetch(url, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
-        const found = res.ok
-          ? (await res.json())?.users?.find((u: any) => String(u.email ?? '').toLowerCase() === email)
-          : null;
-        if (!found) {
-          results.push({ id: e.id, name, email, status: 'failed', reason: created.error?.message ?? 'فشل إنشاء الحساب' });
-          continue;
-        }
-        const { data: prof } = await admin.from('profiles').select('tenant_id').eq('id', found.id).maybeSingle();
-        if (prof?.tenant_id && prof.tenant_id !== tenantId) {
-          results.push({ id: e.id, name, email, status: 'failed', reason: 'الإيميل ده مستخدم في شركة تانية' });
-          continue;
-        }
-        await admin.auth.admin.updateUserById(found.id, {
-          password,
-          email_confirm: true,
-          user_metadata: {
-            name, username: email.split('@')[0],
-            must_change_password: !!force_change,
-          },
-          app_metadata: { tenant_id: tenantId },
+        // S4: never reuse an existing account or reset its password (checked above; a race lands here)
+        const exists = await accountExists(email);
+        results.push({
+          id: e.id, name, email, status: 'failed',
+          reason: exists ? 'الإيميل ده عنده حساب دخول بالفعل — استخدم إيميل تاني' : (created.error?.message ?? 'فشل إنشاء الحساب'),
         });
-        userId = found.id;
+        continue;
       }
 
       await admin.from('profiles').upsert({

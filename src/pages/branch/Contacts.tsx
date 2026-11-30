@@ -9,7 +9,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from "react-rout
 import { useListFilter, useRememberedFilter } from "@/hooks/useListFilter";
 import { useWholeList } from "@/hooks/useWholeList";
 import { isActive, type ListColumn } from "@/lib/tableFilter";
-import { PermPart } from "@/contexts/PermCustomize";
+import { PermPart, usePartVisible } from "@/contexts/PermCustomize";
 import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { DataTable } from "@/components/DataTable";
@@ -24,7 +24,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { supabase } from "@/integrations/supabase/client";
 import { formatEGP } from "@/lib/format";
 import { toast } from "sonner";
-import { Plus, Users, UserCheck, Truck, UserPlus, TruckIcon, Pencil, Trash2, FileSpreadsheet, Printer, ArrowUpRight, ArrowDownLeft, FileText, Filter, Check, Scale, Receipt, Wallet, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Users, UserCheck, Truck, UserPlus, TruckIcon, Pencil, Trash2, FileSpreadsheet, Printer, ArrowUpRight, ArrowDownLeft, FileText, Filter, Check, Scale, Receipt, Wallet, ChevronDown, ChevronUp, Archive } from "lucide-react";
 import { ContactDetailsDrawer } from "@/components/ContactDetailsDrawer";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -39,6 +39,9 @@ import { VoucherDialog } from "@/components/VoucherDialog";
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { saveContact, deleteContact } from "@/lib/contactWrites";
+import { OpeningBalanceFields } from "@/components/contact/OpeningBalanceFields";
+import { HeaderActionsMenu } from "@/components/layout/HeaderActionsMenu";
+import { CONTACT_OPENING_KEY, OpeningForm, fetchContactOpening, openingChanged, openingFormOf, openingProblem, saveContactOpening } from "@/lib/contactOpening";
 import { fetchAllContactsPage, fetchContactsPage, type BalanceFilter, type ContactPageTotals } from "@/lib/ledger";
 import { balanceFiltersFor, useHideZero } from "@/lib/hideZero";
 import { HideZeroToggle } from "@/components/HideZeroToggle";
@@ -80,7 +83,12 @@ const CONTACT_COLS: ListColumn<any>[] = [
 
 export default function Contacts() {
   const { id: branchId } = useParams<{ id: string }>();
-  const { tenantId, user, profile, isAdmin, hasRole, canInBranch } = useAuth();
+  const { tenantId, user, profile, isAdmin, hasRole, canInBranch, can } = useAuth();
+  // 0307: «الرصيد الافتتاحي» in the form — the owner, or whoever he opened it for
+  const canOpening = can(CONTACT_OPENING_KEY);
+  const partShown = usePartVisible("customers");
+  const [opening, setOpening] = useState<OpeningForm>(openingFormOf(0));
+  const [openingNow, setOpeningNow] = useState<number | null>(null);
   const nav = useNavigate();
   const [sp, setSp] = useSearchParams();
   const filter = (sp.get("tab") ?? "all") as "all" | ContactType;
@@ -254,12 +262,13 @@ export default function Contacts() {
       if (k.startsWith("حساب ") && v !== "") return `<td><b>${formatEGP(Math.abs(Number(v as any)))}</b></td>`;
       return `<td>${v ?? ""}</td>`;
     }).join("")}</tr>`).join("");
-    printReport(title, `${summary}<PermTable><thead>${head}</thead><tbody>${body}</tbody></PermTable>`);
+    printReport(title, `${summary}<${"table"}><thead>${head}</thead><tbody>${body}</tbody></${"table"}>`);
   };
 
   const openNew = () => {
     setEditing(null);
     setForm({ name: "", type: "customer", contact_person: "", phone: "", email: "", address: "", notes: "" });
+    setOpening(openingFormOf(0)); setOpeningNow(0);
     setOpen(true);
   };
 
@@ -275,7 +284,17 @@ export default function Contacts() {
       notes: r.notes ?? "",
     });
     setReqReason("");
+    setOpening(openingFormOf(0)); setOpeningNow(null);
+    if (canOpening) void fetchContactOpening(r.id).then((b) => { setOpeningNow(b); setOpening(openingFormOf(b)); });
     setOpen(true);
+  };
+
+  // after the account itself is saved: its opening balance (only the difference is posted)
+  const saveOpening = async (contactId: string) => {
+    if (!canOpening || openingNow === null || !openingChanged(opening, openingNow)) return;
+    const { error } = await saveContactOpening(contactId, opening);
+    if (error) toast.error(`الحساب اتحفظ، بس الرصيد الافتتاحي ماتسجلش: ${error}`);
+    else toast.success("اتسجل الرصيد الافتتاحي");
   };
 
   // تحذير لو نفس رقم التليفون موجود قبل كده (مسموح بالتأكيد فقط)
@@ -299,6 +318,7 @@ export default function Contacts() {
 
   const submit = async () => {
     if (!form.name) return toast.error("الاسم مطلوب");
+    if (canOpening && openingProblem(opening)) return toast.error(openingProblem(opening)!);
     if (!(await phoneDuplicateOk())) return;
 
 
@@ -316,6 +336,7 @@ export default function Contacts() {
       const { error } = await saveContact(editing.id, payload);
       if (error) return toast.error(error.message);
       toast.success("تم التحديث");
+      await saveOpening(editing.id);
       setOpen(false);
       setEditing(null);
       load();
@@ -333,9 +354,10 @@ export default function Contacts() {
       notes: form.notes || null,
       branch_id: form.type === "supplier" ? null : branchId,
     };
-    const { error } = await saveContact(null, payload);
+    const { data: created, error } = await saveContact(null, payload);
     if (error) return toast.error(error.message);
     toast.success("تمت الإضافة");
+    if (created?.id) await saveOpening(created.id);
     setOpen(false);
     setForm({ name: "", type: "customer", contact_person: "", phone: "", email: "", address: "", notes: "" });
     load();
@@ -369,16 +391,13 @@ export default function Contacts() {
         title="الموردين والعملاء"
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => nav(`/branch/${branchId}/accounts-balances`)}>أرصدة مدين / دائن</Button>
-            <Button variant="outline" size="sm" onClick={() => nav(`/branch/${branchId}/archive`)}>الأرشيف</Button>
-            <PermPart page="customers" part="export_buttons"><div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={handleExportExcel} disabled={!total} className="gap-2">
-              <FileSpreadsheet className="w-4 h-4" /> Excel
-            </Button>
-            <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={!total} className="gap-2">
-              <Printer className="w-4 h-4" /> PDF
-            </Button>
-            </div></PermPart>
+            {/* PDF item 3 (owner 2026-11-30): the less used actions in ONE ⋮ next to «إضافة جهة» */}
+            <HeaderActionsMenu items={[
+              { label: "أرصدة مدين / دائن", icon: <Scale className="w-4 h-4" />, onClick: () => nav(`/branch/${branchId}/accounts-balances`) },
+              { label: "الأرشيف", icon: <Archive className="w-4 h-4" />, onClick: () => nav(`/branch/${branchId}/archive`) },
+              { label: "تصدير Excel", icon: <FileSpreadsheet className="w-4 h-4" />, onClick: handleExportExcel, disabled: !total, show: partShown("export_buttons") },
+              { label: "تصدير PDF", icon: <Printer className="w-4 h-4" />, onClick: handleExportPDF, disabled: !total, show: partShown("export_buttons") },
+            ]} />
             <PermPart page="customers" part="add_button">{canAddC && <Button className="btn-gradient" onClick={openNew}>
               <Plus className="w-4 h-4 ml-1" /> إضافة جهة
             </Button>}</PermPart>
@@ -688,7 +707,7 @@ export default function Contacts() {
       )}
 
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setEditing(null); }}>
-        <DialogContent>
+        <DialogContent className="max-h-[92vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editing ? "تعديل جهة" : "إضافة جهة جديدة"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             {!editing && (
@@ -729,6 +748,7 @@ export default function Contacts() {
               <Label>ملاحظات</Label>
               <Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="mt-1.5" />
             </div>
+            {canOpening && openingNow !== null && <OpeningBalanceFields value={opening} onChange={setOpening} current={openingNow} />}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>

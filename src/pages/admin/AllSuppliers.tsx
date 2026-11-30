@@ -25,13 +25,17 @@ import { searchMatch } from "@/lib/search";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatEGP, formatDateTime } from "@/lib/format";
 import { toast } from "sonner";
-import { Plus, Pencil, Trash2, FileSpreadsheet, ArrowDown, ArrowUp, Eye, PackagePlus, Truck, Loader2, Receipt, Wallet } from "lucide-react";
+import { Plus, Pencil, Trash2, FileSpreadsheet, ArrowDown, ArrowUp, Eye, PackagePlus, Truck, Loader2, Receipt, Wallet, Scale, Archive, Printer } from "lucide-react";
 import { createApprovalRequest } from "@/lib/approvalRequests";
 import { useBranchScope } from "@/lib/branchScope";
 import { VoucherDialog } from "@/components/VoucherDialog";
 import { FinancialAmount } from "@/components/FinancialAmount";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { saveContact, deleteContact } from "@/lib/contactWrites";
+import { OpeningBalanceFields } from "@/components/contact/OpeningBalanceFields";
+import { HeaderActionsMenu } from "@/components/layout/HeaderActionsMenu";
+import { printReport } from "@/lib/export";
+import { CONTACT_OPENING_KEY, OpeningForm, fetchContactOpening, openingChanged, openingFormOf, openingProblem, saveContactOpening } from "@/lib/contactOpening";
 import { fetchAllContactsPage, type BalanceFilter, type ContactPageTotals } from "@/lib/ledger";
 import { useHideZero } from "@/lib/hideZero";
 import { HideZeroToggle } from "@/components/HideZeroToggle";
@@ -65,7 +69,11 @@ interface ShipmentSummary {
 
 
 export default function AllSuppliers() {
-  const { tenantId, user, profile, isAdmin, hasRole, canInBranch } = useAuth();
+  const { tenantId, user, profile, isAdmin, hasRole, canInBranch, can } = useAuth();
+  // 0307: «الرصيد الافتتاحي» in the form — the owner, or whoever he opened it for
+  const canOpening = can(CONTACT_OPENING_KEY);
+  const [opening, setOpening] = useState<OpeningForm>(openingFormOf(0));
+  const [openingNow, setOpeningNow] = useState<number | null>(null);
   // 0262: buttons follow «العملاء والموردين ← يضيف / يعدل / يلغي» (the server checks the same; whoever has it acts directly)
   const canAddC = canInBranch("customers.create");
   const canEditRow = (r: any) => canInBranch("customers.update", r?.branch_id ?? null);
@@ -186,11 +194,20 @@ export default function AllSuppliers() {
     count: filtered.length,
   }), [filtered]);
 
-  const openNew = () => { setEditing(null); setForm({ name: "", contact_person: "", phone: "", address: "", notes: "" }); setOpen(true); };
+  const openNew = () => { setEditing(null); setForm({ name: "", contact_person: "", phone: "", address: "", notes: "" }); setOpening(openingFormOf(0)); setOpeningNow(0); setOpen(true); };
   const openEdit = (s: Supplier) => {
     setEditing(s);
     setForm({ name: s.name, contact_person: s.contact_person ?? "", phone: s.phone ?? "", address: s.address ?? "", notes: s.notes ?? "" });
+    setOpening(openingFormOf(0)); setOpeningNow(null);
+    if (canOpening) void fetchContactOpening(s.id).then((b) => { setOpeningNow(b); setOpening(openingFormOf(b)); });
     setOpen(true);
+  };
+  // after the account itself is saved: its opening balance (only the difference is posted)
+  const saveOpening = async (contactId: string) => {
+    if (!canOpening || openingNow === null || !openingChanged(opening, openingNow)) return;
+    const { error } = await saveContactOpening(contactId, opening);
+    if (error) toast.error(`الحساب اتحفظ، بس الرصيد الافتتاحي ماتسجلش: ${error}`);
+    else toast.success("اتسجل الرصيد الافتتاحي");
   };
 
   const openVoucher = (type: "receipt" | "payment", contact: Supplier & { branchIds?: string[] }) => {
@@ -203,6 +220,7 @@ export default function AllSuppliers() {
 
   const submit = async () => {
     if (!form.name) return toast.error("اسم الشركة مطلوب");
+    if (canOpening && openingProblem(opening)) return toast.error(openingProblem(opening)!);
     const payload = {
       name: form.name,
       contact_person: form.contact_person || null,
@@ -215,10 +233,12 @@ export default function AllSuppliers() {
       const { error } = await saveContact(editing.id, payload);
       if (error) return toast.error(error.message);
       toast.success("تم تحديث المورد");
+      await saveOpening(editing.id);
     } else {
-      const { error } = await saveContact(null, { ...payload, type: "both" });   // same as before (column default)
+      const { data: created, error } = await saveContact(null, { ...payload, type: "both" });   // same as before (column default)
       if (error) return toast.error(error.message);
       toast.success("تمت إضافة المورد");
+      if (created?.id) await saveOpening(created.id);
     }
     setOpen(false); load();
   };
@@ -251,6 +271,18 @@ export default function AllSuppliers() {
     XLSX.utils.book_append_sheet(wb, ws, "جهات التعامل");
     XLSX.writeFile(wb, `suppliers-${cairoTodayDay()}.xlsx`);
     toast.success(`تم تصدير ${data.length} جهة`);
+  };
+
+  // PDF item 4: the same rows as the Excel export, as a printable page
+  const exportPDF = () => {
+    const data = (view ?? filtered) as any[];
+    if (!data.length) return toast.error("لا توجد بيانات للتصدير");
+    const esc = (v: unknown) => String(v ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c] as string));
+    const head = ["الاسم", "النوع", "المسؤول", "التليفون", "إجمالي المشتريات", "الرصيد الحالي"].map((h) => `<th>${h}</th>`).join("");
+    const body = data.map((s) => `<tr><td>${esc(s.name)}</td><td>${s.type === "customer" ? "عميل" : s.type === "supplier" ? "مورد" : "عميل ومورد"}</td>`
+      + `<td>${esc(s.contact_person ?? "—")}</td><td>${esc(s.phone ?? "—")}</td><td>${formatEGP(s.totalShipments ?? 0)}</td>`
+      + `<td><b>${esc(netText(netOf(s.customer_balance, s.supplier_balance)))}</b></td></tr>`).join("");
+    printReport("جهات التواصل (كل الفروع)", `<${"table"}><thead><tr>${head}</tr></thead><tbody>${body}</tbody></${"table"}>`);
   };
 
   const openShipments = async (s: Supplier) => {
@@ -392,9 +424,13 @@ export default function AllSuppliers() {
         subtitle="عرض موحّد لكل العملاء والموردين عبر فروع الشركة"
         actions={
           <div className="flex gap-2 flex-wrap">
-            <Button variant="outline" onClick={() => nav("/admin/accounts-balances")}>أرصدة مدين / دائن</Button>
-            <Button variant="outline" onClick={() => nav("/admin/archive")}>الأرشيف</Button>
-            <Button variant="outline" onClick={exportExcel}><FileSpreadsheet className="w-4 h-4 ml-1" /> تصدير Excel</Button>
+            {/* PDF item 4 (owner 2026-11-30): same ⋮ as the branch page; «فاتورة شراء جديدة» stays a button */}
+            <HeaderActionsMenu items={[
+              { label: "أرصدة مدين / دائن", icon: <Scale className="w-4 h-4" />, onClick: () => nav("/admin/accounts-balances") },
+              { label: "الأرشيف", icon: <Archive className="w-4 h-4" />, onClick: () => nav("/admin/archive") },
+              { label: "تصدير Excel", icon: <FileSpreadsheet className="w-4 h-4" />, onClick: exportExcel },
+              { label: "تصدير PDF", icon: <Printer className="w-4 h-4" />, onClick: exportPDF },
+            ]} />
             <Button variant="outline" onClick={() => openNewShipment()}><Truck className="w-4 h-4 ml-1" /> فاتورة شراء جديدة</Button>
             {canAddC && <Button className="btn-gradient" onClick={openNew}><Plus className="w-4 h-4 ml-1" /> جهة جديدة</Button>}
           </div>
@@ -540,6 +576,7 @@ export default function AllSuppliers() {
             <div><Label>التليفون</Label><Input dir="ltr" className="text-right mt-1.5" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
             <div><Label>العنوان</Label><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1.5" /></div>
             <div><Label>ملاحظات</Label><Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="mt-1.5" /></div>
+            {canOpening && openingNow !== null && <OpeningBalanceFields value={opening} onChange={setOpening} current={openingNow} />}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>

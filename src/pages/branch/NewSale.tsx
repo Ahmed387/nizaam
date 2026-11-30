@@ -1,4 +1,5 @@
 import { CurrentBalance, useAccountNet } from "@/components/contact/CurrentBalance";
+import { canSeeCost } from "@/lib/costVisibility";
 import { FeeField } from "@/components/payments/FeeField";
 import { payMethodLabel } from "@/lib/treasuryLinks";
 import { feeOf, type FeeMode } from "@/lib/paymentFee";
@@ -102,7 +103,7 @@ export default function NewSale() {
   const location = useLocation();
   const prefillAppliedRef = useRef(false);
 
-  const showCost = isAdmin || hasRole("branch_manager") || hasRole("accountant");
+  const showCost = canSeeCost({ isAdmin, hasRole });   // one rule with the inventory (src/lib/costVisibility.ts)
 
   const [search, setSearch] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);

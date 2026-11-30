@@ -3,7 +3,10 @@ import { readAll } from "@/hooks/useWholeList";
 import { useEffect, useMemo, useState } from "react";
 import { PermTable } from "@/components/PermTable";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
-import { PermPart } from "@/contexts/PermCustomize";
+import { PermPart, usePartVisible } from "@/contexts/PermCustomize";
+import { CompanyPriceList, costOf } from "@/components/inventory/CompanyPriceList";
+import { HeaderActionsMenu } from "@/components/layout/HeaderActionsMenu";
+import { canSeeCost } from "@/lib/costVisibility";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
@@ -25,7 +28,7 @@ import { logAudit } from "@/lib/roles";
 import { formatEGP } from "@/lib/format";
 import { normalizeForSearch, searchMatch, productSearchMatch } from "@/lib/search";
 import { toast } from "sonner";
-import { Plus, Upload, Loader2, Activity, Barcode, FileSpreadsheet, ClipboardList, ClipboardCheck, HelpCircle, Tag, History, Edit3, Settings2, Hash, Type, Package, Pencil, X, Trash2, Archive, ArchiveRestore, AlertTriangle, CalendarIcon } from "lucide-react";
+import { Plus, Upload, Loader2, Activity, Barcode, FileSpreadsheet, ClipboardList, ClipboardCheck, HelpCircle, Tag, History, Edit3, Settings2, Hash, Type, Package, Pencil, X, Trash2, Archive, ArchiveRestore, AlertTriangle, CalendarIcon, Printer } from "lucide-react";
 
 import { Textarea } from "@/components/ui/textarea";
 import { uploadProductImage } from "@/lib/uploadImage";
@@ -66,7 +69,7 @@ export default function Inventory() {
   const nav = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
-  const initialTab = ["products", "transfers", "adjustments", "count"].includes(tabParam ?? "") ? tabParam! : "products";
+  const initialTab = ["products", "price_list", "transfers", "adjustments", "count"].includes(tabParam ?? "") ? tabParam! : "products";
   const { user, profile, tenantId, isAdmin, hasRole, canInBranch } = useAuth();
   const [rows, setRows] = useState<any[]>([]);
   // «التحديد» (owner 2026-11-11): rows picked for «تصدير المحدد»
@@ -117,6 +120,9 @@ export default function Inventory() {
   const canHardDelete = isAdmin;
   const canArchiveProduct = canInBranch("inventory.delete", branchId) || canHardDelete;
   const canManageInventory = canNewProduct || canEditProduct || canArchiveProduct;
+  // owner 2026-11-30: purchase prices only for owner / admin, branch manager, accountant (same rule as the sale screen)
+  const seeCost = canSeeCost({ isAdmin, hasRole });
+  const partShown = usePartVisible("inventory");
 
   const uploadImage = async (file: File) => {
     setUploading(true);
@@ -632,32 +638,34 @@ export default function Inventory() {
   };
 
 
+  // PDF item 2: the whole list the filters leave, as Excel or a printable page; cost only for `seeCost`
+  const exportInventory = async (kind: "excel" | "pdf") => {
+    const data = filtered.map((r: any) => ({
+      "الكود": r.sku, "اسم الصنف": r.name, "اجمالى الكمية": r.quantity, "التصنيف": r.categories?.name ?? "",
+      "سعر البيع": r.selling_price, "سعر السوق": r.market_price,
+      ...(seeCost ? { "متوسط سعر الشراء": costOf(r), "اخر سعر الشراء": r.last_purchase_cost ?? "" } : {}),
+      "الوحدة": packOf(r).size > 1 ? `${packOf(r).name} (${packOf(r).size})` : "قطعة",
+    }));
+    if (!data.length) return toast.error("لا توجد بيانات للتصدير");
+    const { exportToExcel, printReport } = await import("@/lib/export");
+    if (kind === "excel") return exportToExcel("المخزون", [{ name: "المخزون", rows: data }]);
+    const esc = (v: unknown) => String(v ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c] as string));
+    const money = new Set(["سعر البيع", "سعر السوق", "متوسط سعر الشراء", "اخر سعر الشراء"]);
+    const head = Object.keys(data[0]).map((k) => `<th>${k}</th>`).join("");
+    const body = data.map((r) => `<tr>${Object.entries(r).map(([k, v]) => `<td>${money.has(k) && v !== "" ? formatEGP(Number(v)) : esc(v)}</td>`).join("")}</tr>`).join("");
+    printReport(`المخزون — ${data.length} صنف`, `<${"table"}><thead><tr>${head}</tr></thead><tbody>${body}</tbody></${"table"}>`, { landscape: true });
+  };
+
   return (
     <BranchLayout>
-      <PageHeader title="المخزون" subtitle={`${activeRows.length} منتج${archivedCount ? ` · ${archivedCount} مؤرشف` : ""}`}
-        actions={
-          <div className="flex gap-2 flex-wrap">
-            {canNewProduct && <PermPart page="inventory" part="import_button"><Button variant="outline" onClick={() => setImportOpen(true)}><FileSpreadsheet className="w-4 h-4 ml-1" /> استيراد Excel</Button></PermPart>}
-            {canManageInventory && (
-              <PermPart page="inventory" part="barcode_buttons"><div className="flex gap-2">
-                <Button variant="outline" onClick={() => nav(`/branch/${branchId}/inventory/barcodes`)}>
-                  <Barcode className="w-4 h-4 ml-1" /> طباعة باركود
-                </Button>
-                <Button variant="outline" onClick={() => nav(`/branch/${branchId}/inventory/barcodes?all=1`)}>
-                  <Barcode className="w-4 h-4 ml-1" /> طباعة باركود الكل
-                </Button>
-              </div></PermPart>
-            )}
-            {canNewProduct && <PermPart page="inventory" part="new_product_button"><Button className="btn-gradient" onClick={() => setOpen(true)}><Plus className="w-4 h-4 ml-1" /> منتج جديد</Button></PermPart>}
-          </div>
-        }
-      />
+      <PageHeader title="المخزون" subtitle={`${activeRows.length} منتج${archivedCount ? ` · ${archivedCount} مؤرشف` : ""}`} />
 
       <PermPart page="inventory" part="cycle_count_alert"><CycleCountAlert branchId={branchId} onStartCount={() => setSearchParams({ tab: "count" })} /></PermPart>
 
       <Tabs value={initialTab} onValueChange={(v) => setSearchParams(v === "products" ? {} : { tab: v })}>
         <TabsList className="flex flex-wrap gap-1 h-auto p-1.5">
           <TabsTrigger value="products" className="text-base font-bold px-4 py-2">الأصناف المتاحة في المخزن</TabsTrigger>
+          <TabsTrigger value="price_list" className="text-base font-bold px-4 py-2">قائمة اسعار الشركات</TabsTrigger>
           <TabsTrigger value="transfers" className="text-base font-bold px-4 py-2">نقل المخزون بين الفروع</TabsTrigger>
           <div className="inline-flex items-center">
             <TabsTrigger value="adjustments" className="text-base font-bold px-4 py-2 rounded-l-none">
@@ -735,6 +743,24 @@ export default function Inventory() {
           </div>
         </TabsList>
 
+        {/* PDF item 2 (owner 2026-11-30): «منتج جديد» under the tabs on the left, the rest in ⋮ next to it */}
+        {initialTab === "products" && (
+          <div className="flex flex-wrap justify-end gap-2 mt-3" data-testid="inventory-actions-row">
+            <HeaderActionsMenu testId="inventory-actions" items={[
+              { label: "طباعة باركود", icon: <Barcode className="w-4 h-4" />, onClick: () => nav(`/branch/${branchId}/inventory/barcodes`), show: canManageInventory && partShown("barcode_buttons") },
+              { label: "طباعة باركود الكل", icon: <Barcode className="w-4 h-4" />, onClick: () => nav(`/branch/${branchId}/inventory/barcodes?all=1`), show: canManageInventory && partShown("barcode_buttons") },
+              { label: "استيراد Excel", icon: <Upload className="w-4 h-4" />, onClick: () => setImportOpen(true), show: canNewProduct && partShown("import_button") },
+              { label: "تصدير Excel", icon: <FileSpreadsheet className="w-4 h-4" />, onClick: () => exportInventory("excel"), disabled: !filtered.length },
+              { label: "تصدير PDF", icon: <Printer className="w-4 h-4" />, onClick: () => exportInventory("pdf"), disabled: !filtered.length },
+            ]} />
+            {canNewProduct && <PermPart page="inventory" part="new_product_button"><Button className="btn-gradient" onClick={() => setOpen(true)}><Plus className="w-4 h-4 ml-1" /> منتج جديد</Button></PermPart>}
+          </div>
+        )}
+
+        <TabsContent value="price_list" className="mt-4">
+          {branchId && <CompanyPriceList branchId={branchId} />}
+        </TabsContent>
+
         <TabsContent value="products" className="mt-4">
           <UnifiedDocumentFilters
             title="الأصناف" noun="صنف" shown={{ from: filtered.length ? 1 : 0, to: filtered.length, total: filtered.length }}
@@ -749,7 +775,7 @@ export default function Inventory() {
                 <UnifiedDocumentFilters.Select value={d.categoryId} options={cats.map((c: any) => ({ value: c.id, label: c.name }))} onChange={(v) => set({ categoryId: v })} ariaLabel="التصنيف" />
               </UnifiedDocumentFilters.Field>
               <UnifiedDocumentFilters.Field label="المبلغ على سعر">
-                <UnifiedDocumentFilters.Select value={d.payState} options={[{ value: "sell", label: "البيع" }, { value: "buy", label: "الشراء (التكلفة)" }]}
+                <UnifiedDocumentFilters.Select value={d.payState} options={seeCost ? [{ value: "sell", label: "البيع" }, { value: "buy", label: "الشراء (التكلفة)" }] : [{ value: "sell", label: "البيع" }]}
                   onChange={(v) => set({ payState: v })} ariaLabel="المبلغ على سعر" />
               </UnifiedDocumentFilters.Field>
             </>)} />
@@ -775,7 +801,8 @@ export default function Inventory() {
                 const { exportToExcel } = await import("@/lib/export");
                 exportToExcel("اصناف_محددة", [{ name: "الأصناف", rows: filtered.filter((r: any) => picked.has(r.id)).map((r: any) => ({
                   "الكود": r.sku, "اسم الصنف": r.name, "اجمالى الكمية": r.quantity, "التصنيف": r.categories?.name ?? "", "سعر البيع": r.selling_price,
-                  "متوسط سعر الشراء": Number(r.avg_cost) > 0 ? r.avg_cost : r.cost_price, "اخر سعر الشراء": r.last_purchase_cost ?? "", "الوحدة": packOf(r).size > 1 ? `${packOf(r).name} (${packOf(r).size})` : "قطعة",
+                  ...(seeCost ? { "متوسط سعر الشراء": costOf(r), "اخر سعر الشراء": r.last_purchase_cost ?? "" } : {}),
+                  "الوحدة": packOf(r).size > 1 ? `${packOf(r).name} (${packOf(r).size})` : "قطعة",
                 })) }]);
               }}>تصدير المحدد</Button>
               <Button size="sm" variant="outline" onClick={() => setPicked(new Set(filtered.map((r: any) => r.id)))}>تحديد كل المعروض</Button>
@@ -792,8 +819,8 @@ export default function Inventory() {
             ) : (
               <PermTable mobileCards className="w-full min-w-[1150px] text-sm table-fixed">
                 <colgroup>
-                  <col className="w-[4%]" /><col className="w-[4%]" /><col className="w-[27%]" /><col className="w-[8%]" /><col className="w-[9%]" />
-                  <col className="w-[9%]" /><col className="w-[10%]" /><col className="w-[9%]" /><col className="w-[6%]" /><col className="w-[14%]" />
+                  <col className="w-[4%]" /><col className="w-[4%]" /><col className={seeCost ? "w-[27%]" : "w-[46%]"} /><col className="w-[8%]" /><col className="w-[9%]" />
+                  <col className="w-[9%]" />{seeCost && <><col className="w-[10%]" /><col className="w-[9%]" /></>}<col className="w-[6%]" /><col className="w-[14%]" />
                 </colgroup>
                 <thead>
                   <tr className="bg-surface-2 border-b border-border text-xs uppercase tracking-wider text-muted-foreground">
@@ -803,8 +830,8 @@ export default function Inventory() {
                     <th className="px-2 py-3 text-center font-semibold">اجمالى الكمية</th>
                     <th className="px-2 py-3 text-center font-semibold">التصنيف</th>
                     <th className="px-2 py-3 text-center font-semibold">سعر البيع</th>
-                    <th className="px-2 py-3 text-center font-semibold">متوسط سعر الشراء</th>
-                    <th className="px-2 py-3 text-center font-semibold">اخر سعر الشراء</th>
+                    {seeCost && <th className="px-2 py-3 text-center font-semibold">متوسط سعر الشراء</th>}
+                    {seeCost && <th className="px-2 py-3 text-center font-semibold">اخر سعر الشراء</th>}
                     <th className="px-2 py-3 text-center font-semibold">الوحدة</th>
                     <th className="px-2 py-3 text-center font-semibold">الإجراءات</th>
                   </tr>
@@ -859,8 +886,8 @@ export default function Inventory() {
                           {r.categories?.name ?? "—"}
                         </td>
                         <td className="px-2 py-3 align-middle text-center tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">{formatEGP(r.selling_price)}</td>
-                        <td className="px-2 py-3 align-middle text-center tabular-nums">{Number(r.avg_cost) > 0 ? formatEGP(r.avg_cost) : formatEGP(r.cost_price)}</td>
-                        <td className="px-2 py-3 align-middle text-center tabular-nums">{r.last_purchase_cost != null ? formatEGP(r.last_purchase_cost) : "—"}</td>
+                        {seeCost && <td className="px-2 py-3 align-middle text-center tabular-nums">{formatEGP(costOf(r))}</td>}
+                        {seeCost && <td className="px-2 py-3 align-middle text-center tabular-nums">{r.last_purchase_cost != null ? formatEGP(r.last_purchase_cost) : "—"}</td>}
                         <td className="px-2 py-3 align-middle text-center text-xs">{packOf(r).size > 1 ? `${packOf(r).name} (${packOf(r).size})` : "قطعة"}</td>
                         <td className="px-2 py-3 align-middle text-center">
                           {canManageInventory && (
@@ -940,7 +967,7 @@ export default function Inventory() {
                         </div>
                         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs items-center">
                           <span>الكمية: <span className="font-bold">{r.quantity}</span></span>
-                          <span className="text-muted-foreground">شراء: {formatEGP(r.cost_price)}</span>
+                          {seeCost && <span className="text-muted-foreground">شراء: {formatEGP(costOf(r))}</span>}
                           <span className="text-success">بيع: {formatEGP(r.selling_price)}</span>
                           <span className="text-primary">سوق: {formatEGP(r.market_price)}</span>
                           <VariantChips attrs={r} />
@@ -1280,10 +1307,12 @@ export default function Inventory() {
                   </div>
                   <div className="p-4 space-y-3">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {seeCost && (
                       <div>
                         <Label className="text-xs font-semibold mb-1.5 block">سعر الشراء</Label>
                         <Input type="number" step="0.01" value={editForm.cost_price} onChange={(e) => setEditForm({ ...editForm, cost_price: e.target.value })} className="text-center" />
                       </div>
+                      )}
                       <div>
                         <Label className="text-xs font-semibold mb-1.5 block text-success">سعر البيع</Label>
                         <Input type="number" step="0.01" value={editForm.selling_price} onChange={(e) => setEditForm({ ...editForm, selling_price: e.target.value })} className="text-center" />
@@ -1517,7 +1546,7 @@ export default function Inventory() {
                       { key: "created_at", header: "تاريخ الدفعة", render: (r: any) => formatDateTime(r.created_at) },
                       { key: "quantity_purchased", header: "الكمية الأصلية", render: (r: any) => Number(r.quantity_purchased).toLocaleString() },
                       { key: "quantity_remaining", header: "المتبقي (الرصيد)", render: (r: any) => <span className="font-bold text-success">{Number(r.quantity_remaining).toLocaleString()}</span> },
-                      { key: "cost_price", header: "تكلفة الوحدة", render: (r: any) => formatEGP(Number(r.cost_price)) },
+                      ...(seeCost ? [{ key: "cost_price", header: "تكلفة الوحدة", render: (r: any) => formatEGP(Number(r.cost_price)) }] : []),
                       { key: "batch_type", header: "نوع الدفعة", render: (r: any) => r.batch_type === "transfer" ? "تحويل" : r.batch_type === "purchase" ? "شراء" : r.batch_type },
                     ];
                   }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowDownCircle, ArrowRight, ArrowUpCircle, FileText, Pencil } from "lucide-react";
+import { ArrowDownCircle, ArrowRight, ArrowUpCircle, Briefcase, FileText, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { AdminLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
@@ -20,6 +20,7 @@ import {
 import { PartnerCardsRow } from "@/components/partners/PartnerCardsRow";
 import { PartnerMoneyDialog } from "@/components/partners/PartnerMoneyDialog";
 import { PartnerFormDialog } from "@/components/partners/PartnerFormDialog";
+import { PartnerHireDialog } from "@/components/partners/PartnerHireDialog";
 import { PartnerArchiveActions } from "@/components/partners/PartnerArchiveActions";
 import { PartnerAdvancesPanel } from "@/components/partners/PartnerAdvancesPanel";
 import { PartnerMovementsTable } from "@/components/partners/PartnerMovementsTable";
@@ -43,6 +44,7 @@ export default function PartnerProfile() {
   const [money, setMoney] = useState<"contribution" | "withdrawal" | null>(null);
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  const [hiring, setHiring] = useState(false);
   const [branches, setBranches] = useState<Record<string, string>>({});
   const [methods, setMethods] = useState<Record<string, string>>({});
   // every active partner: «موجود بالفعل» edit shows his % before → after against all of them (0288)
@@ -90,6 +92,9 @@ export default function PartnerProfile() {
               <Button className="gap-1" onClick={() => setMoney("contribution")}><ArrowUpCircle className="w-4 h-4" /> مساهمة</Button>
               <Button variant="outline" className="gap-1" onClick={() => setMoney("withdrawal")}><ArrowDownCircle className="w-4 h-4" /> سحب</Button>
               <Button variant="outline" className="gap-1" onClick={() => setEditing(true)}><Pencil className="w-4 h-4" /> بياناته</Button>
+              {p.role_kind !== "employee_partner" && !p.employee_id && (
+                <Button variant="outline" className="gap-1" onClick={() => setHiring(true)} data-testid="partner-hire"><Briefcase className="w-4 h-4" /> توظيف</Button>
+              )}
               <Button variant="ghost" className="gap-1" onClick={() => downloadPartnerStatementPdf({ partnerId: p.id, branchName: "الشركة", userName: profile?.name ?? "" })}>
                 <FileText className="w-4 h-4" /> كشف حساب PDF
               </Button>
@@ -128,6 +133,7 @@ export default function PartnerProfile() {
       </div>
 
       {money && <PartnerMoneyDialog kind={money} cards={cards} active={activeAll} onClose={() => setMoney(null)} onDone={load} />}
+      {hiring && <PartnerHireDialog partnerId={p.id} partnerName={p.name} onClose={() => setHiring(false)} onDone={load} />}
       {editing && <PartnerFormDialog initial={formFromPartner(p)} onClose={() => setEditing(false)} onDone={load} />}
     </AdminLayout>
   );
