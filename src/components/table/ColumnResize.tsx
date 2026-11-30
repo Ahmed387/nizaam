@@ -261,6 +261,16 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pinned, hidden, sig, shown, active, tick, uid]);
 
+  // owner 2026-11-30: «رجّع المقاسات الافتراضية» in the ⋯ menu — every column of this table back to the page's own width
+  // (widths only: hidden / pinned columns and the order stay as they are)
+  const putAllBack = () => {
+    const sheet = styleRef.current?.sheet;
+    if (sheet) sheet.disabled = true;
+    for (const h of heads) { const w = Math.ceil(h.el.getBoundingClientRect().width); if (w >= 1) natural.current[h.label] = Math.max(16, w); }
+    if (sheet) sheet.disabled = false;
+    setWidths({}); save(key, {});
+    setTick((t) => t + 1);
+  };
   const putBack = (label: string) => {
     naturalAgain(label);
     setWidths((w) => { if (w[label] == null) return w; const n = { ...w }; delete n[label]; save(key, n); return n; });
@@ -420,6 +430,11 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
               </div>
               {group("أساسي", essential)}
               {group("تفاصيل", details)}
+              <button type="button" data-testid="cols-reset-widths" disabled={!active} onClick={putAllBack}
+                title={active ? "كل الأعمدة ترجع لعرضها الأصلي — المخفي يفضل مخفي" : "مفيش ولا عمود اتغير مقاسه"}
+                className="mt-1 block w-full rounded-md border-t px-2 py-1.5 text-right text-xs hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent">
+                رجّع المقاسات الافتراضية
+              </button>
               <div className="mt-1 flex justify-end border-t px-2 pt-1 text-xs">
                 <button type="button" className="underline" onClick={() => setMenu(null)}>تم</button>
               </div>

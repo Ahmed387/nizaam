@@ -339,6 +339,29 @@ const th = (page, label) => page.locator("table[data-cr] thead th").filter({ has
   await page.getByTestId("cols-all").click();
   await page.keyboard.press("Escape"); await page.waitForTimeout(150);
 
+  // 12e. owner 2026-11-30: «رجّع المقاسات الافتراضية» in the ⋯ menu puts EVERY column back at once
+  const keyOf = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("colw:v1:")).length);
+  const savedW = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith("colw:v1:"))));
+  {
+    const g = th(page, "المورد").locator('[data-cr-grip="end"]');
+    const bx = await g.boundingBox();
+    await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await page.mouse.down();
+    await page.mouse.move(bx.x + bx.width / 2 - 140, bx.y + bx.height / 2, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(250);
+  }
+  const wide = await widths(page);
+  await page.getByTestId("cols-button").first().click(); await page.waitForTimeout(150);
+  const resetBtn = page.getByTestId("cols-reset-widths");
+  check("12e. «رجّع المقاسات الافتراضية» في قايمة ⋯ وشغال لما فيه عمود متغير", await resetBtn.isVisible() && !(await resetBtn.isDisabled()) && (await keyOf()) > 0);
+  await resetBtn.click(); await page.waitForTimeout(300);
+  const back = await widths(page);
+  check("12f. بعد الضغط: المقاسات المحفوظة اتمسحت و«المورد» رجع أضيق", (await keyOf()) === 0 && back["المورد"] < wide["المورد"] - 60, `المورد ${wide["المورد"]}→${back["المورد"]}`);
+  check("12g. ولما مفيش ولا عمود متغير الزرار باهت", await page.getByTestId("cols-reset-widths").isDisabled());
+  await shot(page, "resize-cols-reset");
+  await page.keyboard.press("Escape"); await page.waitForTimeout(150);
+  // put the widths of the earlier steps back (the next steps check them)
+  await page.evaluate((v) => { for (const [k, x] of Object.entries(v)) localStorage.setItem(k, x); }, savedW);
+  await page.reload(); await settle(page); await page.waitForTimeout(600);
+
   // 12d. after the reloads / hides above, the columns nobody sized still show their whole number (no «…» on amounts)
   const cutNums = await page.evaluate(() => {
     const t = document.querySelector("table[data-cr]");
