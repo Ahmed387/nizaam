@@ -145,7 +145,7 @@ export default function ShipmentView() {
       </div>
 
       <h2>المنتجات (${items.length})</h2>
-      <PermTable>
+      <${"table"}>
         <thead>
           <tr>
             <th>#</th><th>المنتج</th><th>الكود</th><th>الكمية</th>
@@ -153,7 +153,7 @@ export default function ShipmentView() {
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
-      </PermTable>
+      </${"table"}>
     `;
     printHtml(`فاتورة شراء ${ship.shipment_number ?? ship.id.slice(0,8)}`, body, { landscape: true });
   };

@@ -215,7 +215,7 @@ export default function ContactStatement() {
         <div><span class="muted">${creditHdr}</span><b>${formatEGP(totals.credit)}</b></div>
         <div><span class="muted">الرصيد</span><b>${formatEGP(Math.abs(finalBalance))} ${balLabel(finalBalance)}</b></div>
       </div>
-      <PermTable><thead><tr><th>التاريخ</th><th>النوع</th><th>المرجع</th><th>الفرع</th><th>${debitHdr}</th><th>${creditHdr}</th><th>الرصيد</th></tr></thead><tbody>${rowsHtml}</tbody></PermTable>
+      <${"table"}><thead><tr><th>التاريخ</th><th>النوع</th><th>المرجع</th><th>الفرع</th><th>${debitHdr}</th><th>${creditHdr}</th><th>الرصيد</th></tr></thead><tbody>${rowsHtml}</tbody></${"table"}>
       <p class="muted">${isC ? "الرصيد الموجب = على العميل لنا، السالب = مقدم من العميل عندنا." : "الرصيد الموجب = علينا للمورد، السالب = مقدم لينا عند المورد."} حساب العميل وحساب المورد منفصلين.</p>`, { landscape: true });
   };
 

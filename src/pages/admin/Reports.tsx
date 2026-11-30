@@ -427,7 +427,7 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
   const printSummary = () => {
     const branchTable = scope === "global" ? `
       <h3>أداء الفروع</h3>
-      <PermTable><thead><tr><th>الفرع</th><th>الفواتير</th><th>المبيعات</th><th>الربح</th><th>المصروفات</th><th>الصافي</th><th>المخزون</th></tr></thead><tbody>
+      <${"table"}><thead><tr><th>الفرع</th><th>الفواتير</th><th>المبيعات</th><th>الربح</th><th>المصروفات</th><th>الصافي</th><th>المخزون</th></tr></thead><tbody>
         ${perBranch.map((b) => `<tr>
           <td><b>${b.name}</b></td><td>${b.invoices}</td>
           <td>${formatEGP(b.sales)}</td>
@@ -436,7 +436,7 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
           <td class="${b.net >= 0 ? "pos" : "neg"}"><b>${formatEGP(b.net)}</b></td>
           <td>${formatEGP(b.inventoryValue)}</td>
         </tr>`).join("")}
-      </tbody></PermTable>` : "";
+      </tbody></${"table"}>` : "";
 
     const html = `
       <div class="kpi">
@@ -449,9 +449,9 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
       </div>
       ${branchTable}
       <h3>أكثر المنتجات مبيعاً</h3>
-      <PermTable><thead><tr><th>#</th><th>المنتج</th><th>الكمية</th><th>الإيراد</th></tr></thead><tbody>
+      <${"table"}><thead><tr><th>#</th><th>المنتج</th><th>الكمية</th><th>الإيراد</th></tr></thead><tbody>
         ${[...topProductsAll].sort((a,b)=>b.revenue-a.revenue).slice(0,15).map((p, i) => `<tr><td>${i + 1}</td><td>${p.name}</td><td>${p.qty}</td><td>${formatEGP(p.revenue)}</td></tr>`).join("") || "<tr><td colspan='4'>لا توجد بيانات</td></tr>"}
-      </tbody></PermTable>
+      </tbody></${"table"}>
     `;
     printReport(`تقرير ${currentBranchName} (${from} → ${to})`, html);
   };

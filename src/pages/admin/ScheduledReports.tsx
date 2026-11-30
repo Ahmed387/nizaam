@@ -140,13 +140,13 @@ export default function ScheduledReports({ embedded }: { embedded?: boolean } = 
       </div>
       ${s.method ? "" : `<p style="color:#b45309">تقرير قديم: اتحسب قبل 28/10/2026 من غير تكلفة البضاعة، والمرتجع بيوم ما اتكتب — أرقامه مش زي الكارت.</p>`}
       <h3>المبيعات حسب الفرع</h3>
-      <PermTable><thead><tr><th>الفرع</th><th>المبيعات</th></tr></thead><tbody>
+      <${"table"}><thead><tr><th>الفرع</th><th>المبيعات</th></tr></thead><tbody>
         ${(s.per_branch ?? []).map((b: any) => `<tr><td>${b.branch_name}</td><td>${fmtMoney(b.sales)}</td></tr>`).join("")}
-      </tbody></PermTable>
+      </tbody></${"table"}>
       <h3>أعلى المنتجات مبيعاً</h3>
-      <PermTable><thead><tr><th>المنتج</th><th>الكمية</th><th>الإجمالي</th></tr></thead><tbody>
+      <${"table"}><thead><tr><th>المنتج</th><th>الكمية</th><th>الإجمالي</th></tr></thead><tbody>
         ${(s.top_products ?? []).map((p: any) => `<tr><td>${p.name}</td><td>${p.qty}</td><td>${fmtMoney(p.total)}</td></tr>`).join("")}
-      </tbody></PermTable>
+      </tbody></${"table"}>
       ${ai ? `<div style="margin-top:24px;padding:16px;border:1px solid #ddd;border-radius:8px;background:#fafafa">
         <h2 style="margin-top:0">🤖 تحليل ذكاء اصطناعي</h2>
         ${mdToHtml(ai)}

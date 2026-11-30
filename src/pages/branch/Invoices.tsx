@@ -1057,7 +1057,7 @@ export default function Invoices() {
     const cols = cfg.columns as any[];
     const head = `<tr>${cols.map((c) => `<th>${c.header}</th>`).join("")}</tr>`;
     const body = filteredRows.map((r) => `<tr>${cols.map((c) => `<td>${cellValue(c, r)}</td>`).join("")}</tr>`).join("");
-    printReport(currentTabLabel, `<PermTable><thead>${head}</thead><tbody>${body}</tbody></PermTable>`);
+    printReport(currentTabLabel, `<${"table"}><thead>${head}</thead><tbody>${body}</tbody></${"table"}>`);
   };
 
   // Descriptive PDF button label per tab
