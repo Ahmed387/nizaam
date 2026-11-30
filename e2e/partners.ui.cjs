@@ -39,7 +39,10 @@ const cards = { partner, contributions: 1000000, capital_withdrawals: 200000, ca
 const P2 = "b0000001-0000-4000-8000-000000000002";
 // 0296: an employee-partner with an open advance, a limit and two payments (one cash = cancellable, one from the distribution)
 const cards2 = { partner: { ...partner, id: P2, name: "الحاج ناصر", role_kind: "employee_partner", employee_id: E1, max_advance: 40000 },
-  contributions: 800000, capital_withdrawals: 0, capital: 800000, profit: 0, profit_in: 0, profit_out: 0, advances: 30000, movements: [],
+  contributions: 800000, capital_withdrawals: 0, capital: 800000, profit: 0, profit_in: 0, profit_out: 0, advances: 30000,
+  // «حركات الأرباح» (owner 2026-11-30 (أ)): a live profit withdrawal + a cancelled operating share
+  movements: [mv("m9", "profit_withdrawal", 30000, "2026-11-05", { description: "سحب من ربحه" }),
+              mv("m10", "operating_share", 5000, "2026-10-31", { void: true, cancellable: false, cancel_reason: "اتسجلت غلط", cancelled_by: "احمد ناصر", cancelled_at: "2026-11-01T10:00:00Z" })],
   advances_list: [{ id: "adv-1", amount: 50000, remaining: 30000, date: "2026-10-05", status: "partially_paid", reason: "سحب أكتر من ربحه", paid_back: 20000,
     repay_mode: "profit", monthly: 30000, payments: [
       { id: "pay-1", amount: 15000, date: "2026-10-20", method: "cash_till", ref_type: "treasury", ref: "tr-cash-1", status: "active" },
@@ -80,7 +83,7 @@ function makeDb() {
     branches: [{ id: B1, name: "معرض عبدالمنعم", code: "FR-004", tenant_id: T, is_active: true, is_system: false, platform_paused: false }],
     tenants: [{ id: T, name: "A & N", slug: "an", is_suspended: false, owner_user_id: OWNER, setup_completed: true }],
     employees: [{ id: E1, name: "محمد ياسر", tenant_id: T, is_active: true, user_id: null }],
-    equity_partners: [partner], partner_pay_rules: [], attachments: [],
+    equity_partners: [partner, cards2.partner], partner_pay_rules: [], attachments: [],
   };
 }
 
@@ -176,11 +179,11 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   const db = makeDb();
   const { page } = await open(browser, db, OWNER);
 
-  // 1. the partners tab: 5 tabs, no «نظرة عامة», each card with his % and his pay
+  // 1. the partners tab: 4 tabs (owner 2026-11-30 (أ): «الحركات» is gone), no «نظرة عامة», each card with his % and his pay
   await page.goto(`${BASE}/admin/financial-position`); await settle(page);
   const tabs = await page.getByRole("tab").allInnerTexts();
-  check("1. التابات: الشركاء / رأس المال / توزيع الأرباح / الحركات / القوائم المالية — ومفيش «نظرة عامة»",
-    ["الشركاء", "رأس المال", "توزيع الأرباح", "الحركات", "القوائم المالية"].every((t) => tabs.some((x) => x.includes(t))) && !tabs.some((x) => x.includes("نظرة عامة")), tabs.join(" | "));
+  check("1. التابات: الشركاء / رأس المال / توزيع الأرباح / القوائم المالية — ومفيش «الحركات» ولا «نظرة عامة»",
+    ["الشركاء", "رأس المال", "توزيع الأرباح", "القوائم المالية"].every((t) => tabs.some((x) => x.includes(t))) && !tabs.some((x) => x.trim() === "الحركات" || x.includes("نظرة عامة")), tabs.join(" | "));
   check("2. كارت كل شريك بالأرقام الخمسة", await vis(page.getByText("شريك تجربة")) && await vis(page.getByText("مسحوب من رأس المال").first()));
   const sharesTxt = await page.getByTestId("partner-share").allInnerTexts();
   check("3. نصيب كل واحد من الربح على كارته (800 ألف + 800 ألف → 50% / 50%)", sharesTxt.length === 2 && sharesTxt.every((t) => t.trim() === "50%"), sharesTxt.join(","));
@@ -281,17 +284,32 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
     && ps[0].body.p_withdrawn_on === "2025-06-10" && ps[0].body.p_day === "2026-01-01" && ps[0].body.p_partner === P1, JSON.stringify(ps[0]?.body ?? {}));
   await page.waitForTimeout(600);
 
-  // 0288: capital movements — deposit column, who edited, edit / proof / cancel
+  // 0288: capital movements — deposit column, who edited, edit / proof / cancel (owner 2026-11-30 (أ): through ⋮)
+  const menuOf = async (id) => {
+    if (!(await page.getByTestId(`move-menu-${id}`).first().isVisible().catch(() => false))) return [];
+    await page.getByTestId(`move-menu-${id}`).first().click(); await page.waitForTimeout(300);
+    const items = (await page.getByRole("menuitem").allInnerTexts()).map((x) => x.trim());
+    await page.keyboard.press("Escape"); await page.waitForTimeout(200);
+    return items;
+  };
+  const pick = async (id, label) => {
+    await page.getByTestId(`move-menu-${id}`).first().click(); await page.waitForTimeout(300);
+    await page.getByRole("menuitem", { name: label }).click(); await page.waitForTimeout(400);
+  };
   const capTxt = await page.getByTestId("cap-moves-live").innerText().catch(() => "");
   check("9i. جدول حركات رأس المال فيه «اتدفعت إمتى» = 2024-03-15", capTxt.includes("2024-03-15"));
   check("9j. الحركة المعدلة بتقول «معدلة (كانت 1,000) — احمد ناصر — … — المبلغ غلط»", /معدلة \(كانت .*1[,٬]?000.*\) — احمد ناصر — 26\/11\/2026 — المبلغ غلط/.test(capTxt), capTxt.replace(/\n/g, " | ").slice(0, 300));
   check("9w. «الشغالة» مفيهاش الحركة الملغية، وفيها «سحب قبل السيستم (من الربح)»", !capTxt.includes("اتعدلت — احمد ناصر") && capTxt.includes("سحب قبل السيستم (من الربح)"));
   await page.getByTestId("moves-tab-cancelled").click(); await page.waitForTimeout(400);
   const cxTxt = await page.getByTestId("cap-moves-cancelled").innerText().catch(() => "");
-  check("9k. تاب «الملغاة»: القديمة متعلّمة «اتعدلت — احمد ناصر» ومالهاش تعديل", /اتعدلت — احمد ناصر/.test(cxTxt) && !(await vis(page.getByTestId("edit-move-m5"))), cxTxt.replace(/\n/g, " | ").slice(0, 200));
+  check("9k. تاب «الملغاة»: القديمة متعلّمة «اتعدلت — احمد ناصر» ومالهاش تعديل", /اتعدلت — احمد ناصر/.test(cxTxt) && !(await menuOf("m5")).includes("تعديل"), cxTxt.replace(/\n/g, " | ").slice(0, 200));
   await shot(page, "partners-6b-cancelled");
   await page.getByTestId("moves-tab-live").click(); await page.waitForTimeout(400);
-  await page.getByTestId("edit-move-m4").first().click(); await page.waitForTimeout(400);
+  const cm1 = await menuOf("m1");
+  check("9x. ⋮ رأس المال (مساهمة): تعديل / إلغاء / طباعة إيصال / افتح صفحة الشريك", ["تعديل", "إلغاء", "طباعة إيصال", "افتح صفحة الشريك"].every((w) => cm1.includes(w)) && !cm1.includes("افتح التوزيع"), cm1.join("، "));
+  const cm8 = await menuOf("m8");
+  check("9y. ⋮ سحب قبل السيستم من الربح: تعديل وإلغاء", cm8.includes("تعديل") && cm8.includes("إلغاء"), cm8.join("، "));
+  await pick("m4", "تعديل");
   const dlg = page.getByRole("dialog");
   check("9l. تعديل «موجود بالفعل» بيفتح بالقيم القديمة والسبب إجباري", (await page.locator("#om-amount").inputValue()) === "1200"
     && (await page.locator("#om-day").inputValue()) === "2024-03-15" && (await page.getByTestId("om-month").innerText()).includes("يناير 2026") && await dlg.getByRole("button", { name: "احفظ التعديل" }).isDisabled());
@@ -302,7 +320,7 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
     && ee[0].body.p_deposited_on === "2024-03-15" && ee[0].body.p_reason === "نسيت 300", JSON.stringify(ee[0]?.body ?? {}));
   if (await vis(page.getByRole("button", { name: "خلاص" }))) await page.getByRole("button", { name: "خلاص" }).click();
   await page.waitForTimeout(400);
-  await page.getByTestId("edit-move-m1").first().click(); await page.waitForTimeout(400);
+  await pick("m1", "تعديل");
   check("9n0. تعديل حركة خزنة قديمة: الشهر = القاعدة القديمة (أكتوبر 2026)", (await page.getByTestId("tm-month").innerText()).includes("أكتوبر 2026"));
   await page.locator("#tm-amount").fill("900000"); await page.locator("#tm-day").fill("2026-09-10"); await page.waitForTimeout(200);
   const teff = await page.getByTestId("till-edit-effect").innerText().catch(() => "");
@@ -314,7 +332,7 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   await page.getByRole("button", { name: "إثبات الحركة (إيصال / عقد)" }).first().click(); await page.waitForTimeout(500);
   check("9p. زرار الإثبات بيفتح المرفقات", await vis(page.getByRole("dialog").getByText("إثبات الحركة (إيصال / عقد)")));
   await page.keyboard.press("Escape"); await page.waitForTimeout(300);
-  await page.getByTestId("cancel-move-m2").first().click(); await page.waitForTimeout(300);
+  await pick("m2", "إلغاء");
   await page.getByRole("dialog").locator("textarea").fill("اتسجل مرتين");
   await page.getByRole("dialog").getByRole("button", { name: "تأكيد" }).click(); await page.waitForTimeout(600);
   const cx = db.calls.filter((c) => c.rpc === "cancel_partner_transaction");
@@ -540,33 +558,28 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   const rm2 = db.calls.filter((c) => c.rpc === "set_partner_advance_repay");
   check("27a. بعد السحب: set_partner_advance_repay(السلفة الجديدة، الاتنين، 2,000)", rm2.length === 2 && rm2[1].body.p_advance === "adv-new" && rm2[1].body.p_mode === "both" && rm2[1].body.p_monthly === 2000, JSON.stringify(rm2[1]?.body ?? {}));
 
-  // ===== 28) «حركات الشركاء» (owner 2026-11-30): ⋮ «الإجراءات» per row + tab «الملغاة»
+  // ===== 28) «حركات الأرباح» inside «توزيع الأرباح» (owner 2026-11-30 (أ)); the old «الحركات» link lands there
   await page.locator("[data-sonner-toast]").first().waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
   await page.goto(`${BASE}/admin/financial-position?tab=transactions`); await page.waitForTimeout(1500);
-  check("28. الحركات: «الشغالة (5)» و«الملغاة (1)»", await vis(page.getByRole("tab", { name: "الشغالة (5)" })) && await vis(page.getByRole("tab", { name: "الملغاة (1)" })));
-  check("28a. الملغية مش في الشغالة", !(await vis(page.getByTestId("partner-move-m5"))));
-  const menuOf = async (id) => {
-    await page.getByTestId(`move-menu-${id}`).click(); await page.waitForTimeout(300);
-    const items = (await page.getByRole("menuitem").allInnerTexts()).map((x) => x.trim());
-    await page.keyboard.press("Escape"); await page.waitForTimeout(200);
-    return items;
-  };
-  const im1 = await menuOf("m1");
-  check("28b. مساهمة: تعديل / إلغاء / طباعة إيصال / افتح صفحة الشريك", ["تعديل", "إلغاء", "طباعة إيصال", "افتح صفحة الشريك"].every((w) => im1.includes(w)) && !im1.includes("افتح التوزيع"), im1.join("، "));
+  check("28. الرابط القديم بيفتح «توزيع الأرباح» وفيه «حركات الأرباح»", (await page.getByRole("tab", { name: "توزيع الأرباح" }).getAttribute("aria-selected")) === "true" && await vis(page.getByTestId("profit-moves")));
+  const pmv = page.getByTestId("profit-moves");
+  check("28a. «الشغالة (2)» و«الملغاة (1)» — الربح بس", await vis(pmv.getByRole("tab", { name: "الشغالة (2)" })) && await vis(pmv.getByRole("tab", { name: "الملغاة (1)" })));
+  check("28b. حركات رأس المال مش هنا (مساهمة / سحب / موجود بالفعل / سحب قبل السيستم)",
+    (await pmv.locator('[data-testid="partner-move-m1"], [data-testid="partner-move-m2"], [data-testid="partner-move-m4"], [data-testid="partner-move-m8"]').count()) === 0
+    && await vis(page.getByTestId("partner-move-m3")) && await vis(page.getByTestId("partner-move-m9")));
   const im3 = await menuOf("m3");
   check("28c. نصيب من التوزيع: «افتح التوزيع» ومفيش تعديل ولا إلغاء", im3.includes("افتح التوزيع") && !im3.includes("إلغاء") && !im3.includes("تعديل"), im3.join("، "));
-  const im8 = await menuOf("m8");
-  check("28d. سحب قبل السيستم من الربح: تعديل وإلغاء", im8.includes("تعديل") && im8.includes("إلغاء"), im8.join("، "));
-  await shot(page, "partners-12-transactions-actions");
+  const im9 = await menuOf("m9");
+  check("28d. سحب من الربح: إلغاء / طباعة إيصال / افتح صفحة الشريك", ["إلغاء", "طباعة إيصال", "افتح صفحة الشريك"].every((w) => im9.includes(w)), im9.join("، "));
+  await shot(page, "partners-12-profit-moves");
   const before28 = db.calls.filter((c) => c.rpc === "cancel_partner_transaction").length;
-  await page.getByTestId("move-menu-m2").click(); await page.waitForTimeout(300);
-  await page.getByRole("menuitem", { name: "إلغاء" }).click(); await page.waitForTimeout(400);
+  await pick("m9", "إلغاء");
   await page.getByRole("dialog").locator("textarea").fill("اتسجل غلط");
   await page.getByRole("button", { name: "الغي الحركة" }).click(); await page.waitForTimeout(800);
   const cx28 = db.calls.filter((c) => c.rpc === "cancel_partner_transaction").slice(before28);
-  check("28e. إلغاء من ⋮ = cancel_partner_transaction(m2, السبب)", cx28.length === 1 && cx28[0].body.p_tx === "m2" && cx28[0].body.p_reason === "اتسجل غلط", JSON.stringify(cx28[0]?.body ?? {}));
-  await page.getByRole("tab", { name: /^الملغاة/ }).click(); await page.waitForTimeout(400);
-  check("28f. تاب الملغاة فيه الحركة الملغية وسببها", await vis(page.getByTestId("partner-move-m5")) && (await page.getByTestId("partner-move-m5").innerText()).includes("اتعدلت"));
+  check("28e. إلغاء من ⋮ = cancel_partner_transaction(m9, السبب)", cx28.length === 1 && cx28[0].body.p_tx === "m9" && cx28[0].body.p_reason === "اتسجل غلط", JSON.stringify(cx28[0]?.body ?? {}));
+  await pmv.getByRole("tab", { name: /^الملغاة/ }).click(); await page.waitForTimeout(400);
+  check("28f. تاب الملغاة فيه حصة التشغيل الملغية", await vis(page.getByTestId("partner-move-m10")));
 
   check("18b. مفيش رسالة خطأ ظهرت (toast) في أي خطوة", !(await vis(page.getByText(/حصل خطأ/))));
   const errs = db.calls.filter((c) => c.pageerror);

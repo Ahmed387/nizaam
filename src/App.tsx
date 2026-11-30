@@ -339,7 +339,7 @@ const App = () => (
             <Route path="/admin/financial-position" element={<ProtectedRoute perm="admin_financial_position.view" ownerOnly><FinancialPosition /></ProtectedRoute>} />
             <Route path="/admin/financial-position/partners" element={<Navigate to="/admin/financial-position?tab=partners" replace />} />
             <Route path="/admin/financial-position/partner/:id" element={<ProtectedRoute ownerOnly><AdminPartnerProfile /></ProtectedRoute>} />
-            <Route path="/admin/financial-position/transactions" element={<Navigate to="/admin/financial-position?tab=transactions" replace />} />
+            <Route path="/admin/financial-position/transactions" element={<Navigate to="/admin/financial-position?tab=distribution" replace />} />
             <Route path="/admin/financial-position/advances" element={<Navigate to="/admin/financial-position?tab=advances" replace />} />
             <Route path="/admin/shifts" element={<ProtectedRoute perm="admin_shifts.view" roles={["admin", "super_admin", "supervisor"]}><ShiftsHistory /></ProtectedRoute>} />
             <Route path="/admin/system-health" element={<ProtectedRoute perm="admin_system_health.view" ownerOnly><SystemHealth /></ProtectedRoute>} />

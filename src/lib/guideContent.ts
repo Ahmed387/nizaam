@@ -440,7 +440,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       {
         title: "تنبيهات مساهمات الشركاء",
         desc: "أول ما شريك يضيف مساهمة رأس مال جديدة بيظهر تنبيه فوري في شاشة الشركاء، وفي بداية كل شهر مالي بيوصلك تذكير في فحص السيستم بمراجعة نسب رأس المال. مهم: المساهمة الجديدة مش بتغيّر نسب التوزيع لوحدها — لازم تعدّل نسبة الشريك يدوي وتدوس «تمت المراجعة».",
-        to: a("/admin/financial-position?tab=transactions&type=contribution"),
+        to: a("/admin/financial-position?tab=capital"),
         perm: "admin_financial_position.view",
       },
 
