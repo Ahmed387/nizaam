@@ -144,8 +144,10 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   const s2 = await open(browser, db2, MGR);
   await s2.page.goto(`${BASE}/branch/${B1}/treasury`); await settle(s2.page);
   const txt = await s2.page.locator("main").innerText().catch(() => "");
-  check("5. خزنته: مفيش كارت «حركة انستاباي» (مخفي خالص)", !/حركة انستاباي/.test(txt));
-  check("6. «حركة فودافون كاش» ظاهر (يشوف بس)", /حركة فودافون كاش/.test(txt));
+  // owner 2026-11-30: the vessels are rows of ONE «الأوعية» card (name without «حركة»)
+  const vcard = await s2.page.getByTestId("vessels-card").innerText().catch(() => "");
+  check("5. خزنته: مفيش صف «انستاباي» في الأوعية (مخفي خالص)", !!vcard && !/انستاباي/.test(vcard) && !/حركة انستاباي/.test(txt));
+  check("6. «فودافون كاش» ظاهر في الأوعية (يشوف بس)", /فودافون كاش/.test(vcard));
   await s2.page.screenshot({ path: `${OUT}/vessel-2-till.png`, fullPage: false });
   await s2.page.goto(`${BASE}/branch/${B1}/treasury?tab=receipts`); await settle(s2.page);
   const btn = s2.page.getByRole("button", { name: /سند قبض/ }).first();

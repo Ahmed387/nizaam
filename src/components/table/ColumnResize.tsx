@@ -96,7 +96,7 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
   const setHiddenSaved = (n: string[]) => { setHidden(n); saveList(hideKey, n); };
   const toggleHidden = (label: string) => setHiddenSaved(hidden.includes(label) ? hidden.filter((x) => x !== label) : [...hidden, label]);
   const togglePinned = (label: string) => { const n = pinned.includes(label) ? pinned.filter((x) => x !== label) : [...pinned, label]; setPinned(n); saveList(pinKey, n); };
-  const [menu, setMenu] = useState<{ top: number; right: number } | null>(null);
+  const [menu, setMenu] = useState<{ top: number; right: number; maxH?: number } | null>(null);
   const [colMenu, setColMenu] = useState<{ label: string; top: number; right: number } | null>(null);
   // the columns button (owner 2026-11-29: an icon ⋯ inside the title row, not a «الأعمدة» button above the table): a
   // zero-height strip right before the table, as wide as the table, holds it at the table's end; the button is sticky
@@ -349,8 +349,13 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
     if (!el || !el.isConnected) { setMenu(null); return; }
     const r = el.getBoundingClientRect();
     // the button sits on the table's end edge: the 240px list opens from it toward the inside of the page
-    const next = { top: Math.round(r.bottom + 2), right: Math.round(Math.min(Math.max(4, window.innerWidth - r.left - 240), Math.max(4, window.innerWidth - r.right))) };
-    setMenu((m) => (m && m.top === next.top && m.right === next.right ? m : next));
+    // 2026-11-30: never past the bottom of the screen — little room below → it opens above the button
+    const below = window.innerHeight - r.bottom - 10, above = r.top - 10;
+    const up = below < 220 && above > below;
+    const maxH = Math.max(160, Math.min(320, up ? above : below));
+    const next = { top: Math.round(up ? Math.max(8, r.top - 2 - maxH) : r.bottom + 2), maxH: Math.round(maxH),
+      right: Math.round(Math.min(Math.max(4, window.innerWidth - r.left - 240), Math.max(4, window.innerWidth - r.right))) };
+    setMenu((m) => (m && m.top === next.top && m.right === next.right && m.maxH === next.maxH ? m : next));
   }, []);
   const open = !!menu || !!colMenu;
   useEffect(() => {
@@ -419,7 +424,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
             )}
           </button>
           {menu && createPortal(
-            <div className="fixed z-[100] max-h-80 w-60 overflow-y-auto overscroll-contain rounded-lg border bg-popover p-1.5 text-[13px] shadow-lg" dir="rtl" style={{ top: menu.top, right: menu.right }} data-testid="cols-menu" data-cols-menu data-xf-ignore onPointerDown={(e) => e.stopPropagation()}>
+            <div className="fixed z-[100] max-h-80 w-60 overflow-y-auto overscroll-contain rounded-lg border bg-popover p-1.5 text-[13px] shadow-lg" dir="rtl" style={{ top: menu.top, right: menu.right, maxHeight: menu.maxH }} data-testid="cols-menu" data-cols-menu data-xf-ignore onPointerDown={(e) => e.stopPropagation()}>
               <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن عمود" data-testid="cols-search"
                 className="mb-1 h-7 w-full rounded-md border bg-background px-2 text-xs outline-none focus:ring-1 focus:ring-primary" />
               <div className="flex gap-1 px-0.5 pb-1">

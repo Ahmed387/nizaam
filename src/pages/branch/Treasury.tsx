@@ -21,8 +21,7 @@ import { readAll, useWholeList } from "@/hooks/useWholeList";
 import { EMPTY_STATE, periodOfFilter, singleValueOf, withPeriod, withSingleValue, type FilterState, type ListColumn } from "@/lib/tableFilter";
 import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
-import { TransferFeeCards } from "@/components/treasury/TransferFeeCards";
-import { VesselAccountBalances } from "@/components/treasury/VesselAccountBalances";
+import { VesselsCard } from "@/components/treasury/VesselsCard";
 import { VesselTransferButton, VesselTransfersTable } from "@/components/treasury/VesselTransfers";
 import { VesselCountButton, VesselCountsTable, useVesselCountBoard } from "@/components/treasury/VesselCounts";
 import { MONEY_TRANSFER_STATE_LABEL, moneyTransferState, needsOwnerApproval, receiveSplit, receiverCanAct, senderCanChange } from "@/lib/treasuryTransfer";
@@ -498,6 +497,10 @@ export default function Treasury() {
     setAccountFilter(f.account ?? null);
     setDetailLabel(f.label);
     setTimeout(() => document.getElementById("treasury-movements")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    // the cards above may still change height while the filtered rows load (2026-11-30: filter + «الأوعية» above the table) —
+    // land on the table once they settled
+    setTimeout(() => { const el = document.getElementById("treasury-movements"); const top = el?.getBoundingClientRect().top ?? 0;
+      if (el && (top > 200 || top < -100)) el.scrollIntoView({ block: "start" }); }, 900);
   };
   const showDetails = (d: TreasuryDetail) => {
     if (initialTab !== "movements") { setPendingDetail(d); setSearchParams((p) => { p.set("tab", "movements"); return p; }, { replace: true }); return; }
@@ -572,6 +575,35 @@ export default function Treasury() {
     } finally { setExporting(false); }
   };
 
+  // owner 2026-11-30: the movements filter sits right under «رصيد الخزنة دلوقتي» (its period drives the cards too)
+  const movementFilters = (
+    <PermPart page="treasury" part="filters"><UnifiedDocumentFilters
+      title="حركات الخزنة"
+      noun="حركة"
+      shown={{ from: shownCount ? (page - 1) * PAGE_SIZE + 1 : 0, to: Math.min(page * PAGE_SIZE, shownCount), total: shownCount }}
+      value={barValue}
+      onChange={applyBar}
+      onReset={resetFilters}
+      hasAnyFilter={Object.values(barValue).some(Boolean) || colStateSig !== JSON.stringify(EMPTY_STATE)}
+      showAmount
+      showNotes
+      searchLabel="بحث شامل (رقم العملية، البيان، التصنيف، رقم المحفظة/الحساب)"
+      searchPlaceholder="رقم العملية، البيان، التصنيف، رقم المحفظة..."
+      customField={(d, set) => (
+        <UnifiedDocumentFilters.Field label="النوع">
+          <UnifiedDocumentFilters.Select value={d.status} options={[{ value: "income", label: "دخول" }, { value: "expense", label: "خروج" }]} onChange={(v) => set({ status: v })} />
+        </UnifiedDocumentFilters.Field>
+      )}
+      paymentOptions={[
+        ...(["cash", "vodafone", "instapay", "bank"] as PaymentMethod[]).map((m) => ({ value: m, label: PAYMENT_METHOD_LABELS[m] })),
+        // 0287: the vessels made in the settings too (PayMob / الخزينة …)
+        ...allVessels.filter((o) => !isBuiltinVessel(o.value) && shownVessel(o.value)).map((o) => ({ value: o.value, label: o.label })),
+      ]}
+      recipientOptions={recordedByOptions}
+      recipientLabel="اللي سجّل الحركة"
+    /></PermPart>
+  );
+
   return (
     <BranchLayout>
       <PageHeader title="الخزينة" subtitle="عرض فقط — كل الحركات تتم عبر سندات القبض والصرف"
@@ -605,6 +637,8 @@ export default function Treasury() {
           channels={channels}
           loading={periodLoading}
           onPick={showDetails}
+          afterBalance={movementFilters}
+          showChannels={false}
           lowThresholdAlert={lowThreshold > 0 && walletBalances.total_balance < lowThreshold ? (
             <div className="mt-4 flex items-center justify-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive border border-destructive/30">
               <AlertTriangle className="w-5 h-5" />
@@ -613,13 +647,19 @@ export default function Treasury() {
           ) : null}
         />
       ) : (
-        <div className="card-elevated p-6 mb-6 text-center text-muted-foreground">
-          أرصدة الخزينة غير متاحة لدورك. يمكنك تسجيل الحركات فقط.
-        </div>
+        <>
+          <div className="card-elevated p-6 mb-6 text-center text-muted-foreground">
+            أرصدة الخزينة غير متاحة لدورك. يمكنك تسجيل الحركات فقط.
+          </div>
+          {movementFilters}
+        </>
       )}
 
-      {canSeeBalances && <VesselAccountBalances branchId={branchId} onPickAccount={(a) => showDetails({ kind: "account", ...a })} />}
-      {canSeeBalances && <PermPart page="treasury" part="transfer_fees" group><TransferFeeCards branchId={branchId} from={fromDate || undefined} to={toDate || undefined} /></PermPart>}
+      {/* owner 2026-11-30 «الاول»: the vessel cards + «حسابات الأوعية» + «عمولات التحويل» are ONE card */}
+      {canSeeBalances && branchId && <PermPart page="treasury" part="transfer_fees" group><VesselsCard branchId={branchId} channels={channels} periodRows={periodRows}
+        cashBalance={Number(walletBalances.cash_balance)} walletBalances={walletBalances as unknown as Record<string, number>}
+        from={fromDate || undefined} to={toDate || undefined} loading={periodLoading}
+        onPick={showDetails} onPickAccount={(a) => showDetails({ kind: "account", ...a })} narrowed={!!detailLabel} /></PermPart>}
 
       {pendingIncoming.length > 0 && (
         <PermPart page="treasury" part="pending_incoming"><div className="card-elevated p-4 mb-6 border border-warning/40 bg-warning/5">
@@ -671,31 +711,7 @@ export default function Treasury() {
               <Button size="sm" variant="outline" className="ms-auto" onClick={resetFilters}>اعرض الكل</Button>
             </div>
           )}
-          <PermPart page="treasury" part="filters"><UnifiedDocumentFilters
-            title="حركات الخزنة"
-            noun="حركة"
-            shown={{ from: shownCount ? (page - 1) * PAGE_SIZE + 1 : 0, to: Math.min(page * PAGE_SIZE, shownCount), total: shownCount }}
-            value={barValue}
-            onChange={applyBar}
-            onReset={resetFilters}
-            hasAnyFilter={Object.values(barValue).some(Boolean) || colStateSig !== JSON.stringify(EMPTY_STATE)}
-            showAmount
-            showNotes
-            searchLabel="بحث شامل (رقم العملية، البيان، التصنيف، رقم المحفظة/الحساب)"
-            searchPlaceholder="رقم العملية، البيان، التصنيف، رقم المحفظة..."
-            customField={(d, set) => (
-              <UnifiedDocumentFilters.Field label="النوع">
-                <UnifiedDocumentFilters.Select value={d.status} options={[{ value: "income", label: "دخول" }, { value: "expense", label: "خروج" }]} onChange={(v) => set({ status: v })} />
-              </UnifiedDocumentFilters.Field>
-            )}
-            paymentOptions={[
-              ...(["cash", "vodafone", "instapay", "bank"] as PaymentMethod[]).map((m) => ({ value: m, label: PAYMENT_METHOD_LABELS[m] })),
-              // 0287: the vessels made in the settings too (PayMob / الخزينة …)
-              ...allVessels.filter((o) => !isBuiltinVessel(o.value) && shownVessel(o.value)).map((o) => ({ value: o.value, label: o.label })),
-            ]}
-            recipientOptions={recordedByOptions}
-            recipientLabel="اللي سجّل الحركة"
-          /></PermPart>
+
 
           <TooltipProvider delayDuration={200}>
           <PermPart page="treasury" part="selection_bar"><TreasurySelectionBar rows={Array.from(selected.values())} branchId={branchId!} onSelectPage={() => setSelected(new Map(filtered.map((r: any) => [r.id, r])))}

@@ -157,6 +157,8 @@ function filt(rows, url) {
 async function open(browser, db, me) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "ar-EG", acceptDownloads: true });
   const page = await ctx.newPage();
+  // owner 2026-11-30: the filter starts closed (search pill + arrow) — these checks work on the open filter, so open each once
+  await page.addInitScript(() => { const seen = new WeakSet(); setInterval(() => document.querySelectorAll('[data-testid="uf-toggle"][aria-expanded="false"]').forEach((b) => { if (!seen.has(b)) { seen.add(b); b.click(); } }), 100); });
   page.on("pageerror", (e) => db.calls.push({ pageerror: String(e).slice(0, 300) }));
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await ctx.route(`${SB}/**`, async (route) => {

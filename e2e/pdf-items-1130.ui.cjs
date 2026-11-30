@@ -313,6 +313,26 @@ async function menuItems(page, testId) {
     check("الحسابات (الكاشير): مفيش خانة رصيد افتتاحي", !(await vis(c2.page.getByTestId("opening-balance-fields"))));
   } else check("الحسابات (الكاشير): مفيش خانة رصيد افتتاحي (مفيش إضافة أصلًا)", true);
 
+  // ===== 4) the filter starts closed: a search pill + an arrow (owner 2026-11-30), on every page that has it
+  await page.goto(`${BASE}/branch/${B1}/invoices?tab=sale`); await settle(page);
+  const f = page.locator("form[data-unified-filters]").first();
+  check("الفلتر: مقفول في الأول (شريط بحث + سهم)", await vis(f.getByTestId("uf-pill-search")) && (await f.getByTestId("uf-toggle").getAttribute("aria-expanded")) === "false"
+    && !(await vis(f.getByRole("button", { name: "مسح الفلتر" }))));
+  const b4 = db.calls.length;
+  await f.getByTestId("uf-pill-search").fill("IN05003"); await f.getByTestId("uf-pill-search").press("Enter"); await settle(page);
+  check("الفلتر: الكتابة في الشريط + Enter بتبحث", db.calls.slice(b4).some((c) => c.get && c.get.includes("IN05003")));
+  await f.getByTestId("uf-pill-search").fill(""); await f.getByTestId("uf-pill-search").press("Enter"); await settle(page);
+  await f.getByTestId("uf-toggle").click(); await page.waitForTimeout(300);
+  check("الفلتر: السهم بيفتح الفلتر الكامل زي ما هو", await vis(f.getByRole("button", { name: "مسح الفلتر" })) && await vis(f.getByRole("combobox", { name: "الفترة" })));
+  await f.getByRole("combobox", { name: "الفترة" }).click(); await page.getByRole("option", { name: "العام السابق", exact: true }).click();
+  await f.getByRole("button", { name: /^بحث$/ }).click(); await settle(page);
+  await shot(page, "pdf1130-5-filter-open");
+  await f.getByTestId("uf-toggle").click(); await page.waitForTimeout(300);
+  check("الفلتر: السهم بيقفله تاني", (await f.getByTestId("uf-toggle").getAttribute("aria-expanded")) === "false" && !(await vis(f.getByRole("button", { name: "مسح الفلتر" }))));
+  check("الفلتر وهو مقفول: عدد الفلاتر على السهم والفترة مكتوبة في الشريط", ((await f.getByTestId("uf-count").innerText().catch(() => "")) === "1")
+    && ((await f.getByTestId("uf-chips").innerText().catch(() => "")).includes("العام السابق")));
+  await shot(page, "pdf1130-6-filter-closed");
+
   const errs = db.calls.filter((c) => c.pageerror);
   check("مفيش أخطاء في الصفحات", errs.length === 0, errs.map((e) => e.pageerror).join(" | ").slice(0, 300));
   const writes = db.calls.filter((c) => c.method && c.table !== "user_presence"); // presence heartbeat only

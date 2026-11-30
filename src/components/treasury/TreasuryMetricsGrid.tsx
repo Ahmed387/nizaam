@@ -67,9 +67,13 @@ interface Props {
   loading?: boolean;
   lowThresholdAlert?: React.ReactNode;
   onPick?: (p: TreasuryPick) => void;
+  /** owner 2026-11-30: the filter sits right under the balance card */
+  afterBalance?: React.ReactNode;
+  /** false = the vessel cards are not drawn here (the branch till shows them in the one «الأوعية» card) */
+  showChannels?: boolean;
 }
 
-export function TreasuryMetricsGrid({ cumulativeBalance, periodRows, channels, loading, lowThresholdAlert, onPick }: Props) {
+export function TreasuryMetricsGrid({ cumulativeBalance, periodRows, channels, loading, lowThresholdAlert, onPick, afterBalance, showChannels = true }: Props) {
   const pick = (p: TreasuryPick) => (onPick ? () => onPick(p) : undefined);
   const { overall, byChannel } = usePeriodTotals(periodRows, channels);
 
@@ -91,6 +95,8 @@ export function TreasuryMetricsGrid({ cumulativeBalance, periodRows, channels, l
         {lowThresholdAlert}
       </div></Clickable></PermCard>
 
+      {afterBalance}
+
       {/* 2. Period summary — follows all filters */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <PeriodCard onPick={pick({ kind: "income" })} pickTitle="اضغط تشوف حركات الدخل بس في الفترة دي" testId="card-income"
@@ -111,7 +117,7 @@ export function TreasuryMetricsGrid({ cumulativeBalance, periodRows, channels, l
       </div>
 
       {/* 3. Channels breakdown — follows filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {showChannels && <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {channels.map((c) => {
           const t = byChannel.get(c.method) ?? emptyTotals();
           const Icon = c.icon;
@@ -138,7 +144,7 @@ export function TreasuryMetricsGrid({ cumulativeBalance, periodRows, channels, l
             </div></Clickable></PermCard>
           );
         })}
-      </div>
+      </div>}
     </div>
   );
 }

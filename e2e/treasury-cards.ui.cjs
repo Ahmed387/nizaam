@@ -77,6 +77,8 @@ function filt(rows, url) {
 async function open(browser, db, me) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "ar-EG", acceptDownloads: true });
   const page = await ctx.newPage();
+  // owner 2026-11-30: the filter starts closed (search pill + arrow) — these checks work on the open filter, so open each once
+  await page.addInitScript(() => { const seen = new WeakSet(); setInterval(() => document.querySelectorAll('[data-testid="uf-toggle"][aria-expanded="false"]').forEach((b) => { if (!seen.has(b)) { seen.add(b); b.click(); } }), 100); });
   page.on("pageerror", (e) => db.calls.push({ pageerror: `${String(e).slice(0, 200)} @ ${db.step ?? ""} ${String(e.stack ?? "").split("\n").slice(0, 6).join(" | ").slice(0, 600)}` }));
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await ctx.route(`${SB}/**`, async (route) => {
@@ -127,7 +129,8 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
 /** the last read of the movements table (the paginated one: select=* with a count) */
 const lastTableGet = (db) => [...db.calls].reverse().find((c) => c.table === "treasury" && c.get && /select=\*/.test(c.get))?.get ?? "";
 const tableGets = (db, from) => db.calls.slice(from).filter((c) => c.table === "treasury" && c.get).map((c) => c.get);
-const tableText = (page) => page.locator("table").first().innerText().catch(() => "");
+// the movements table (the «الأوعية» card above it is a table too since 2026-11-30)
+const tableText = (page) => page.locator('[role="tabpanel"] table').first().innerText().catch(() => "");
 const banner = (page) => page.getByTestId("treasury-detail-banner");
 
 (async () => {
@@ -165,7 +168,10 @@ const banner = (page) => page.getByTestId("treasury-detail-banner");
   const t11 = await tableText(page);
   check("11. كارت PayMob → حركات PayMob بس", /payment_method=eq\.paymob/.test(lastTableGet(db)) && /حركة 5/.test(t11) && !/حركة 1\b/.test(t11)
     && /حركات «PayMob»/.test(await banner(page).innerText().catch(() => "")));
-  check("12. الصفحة نزلت على جدول الحركات", await page.evaluate(() => { const r = document.getElementById("treasury-movements")?.getBoundingClientRect(); return !!r && r.top < 400 && r.top > -200; }));
+  // the page went down to the table: the table's top is on screen, or the page is scrolled to its end (a short list can't go higher)
+  const pos12 = await page.evaluate(() => { const r = document.getElementById("treasury-movements")?.getBoundingClientRect();
+    return { top: r ? Math.round(r.top) : null, h: innerHeight, atEnd: Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2, y: Math.round(scrollY) }; });
+  check("12. الصفحة نزلت على جدول الحركات", pos12.top != null && pos12.top > -200 && (pos12.top < 400 || (pos12.atEnd && pos12.y > 0 && pos12.top < pos12.h - 150)), JSON.stringify(pos12));
   await page.screenshot({ path: `${OUT}/cards-2-paymob.png`, fullPage: false });
   await page.getByTestId("card-channel-safe").click(); await settle(page);
   check("13. كارت الخزينة → حركات الخزينة بس", /payment_method=eq\.safe/.test(lastTableGet(db)) && /حركة 6/.test(await tableText(page)));
@@ -203,7 +209,8 @@ const banner = (page) => page.getByTestId("treasury-detail-banner");
   const g22 = lastTableGet(db);
   check("22. السيرش برقم المحفظة بيدور في الرقم المحوّل عليه/منه", /transfer_to_account\.ilike\.%01080778055%/.test(g22) && /transfer_from_account/.test(g22), g22.slice(0, 300));
 
-  // from another tab
+  // from another tab (owner 2026-11-30: the «الأوعية» card follows the filters — a vessel with nothing under them is hidden — so clear them first)
+  if (await vis(page.getByRole("button", { name: "اعرض الكل" }))) { await page.getByRole("button", { name: "اعرض الكل" }).click(); await settle(page); }
   await page.goto(`${BASE}/branch/${B1}/treasury?tab=receipts`); await settle(page);
   check("23. بعد الريلود: الأوعية مقفولة تاني", !(await vis(page.getByTestId(`vessel-row-${ACC1}`))));
   await page.getByTestId("card-channel-paymob").click(); await settle(page); await page.waitForTimeout(600);

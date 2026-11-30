@@ -76,6 +76,8 @@ async function open(browser, db) {
   // these checks click a row's own buttons: keep them in the row (the «⋮» menu itself is tested in column-resize / roles-buttons)
   await ctx.addInitScript(() => { const on = () => document.documentElement?.setAttribute("data-no-row-menu", ""); on(); document.addEventListener("readystatechange", on); });
   const page = await ctx.newPage();
+  // owner 2026-11-30: the filter starts closed (search pill + arrow) — these checks work on the open filter, so open each once
+  await page.addInitScript(() => { const seen = new WeakSet(); setInterval(() => document.querySelectorAll('[data-testid="uf-toggle"][aria-expanded="false"]').forEach((b) => { if (!seen.has(b)) { seen.add(b); b.click(); } }), 100); });
   page.on("pageerror", (e) => db.calls.push({ pageerror: String(e).slice(0, 300) }));
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await ctx.route(`${SB}/**`, async (route) => {

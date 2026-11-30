@@ -17,7 +17,7 @@ import { rpcErrorText } from "@/lib/rpcError";
 type Row = { payment_method: string; vessel_account_id: string | null; holder_name: string | null; account_number: string | null;
              is_active: boolean; balance: number; movements: number };
 
-function Bar({ label, sent, limit }: { label: string; sent: number; limit: number | null }) {
+export function Bar({ label, sent, limit }: { label: string; sent: number; limit: number | null }) {
   const pct = usedPct(sent, limit);
   if (pct == null) return <div className="text-[11px] text-muted-foreground">{label}: اتبعت {formatEGP(sent)} — من غير ليميت</div>;
   const color = pct >= 90 ? "bg-destructive" : pct >= 70 ? "bg-warning" : "bg-success";
@@ -49,10 +49,6 @@ export function VesselAccountBalances({ branchId, onPickAccount }: {
   const [usage, setUsage] = useState<AccountUsage[]>([]);
   const [labels, setLabels] = useState<Record<string, string>>({});
   const [pdfOpen, setPdfOpen] = useState(false);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [from, setFrom] = useState(cairoTodayDay().slice(0, 8) + "01");
-  const [to, setTo] = useState(cairoTodayDay());
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let off = false;
@@ -67,22 +63,12 @@ export function VesselAccountBalances({ branchId, onPickAccount }: {
   const withAcc = [...new Set((rows ?? []).filter((r) => r.holder_name).map((r) => r.payment_method))];
   if (!withAcc.length) return null;
 
-  const print = async () => {
-    const list = usage.filter((u) => picked.has(u.id));
-    if (!list.length) return toast.error("اختار حساب واحد على الأقل");
-    if (!from || !to || from > to) return toast.error("الفترة غلط");
-    setBusy(true);
-    try { await printVesselAccounts(list, labels, from, to); setPdfOpen(false); }
-    catch (e: any) { toast.error(rpcErrorText(e, "كشف الحساب")); }
-    finally { setBusy(false); }
-  };
-
   return (
     <div className="card-elevated p-4 mb-6">
       <div className="flex items-center gap-2 mb-3">
         <Users className="w-5 h-5 text-primary" />
         <h3 className="font-extrabold">حسابات الأوعية — الرصيد وليميت الإرسال</h3>
-        <Button size="sm" variant="outline" className="ms-auto" onClick={() => { setPicked(new Set(usage.map((u) => u.id))); setPdfOpen(true); }}>
+        <Button size="sm" variant="outline" className="ms-auto" onClick={() => setPdfOpen(true)}>
           <FileDown className="w-4 h-4 ml-1" /> PDF
         </Button>
       </div>
@@ -139,6 +125,32 @@ export function VesselAccountBalances({ branchId, onPickAccount }: {
       </div>
       {branchId && <p className="mt-2 text-[11px] text-muted-foreground">الرصيد هنا للفرع ده بس، والليميت على مستوى الشركة كلها لأن الحساب واحد.</p>}
 
+      <VesselAccountsPdfDialog open={pdfOpen} onOpenChange={setPdfOpen} usage={usage} labels={labels} />
+    </div>
+  );
+}
+
+/** «PDF لحسابات الأوعية»: pick accounts + a period → the statement of each (used by «حسابات الأوعية» and «الأوعية») */
+export function VesselAccountsPdfDialog({ open, onOpenChange, usage, labels }: {
+  open: boolean; onOpenChange: (o: boolean) => void; usage: AccountUsage[]; labels: Record<string, string>;
+}) {
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [from, setFrom] = useState(cairoTodayDay().slice(0, 8) + "01");
+  const [to, setTo] = useState(cairoTodayDay());
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (open) setPicked(new Set(usage.map((u) => u.id))); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setPdfOpen = onOpenChange;
+  const pdfOpen = open;
+  const print = async () => {
+    const list = usage.filter((u) => picked.has(u.id));
+    if (!list.length) return toast.error("اختار حساب واحد على الأقل");
+    if (!from || !to || from > to) return toast.error("الفترة غلط");
+    setBusy(true);
+    try { await printVesselAccounts(list, labels, from, to); setPdfOpen(false); }
+    catch (e: any) { toast.error(rpcErrorText(e, "كشف الحساب")); }
+    finally { setBusy(false); }
+  };
+  return (
       <Dialog open={pdfOpen} onOpenChange={setPdfOpen}>
         <DialogContent className="max-w-md" dir="rtl">
           <DialogHeader><DialogTitle>PDF لحسابات الأوعية</DialogTitle></DialogHeader>
@@ -169,6 +181,5 @@ export function VesselAccountBalances({ branchId, onPickAccount }: {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
   );
 }

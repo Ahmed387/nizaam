@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode, type InputHTMLAttributes, type FormEvent } from "react";
-import { Search, X, Calendar as CalendarIcon } from "lucide-react";
+import { Search, X, Calendar as CalendarIcon, ChevronDown } from "lucide-react";
+import { filterChips, filterCount } from "@/lib/filterSummary";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -103,9 +104,43 @@ export function UnifiedDocumentFilters(p: Props) {
     return draft.recipient && !o.some((x) => x.value === draft.recipient) ? [{ value: draft.recipient, label: draft.recipient }, ...o] : o;
   }, [p.recipientOptions, draft.recipient]);
   const noun = p.noun ?? "مستند";
+  // owner 2026-11-30: closed at first — a search pill like Google's + an arrow that opens the SAME full filter below
+  const [open, setOpen] = useState(false);
+  const chips = filterChips(p.value, p);
+  const count = filterCount(p.value);
+  const searchOn = p.showSearch !== false;
 
   return (
-    <form className="card-elevated p-4 md:p-5 mb-4 space-y-4" onSubmit={apply} role="search" data-unified-filters>
+    <form className={cn("mb-4", open && "card-elevated p-4 md:p-5 space-y-4")} onSubmit={apply} role="search" data-unified-filters data-open={open ? "" : undefined}>
+      {!open && <div className="flex items-center gap-2" data-uf-bar>
+        <div className="relative flex-1 min-w-0">
+          <div className="flex h-11 items-center gap-2 rounded-full border border-border bg-card px-4 shadow-sm transition focus-within:ring-2 focus-within:ring-primary/40 hover:shadow">
+            <Search className="w-4 h-4 shrink-0 text-muted-foreground" />
+            {searchOn ? (
+              <input value={draft.q} onChange={(e) => { set({ q: e.target.value }); p.onSearchTyped?.(); }} {...p.searchInputProps}
+                placeholder={p.searchPlaceholder ?? "ابحث برقم المستند، اسم العميل/المورد، التليفون..."} aria-label={`بحث في ${p.title}`}
+                data-testid="uf-pill-search" className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+            ) : (
+              <button type="button" onClick={() => setOpen(true)} className="h-full flex-1 text-start text-sm text-muted-foreground">فلاتر {p.title}</button>
+            )}
+            {chips.length > 0 && (
+              <button type="button" onClick={() => setOpen(true)} title={chips.join(" · ")} data-testid="uf-chips"
+                className="hidden sm:block max-w-[45%] truncate rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{chips.join(" · ")}</button>
+            )}
+            <span className="hidden md:inline shrink-0 text-xs text-muted-foreground tabular-nums">{p.shown.total.toLocaleString("en-US")} {noun}</span>
+            <Button type="submit" size="sm" className={cn("h-8 shrink-0 gap-1 rounded-full px-3", dirty && "ring-2 ring-primary/40 animate-pulse")}
+              title={dirty ? "فيه تغييرات لسه ما اتطبقتش — دوس بحث" : "بحث"} aria-label="بحث"><Search className="w-3.5 h-3.5" /> بحث</Button>
+          </div>
+          {!open && p.searchAddon}
+        </div>
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? "اقفل الفلتر" : "افتح الفلتر"}
+          title={open ? "اقفل الفلتر" : count ? `افتح الفلتر — ${count} فلتر شغال` : "افتح الفلتر"} data-testid="uf-toggle"
+          className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-card shadow-sm hover:bg-muted">
+          <ChevronDown className={cn("w-5 h-5 transition-transform", open && "rotate-180")} />
+          {count > 0 && <span className="absolute -top-1 -start-1 min-w-[18px] rounded-full bg-primary px-1 text-[11px] font-bold leading-[18px] text-primary-foreground tabular-nums" data-testid="uf-count">{count}</span>}
+        </button>
+      </div>}
+      {open && <>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <span className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0"><Search className="w-4 h-4" /></span>
@@ -136,6 +171,10 @@ export function UnifiedDocumentFilters(p: Props) {
             disabled={!p.hasAnyFilter && !dirty} title="مسح الفلتر" aria-label="مسح الفلتر">
             <X className="w-4 h-4" /> مسح الفلتر
           </Button>
+          <button type="button" onClick={() => setOpen(false)} aria-expanded={true} aria-label="اقفل الفلتر" title="اقفل الفلتر" data-testid="uf-toggle"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card hover:bg-muted">
+            <ChevronDown className="w-5 h-5 rotate-180" />
+          </button>
         </div>
       </header>
 
@@ -147,7 +186,7 @@ export function UnifiedDocumentFilters(p: Props) {
               <Input value={draft.q} onChange={(e) => { set({ q: e.target.value }); p.onSearchTyped?.(); }} {...p.searchInputProps}
                 placeholder={p.searchPlaceholder ?? "رقم المستند، اسم العميل/المورد، تليفون..."} className="h-10 pr-9 bg-background" />
             </div>
-            {p.searchAddon}
+            {open && p.searchAddon}
           </Field>
         )}
         {p.showDate !== false && (
@@ -194,6 +233,7 @@ export function UnifiedDocumentFilters(p: Props) {
         {typeof p.extraFields === "function" ? p.extraFields(draft, set) : p.extraFields}
       </div>
       {p.footer}
+      </>}
     </form>
   );
 }
