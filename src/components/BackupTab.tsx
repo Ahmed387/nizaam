@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -13,6 +12,7 @@ import {
   Trash2, CloudUpload, RotateCcw, ShieldAlert, FileSearch,
 } from "lucide-react";
 import { formatDateTime } from "@/lib/format";
+import { PLACE_LABEL, backupPlace, driveCard, driveReturn } from "@/lib/driveBackup";
 import { zipStore } from "@/lib/zipWrite";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import {
@@ -40,8 +40,7 @@ export function BackupTab() {
 
   // Google Drive settings
   const [settings, setSettings] = useState<any>(null);
-  const [savingDrive, setSavingDrive] = useState(false);
-  const [creatingFolder, setCreatingFolder] = useState(false);
+  const [driveBusy, setDriveBusy] = useState<"link" | "unlink" | string | null>(null);
 
   // Restore
   const [restoreRow, setRestoreRow] = useState<any>(null);
@@ -71,6 +70,18 @@ export function BackupTab() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allowed]);
   useRealtimeRefresh(["system_backups"], loadHistory);
+
+  // Google sends the owner back with ?drive=connected / ?drive=error
+  useEffect(() => {
+    const r = driveReturn(window.location.search);
+    if (!r) return;
+    if (r.kind === "connected") toast.success("تم ربط Google Drive — النسخة الجاية هتترفع عليه لوحدها");
+    else toast.error(r.message ? `ماتربطش: ${r.message}` : "ماتربطش Google Drive");
+    const u = new URL(window.location.href);
+    u.searchParams.delete("drive");
+    u.searchParams.delete("drive_msg");
+    window.history.replaceState(null, "", u.toString());
+  }, []);
 
   if (!allowed) {
     return (
@@ -194,50 +205,57 @@ export function BackupTab() {
     }
   };
 
-  const saveDrive = async (connected: boolean) => {
-    setSavingDrive(true);
+  const linkDrive = async () => {
+    setDriveBusy("link");
     try {
-      const { data: prof } = await supabase.auth.getUser();
-      const uid = prof.user?.id;
-      if (!uid) throw new Error("يجب تسجيل الدخول");
-      const { data: profile } = await supabase.from("profiles").select("tenant_id").eq("id", uid).maybeSingle();
-      const tenantId = (profile as any)?.tenant_id;
-      if (!tenantId) throw new Error("تعذر تحديد الشركة");
-
-      const { error } = await supabase.from("backup_settings" as any).upsert(
-        {
-          tenant_id: tenantId,
-          drive_connected: connected,
-          last_error: null,
-        } as any,
-        { onConflict: "tenant_id" },
-      );
-      if (error) throw error;
-      toast.success(connected ? "تم تفعيل المزامنة مع Google Drive" : "تم إيقاف المزامنة");
-      loadSettings();
-    } catch (e: any) {
-      toast.error(e.message ?? "فشل الحفظ");
-    } finally {
-      setSavingDrive(false);
-    }
-  };
-
-  const ensureDriveFolder = async () => {
-    setCreatingFolder(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("scheduled-backup", {
-        body: { ensure_folder_only: true },
+      const { data, error } = await supabase.functions.invoke("drive-connect", {
+        body: { action: "start", return_url: window.location.href },
       });
       const bErr = await edgeErrorMessage(error);
       if (bErr) throw new Error(bErr);
-      const first = (data as any)?.folders?.[0];
-      if (!first || first.error) throw new Error(first?.error || "فشل إنشاء المجلد");
-      toast.success(`تم إنشاء مجلد Google Drive: ${first.folder_name}`);
+      if ((data as any)?.error) throw new Error((data as any).message ?? (data as any).error);
+      window.location.href = (data as any).url;
+    } catch (e: any) {
+      toast.error(e.message ?? "ماتربطش");
+      setDriveBusy(null);
+    }
+  };
+
+  const unlinkDrive = async () => {
+    setDriveBusy("unlink");
+    try {
+      const { error } = await supabase.functions.invoke("drive-connect", { body: { action: "disconnect" } });
+      const bErr = await edgeErrorMessage(error);
+      if (bErr) throw new Error(bErr);
+      toast.success("اتفك الربط — النسخ اللي على Drive فضلت عندك");
       loadSettings();
     } catch (e: any) {
-      toast.error(e.message ?? "فشل إنشاء المجلد");
+      toast.error(e.message ?? "ماتفكش الربط");
     } finally {
-      setCreatingFolder(false);
+      setDriveBusy(null);
+    }
+  };
+
+  // «ارفعها على Drive دلوقتي» (a backup still on the system) / «نزّلها من Drive» (to inspect / download / restore)
+  const driveAction = async (row: any, action: "upload" | "pull") => {
+    setDriveBusy(row.id);
+    try {
+      for (let i = 0; i < 6; i++) {
+        const { data, error } = await supabase.functions.invoke("backup-to-drive", {
+          body: { backup_id: row.id, ...(action === "pull" ? { action: "pull" } : {}) },
+        });
+        const bErr = await edgeErrorMessage(error);
+        if (bErr) throw new Error(bErr);
+        if ((data as any)?.partial) continue; // big backup: the next call continues where it stopped
+        break;
+      }
+      toast.success(action === "pull" ? "النسخة نزلت على السيستم — تقدر تفحصها أو تنزّلها أو تستعيدها" : "النسخة اترفعت على Google Drive");
+      loadHistory();
+      loadSettings();
+    } catch (e: any) {
+      toast.error(e.message ?? "فشلت العملية");
+    } finally {
+      setDriveBusy(null);
     }
   };
 
@@ -317,45 +335,57 @@ export function BackupTab() {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
             <CloudUpload className="h-5 w-5 text-primary" />
-            المزامنة مع Google Drive
+            النسخ على Google Drive
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            يتم رفع نفس الملف <span className="font-mono">A&N.tar</span> داخل مجلد منفصل
-            لكل شركة على Drive، وتحديثه في مكانه في كل مرة، بدل إنشاء ملفات مكرّرة تستهلك مساحة الحساب.
-          </p>
-
-          {settings?.drive_folder_id ? (
-            <div className="rounded-md bg-muted p-3 text-sm space-y-1">
-              <div className="font-medium">المجلد المرتبط بالشركة:</div>
-              <div>{settings.drive_folder_name || "Nizam_Backup_..."}</div>
-              <div className="text-xs text-muted-foreground font-mono break-all">ID: {settings.drive_folder_id}</div>
-            </div>
-          ) : (
-            <Button onClick={ensureDriveFolder} disabled={creatingFolder} className="gap-2">
-              {creatingFolder ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudUpload className="h-4 w-4" />}
-              إنشاء وتنشيط مجلد Google Drive تلقائياً للشركة
-            </Button>
-          )}
-
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="flex items-center gap-2">
-              <Switch
-                checked={!!settings?.drive_connected}
-                disabled={savingDrive || creatingFolder}
-                onCheckedChange={(v) => saveDrive(v)}
-              />
-              <span className="text-sm">تفعيل المزامنة التلقائية</span>
-            </div>
-            <Button variant="outline" size="sm" onClick={() => saveDrive(!!settings?.drive_connected)} disabled={savingDrive || creatingFolder}>
-              {savingDrive ? <Loader2 className="h-4 w-4 animate-spin" /> : "حفظ الإعدادات"}
-            </Button>
-          </div>
-          <div className="text-xs text-muted-foreground space-y-1">
-            {settings?.last_synced_at && <div>آخر مزامنة: {formatDateTime(settings.last_synced_at)}</div>}
-            {settings?.drive_file_id && <div>معرّف الملف على Drive: <span className="font-mono">{settings.drive_file_id}</span></div>}
-            {settings?.last_error && <div className="text-destructive">آخر خطأ: {settings.last_error}</div>}
+          {(() => {
+            const c = driveCard(settings);
+            return (
+              <div
+                className={`rounded-md p-3 text-sm space-y-1 ${c.state === "ok" ? "bg-emerald-50 dark:bg-emerald-950/30" : c.state === "problem" ? "bg-destructive/10" : "bg-muted"}`}
+                data-testid="drive-card"
+              >
+                <div className="font-medium flex items-center gap-2">
+                  {c.state === "ok" ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : c.state === "problem" ? <XCircle className="h-4 w-4 text-destructive" /> : <CloudUpload className="h-4 w-4" />}
+                  {c.title}
+                </div>
+                {c.lines.map((l, i) => (
+                  <div key={i} className={c.state === "problem" && i === 0 ? "text-destructive" : "text-muted-foreground"}>{l}</div>
+                ))}
+                {settings?.last_synced_at && <div className="text-muted-foreground">آخر رفع: {formatDateTime(settings.last_synced_at)}</div>}
+              </div>
+            );
+          })()}
+          <div className="flex flex-wrap items-center gap-2">
+            {!settings?.drive_connected || driveCard(settings).state === "problem" ? (
+              <Button onClick={linkDrive} disabled={!!driveBusy} className="gap-2" data-testid="drive-link">
+                {driveBusy === "link" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudUpload className="h-4 w-4" />}
+                اربط Google Drive
+              </Button>
+            ) : null}
+            {settings?.drive_connected && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="outline" disabled={!!driveBusy}>
+                    {driveBusy === "unlink" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    فك الربط
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent dir="rtl">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>فك ربط Google Drive؟</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      النسخ الجاية هتفضل على السيستم بس. النسخ اللي على الـ Drive بتاعك مش هتتمسح.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>رجوع</AlertDialogCancel>
+                    <AlertDialogAction onClick={unlinkDrive}>فك الربط</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -380,14 +410,40 @@ export function BackupTab() {
                     {row.size_bytes ? ` • ${(row.size_bytes / (1024 * 1024)).toFixed(1)} MB` : ""}
                     {row.table_counts ? ` • ${Object.keys(row.table_counts).length} جدول` : ""}
                   </div>
+                  {row.status === "success" && (
+                    <div className="text-xs text-muted-foreground" data-testid="backup-place">{PLACE_LABEL[backupPlace(row)]}</div>
+                  )}
                   {row.error && <div className="text-xs text-destructive">{row.error}</div>}
+                  {row.drive_error && !row.drive_uploaded_at && <div className="text-xs text-destructive">Drive: {row.drive_error}</div>}
                 </div>
               </div>
               <TooltipProvider delayDuration={200}>
                 <div className="flex items-center gap-1">
+                  {backupPlace(row) === "drive" && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="outline" size="sm" className="gap-1" onClick={() => driveAction(row, "pull")} disabled={!!driveBusy}>
+                          {driveBusy === row.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                          نزّلها من Drive
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="top">ترجّع النسخة على السيستم عشان تفحصها أو تنزّلها أو تستعيدها</TooltipContent>
+                    </Tooltip>
+                  )}
+                  {backupPlace(row) === "system" && settings?.drive_connected && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="outline" size="sm" className="gap-1" onClick={() => driveAction(row, "upload")} disabled={!!driveBusy}>
+                          {driveBusy === row.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudUpload className="h-4 w-4" />}
+                          ارفعها على Drive
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="top">ترفعها دلوقتي بدل ما تستنى الرفع الأوتوماتيك</TooltipContent>
+                    </Tooltip>
+                  )}
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="sm" onClick={() => inspectBackup(row)} disabled={inspecting === row.id || row.status !== "success"}>
+                      <Button variant="ghost" size="sm" onClick={() => inspectBackup(row)} disabled={inspecting === row.id || row.status !== "success" || backupPlace(row) === "drive"}>
                         {inspecting === row.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSearch className="h-4 w-4" />}
                       </Button>
                     </TooltipTrigger>
@@ -395,7 +451,7 @@ export function BackupTab() {
                   </Tooltip>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="sm" onClick={() => downloadBackup(row)} disabled={!row.storage_path}>
+                      <Button variant="ghost" size="sm" onClick={() => downloadBackup(row)} disabled={!row.storage_path || backupPlace(row) === "drive"}>
                         <Download className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
@@ -407,7 +463,7 @@ export function BackupTab() {
                         variant="outline" size="sm"
                         className="text-amber-600 border-amber-600 hover:bg-amber-50 hover:text-amber-700 gap-1"
                         onClick={() => { setRestoreRow(row); setConfirmText(""); }}
-                        disabled={row.status !== "success"}
+                        disabled={row.status !== "success" || backupPlace(row) === "drive"}
                       >
                         <RotateCcw className="h-4 w-4" />
                         استعادة
