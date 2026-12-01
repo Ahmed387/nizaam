@@ -47,7 +47,7 @@ export function useVoucherActions(onDone: () => void) {
     try {
       const { data, error } = await (supabase.rpc as any)("change_voucher_category", { p_voucher: catTarget.id, p_category: catNew, p_reason: catReason.trim() || null });
       if (error) throw error;
-      toast.success(`تم تغيير تصنيف ${data?.voucher ?? ""} من «${data?.from ?? "—"}» إلى «${data?.to ?? ""}»${data?.entry ? " — واتسجل قيد إعادة التبويب" : ""}`);
+      toast.success(`تم تغيير تصنيف ${data?.voucher ?? ""} من «${data?.from ?? "—"}» إلى «${data?.to ?? ""}»${data?.entry ? " — وسُجّل قيد إعادة التبويب" : ""}`);
       setCatTarget(null);
       onDone();
     } catch (e: any) { toast.error(e?.message ?? "تعذر تغيير التصنيف"); } finally { setCatBusy(false); }
@@ -109,9 +109,9 @@ export function useVoucherActions(onDone: () => void) {
           <div className="space-y-2 py-2">
             <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs leading-relaxed">
               <b>إلغاء السند ≠ حذف السند.</b><br />
-              السند سيبقى ظاهر في الجدول بحالة <b>«ملغي»</b> مع سبب الإلغاء واسم الذي ألغاه — للتدقيق والمراجعة.<br />
+              السند سيبقى ظاهر في الجدول بحالة <b>«ملغي»</b> مع سبب الإلغاء واسم من ألغاه — للتدقيق والمراجعة.<br />
               <b>أثره المحاسبي على الخزينة سيعود تلقائياً</b> على يوم السند نفسه.<br />
-              لو هذا السند سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها سيتم إلغاؤه معه</b> والفاتورة تعود مفتوحة بالمبلغ هذا. ولو سند رد أموال فاتورة ملغاة، الأموال تعود تحت حساب العميل.
+              لو هذا السند سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها سيتم إلغاؤه معه</b> والفاتورة تعود مفتوحة بهذا المبلغ. ولو سند رد أموال فاتورة ملغاة، الأموال تعود تحت حساب العميل.
             </div>
             <Label>سبب الإلغاء *</Label>
             <Textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} />

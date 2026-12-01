@@ -30,13 +30,13 @@ export function methodOfWord(w: string | null | undefined, custom: Record<string
 export function vesselMeaning(method: string, label: string, kind?: string | null): string {
   switch (method) {
     case "cash": return "النقد الذي دخل صندوق الفرع واللي خرج منه في الفترة التي فوق.";
-    case "vodafone": return "الذي اتحوّل على محافظ الفرع (فودافون كاش وغيرها) واللي تم إرساله منها في الفترة التي فوق.";
-    case "instapay": return "الذي دخل على انستاباي واللي تم إرساله منه في الفترة التي فوق.";
-    case "bank": return "الذي دخل الحساب البنكي واللي خرج منه في الفترة التي فوق.";
+    case "vodafone": return "ما تم تحويله إلى محافظ الفرع (فودافون كاش وغيرها) وما تم إرساله منها في الفترة أعلاه.";
+    case "instapay": return "ما دخل على انستاباي واللي تم إرساله منه في الفترة التي فوق.";
+    case "bank": return "ما دخل الحساب البنكي واللي خرج منه في الفترة التي فوق.";
   }
   if (kind === "virtual")
     return `«${label}» وعاء حسابي، ليس أموالاً في صندوق أو محفظة: يُسجَّل عليه ما يُخصم أو يُحتسب كعرض. وهنا ما سُجّل عليه وخرج منه في الفترة التي فوق.`;
-  return `«${label}» وعاء تم إنشاؤه من الإعدادات (وسائل الدفع). هنا الذي دخله وطلع منه في الفترة التي فوق.`;
+  return `«${label}» وعاء تم إنشاؤه من الإعدادات (وسائل الدفع). هنا ما دخله وطلع منه في الفترة التي فوق.`;
 }
 
 /** a click on a treasury card / account row → what «حركات الخزنة» shows (0287) */
@@ -59,8 +59,8 @@ export interface DetailFilter {
 export function detailFilter(d: TreasuryDetail): DetailFilter {
   switch (d.kind) {
     case "balance": return { label: "كل حركات الخزينة من أول يوم (كل الأوعية)", type: "all", method: null, allTime: true };
-    case "income": return { label: "الذي دخل الخزينة فقط في هذه الفترة", type: "income", method: null, allTime: false };
-    case "expense": return { label: "الذي خرج من الخزينة فقط في هذه الفترة", type: "expense", method: null, allTime: false };
+    case "income": return { label: "ما دخل الخزينة فقط في هذه الفترة", type: "income", method: null, allTime: false };
+    case "expense": return { label: "ما خرج من الخزينة فقط في هذه الفترة", type: "expense", method: null, allTime: false };
     case "net": return { label: "كل حركات هذه الفترة (دخل وخرج)", type: "all", method: null, allTime: false };
     case "channel": return { label: `حركات «${d.label}» في هذه الفترة`, type: "all", method: d.method, allTime: false };
     case "account": return {

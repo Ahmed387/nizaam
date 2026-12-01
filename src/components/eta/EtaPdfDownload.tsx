@@ -47,7 +47,7 @@ export function useEtaPdfDownload() {
       }
       setRun((r) => r && { ...r, phase: "end", saved: ok.length, file });
       // one invoice that came fine needs no dialog left open
-      if (docs.length === 1 && ok.length === 1) { setRun(null); toast.success(`اتحمّلت الفاتورة ${ok[0].doc.internal_id || ""}`.trim()); }
+      if (docs.length === 1 && ok.length === 1) { setRun(null); toast.success(`تم تحميل الفاتورة ${ok[0].doc.internal_id || ""}`.trim()); }
     } catch (e: any) {
       setRun(null);
       toast.error(`لم نستطع نعمل الملف: ${e?.message ?? e}`);
@@ -76,7 +76,7 @@ export function useEtaPdfDownload() {
                       اتحمّل <b>{run.saved}</b> فاتورة {run.file?.endsWith(".zip") ? "— ملف مضغوط (ZIP) جواه ملف لكل فاتورة" : run.saved > 1 ? "— في ملف PDF واحد" : ""}.
                       <div className="text-xs text-muted-foreground mt-1">ستجده في التنزيلات.</div>
                     </div>
-                  : <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2.5">لا يوجد ولا فاتورة اتحمّلت.</div>}
+                  : <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2.5">لا توجد أي فاتورة تم تحميلها.</div>}
                 {run.failed.length > 0 && (
                   <div className="rounded-md border border-warning/40 bg-warning/10 p-2.5">
                     <div className="font-semibold mb-1">{run.failed.length} فاتورة المنظومة مدّتهاش:</div>

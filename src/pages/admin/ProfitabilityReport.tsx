@@ -409,7 +409,7 @@ export default function ProfitabilityReport({ embedded }: { embedded?: boolean }
             <div className="card-elevated p-0 overflow-hidden border-r-4 border-destructive/50 shadow-sm">
               <div className="px-5 py-4 bg-destructive/10 border-b border-destructive/20 text-center">
                 <h4 className="font-extrabold text-destructive text-base md:text-lg flex items-center justify-center gap-2"><TrendingDown className="w-5 h-5" /> أقل 10 منتجات بالهامش</h4>
-                <p className="mt-1 text-xs md:text-sm text-destructive/80">منتجات بهامش ضعيف — راجع التسعير أو تكلفة الشراء.</p>
+                <p className="mt-1 text-xs md:text-sm text-destructive/80">منتجات بهامش ربح ضعيف — راجع التسعير أو تكلفة الشراء.</p>
               </div>
               <PermTable className="w-full text-sm table-fixed">
                 <colgroup>
@@ -549,7 +549,7 @@ export default function ProfitabilityReport({ embedded }: { embedded?: boolean }
                 >تم التعديل</span>
               )}
               {r.is_return ? (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 border border-blue-500/30" title="المردود يتم احتسابه في يومه: أمواله يتم خصمه من الإيراد وتكلفته تعود">مردود في الفترة</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 border border-blue-500/30" title="المردود يتم احتسابه في يومه: أمواله يتم خصمها من الإيراد وتكلفته تعود">مردود في الفترة</span>
               ) : r.has_return && (
                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 border border-blue-500/30" title="الفاتورة محسوبة كاملة في يومها؛ المردود يتم احتسابه في يومه هو">عليها مردود</span>
               )}

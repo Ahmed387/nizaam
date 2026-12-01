@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { Loader2, Store, Eye, EyeOff } from "lucide-react";
 import { loginKind, loginToSend } from "@/lib/loginInput";
 
-const BAD_LOGIN = "البريد الإلكتروني أو الرقم أو كلمة السر غلط";
+const BAD_LOGIN = "البريد الإلكتروني أو الرقم أو كلمة السر خطأ";
 const NET = "تعذر الاتصال بالخادم — تأكد من الإنترنت وحاول مرة أخرى";
 
 export default function Login() {

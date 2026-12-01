@@ -81,7 +81,7 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
     const problem = settleProblem(input, cairoTodayDay());
     if (problem) return toast.error(problem);
     if (direction && !directionAllowed(sd, direction, net)) return toast.error("هذا الاتجاه عكس رصيده في هذا الفرع");
-    if (isOver && !over) return toast.error("المبلغ أكبر من رصيده — اختر: حتى الصفر فقط ولا كمّل ويقلب");
+    if (isOver && !over) return toast.error("المبلغ أكبر من رصيده — اختر: حتى الصفر فقط أو المتابعة مع عكس الرصيد");
     const send = isOver && over === "zero" ? { ...input, amount: Math.abs(net) } : input;
     setBusy(true);
     try {
@@ -102,7 +102,7 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
         <DialogHeader>
           <DialogTitle>تسوية رصيد {contactName} بدون أموال</DialogTitle>
           <DialogDescription>
-            الرصيد يقل على «أرباح السنين الذين فاتت». لا يوجد أموال تدخل أو تطلع من أي خزينة، وربح 2026 ما يتم تغييره.
+            الرصيد يقل على «أرباح السنين الذين فاتت». لا توجد أموال تدخل أو تخرج من أي خزينة، وربح 2026 ما يتم تغييره.
           </DialogDescription>
         </DialogHeader>
 
@@ -125,7 +125,7 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
             ) : (
               <>
                 <div>
-                  <Label>الفرع (الذي له فيه رصيد فقط)</Label>
+                  <Label>الفرع (ما له فيه رصيد فقط)</Label>
                   <div className="mt-1">
                     <BranchBalancePick prefix="swm" value={branchId} onPick={setBranchId} text={(n) => balanceText(sd, n)}
                       items={withBal.map((b) => ({ id: b.branch_id, name: b.branch, net: Number(b[sd]) }))} />
@@ -161,7 +161,7 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
                     <div className="font-semibold">المبلغ {formatEGP(amt)} أكبر من رصيده ({balanceText(sd, net)}) — أنت تقرر:</div>
                     <ChoiceCards prefix="swm-over" value={over} onPick={setOver} options={[
                       { value: "zero", title: `سوّي حتى الصفر فقط (${formatEGP(Math.abs(net))})`, note: "رصيده يبقى صفر، والباقي ما يتسجلش." },
-                      { value: "flip", title: `كمّل بـ ${formatEGP(amt)} ويقلب`, note: `رصيده يبقى ${balanceText(sd, balanceAfter(net, amt))}.` },
+                      { value: "flip", title: `المتابعة بمبلغ ${formatEGP(amt)} مع عكس الرصيد`, note: `يصبح رصيده ${balanceText(sd, balanceAfter(net, amt))}.` },
                     ]} />
                   </div>
                 )}

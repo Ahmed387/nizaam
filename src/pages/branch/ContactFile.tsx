@@ -150,7 +150,7 @@ export default function ContactFile() {
     setEditOpen(false);
     const back = afterPhoneSaved(fix, edit.phone);
     if (back) {
-      toast.success("الرقم تم تسجيله — راجعين للفاتورة لأن تبعت");
+      toast.success("تم تسجيل الرقم — سنعود إلى الفاتورة لإرسالها");
       nav(back);
       return;
     }
@@ -305,7 +305,7 @@ export default function ContactFile() {
       <Dialog open={!!payPick} onOpenChange={(o) => { if (!o) setPayPick(null); }}>
         <DialogContent>
           <DialogHeader><DialogTitle>{payPick === "in" ? "الأموال ستدخل خزينة أنهي فرع؟" : "الأموال ستظهر من خزينة أنهي فرع؟"}</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">الحركة يتم تسجيله في حساب العميل / المورد في الفرع الذي استلم أو دفع الأموال، وبتنزّل رصيده في هذا الفرع.</p>
+          <p className="text-sm text-muted-foreground">الحركة يتم تسجيلها في حساب العميل / المورد في الفرع الذي استلم أو دفع الأموال، وبتنزّل رصيده في هذا الفرع.</p>
           <Select value={pickedBranch} onValueChange={setPickedBranch}>
             <SelectTrigger><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
             <SelectContent>

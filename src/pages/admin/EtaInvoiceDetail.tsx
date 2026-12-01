@@ -59,7 +59,7 @@ export default function EtaInvoiceDetail() {
     if (!doc) return false;
     const { error } = await supabase.rpc("eta_set_match" as any, { p_doc: doc.id, p_action: action, p_shipment: shipment ?? null, p_note: note ?? null });
     if (error) { toast.error(rpcErrorText(error)); return false; }
-    toast.success(action === "link" ? "تم ربط بفاتورة الشراء" : action === "ignore" ? "اتعلّمت إنها غير فاتورة شراء" : "فُكّ الربط");
+    toast.success(action === "link" ? "تم ربط بفاتورة الشراء" : action === "ignore" ? "تم تعليمها بأنها ليست فاتورة شراء" : "فُكّ الربط");
     load();
     return true;
   };

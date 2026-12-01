@@ -2,7 +2,7 @@
 // the documents other taxpayers issued TO this company on the ETA portal (read every hour by `eta-sync`), compared with our
 // purchase invoices. Receive only — nothing is sent to the ETA, and nothing here writes a document, a till row or an entry:
 // linking only says «this ETA invoice = that purchase invoice we already have».
-//   tab «الفواتير»: every document + where it stands (متسجلة / مش متسجلة / المورد مش مربوط / مش فاتورة شراء), its lines
+//   tab «الفواتير»: every document + where it stands (مسجَّلة / مش مسجَّلة / المورد مش مربوط / مش فاتورة شراء), its lines
 //                   (fetched once from the ETA, then kept), link / unlink / «مش فاتورة شراء».
 //   PDF (owner 2026-11-27): tick invoices → ONE merged PDF or a ZIP with a file each, the portal's own printout; a row
 //                   button downloads one (`useEtaPdfDownload`, eta-sync mode 'pdf').
@@ -159,7 +159,7 @@ export default function EtaInvoices() {
   const setMatch = async (doc: EtaDoc, action: "link" | "ignore" | "clear", shipment?: string, note?: string) => {
     const { error } = await supabase.rpc("eta_set_match" as any, { p_doc: doc.id, p_action: action, p_shipment: shipment ?? null, p_note: note ?? null });
     if (error) { toast.error(rpcErrorText(error)); return false; }
-    toast.success(action === "link" ? "تم ربط بفاتورة الشراء" : action === "ignore" ? "اتعلّمت إنها غير فاتورة شراء" : "فُكّ الربط");
+    toast.success(action === "link" ? "تم ربط بفاتورة الشراء" : action === "ignore" ? "تم تعليمها بأنها ليست فاتورة شراء" : "فُكّ الربط");
     load();
     return true;
   };
@@ -176,7 +176,7 @@ export default function EtaInvoices() {
         <div dir="rtl" className="text-right space-y-6">
           <PageHeader title="الفواتير الإلكترونية الواردة" subtitle="فواتير الموردين الذين تم تسجيلها على منظومة الضرائب باسم شركتك" />
           <Card className="border-primary/40"><CardContent className="py-6 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-sm">الربط مع منظومة الضرائب غير نشط بعد. {settings.is_owner ? "خطوات الربط كلها في الإعدادات، وكل خطوة معها شرح." : "مالك الشركة هو الذي يعمل الربط من الإعدادات."}</div>
+            <div className="text-sm">الربط مع منظومة الضرائب غير نشط بعد. {settings.is_owner ? "خطوات الربط كلها في الإعدادات، وكل خطوة معها شرح." : "مالك الشركة هو من يتولى الربط من الإعدادات."}</div>
             {settings.is_owner && <Button asChild><Link to="/admin/settings?tab=eta">ابدأ الربط</Link></Button>}
           </CardContent></Card>
         </div>
@@ -189,7 +189,7 @@ export default function EtaInvoices() {
       <div dir="rtl" className="text-right space-y-5">
         <PageHeader
           title="الفواتير الإلكترونية الواردة"
-          subtitle="فواتير الموردين على منظومة الضرائب باسم شركتك، ومقارنتها بفواتير الشراء الذي لدينا — استقبال فقط، لا شيء يتم إرسالها للضرائب"
+          subtitle="فواتير الموردين على منظومة الضرائب باسم شركتك، ومقارنتها بفواتير الشراء الذي لدينا — استقبال فقط، لا شيء يتم إرساله للضرائب"
           actions={
             <div className="flex flex-wrap gap-2">
               {settings?.unseen ? <Button variant="outline" onClick={markAllSeen}><CheckCheck className="w-4 h-4 ml-2" />علّم الكل اتشاف ({settings.unseen})</Button> : null}
@@ -244,14 +244,14 @@ export default function EtaInvoices() {
           <MetricCardWithHint label="ضريبة القيمة المضافة عليها" value={t.vat} currency icon={<Percent />}
             active={stateFilter === "valid"} onClick={() => filterBy("valid")} footer={<span>{t.count} فاتورة صحيحة</span>}
             metricHint={{ meaning: "الضريبة التي الموردين حطوها على هذه الفواتير (ضريبة مدخلات).", source: "منظومة الفاتورة الإلكترونية.", formula: "Σ (الإجمالي − الصافي) للفواتير − نفس الحساب للإشعارات الدائنة" }} />
-          <MetricCardWithHint label="متسجلة لدينا" value={t.recorded.total} currency tone="success" icon={<FileCheck2 />}
+          <MetricCardWithHint label="مسجَّلة لدينا" value={t.recorded.total} currency tone="success" icon={<FileCheck2 />}
             footer={<span>{t.recorded.count} فاتورة</span>} active={stateFilter === "recorded"} onClick={() => filterBy("recorded")}
             metricHint={{ meaning: "فواتير لقينا لها فاتورة شراء لدينا بنفس المبلغ.", source: "الربط بين المنظومة وفواتير الشراء.", formula: "مجموع الفواتير المربوطة بفاتورة شراء" }} />
-          <MetricCardWithHint label="غير متسجلة لدينا" value={t.notRecorded.total} currency tone="destructive" icon={<FileWarning />}
+          <MetricCardWithHint label="غير مسجَّلة لدينا" value={t.notRecorded.total} currency tone="destructive" icon={<FileWarning />}
             footer={<span>{t.notRecorded.count} فاتورة</span>} active={stateFilter === "not_recorded"} onClick={() => filterBy("not_recorded")}
             metricHint={{ meaning: "فواتير على المنظومة لم نجد لها فاتورة شراء لدينا، أو أن المورد غير مربوط بحساب لدينا.", source: "الربط بين المنظومة وفواتير الشراء.", formula: "الفواتير الصحيحة غير المربوطة وغير المعلَّمة «ليست فاتورة شراء»" }} />
           <MetricCardWithHint label="موردين غير مربوطين" value={t.unlinkedSuppliers} currency={false} tone="warning" icon={<Users />}
-            footer={<span>{t.unlinked.count} فاتورة بتاعتهم</span>}
+            footer={<span>{t.unlinked.count} فاتورة تخصّهم</span>}
             active={stateFilter === "unlinked"} onClick={() => filterBy("unlinked")}
             metricHint={{ meaning: "موردون على المنظومة لم تُحدَّد بعد هويتهم بين حساباتنا.", source: "تبويب «الموردين».", formula: "عدد الأرقام الضريبية من غير حساب مورد مربوط" }} />
         </div>
@@ -314,7 +314,7 @@ export default function EtaInvoices() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-10 text-center">
-                      <Checkbox aria-label="حدد كل الذي معروض" data-testid="eta-pick-all" checked={allPicked}
+                      <Checkbox aria-label="حدد كل ما معروض" data-testid="eta-pick-all" checked={allPicked}
                         onCheckedChange={(v) => setPicked(v ? new Set(shown.map((d) => d.id)) : new Set())} />
                     </TableHead>
                     <TableHead className="text-right whitespace-nowrap w-[150px]">الفاتورة</TableHead>
@@ -441,7 +441,7 @@ function IssuersTab({ issuers, branchId, canWrite, onChanged }: { issuers: EtaIs
             <TableHead>الرقم الضريبي</TableHead>
             <TableHead className="text-center whitespace-nowrap">عدد</TableHead>
             <TableHead className="text-center whitespace-nowrap">الإجمالي</TableHead>
-            <TableHead>متسجلة / يتبقى</TableHead>
+            <TableHead>مسجَّلة / يتبقى</TableHead>
             <TableHead>مربوط بحساب</TableHead>
           </TableRow>
         </TableHeader>

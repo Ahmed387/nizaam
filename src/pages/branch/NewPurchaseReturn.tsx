@@ -208,7 +208,7 @@ export default function NewPurchaseReturn() {
         .eq("id", editId).maybeSingle();
       if (!r) { toast.error("المردود غير موجود"); return; }
       if (!r.shipment_id || !canEditReturn(r, canInBranch("returns.update", branchId!))) {
-        toast.error("هذا المردود لا يمكن يتعدل (ملغي، أو قبل 2026، أو غير معك صلاحية «تعديل المردودات»، أو غير مربوط بفاتورة)");
+        toast.error("لا يمكن تعديل هذا المردود (ملغي، أو قبل 2026، أو غير معك صلاحية «تعديل المردودات»، أو غير مربوط بفاتورة)");
         nav(`/branch/${branchId}/purchase-returns/${editId}`);
         return;
       }
@@ -318,7 +318,7 @@ export default function NewPurchaseReturn() {
     }
     if (editId && !editReason.trim()) return toast.error("اكتب سبب التعديل");
     for (const l of activeLines) {
-      if (!(l.unit_cost >= l.min_unit - 0.005)) return toast.error(`سعر مردود «${l.product_name}» لا يمكن يبقى أقل من سعره في فاتورة الشراء (${formatEGP(l.min_unit)})`);
+      if (!(l.unit_cost >= l.min_unit - 0.005)) return toast.error(`سعر مردود «${l.product_name}» لا يمكن أن يكون أقل من سعره في فاتورة الشراء (${formatEGP(l.min_unit)})`);
     }
     const fullDiff = editId && editOld ? fullEditDiff(oldAmounts.current, activeLines.map((l) => ({ product_id: l.product_id, product_name: l.product_name, quantity: l.quantity, unit: l.unit_cost })), formatEGP, Object.fromEntries(lines.map((l) => [l.product_id, l.product_name]))) : [];
     if (editId && editOld && fullDiff.length === 0 && !window.confirm("الكميات والأسعار كما هي — تحفظ التعديل (السبب / الملاحظات / طريقة الرد) أيضاً؟")) return;
@@ -478,13 +478,13 @@ export default function NewPurchaseReturn() {
     <BranchLayout>
       <PageHeader
         title={editId ? `تعديل مردود شراء ${editOld?.number ?? ""}` : "مردود شراء جديد"}
-        subtitle={editId ? "عند الحفظ: المردود القديم يتم إلغاؤه والجديد بيتسجّل بنفس تاريخه" : "إرجاع بضاعة إلى المورد"}
+        subtitle={editId ? "عند الحفظ: المردود القديم يتم إلغاؤه والجديد يُسجَّل بنفس تاريخه" : "إرجاع بضاعة إلى المورد"}
       />
 
       {editId && editOld && (
         <div dir="rtl" className="mb-4 rounded-xl border-2 border-primary/40 bg-primary/5 p-4 text-sm font-medium space-y-1">
           <div className="font-extrabold text-primary">✏️ تعدّل المردود {editOld.number} — قيمته {formatEGP(editOld.total)} — بتاريخ {formatDate(editOld.day)}</div>
-          <div>الذي سيحدث عندما تحفظ: المردود القديم سيتم إلغاؤه (يبقى في القائمة ملغي) وهيتسجّل مردود جديد بنفس التاريخ وبنفس فاتورة الشراء. في هذا اليوم الخزينة والمخزن والقيد هيبيّنوا الفرق فقط.</div>
+          <div>ما سيحدث عند الحفظ: يُلغى المردود القديم (ويبقى في القائمة ملغياً) ويُسجَّل مردود جديد بنفس التاريخ وبنفس فاتورة الشراء. وفي هذا اليوم تُظهر الخزينة والمخزن والقيد الفرق فقط.</div>
         </div>
       )}
 
@@ -622,7 +622,7 @@ export default function NewPurchaseReturn() {
                     </div>
                   </div>
                       ))}
-                      {/* شريط «صنف آخر» — بالنقر الصريح ينقلك لأول صنف لسه فاضي */}
+                      {/* شريط «صنف آخر» — بالنقر الصريح ينقلك إلى أول صنف ما زال فارغاً */}
                       {lines.some((x) => x.max_qty > 0 && (x.quantity ?? 0) === 0) && (
                         <AddAnotherBar
                           label="صنف آخر"

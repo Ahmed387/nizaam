@@ -371,7 +371,7 @@ export default function MainTreasury() {
             icon={<Wallet className="w-5 h-5" />}
             hint={opening?.as_of
               ? `بتاريخ ${formatDate(opening.as_of)} · عملاء ${formatEGP(opening.customers_debt)} / مقدمات عملاء ${formatEGP(opening.customers_advance)} · موردين ${formatEGP(opening.suppliers_payable)} / مقدمات موردين ${formatEGP(opening.suppliers_advance)}`
-              : "لم لم يتم ترحيله — اضغط للتسجيل"}
+              : "لم يتم ترحيله — اضغط للتسجيل"}
             metricHint={{ meaning: "نقدية أول المدة وأرصدة العملاء والموردين الافتتاحية. أرصدة الجهات مسجلة على الخزينة الرئيسية.", source: "opening_balances_summary: حركات الخزينة «رصيد افتتاحي» + حركات الدفتر الموحد من نوع رصيد افتتاحي.", formula: "النقدية = Σ حركات «رصيد افتتاحي» في كل الخزائن" }}
             accent="primary"
           />
@@ -462,7 +462,7 @@ export default function MainTreasury() {
           searchPlaceholder="رقم العملية، البيان، التصنيف..."
           paymentOptions={methods.map((m) => ({ value: m, label: methodLabel(m) }))}
           recipientOptions={recordedByOptions}
-          recipientLabel="الذي سجّل الحركة"
+          recipientLabel="ما سجّل الحركة"
           customField={(d, set) => (
             <UnifiedDocumentFilters.Field label="النوع">
               <UnifiedDocumentFilters.Select value={d.status} options={[{ value: "income", label: "وارد / دخول" }, { value: "expense", label: "صادر / خروج" }]} onChange={(v) => set({ status: v })} />

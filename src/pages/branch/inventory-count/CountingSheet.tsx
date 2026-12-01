@@ -163,7 +163,7 @@ export default function CountingSheet() {
   if (sess && sess.status !== "counting") {
     return (
       <ConditionalLayout title="جرد الفرع">
-        <div className="card-elevated p-8 text-center text-muted-foreground">هذا الجرد اتسلّم خلاص — لا يمكن تغيّر العد. لو محتاج تعدّل، المدير يرجّعهولك من «مراجعة».</div>
+        <div className="card-elevated p-8 text-center text-muted-foreground">هذا الجرد تم تسليمه بالفعل — لا يمكن تغيير العدّ. وإن احتجت إلى التعديل فيعيده المدير إليك من «المراجعة».</div>
       </ConditionalLayout>
     );
   }

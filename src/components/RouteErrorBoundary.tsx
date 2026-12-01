@@ -33,8 +33,8 @@ export class RouteErrorBoundary extends Component<{ children: ReactNode; resetKe
     return (
       <div dir="rtl" className="min-h-[50vh] flex items-center justify-center p-6" data-testid="route-error">
         <div className="card-elevated max-w-md p-6 text-center space-y-3">
-          <div className="text-lg font-bold">{stale ? "فيه نسخة جديدة من النظام" : "هذه الصفحة فيها مشكلة"}</div>
-          <p className="text-sm text-muted-foreground">{stale ? "الصفحة يتم تحميله من جديد… لو ما لم يتم تحميله اضغط الزر." : "باقي النظام نشط. اضغط إعادة تحميل، ولو تم تكرارها أرسل هذه الرسالة."}</p>
+          <div className="text-lg font-bold">{stale ? "توجد نسخة جديدة من النظام" : "هذه الصفحة فيها مشكلة"}</div>
+          <p className="text-sm text-muted-foreground">{stale ? "يجري تحميل الصفحة من جديد… وإن لم تُحمَّل فاضغط الزر." : "باقي النظام نشط. اضغط إعادة تحميل، وإن تكرر الخطأ فأرسل هذه الرسالة."}</p>
           {!stale && <pre dir="ltr" className="text-xs text-destructive whitespace-pre-wrap break-words">{String(this.state.error?.message ?? this.state.error)}</pre>}
           <button type="button" className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm" onClick={() => window.location.reload()}>إعادة تحميل</button>
         </div>

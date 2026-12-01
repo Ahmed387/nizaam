@@ -27,7 +27,7 @@ interface PlanRow {
   voucher_id?: string | null;
 }
 
-const REASONS = ["تم تسجيل غلط وقت الإدخال", "الدفع تأجّل", "الأموال تم دفعها يوم الفاتورة فعلاً", "تصحيح بعد مراجعة الخزينة"];
+const REASONS = ["تم تسجيل خطأ وقت الإدخال", "الدفع تأجّل", "الأموال تم دفعها يوم الفاتورة فعلاً", "تصحيح بعد مراجعة الخزينة"];
 const n = (v: unknown) => Number(v) || 0;
 const methodLabel = (m?: string | null) => (PAYMENT_METHOD_LABELS as Record<string, string>)[m ?? "cash"] ?? m ?? "نقدي";
 
@@ -146,13 +146,13 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
           </DialogTitle>
           <DialogDescription>
             {target === "cash"
-              ? "الفاتورة تتسدد كلها أموال بتاريخها: الدفعات التي تم تسجيلها عليها لاحقاً تتنقل ليومها، والباقي دفعة جديدة يوم الفاتورة."
-              : "دفعات يوم الفاتورة تتلغي على يومها (السند يروح «الملغاة» بسببه)، والمبلغ يبقى على الحساب."}
+              ? "الفاتورة تُسدَّد كلها أموال بتاريخها: الدفعات التي تم تسجيلها عليها لاحقاً تُنقل ليومها، والباقي دفعة جديدة يوم الفاتورة."
+              : "دفعات يوم الفاتورة تُلغى في يومها (ويذهب السند إلى «الملغاة» بسببها)، ويبقى المبلغ على الحساب."}
           </DialogDescription>
         </DialogHeader>
 
         {loading && !rows ? (
-          <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> بنحسب الذي سيحدث...</div>
+          <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> جارٍ حساب ما سيحدث...</div>
         ) : (
           <div className="space-y-3">
             {!single && rows && (
@@ -172,12 +172,12 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
                 <div className="font-bold">الإجمالي</div>
                 {target === "cash" ? (
                   <>
-                    {totals.moved > 0 && <Line label="دفعات تتنقل ليوم الفاتورة (نفس السند)" value={totals.moved} />}
+                    {totals.moved > 0 && <Line label="دفعات تُنقل ليوم الفاتورة (نفس السند)" value={totals.moved} />}
                     {totals.newAmount > 0 && <Line label="دفعات جديدة بتاريخ الفاتورة" value={totals.newAmount} strong />}
                     {totals.fee > 0 && <Line label="عمولة التحويل (مصروف — تقلّل الربح)" value={totals.fee} warn />}
                   </>
                 ) : (
-                  <Line label="دفعات تتلغي على يومها" value={totals.voided} strong />
+                  <Line label="دفعات تُلغى على يومها" value={totals.voided} strong />
                 )}
               </div>
             )}
@@ -186,7 +186,7 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
               <div className="rounded-lg border p-3">
                 <PaymentMethodPicker amount={totals.newAmount} value={pay} onChange={setPay} showTransferFrom label="طريقة الدفعة الجديدة" direction={docType === "invoice" ? "in" : "out"} />
                 {!single && pay.method !== "cash" && (
-                  <p className="mt-2 text-[11px] text-muted-foreground">إيصال التحويل لكل فاتورة يترفع بعد ذلك من 📎 على سندها.</p>
+                  <p className="mt-2 text-[11px] text-muted-foreground">إيصال التحويل لكل فاتورة يُرفع بعد ذلك من 📎 على سندها.</p>
                 )}
               </div>
             )}
@@ -266,7 +266,7 @@ function PlanCard({ r, target }: { r: PlanRow; target: ClassTarget }) {
             </>
           ) : (
             (r.voids ?? []).map((v) => (
-              <div key={v.id} className="font-semibold">يتلغي {v.voucher ?? "سند الدفعة"} ({formatEGP(n(v.amount))} {methodLabel(v.method)}) على يومه {formatDate(v.day)}</div>
+              <div key={v.id} className="font-semibold">يُلغى {v.voucher ?? "سند الدفعة"} ({formatEGP(n(v.amount))} {methodLabel(v.method)}) على يومه {formatDate(v.day)}</div>
             ))
           )}
           <div className="text-muted-foreground">خزينة الفرع آخر يوم {formatDate(r.date!)}: {formatEGP(n(r.till_before))} ← {formatEGP(n(r.till_after))}</div>

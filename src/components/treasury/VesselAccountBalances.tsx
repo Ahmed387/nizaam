@@ -80,7 +80,7 @@ export function VesselAccountBalances({ branchId, onPickAccount }: {
           return (
             <div key={v} className="rounded-xl border border-border p-3 bg-surface-2/50" data-testid={`vessel-acc-${v}`}>
               <button type="button" aria-expanded={isOpen} data-testid={`vessel-toggle-${v}`} onClick={() => toggleVessel(v)}
-                title={isOpen ? "أغلق الحسابات" : "افتح وشوف الأرقام الذي جوّا هذا الوعاء"}
+                title={isOpen ? "أغلق الحسابات" : "افتح وشوف الأرقام التي جوّا هذا الوعاء"}
                 className="flex w-full items-center justify-between gap-2 font-bold text-start">
                 <span className="flex items-center gap-1.5">
                   <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? "" : "rotate-90"}`} />
@@ -112,7 +112,7 @@ export function VesselAccountBalances({ branchId, onPickAccount }: {
                         <div className="mt-1 space-y-1">
                           <Bar label="اليوم" sent={Number(u.sent_today)} limit={u.daily_limit} />
                           <Bar label="هذا الشهر" sent={Number(u.sent_month)} limit={u.monthly_limit} />
-                          <div className="text-[11px] text-muted-foreground">المسموح يتبعت الآن: <b>{left == null ? "مفتوح" : formatEGP(left)}</b></div>
+                          <div className="text-[11px] text-muted-foreground">المسموح يُرسل الآن: <b>{left == null ? "مفتوح" : formatEGP(left)}</b></div>
                         </div>
                       )}
                     </div>
@@ -144,7 +144,7 @@ export function VesselAccountsPdfDialog({ open, onOpenChange, usage, labels }: {
   const print = async () => {
     const list = usage.filter((u) => picked.has(u.id));
     if (!list.length) return toast.error("اختر حساب واحد على الأقل");
-    if (!from || !to || from > to) return toast.error("الفترة غلط");
+    if (!from || !to || from > to) return toast.error("الفترة خطأ");
     setBusy(true);
     try { await printVesselAccounts(list, labels, from, to); setPdfOpen(false); }
     catch (e: any) { toast.error(rpcErrorText(e, "كشف الحساب")); }

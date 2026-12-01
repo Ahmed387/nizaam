@@ -31,7 +31,7 @@ export function PartnerArchiveActions({ cards, onDone, onDeleted }: { cards: Par
               <Button size="sm" variant="outline" className="gap-1" disabled={!!why} onClick={() => setAct("archive")} data-testid="partner-archive"><Archive className="w-4 h-4" /> أرشفة</Button>
             </span>
           </TooltipTrigger>
-          <TooltipContent>{why ?? "يتشال من القائمة ويفضل بحركاته تحت «المؤرشفين»"}</TooltipContent>
+          <TooltipContent>{why ?? "يُرفع من القائمة ويفضل بحركاته تحت «المؤرشفين»"}</TooltipContent>
         </Tooltip>
       )}
       {canDelete && (
@@ -43,7 +43,7 @@ export function PartnerArchiveActions({ cards, onDone, onDeleted }: { cards: Par
 }
 
 const TEXT: Record<Act, { title: string; body: string; btn: string }> = {
-  delete: { title: "حذف الشريك", body: "سيتم حذف نهائي — لا يوجد له أي حركة ولا رأس مال ولا ربح ولا سلف. لا يمكن يرجع.", btn: "احذف" },
+  delete: { title: "حذف الشريك", body: "سيتم حذف نهائي — لا يوجد له أي حركة ولا رأس مال ولا ربح ولا سلف. لا يمكن التراجع عنه.", btn: "احذف" },
   archive: { title: "أرشفة الشريك", body: "سيتم إزالة من الشركاء النشطين ومن توزيع الأرباح، وحركاته القديمة تبقى كما هي. ينفع ترجّعه لاحقاً.", btn: "أرشف" },
   restore: { title: "استرجاع الشريك", body: "سيعود شريك نشط بنفس بياناته وحركاته.", btn: "أعده" },
 };

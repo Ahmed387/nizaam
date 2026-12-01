@@ -89,7 +89,7 @@ export function toBalanceProblem(i: ToBalanceInput, today: string): string | nul
   if (!i.branchId) return "اختر الفرع";
   if (Math.abs(i.net) < 0.01) return "ليس له رصيد في هذا الفرع";
   if (!Number.isFinite(i.target)) return "اكتب الرصيد الذي اتفقتم عليه";
-  if (Math.abs(i.net - i.target) < 0.01) return "هذا رصيده الآن — لا يوجد فرق يتسوّى";
+  if (Math.abs(i.net - i.target) < 0.01) return "هذا رصيده الآن — لا يوجد فرق يُسوّى";
   if (!i.date || i.date < "2026-01-01") return "التاريخ يجب أن يكون 2026 أو بعده";
   if (i.date > today) return "هذا التاريخ لم يأتِ بعد";
   if (!i.reason.trim()) return "اكتب السبب";
@@ -105,8 +105,8 @@ export function settleKindText(s: Pick<ContactSettlement, "side" | "direction"> 
 /** The directions allowed on a side — a supplier never «owes less» here (that is a purchase return). */
 export function settleDirections(side: SettleSide): { value: SettleDirection; label: string }[] {
   return side === "supplier"
-    ? [{ value: "we_owe_less", label: "نقلل الذي علينا له" }]
-    : [{ value: "he_owes_less", label: "نقلل الذي عليه" }, { value: "we_owe_less", label: "نقلل الذي له لدينا (تحت حسابه)" }];
+    ? [{ value: "we_owe_less", label: "نخفّض ما علينا له" }]
+    : [{ value: "he_owes_less", label: "نخفّض ما عليه" }, { value: "we_owe_less", label: "نخفّض ما له لدينا (تحت حسابه)" }];
 }
 
 /** One line: what the settlement does, shown before saving. */
@@ -114,16 +114,16 @@ export function settleEffect(side: SettleSide, direction: SettleDirection | null
   if (!direction || !(amount > 0)) return "";
   const x = formatEGP(amount);
   const who = side === "supplier"
-    ? `الذي علينا للمورد يقل ${x}`
-    : direction === "he_owes_less" ? `الذي على العميل يقل ${x}` : `الذي للعميل لدينا (تحت حسابه) يقل ${x}`;
+    ? `ما علينا للمورد يقل ${x}`
+    : direction === "he_owes_less" ? `ما على العميل يقل ${x}` : `ما للعميل لدينا (تحت حسابه) يقل ${x}`;
   return `${who} — لا تتحرك الخزينة الحقيقية، ولا يتغير ربح 2026 (ينعكس الفرق على «أرباح السنوات السابقة»)`;
 }
 
 /** The first problem with what was typed, or null. */
 export function settleProblem(i: SettleInput, today: string): string | null {
   if (!i.branchId) return "اختر الفرع";
-  if (!i.direction) return "اختر: نقلل الذي علينا له ولا الذي عليه";
-  if (i.side === "supplier" && i.direction === "he_owes_less") return "المورد لا يمكن «نقلل الذي عليه» هنا — هذا مردود شراء";
+  if (!i.direction) return "اختر: نخفّض ما علينا له ولا ما عليه";
+  if (i.side === "supplier" && i.direction === "he_owes_less") return "المورد لا يمكن «نخفّض ما عليه» هنا — هذا مردود شراء";
   if (!(i.amount > 0)) return "اكتب المبلغ";
   if (!i.date || i.date < "2026-01-01") return "التاريخ يجب أن يكون 2026 أو بعده";
   if (i.date > today) return "هذا التاريخ لم يأتِ بعد";

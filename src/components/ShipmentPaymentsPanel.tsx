@@ -141,7 +141,7 @@ export function ShipmentPaymentsPanel({ shipmentId, canEdit, onChanged }: Props)
 
           {active.length === 0 ? (
             <div className="px-4 pb-4 text-sm text-muted-foreground">
-              فاتورة هذه الشراء آجل ولا يوجد دفعات متسجلة حتى الآن.
+              فاتورة الشراء هذه آجلة ولا توجد دفعات مسجَّلة حتى الآن.
             </div>
           ) : (
             <div className="overflow-x-auto">

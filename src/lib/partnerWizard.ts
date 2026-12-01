@@ -54,7 +54,7 @@ export function wizardProblem(w: WizardInput): string | null {
   if (w.kind === "existing_employee" && !w.employee_id) return "اختر الموظف";
   if (!w.name.trim()) return "اكتب الاسم الذي يظهر بيه في شاشة الشريك";
   if (!w.start_date) return "اختر بداية الشراكة";
-  if (w.accounting_from && w.accounting_from < w.start_date) return "«يتحاسب من» لا يمكن يبقى قبل بداية الشراكة";
+  if (w.accounting_from && w.accounting_from < w.start_date) return "لا يمكن أن يسبق «يُحاسَب من» بداية الشراكة";
   if (w.kind === "with_account") return accountProblem(w.account);
   return null;
 }

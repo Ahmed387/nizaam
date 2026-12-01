@@ -100,19 +100,19 @@ export function TreasuryMetricsGrid({ cumulativeBalance, periodRows, channels, l
       {/* 2. Period summary — follows all filters */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <PeriodCard onPick={pick({ kind: "income" })} pickTitle="اضغط ترى حركات الدخل فقط في هذه الفترة" testId="card-income"
-          title="إجمالي الذي دخل الخزينة في الفترة (+)" tone="text-success" icon={<ArrowDownCircle className="w-5 h-5" />}
+          title="إجمالي ما دخل الخزينة في الفترة (+)" tone="text-success" icon={<ArrowDownCircle className="w-5 h-5" />}
           value={overall.income} loading={loading}
           hint={{ meaning: "كل المقبوضات الداخلة للفرع ضمن الفلاتر المطبقة فقط.", source: "حركات الخزينة المفلترة (نفس فلاتر الجدول).", formula: "Σ amount حيث type = income ضمن النطاق المفلتر" }}
         />
         <PeriodCard onPick={pick({ kind: "expense" })} pickTitle="اضغط ترى حركات الخرج فقط في هذه الفترة" testId="card-expense"
-          title="إجمالي الذي خرج من الخزينة في الفترة (−)" tone="text-destructive" icon={<ArrowUpCircle className="w-5 h-5" />}
+          title="إجمالي ما خرج من الخزينة في الفترة (−)" tone="text-destructive" icon={<ArrowUpCircle className="w-5 h-5" />}
           value={overall.expense} loading={loading}
           hint={{ meaning: "كل المصروفات وسندات الصرف والتحويلات الخارجة ضمن الفلاتر المطبقة فقط.", source: "حركات الخزينة المفلترة (نفس فلاتر الجدول).", formula: "Σ amount حيث type = expense ضمن النطاق المفلتر" }}
         />
         <PeriodCard onPick={pick({ kind: "net" })} pickTitle="اضغط ترى كل حركات هذه الفترة" testId="card-net"
           title="صافي حركة الخزينة في الفترة (دخل − خرج)" tone={overall.net < 0 ? "text-destructive" : "text-success"} icon={<Scale className="w-5 h-5" />}
           value={overall.net} loading={loading}
-          hint={{ meaning: "موجب = دخل الخزينة أكثر من الذي خرج في هذه الفترة فقط، سالب = خرج أكثر. هذا غير رصيد الخزينة الكلي.", source: "حركات الخزينة المفلترة.", formula: "الذي دخل الخزينة في الفترة − الذي خرج منها في الفترة" }}
+          hint={{ meaning: "موجب = دخل الخزينة أكثر مما خرج في هذه الفترة فقط، سالب = خرج أكثر. هذا غير رصيد الخزينة الكلي.", source: "حركات الخزينة المفلترة.", formula: "ما دخل الخزينة في الفترة − الذي خرج منها في الفترة" }}
         />
       </div>
 
@@ -123,14 +123,14 @@ export function TreasuryMetricsGrid({ cumulativeBalance, periodRows, channels, l
           const Icon = c.icon;
           return (
             <PermCard key={c.method} label={`وعاء ${c.label}`}><Clickable onPick={pick({ kind: "channel", method: c.method, label: c.label })}
-              title={`${c.meaning ?? `الذي دخل وطلع من ${c.label} في هذه الفترة`} — اضغط ترى حركاته`} testId={`card-channel-${c.method}`}><div className="card-elevated p-4 h-full">
+              title={`${c.meaning ?? `ما دخل وطلع من ${c.label} في هذه الفترة`} — اضغط ترى حركاته`} testId={`card-channel-${c.method}`}><div className="card-elevated p-4 h-full">
               <div className="flex items-center justify-center gap-1.5 mb-3 text-sm font-semibold">
                 <Icon className={`w-5 h-5 ${c.color}`} />
                 {c.label}
                 <span onClick={stop}><MetricHint
                   label={`شرح ${c.label}`}
-                  meaning={c.meaning ?? `الذي دخل وطلع من «${c.label}» في الفترة التي فوق فقط — غير رصيده الكلي.`}
-                  source="حركات خزينة الفرع في هذه الفترة، الذي طريقة دفعها هذا الوعاء."
+                  meaning={c.meaning ?? `ما دخل وطلع من «${c.label}» في الفترة التي فوق فقط — غير رصيده الكلي.`}
+                  source="حركات خزينة الفرع في هذه الفترة، ما طريقة دفعها هذا الوعاء."
                   formula={`الصافي = الذي دخل ${c.label} − الذي خرج منه`}
                 /></span>
               </div>

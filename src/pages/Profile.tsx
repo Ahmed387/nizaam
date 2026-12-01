@@ -152,7 +152,7 @@ export default function Profile() {
           <div className="mb-4 rounded-xl border border-warning/40 bg-warning/10 p-4">
             <p className="font-bold text-warning">يجب أن تغيّر كلمة المرور الأول 🔐</p>
             <p className="text-sm text-muted-foreground mt-1">
-              حسابك تم إنشاؤه بكلمة مرور مؤقتة. غيّرها من تحت لأن يمكنك أن تدخل باقي الشاشات.
+              تم إنشاء حسابك بكلمة مرور مؤقتة. غيّرها من الأسفل لتتمكن من دخول باقي الشاشات.
             </p>
           </div>
         )}

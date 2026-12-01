@@ -54,7 +54,7 @@ export function PartnerAdvancesPanel({ cards, canWrite, onChanged }: { cards: Pa
       </CardHeader>
       <CardContent className="p-0 overflow-x-auto">
         {list.length === 0 ? (
-          <div className="p-6 text-center text-sm text-muted-foreground">لا يوجد سلف على {p.name}.</div>
+          <div className="p-6 text-center text-sm text-muted-foreground">لا توجد سلف على {p.name}.</div>
         ) : (
           <PermTable className="w-full text-sm" permTable="partner_advances">
             <thead className="bg-muted/40"><tr className="text-right">
@@ -214,11 +214,11 @@ function RepayCapitalDialog({ cards, onClose, onDone }: { cards: PartnerCards; o
     } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
   };
   return (
-    <Shell title={`سداد سلفة من رأس ماله — ${cards.partner.name}`} desc="من غير أموال: رأس ماله ونسبته من الربح يقلوا من هذا الشهر، والسلف تقل بنفس المبلغ. الخزن لا يتم تحريكه."
+    <Shell title={`سداد سلفة من رأس ماله — ${cards.partner.name}`} desc="من غير أموال: رأس ماله ونسبته من الربح يقلوا من هذا الشهر، والسلف تقل بنفس المبلغ. الخزن لا يتم تحريكها."
       onClose={onClose} onSave={save} busy={busy} problem={problem} testId="adv-capital-dialog">
       <Amount value={amount} onChange={setAmount} max={max} />
       <DayField id="adv-cap-day" label="اليوم" value={day} min="2026-01-01" max={today} onChange={setDay} hint="رأس ماله يقل من أول هذا الشهر" />
-      <div><Label htmlFor="adv-reason" className="text-sm font-semibold">السبب</Label><Input id="adv-reason" className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: اتفقنا تتخصم من رأس ماله" /></div>
+      <div><Label htmlFor="adv-reason" className="text-sm font-semibold">السبب</Label><Input id="adv-reason" className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: اتفقنا تُخصم من رأس ماله" /></div>
       {amt > 0 && !problem && <div className="rounded-lg bg-muted/50 p-3 text-xs" data-testid="adv-capital-effect">رأس ماله {formatEGP(cap)} ← {formatEGP(cap - amt)} — السلف {formatEGP(open)} ← {formatEGP(open - amt)}</div>}
     </Shell>
   );
@@ -258,7 +258,7 @@ export function RepayModeFields({ mode, setMode, monthly, setMonthly, remaining,
   const m = Number(monthly || 0);
   return (
     <div className="space-y-2">
-      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="تتسد كيف">
+      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="تُسدَّد كيف">
         {opts.map((o) => {
           const off = o.v !== "profit" && !isEmployee;
           return (
@@ -292,7 +292,7 @@ function RepayModeDialog({ advance, isEmployee, name, onClose, onDone }: { advan
     catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
   };
   return (
-    <Shell title={`هذه السلفة تتسد كيف؟ — ${name}`} desc={`يتبقى منها ${formatEGP(advance.remaining)}. يمكنك أن تغيّرها لاحقاً.`}
+    <Shell title={`هذه السلفة تُسدَّد كيف؟ — ${name}`} desc={`يتبقى منها ${formatEGP(advance.remaining)}. يمكنك أن تغيّرها لاحقاً.`}
       onClose={onClose} onSave={save} busy={busy} problem={problem} testId="adv-mode-dialog" saveText="احفظ">
       <RepayModeFields mode={mode} setMode={setMode} monthly={monthly} setMonthly={setMonthly} remaining={advance.remaining} isEmployee={isEmployee} />
     </Shell>

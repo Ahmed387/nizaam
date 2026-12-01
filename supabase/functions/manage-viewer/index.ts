@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
       const email = body.email.trim().toLowerCase();
       const password = body.password;
       const name = body.name?.trim() || email.split("@")[0];
-      if (!EMAIL_RE.test(email)) return businessError("الإيميل غير صالح. اكتب إيميل حقيقي زي name@company.com");
+      if (!EMAIL_RE.test(email)) return businessError("البريد الإلكتروني غير صالح. اكتب بريداً حقيقياً مثل name@company.com");
       const pwdErr = validatePassword(password);
       if (pwdErr) return businessError(pwdErr);
 

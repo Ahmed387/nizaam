@@ -35,10 +35,10 @@ describe("«شريك جديد» wizard (owner 2026-11-29, agreed steps)", () => 
     expect(wizardProblem({ ...base, kind: "with_account", account: { ...acc, email: "x" } })).toMatch(/بريد إلكتروني/);
     expect(wizardProblem({ ...base, kind: "new_employee" })).toBeNull();
   });
-  it("«يتحاسب من» can be empty (= the start) or on / after the start, never before it", () => {
+  it("«يُحاسَب من» can be empty (= the start) or on / after the start, never before it", () => {
     expect(wizardProblem({ ...base, accounting_from: "2026-03-01" })).toBeNull();
     expect(wizardProblem({ ...base, accounting_from: "2026-01-01" })).toBeNull();
-    expect(wizardProblem({ ...base, accounting_from: "2025-12-31" })).toMatch(/قبل بداية الشراكة/);
+    expect(wizardProblem({ ...base, accounting_from: "2025-12-31" })).toMatch(/يسبق «يُحاسَب من» بداية الشراكة/);
   });
   it("«موظف وشريك جديد»: the fields wait while he is made on the employees page, then come back once", () => {
     const store = memory();

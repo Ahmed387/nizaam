@@ -211,9 +211,9 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
                   <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} aria-label="بداية الشراكة" />
                 </div>
                 <div>
-                  <Label>يتحاسب من متى</Label>
-                  <Input type="date" value={accountingFrom} min={startDate || undefined} onChange={(e) => setAccountingFrom(e.target.value)} aria-label="يتحاسب من متى" />
-                  <p className="text-[11px] text-muted-foreground mt-1">أول يوم نصيبه من الربح يتحسب منه — فارغ = من بداية الشراكة</p>
+                  <Label>يُحاسَب من متى</Label>
+                  <Input type="date" value={accountingFrom} min={startDate || undefined} onChange={(e) => setAccountingFrom(e.target.value)} aria-label="يُحاسَب من متى" />
+                  <p className="text-[11px] text-muted-foreground mt-1">أول يوم نصيبه من الربح يُحتسب منه — فارغ = من بداية الشراكة</p>
                 </div>
               </div>
               <div>

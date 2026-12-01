@@ -168,7 +168,7 @@ export function EditPaymentDialog({ open, onOpenChange, target, maxAllowed, invo
             <Textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="مثال: طريقة الدفع كانت غلط، كانت instapay غير cash..."
+              placeholder="مثال: طريقة الدفع كانت خاطئة، كانت instapay غير cash..."
               className="min-h-[70px]"
             />
           </div>

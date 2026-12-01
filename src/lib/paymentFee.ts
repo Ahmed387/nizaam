@@ -28,7 +28,7 @@ export function feeHint(p: {
   const party = p.party || (direction === "in" ? "العميل" : "الطرف الآخر");
   if (!(fee > 0)) return "لا توجد عمولة — لا يوجد أي مصروف يتم تسجيله.";
   if (direction === "in" && onCustomer) {
-    return `${party} يدفع ${fmt(amount + fee)}: ${fmt(amount)} تتحسب له، و${fmt(fee)} تدخل «إيرادات أخرى» وتزود ربح الشهر.`;
+    return `${party} يدفع ${fmt(amount + fee)}: ${fmt(amount)} تُحتسب له، و${fmt(fee)} تدخل «إيرادات أخرى» وتزود ربح الشهر.`;
   }
   if (direction === "in") {
     return `${vessel} يزيد ${fmt(amount - fee)} فقط: حساب ${party} ينقص ${fmt(amount)} كاملة، و${fmt(fee)} مصروف «عمولات تحويل» يقلّل ربح الشهر.`;

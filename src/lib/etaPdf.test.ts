@@ -56,7 +56,7 @@ describe("e-invoice PDF: fetching from the portal", () => {
     expect(steps).toEqual(["0/7", "5/7", "7/7"]);
   });
   it("a whole call that failed marks its invoices with the reason", async () => {
-    invoke.mockResolvedValue({ data: { ok: false, error: "Client ID أو Client Secret غلط" }, error: null });
+    invoke.mockResolvedValue({ data: { ok: false, error: "Client ID أو Client Secret خطأ" }, error: null });
     const res = await fetchEtaPdfs([doc(1), doc(2)], "en");
     expect(res.every((r) => r.error?.includes("Client Secret"))).toBe(true);
     expect(invoke.mock.calls[0][1].body.lang).toBe("en");

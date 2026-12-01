@@ -120,7 +120,7 @@ export function EditInvoiceDialog({
 
   const save = async () => {
     const clean = items.filter((it) => it.product_name.trim() && it.quantity > 0);
-    if (clean.length === 0) return toast.error("يجب أن يكون فيه منتج واحد على الأقل");
+    if (clean.length === 0) return toast.error("يجب أن يكون هناك منتج واحد على الأقل");
     setSaving(true);
     // 0141: the owner's edit runs now, anybody else's goes to the owner as «طلب موافقة»
     const label = `فاتورة ${invoice?.invoice_number ?? ""}`.trim();

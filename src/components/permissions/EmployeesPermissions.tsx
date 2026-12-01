@@ -193,7 +193,7 @@ export function EmployeesPermissions() {
   // partners and monitoring accounts are view only; a «عرض فقط» branch too (the server refuses any write there)
   const locked = (k: string): string | null => {
     // 0257: «تعديل المستندات» — صاحب الشركة بس اللي يفتحها
-    if (isOwnerOnlyKey(k) && !isOwner) return "صاحب الشركة فقط الذي يفتح هذه الصلاحية";
+    if (isOwnerOnlyKey(k) && !isOwner) return "صاحب الشركة فقط من يفتح هذه الصلاحية";
     if (!isWriteKey(k)) return null;
     if (kind === "partner") return "الشريك عرض فقط";
     if (kind === "staff" && role === "viewer") return "حساب المراقبة عرض فقط";
@@ -395,13 +395,13 @@ export function EmployeesPermissions() {
           </Button>
         )}
         <p className="text-xs text-muted-foreground leading-relaxed pt-1">
-          {isOwner ? "صاحب الشركة فقط هو الذي لا يظهر هنا — لديه كل شيء مباشرة." : "المديرين والشركاء يضبطهم صاحب الشركة فقط."}
+          {isOwner ? "صاحب الشركة وحده لا يظهر هنا — لديه كل الصلاحيات مباشرة." : "المديرين والشركاء يضبطهم صاحب الشركة فقط."}
         </p>
       </aside>
 
       <main className="flex-[999_1_600px] min-w-0 space-y-3">
         {!person ? (
-          <div className="rounded-xl border bg-card p-10 text-center text-muted-foreground">اختر حد من القائمة لأن تظبط الذي يظهرله.</div>
+          <div className="rounded-xl border bg-card p-10 text-center text-muted-foreground">اختر شخصاً من القائمة لتضبط ما يظهر له.</div>
         ) : (
           <>
             <section aria-label="بيانات الموظف" className="rounded-xl border bg-card p-4 space-y-3">
@@ -431,7 +431,7 @@ export function EmployeesPermissions() {
               </div>
 
               {kindLabel ? (
-                <div className="text-sm rounded-lg bg-muted/50 px-3 py-2"><b>{kindLabel}.</b> {kind === "manager" ? "أغلق الذي لا تريد يراه، صفحة صفحة أو بطاقة بطاقة." : "الذي ستغلقه يختفي من لديه."}</div>
+                <div className="text-sm rounded-lg bg-muted/50 px-3 py-2"><b>{kindLabel}.</b> {kind === "manager" ? "أغلق ما لا تريد يراه، صفحة صفحة أو بطاقة بطاقة." : "ما ستغلقه يختفي من لديه."}</div>
               ) : (
                 <div className="grid gap-3 md:grid-cols-[220px_1fr]">
                   <div className="space-y-1">
@@ -451,7 +451,7 @@ export function EmployeesPermissions() {
                         )}
                       </SelectContent>
                     </Select>
-                    {tplNow && <p className="text-[11px] text-muted-foreground leading-relaxed">مربوط بدور «{tplNow.name}»: أي تعديل في هذا الدور يصله مباشرة. الذي ستغيّره هنا يصبح له هو فقط.</p>}
+                    {tplNow && <p className="text-[11px] text-muted-foreground leading-relaxed">مربوط بدور «{tplNow.name}»: أي تعديل في هذا الدور يصله مباشرة. ما ستغيّره هنا يصبح له هو فقط.</p>}
                   </div>
                   <div className="space-y-2">
                     <div className="text-sm font-medium">الفروع التي يعمل فيها — اضغط على الفرع لربطه، واختر عمله فيه</div>
@@ -503,7 +503,7 @@ export function EmployeesPermissions() {
                       {!branches.length && <span className="text-xs text-muted-foreground">لا توجد فروع</span>}
                     </div>
                     <p className="text-[11px] text-muted-foreground leading-relaxed">
-                      <b>إدارة كاملة</b>: كل شيء في هذا الفرع مفتوحة · <b>إدارة جزئية</b>: دوره أو القالب الذي تختاره للفرع هذا، وتقدر تعدّل فوقه من «الفرع» تحت · <b>عرض فقط</b>: يتفرج ومايعدّلش ولا يضيف
+                      <b>إدارة كاملة</b>: كل شيء في هذا الفرع مفتوحة · <b>إدارة جزئية</b>: دوره أو القالب الذي تختاره للفرع هذا، وتقدر تعدّل فوقه من «الفرع» تحت · <b>عرض فقط</b>: يطّلع فقط، فلا يعدّل ولا يضيف
                     </p>
                   </div>
                 </div>
@@ -576,7 +576,7 @@ export function EmployeesPermissions() {
         <DialogContent dir="rtl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><Eye className="w-5 h-5 text-primary" /> حساب مراقبة جديد</DialogTitle>
-            <DialogDescription>يرى بيانات الشركة في كل الفروع ومايعدّلش أي شيء. بعد أن يتعمل، اختاره من القائمة وأغلق الذي لا تريد يراه.</DialogDescription>
+            <DialogDescription>يرى بيانات الشركة في كل الفروع ومايعدّلش أي شيء. بعد أن يُنشأ، اختاره من القائمة وأغلق ما لا تريد يراه.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1"><Label htmlFor="v-name">الاسم</Label><Input id="v-name" value={viewerForm.name} onChange={(e) => setViewerForm({ ...viewerForm, name: e.target.value })} /></div>
@@ -609,7 +609,7 @@ export function EmployeesPermissions() {
         <DialogContent dir="rtl">
           <DialogHeader>
             <DialogTitle>احفظ صلاحياته كدور جديد</DialogTitle>
-            <DialogDescription>الدور الجديد بيتبني على «{roleTitle(role)}» ومعاه اختلافاته في «كل الفروع». اختلافات فرع معين تبقى للموظف هذا فقط.</DialogDescription>
+            <DialogDescription>الدور الجديد يُبنى على «{roleTitle(role)}» ومعاه اختلافاته في «كل الفروع». اختلافات فرع معين تبقى للموظف هذا فقط.</DialogDescription>
           </DialogHeader>
           <div className="space-y-1">
             <Label htmlFor="tpl-name">اسم الدور</Label>

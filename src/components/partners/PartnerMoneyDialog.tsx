@@ -82,7 +82,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
   const problem = (makesAdvance ? advanceLimitProblem(cards.partner.max_advance, advNow, split.advance) : null)
     ?? partnerMoneyProblem({ kind, amount: amt, branchId, date, today, source, capitalPart: Number(capitalPart || 0), cards })
     ?? (makesAdvance ? repayProblem(repayMode, Number(monthly || 0), split.advance, isEmployee) : null)
-    ?? (!month ? "اختر يتحسب من بداية أنهي شهر" : hasAccounts && !account ? (isIn ? "اختر الحساب الذي الأموال وصلت عليه" : "اختر الحساب الذي الأموال تم تحويلها منه") : null);
+    ?? (!month ? "اختر يُحتسب من بداية أنهي شهر" : hasAccounts && !account ? (isIn ? "اختر الحساب الذي الأموال وصلت عليه" : "اختر الحساب الذي الأموال تم تحويلها منه") : null);
 
   const save = async () => {
     if (problem) return toast.error(problem);
@@ -115,7 +115,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
   const Icon = isIn ? ArrowUpCircle : ArrowDownCircle;
   const sources: { v: WithdrawSource; t: string; d: string }[] = [
-    { v: "profit", t: "من الربح", d: "نسبته تبقى كما هي. الذي فوق صافي ربحه يبقى سلفة تلقائياً." },
+    { v: "profit", t: "من الربح", d: "نسبته تبقى كما هي. ما فوق صافي ربحه يبقى سلفة تلقائياً." },
     { v: "capital", t: "من رأس ماله", d: "رأس ماله ونسبته من الربح يقلوا من الشهر الذي تختاره." },
     { v: "split", t: "جزء وجزء", d: "جزء من رأس ماله والباقي من الربح." },
   ];
@@ -177,7 +177,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
           {makesAdvance && (
             <section className="rounded-xl border border-warning/40 bg-warning/5 p-3 space-y-2" data-testid="pm-repay">
-              <div className="text-sm font-semibold">هذا السحب سيعمل سلفة {formatEGP(split.advance)} — تتسد كيف؟</div>
+              <div className="text-sm font-semibold">هذا السحب سيعمل سلفة {formatEGP(split.advance)} — تُسدَّد كيف؟</div>
               <RepayModeFields mode={repayMode} setMode={setRepayMode} monthly={monthly} setMonthly={setMonthly} remaining={split.advance} isEmployee={isEmployee} />
               {cards.partner.max_advance != null && <div className="text-[11px] text-muted-foreground">الحد الأقصى لسلفه {formatEGP(Number(cards.partner.max_advance))} — عليه الآن {formatEGP(advNow)}</div>}
             </section>
@@ -188,7 +188,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
           <section className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label className="text-sm font-semibold">{isIn ? "تدخل خزينة فرع" : "تطلع من خزينة فرع"}</Label>
+              <Label className="text-sm font-semibold">{isIn ? "تدخل خزينة فرع" : "تخرج من خزينة فرع"}</Label>
               <Select value={branchId ?? ""} onValueChange={setBranchId}>
                 <SelectTrigger className="h-11 mt-1.5" data-testid="pm-branch"><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
                 <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
@@ -222,7 +222,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
           {amt > 0 && (
             <section className="rounded-xl border bg-muted/40 p-4 space-y-2 text-sm" data-testid="pm-effect">
-              <div className="font-semibold text-xs text-muted-foreground">الذي سيحدث</div>
+              <div className="font-semibold text-xs text-muted-foreground">ما سيحدث</div>
               <EffectRow label="رأس ماله" before={formatEGP(capNow)} after={formatEGP(Math.max(capAfter, 0))} changed={Math.abs(capDelta) > 0.005}
                 note={month ? `من ${monthLabel(month)}` : undefined} />
               <EffectRow label="نسبته من الربح" before={pct(shareNow)} after={pct(shareAfter)} changed={!!active && Math.abs(shareAfter - shareNow) > 1e-6}

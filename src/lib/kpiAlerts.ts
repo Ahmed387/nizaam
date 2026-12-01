@@ -44,7 +44,7 @@ export function buildKpiAlerts(k: KpiSnapshot): KpiAlert[] {
         advice: "أي: أغلق أي مصروف غير ضروري اليوم، وكلم العملاء يدفعوا فورًا." });
     else if (k.quick_ratio < 1)
       a.push({ key: "quick_ratio_warn", level: "warning",
-        title: `🟡 معتمد على البضاعة لأن تدفع (السريعة = ${k.quick_ratio.toFixed(2)})`,
+        title: `🟡 يعتمد على البضاعة ليدفع التزاماته (السريعة = ${k.quick_ratio.toFixed(2)})`,
         detail: "أي: لو البضاعة وقفت أو ما لم يتم إرساله، ستقع في مشكلة سيولة.",
         advice: "أي: صرّف المخزون الراكد، وقلل الكميات التي قاعدة من غير حركة." });
   }
@@ -60,14 +60,14 @@ export function buildKpiAlerts(k: KpiSnapshot): KpiAlert[] {
       a.push({ key: "de_warn", level: "warning",
         title: `🟡 الديون بقت كثير (الرافعة = ${k.debt_to_equity.toFixed(2)})`,
         detail: "أي: الاعتماد على القروض والآجل إذن عالي أكثر من اللازم.",
-        advice: "أي: حاول تسدد جزء من الذي عليك قبل أن تشتري كميات جديدة بالآجل." });
+        advice: "أي: حاول تسدد جزء مما عليك قبل أن تشتري كميات جديدة بالآجل." });
   }
 
   // 🔴 الخسائر
   if (k.net_profit < 0)
     a.push({ key: "net_loss", level: "danger",
       title: `🚨 الشركة خسرانة ${egp(k.net_profit)} جنيه`,
-      detail: "أي: المصاريف الذي خرجت أكثر من الذي كسبته من البيع.",
+      detail: "أي: المصاريف الذي خرجت أكثر مما كسبته من البيع.",
       advice: "أي: افتح كشف المصروفات وشوف تصرف أين، وراجع سعر البيع مقابل التكلفة." });
   else if (k.net_margin_pct != null && k.net_margin_pct < 5 && k.revenue > 0)
     a.push({ key: "net_margin_low", level: "warning",
@@ -86,7 +86,7 @@ export function buildKpiAlerts(k: KpiSnapshot): KpiAlert[] {
   if (k.cash_balance < 0)
     a.push({ key: "cash_neg", level: "danger",
       title: `🚨 الخزينة عاجزة بـ ${egp(k.cash_balance)} جنيه`,
-      detail: "أي: الخزينة تخبرك رصيد بالسالب — هذا مستحيل واقعيًا، يبقى فيه حركة تم تسجيلها غلط أو سحب من غير رصيد.",
+      detail: "أي: الخزينة تخبرك رصيد بالسالب — هذا مستحيل واقعيًا، يبقى توجد حركة تم تسجيلها بشكل خاطئ أو سحب من غير رصيد.",
       advice: "أي: ادخل على حركات الخزينة وراجع آخر العمليات." });
 
   return a;

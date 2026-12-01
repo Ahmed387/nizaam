@@ -15,7 +15,7 @@ async function decode(blob: Blob): Promise<{ draw: (ctx: CanvasRenderingContext2
   }
   const url = URL.createObjectURL(blob);
   try {
-    const img: HTMLImageElement = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("هذه الصورة لا يتم فتحه")); i.src = url; });
+    const img: HTMLImageElement = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("هذه الصورة لا يتم فتحها")); i.src = url; });
     return { w: img.naturalWidth, h: img.naturalHeight, draw: (c, w, h) => c.drawImage(img, 0, 0, w, h) };
   } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
 }

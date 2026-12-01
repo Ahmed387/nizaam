@@ -37,7 +37,7 @@ export function capitalProblem(f: {
   if (!f.to) return "اختر رأس المال رايح أين";
   if (f.from === f.to) return "اختر مكانين مختلفين";
   if (!(f.amount > 0)) return "اكتب المبلغ";
-  if (!f.fromIsPartners && f.amount > f.capital) return `رأس مال الفرع الحالي ${formatEGP(Math.max(0, f.capital))} فقط — رأس المال فقط الذي يطلع`;
+  if (!f.fromIsPartners && f.amount > f.capital) return `رأس مال الفرع الحالي ${formatEGP(Math.max(0, f.capital))} فقط — رأس المال فقط من يخرج`;
   if (f.amount > f.balance) return `هذا الوعاء ليس فيه غير ${formatEGP(Math.max(0, f.balance))} — المتاح أقل من المبلغ`;
   if (f.needsAccounts && !f.fromAccount) return "اختر الحساب الذي سيتم تحويله منه";
   if (f.needsAccounts && !f.toAccount) return "اختر الحساب الذي سيصل عليه";

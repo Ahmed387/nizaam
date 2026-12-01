@@ -30,7 +30,7 @@ function StatusPill({ ok, label }: { ok: boolean; label?: string }) {
   return ok ? (
     <Badge className="bg-success/15 text-success border-success/30 gap-1"><CheckCircle2 className="w-3 h-3" />{label ?? "تمام"}</Badge>
   ) : (
-    <Badge className="bg-destructive/15 text-destructive border-destructive/30 gap-1"><XCircle className="w-3 h-3" />{label ?? "فيه مشكلة"}</Badge>
+    <Badge className="bg-destructive/15 text-destructive border-destructive/30 gap-1"><XCircle className="w-3 h-3" />{label ?? "توجد مشكلة"}</Badge>
   );
 }
 
@@ -174,44 +174,44 @@ export default function SystemHealth() {
       how: "أي: ادخل على «إدارة الشركاء» وعدّل النسب حتى مجموع رأس المال = 100% ومجموع التشغيل = 100%.",
     })),
     ...tb.filter(t => !t.ok).map(t => ({
-      title: `ميزان المراجعة غير متوازن — فيه فرق ${fmt(t.diff)} جنيه بين المدين والدائن`,
-      how: "أي: انتقل إلى «القيود اليومية» ودوّر على آخر قيد تم تسجيله، غالباً فيه قيد ناقص طرف. لو غير عارف السبب، تواصل مع الدعم الفني.",
+      title: `ميزان المراجعة غير متوازن —يوجد فرق ${fmt(t.diff)} جنيه بين المدين والدائن`,
+      how: "أي: انتقل إلى «القيود اليومية» وابحث عن آخر قيد تم تسجيله، فغالباً يوجد قيد ناقص الطرف. وإن لم تعرف السبب فتواصل مع الدعم الفني.",
     })),
     ...pb.filter(p => !p.ok).map(p => ({
       title: `رصيد الشريك ${p.name} في الجدول (${fmt(p.stored_balance)}) لا يساوي مجموع حركاته (${fmt(p.computed_from_tx)})`,
-      how: "أي: ادخل صفحة الشريك واعمل «إعادة حساب الرصيد» — لو المشكلة فضلت، معناها فيه حركة ناقصة أو مكررة، افتح كشف حساب الشريك وراجع الحركات.",
+      how: "أي: ادخل صفحة الشريك واعمل «إعادة حساب الرصيد» — لو المشكلة فضلت، معناها توجد حركة ناقصة أو مكررة، افتح كشف حساب الشريك وراجع الحركات.",
     })),
     ...cashRec.filter(c => !c.ok).map(c => ({
       title: `🚨 فرق في النقد! الخزينة الفعلية معها (${fmt(c.physical_cash)}) والدفاتر تقول (${fmt(c.gl_cash)}) — الفرق ${fmt(c.diff)} جنيه`,
-      how: "أي: هذا أخطر تنبيه. افتح «ملخص الخزائن» وراجع آخر الحركات، وقارنها بالقيود في الأستاذ العام حساب 1100. غالباً فيه حركة نقدية تم تسجيلها في مكان من غير الآخر.",
+      how: "أي: هذا أخطر تنبيه. افتح «ملخص الخزائن» وراجع آخر الحركات، وقارنها بالقيود في الأستاذ العام حساب 1100. غالباً توجد حركة نقدية تم تسجيلها في مكان من غير الآخر.",
     })),
     ...(Number(orphans.orphan_invoice_items||0) > 0 ? [{
-      title: `فيه ${orphans.orphan_invoice_items} عناصر فواتير ليس لها فاتورة أصلية (يتيمة)`,
-      how: "أي: هذه بيانات قديمة تُركت بالغلط، تواصل مع الدعم الفني لأن يعمل تنظيف.",
+      title: `يوجد ${orphans.orphan_invoice_items} عناصر فواتير ليس لها فاتورة أصلية (يتيمة)`,
+      how: "أي: هذه بيانات قديمة تُركت بالخطأ، تواصل مع الدعم الفني لتنظيفها.",
     }] : []),
     ...(Number(orphans.orphan_journal_lines||0) > 0 ? [{
-      title: `فيه ${orphans.orphan_journal_lines} سطور قيود يومية ليس لها قيد أصلي`,
-      how: "أي: نفس الذي فوق، هذه بيانات محتاجة تنظيف من الدعم.",
+      title: `يوجد ${orphans.orphan_journal_lines} سطور قيود يومية ليس لها قيد أصلي`,
+      how: "أي: نفس ما فوق، هذه بيانات محتاجة تنظيف من الدعم.",
     }] : []),
     ...(Number(orphans.orphan_payments||0) > 0 ? [{
-      title: `فيه ${orphans.orphan_payments} دفعات ليس لها فاتورة`,
+      title: `يوجد ${orphans.orphan_payments} دفعات ليس لها فاتورة`,
       how: "أي: راجع صفحة الدفعات ودور على الدفعات التي غير مربوطة بفاتورة، وإما تربطها أو تحذفها.",
     }] : []),
     ...(Number(orphans.orphan_partner_tx||0) > 0 ? [{
-      title: `فيه ${orphans.orphan_partner_tx} حركات شركاء ليس لها شريك`,
+      title: `يوجد ${orphans.orphan_partner_tx} حركات شركاء ليس لها شريك`,
       how: "أي: تواصل مع الدعم لأن بيانات قديمة محتاجة تنظيف.",
     }] : []),
     ...(Number(orphans.products_without_tenant||0) > 0 ? [{
-      title: `فيه ${orphans.products_without_tenant} منتجات غير مربوطة بشركة`,
+      title: `يوجد ${orphans.products_without_tenant} منتجات غير مربوطة بشركة`,
       how: "أي: ادخل على المخزون وراجع هذه المنتجات، وإما تعدّلها أو تحذفها.",
     }] : []),
     ...(Number(inv.overpaid_invoices||0) > 0 ? [{
-      title: `فيه ${inv.overpaid_invoices} فواتير مدفوعة أكثر من قيمتها`,
+      title: `يوجد ${inv.overpaid_invoices} فواتير مدفوعة أكثر من قيمتها`,
       how: "أي: افتح «الفواتير» وفلتر على المدفوعة زيادة، وارجع للعميل الأموال الزيادة أو صحح المبلغ المسجّل.",
     }] : []),
     ...(Number(inv.negative_total||0) > 0 ? [{
-      title: `فيه ${inv.negative_total} فواتير إجماليها بالسالب`,
-      how: "أي: هذا غلط منطقي، افتح هذه الفواتير وصحح الكميات والأسعار.",
+      title: `يوجد ${inv.negative_total} فواتير إجماليها بالسالب`,
+      how: "أي: هذا خطأ منطقي، افتح هذه الفواتير وصحح الكميات والأسعار.",
     }] : []),
   ];
 
@@ -248,13 +248,13 @@ export default function SystemHealth() {
             <div className="font-bold text-primary mb-1">ماذا تفعل هذه الصفحة؟</div>
             <p className="text-muted-foreground">
 يفحص النظام نفسه تلقائياً كل فترة، ويبلغك إذا وُجد خطأ في الحسابات أو الخزينة أو أرصدة الشركاء.
-              لو لقيت أي مشكلة، هتكتبهالك بالتفصيل و<span className="font-semibold text-foreground">ستخبرك تعمل ماذا لأن تحلها</span>.
+              لو لقيت أي مشكلة، هتكتبهالك بالتفصيل و<span className="font-semibold text-foreground">ستخبرك ماذا تفعل لحلها</span>.
               التحديث يحدث تلقائي كل نص دقيقة، وكمان بمجرد أن تحصل أي حركة في الفواتير أو القيود أو الخزينة.
             </p>
           </div>
         </div>
 
-        {err && <Card><CardContent className="p-4 text-destructive">فيه مشكلة في الفحص: {err}</CardContent></Card>}
+        {err && <Card><CardContent className="p-4 text-destructive">توجد مشكلة في الفحص: {err}</CardContent></Card>}
 
         <PartnerContributionAlerts mode="monthly" />
 
@@ -321,7 +321,7 @@ export default function SystemHealth() {
         <Card>
           <CardHeader>
             <CardTitle>2. ميزان المراجعة</CardTitle>
-            <p className="text-xs text-muted-foreground mt-1">في المحاسبة الصح: المدين يجب أن يساوي الدائن. لو فيه فرق يبقى فيه قيد غلط.</p>
+            <p className="text-xs text-muted-foreground mt-1">في المحاسبة الصح: المدين يجب أن يساوي الدائن. لو يوجد فرق يبقى يوجد قيد خطأ.</p>
           </CardHeader>
           <CardContent className="p-0 overflow-x-auto">
             <PermTable className="w-full text-sm">
@@ -351,12 +351,12 @@ export default function SystemHealth() {
               3. مطابقة النقد (الخزينة الفعلية مع الدفاتر)
             </CardTitle>
             {cashRec.length > 0 && (
-              <StatusPill ok={cashRec.every(c => c.ok)} label={cashRec.every(c => c.ok) ? "متطابق ✓" : "فيه فرق!"} />
+              <StatusPill ok={cashRec.every(c => c.ok)} label={cashRec.every(c => c.ok) ? "متطابق ✓" : "يوجد فرق!"} />
             )}
           </CardHeader>
           <CardContent className="p-0 overflow-x-auto">
             <div className="p-3 text-xs text-muted-foreground bg-muted/20 border-b">
-              الأموال الذي في الخزينة على أرض الواقع يجب أن تكون هي نفسها الذي مسجلة في دفتر الأستاذ (حساب النقدية 1100 + حساب البنك والمحافظ 1110). أي فرق أي فيه حركة تم تسجيلها في مكان ونسينا نسجلها في الآخر.
+              الأموال التي في الخزينة على أرض الواقع يجب أن تكون هي نفسها الذي مسجلة في دفتر الأستاذ (حساب النقدية 1100 + حساب البنك والمحافظ 1110). أي فرق أي توجد حركة تم تسجيلها في مكان ونسينا نسجلها في الآخر.
             </div>
             <PermTable className="w-full text-sm">
               <thead className="bg-muted/40">
@@ -419,7 +419,7 @@ export default function SystemHealth() {
           <Card>
             <CardHeader>
               <CardTitle>5. الفواتير — سليمة ولا فيها مشكلة</CardTitle>
-              <p className="text-xs text-muted-foreground mt-1">لو فيه فواتير مدفوعة زيادة أو إجمالي بالسالب، يجب أن تتراجع.</p>
+              <p className="text-xs text-muted-foreground mt-1">لو توجد فواتير مدفوعة زيادة أو إجمالي بالسالب، يجب أن تتراجع.</p>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               <div className="flex justify-between"><span>عدد الفواتير النشطة</span><span className="font-mono">{inv.total_active_invoices ?? 0}</span></div>
@@ -431,7 +431,7 @@ export default function SystemHealth() {
           <Card>
             <CardHeader>
               <CardTitle>6. بيانات يتيمة</CardTitle>
-              <p className="text-xs text-muted-foreground mt-1">أي رقم أكبر من صفر معناه فيه بيانات قديمة محتاجة تنظيف.</p>
+              <p className="text-xs text-muted-foreground mt-1">أي رقم أكبر من صفر معناه توجد بيانات قديمة محتاجة تنظيف.</p>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               {Object.entries(orphans as any).map(([k, v]: any) => (
@@ -472,7 +472,7 @@ export default function SystemHealth() {
         <Card>
           <CardHeader>
             <CardTitle>8. أرباح الشركاء — الأرقام تفصيلي</CardTitle>
-            <p className="text-xs text-muted-foreground mt-1">الذي كل شريك ضعه، سحبه، جاله أرباح، ورصيده الآن.</p>
+            <p className="text-xs text-muted-foreground mt-1">ما كل شريك ضعه، سحبه، جاله أرباح، ورصيده الآن.</p>
           </CardHeader>
           <CardContent className="p-0 overflow-x-auto">
             <PermTable className="w-full text-sm">

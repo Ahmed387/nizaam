@@ -44,7 +44,7 @@ export function EtaDocLines({ doc, canFetch }: { doc: EtaDoc; canFetch: boolean 
   }, [doc.id]);
   const lines = etaLines(detail);
   const sum = (k: "net" | "vat" | "total" | "discount") => lines.reduce((s, l) => s + l[k], 0);
-  if (busy) return <div className="py-8 text-center"><Loader2 className="w-5 h-5 animate-spin inline" /> بنجيب البنود من المنظومة…</div>;
+  if (busy) return <div className="py-8 text-center"><Loader2 className="w-5 h-5 animate-spin inline" /> جارٍ جلب البنود من المنظومة…</div>;
   if (err) return <div className="text-destructive text-sm p-3">{err}</div>;
   if (!detail) return null;
   return (
@@ -147,7 +147,7 @@ export function LinkDialog({ doc, onClose, onLink }: { doc: EtaDoc | null; onClo
       <DialogContent dir="rtl" className="max-w-4xl">
         <DialogHeader><DialogTitle>اربط {doc?.internal_id} ({fmt(doc?.total)}) بفاتورة شراء لدينا</DialogTitle></DialogHeader>
         <div className="text-sm text-muted-foreground leading-6">
-          {doc?.linked ? "هذه فواتير الشراء الخاصة الحسابات المربوطة بالمورد هذا" : "هذا المورد غير مربوط بحساب — هذه فواتير الشراء من كل الموردين"} في الفترة ± 60 يوم، الأقرب في المبلغ الأول.
+          {doc?.linked ? "هذه فواتير الشراء الخاصة الحسابات المربوطة بهذا المورد" : "هذا المورد غير مربوط بحساب — هذه فواتير الشراء من كل الموردين"} في الفترة ± 60 يوم، الأقرب في المبلغ الأول.
           الربط لا يغيّر أي شيء في فاتورة الشراء ولا في الحسابات.
         </div>
         <div className="grid md:grid-cols-2 gap-2">

@@ -23,7 +23,7 @@ export interface SalaryPreview {
   extra_days?: number; extra_amount?: number; expense_date?: string;
   advance_due: number; advance_remaining: number;
   paid: any | null;
-  /** بونص / جزاء متسجل خلال الشهر (0081) — بيتضاف للمرتب لما يتصرف. */
+  /** بونص / جزاء مسجَّل خلال الشهر (0081) — بيتضاف للمرتب لما يتصرف. */
   adjustments?: { bonus: number; penalty: number; items: AdjustmentItem[] };
 }
 
@@ -78,7 +78,7 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
 
   const submit = async () => {
     if (!pv) return;
-    if (pv.paid) return toast.error("مرتب هذا الشهر تم صرفه بالفعل — لو فيه غلط ألغِ الصرف الأول");
+    if (pv.paid) return toast.error("مرتب هذا الشهر تم صرفه بالفعل — لو يوجد خطأ ألغِ الصرف الأول");
     if (n(bonus) < 0 || n(extraDed) < 0 || adv < 0) return toast.error("لا يوجد قيم بالسالب");
     if (gross <= 0) return toast.error("إجمالي المرتب يجب أن يكون أكبر من صفر");
     if (adv + 0.009 < required) return toast.error(`يجب أن تخصم قسط السلف المستحق: ${formatEGP(required)}`);
@@ -105,7 +105,7 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
       if (employee.user_id) {
         const parts = [`صافي: ${formatEGP(net)}`, `أساسي: ${formatEGP(pv.base)}`];
         if (pv.attendance_deduction > 0) parts.push(`خصم غياب: ${formatEGP(pv.attendance_deduction)}`);
-        if (recBonus > 0) parts.push(`بونص متسجل: ${formatEGP(recBonus)}`);
+        if (recBonus > 0) parts.push(`بونص مسجَّل: ${formatEGP(recBonus)}`);
         if (recPenalty > 0) parts.push(`جزاءات: ${formatEGP(recPenalty)}`);
         if (n(bonus) > 0) parts.push(`بونص: ${formatEGP(n(bonus))}`);
         if (n(extraDed) > 0) parts.push(`خصم: ${formatEGP(n(extraDed))}`);
@@ -137,7 +137,7 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
           {!pv && !err && <div className="text-muted-foreground">يحسب من الحضور...</div>}
           {pv?.paid && (
             <div className="rounded-lg border border-success/40 bg-success/10 p-3">
-              مرتب هذا الشهر تم صرفه بالفعل ({formatEGP(n(pv.paid.net_salary))}). لو فيه غلط: «إلغاء الصرف» من جدول المرتبات وبعدين اصرف مرة أخرى.
+              مرتب هذا الشهر تم صرفه بالفعل ({formatEGP(n(pv.paid.net_salary))}). لو يوجد خطأ: «إلغاء الصرف» من جدول المرتبات وبعدين اصرف مرة أخرى.
             </div>
           )}
           {pv && !pv.paid && (
@@ -157,7 +157,7 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
 
               {(pv.adjustments?.items?.length ?? 0) > 0 && (
                 <div className="rounded-lg border border-border p-3">
-                  <div className="font-bold mb-1">بونص وجزاءات متسجلة على الشهر (سيتم احتساب تلقائي)</div>
+                  <div className="font-bold mb-1">بونص وجزاءات مسجَّلة على الشهر (ستُحتسب تلقائياً)</div>
                   {pv.adjustments!.items.map((a) => (
                     <div key={a.id} className="flex justify-between gap-3 py-0.5 text-xs">
                       <span>{a.date} — {a.kind === "bonus" ? "بونص" : "جزاء"}: {a.reason}</span>
@@ -190,8 +190,8 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
                 <Row label="الأساسي" value={pv.base} />
                 {pv.attendance_deduction > 0 && <Row label="خصم الغياب" value={pv.attendance_deduction} tone="text-destructive" sign="− " />}
                 {n(pv.extra_amount) > 0 && <Row label="أيام إجازة اشتغلها" value={n(pv.extra_amount)} tone="text-success" sign="+ " />}
-                {recBonus > 0 && <Row label="بونص متسجل" value={recBonus} tone="text-success" sign="+ " />}
-                {recPenalty > 0 && <Row label="جزاءات متسجلة" value={recPenalty} tone="text-destructive" sign="− " />}
+                {recBonus > 0 && <Row label="بونص مسجَّل" value={recBonus} tone="text-success" sign="+ " />}
+                {recPenalty > 0 && <Row label="جزاءات مسجَّلة" value={recPenalty} tone="text-destructive" sign="− " />}
                 {n(bonus) > 0 && <Row label="بونص إضافي" value={n(bonus)} tone="text-success" sign="+ " />}
                 {n(extraDed) > 0 && <Row label="خصم إضافي" value={n(extraDed)} tone="text-destructive" sign="− " />}
                 {adv > 0 && <Row label="قسط السلف" value={adv} tone="text-warning" sign="− " />}
@@ -267,7 +267,7 @@ export function CancelAdvanceDialog({ advance, onClose, onDone }: { advance: any
         <div className="space-y-3 text-sm">
           <p className="text-muted-foreground leading-6">
             سيعود {formatEGP(n(advance.amount))} للخزينة بحركة عكسية في نفس يوم الصرف، وسند الصرف سيصبح «ملغي».
-            السلفة تبقى في السجل «ملغية». لو المبلغ غلط: الغي واعمل سلفة جديدة.
+            السلفة تبقى في السجل «ملغية». لو المبلغ خطأ: الغي واعمل سلفة جديدة.
           </p>
           <div><Label>سبب الإلغاء *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
         </div>
@@ -316,7 +316,7 @@ export function AdjustmentDialog({ employee, kind: initialKind = "bonus", onClos
           </div>
           <div><Label>السبب *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
           <p className="text-[11px] text-muted-foreground leading-5">
-            لا يوجد أموال تخرج الآن. عندما تصرف مرتب هذا الشهر، المبلغ يتم إضافته (بونص) أو يتم خصمه (جزاء) داخل نفس الصرف — فبيظهر في سند الصرف والخزينة ومصروف المرتبات والتقارير.
+            لا توجد أموال تخرج الآن. عندما تصرف مرتب هذا الشهر، المبلغ يتم إضافته (بونص) أو يتم خصمه (جزاء) داخل نفس الصرف — فبيظهر في سند الصرف والخزينة ومصروف المرتبات والتقارير.
           </p>
         </div>
         <DialogFooter>

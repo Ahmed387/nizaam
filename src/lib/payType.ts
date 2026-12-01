@@ -10,7 +10,7 @@ export const payTypeOf = (e: { pay_type?: string | null } | null | undefined): P
 export function payTypeText(e: { pay_type?: string | null; daily_wage?: number | string | null }, fmt: (n: number) => string): string {
   if (payTypeOf(e) === "daily") {
     const w = Number(e.daily_wage) || 0;
-    return w > 0 ? `يومي — ${fmt(w)} في اليوم` : "يومي — أجر اليوم غير متسجل";
+    return w > 0 ? `يومي — ${fmt(w)} في اليوم` : "يومي — أجر اليوم غير مسجَّل";
   }
   return "شهري";
 }
@@ -34,7 +34,7 @@ export type DailyState = "no_attendance" | "payable";
 
 /** حالة يوم مستني من `daily_wage_pending`. */
 export const DAILY_STATE_LABEL: Record<DailyState, string> = {
-  no_attendance: "الحضور غير متسجل",
+  no_attendance: "الحضور غير مسجَّل",
   payable: "مستني الصرف",
 };
 

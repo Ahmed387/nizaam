@@ -22,7 +22,7 @@ describe("partial count (0271)", () => {
   it("refuses an empty choice", () => {
     expect(partialProblem("words", [], { words: "" })).toContain("اكتب");
     expect(partialProblem("moved", ["1"], { from: "2026-11-19", to: "2026-11-14" })).toContain("قبل");
-    expect(partialProblem("items", [], {})).toContain("لا يوجد أصناف");
+    expect(partialProblem("items", [], {})).toContain("لا توجد أصناف");
     expect(partialProblem("items", ["1"], {})).toBeNull();
   });
 });

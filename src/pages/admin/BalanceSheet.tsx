@@ -91,7 +91,7 @@ export function BalanceSheetView({ to, branch }: StatementProps) {
             ))}
             {showNI && (
               <TableRow>
-                <TableCell className="italic text-muted-foreground">أرباح لم تُإغلاق بعد (المبيعات − المصروفات حتى هذا التاريخ)</TableCell>
+                <TableCell className="italic text-muted-foreground">أرباح لم تُغلق بعد (المبيعات − المصروفات حتى هذا التاريخ)</TableCell>
                 <TableCell className={"text-center font-mono tabular-nums whitespace-nowrap " + (netIncome >= 0 ? "text-success" : "text-destructive")}>{fmt(netIncome)}</TableCell>
               </TableRow>
             )}

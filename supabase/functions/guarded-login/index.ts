@@ -15,14 +15,14 @@ const corsHeaders = {
 };
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-const BAD = "البريد الإلكتروني أو الرقم أو كلمة السر غلط";
+const BAD = "البريد الإلكتروني أو الرقم أو كلمة السر خطأ";
 const STATE_TEXT: Record<string, string> = {
   suspended: "حسابك موقوف — تواصل مع الإدارة",
   company_suspended: "حساب الشركة موقوف — تواصل مع مسؤول النظام",
 };
 const minutesLeft = (until: string) => Math.max(1, Math.ceil((new Date(until).getTime() - Date.now()) / 60000));
 const lockedAnswer = (until: string) => json({ ok: false, locked: true, retry_after_min: minutesLeft(until),
-  error: `دخلت كلمة مرور غلط كذا مرة — جرّب بعد ${minutesLeft(until)} دقيقة، أو تواصل مع مدير الشركة` });
+  error: `دخلت كلمة مرور خطأ كذا مرة — جرّب بعد ${minutesLeft(until)} دقيقة، أو تواصل مع مدير الشركة` });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });

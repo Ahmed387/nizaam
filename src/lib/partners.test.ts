@@ -181,10 +181,10 @@ describe("0288 capital records", () => {
     const m = { id: "1", type: "capital_adjustment", amount: 1200, date: "2026-01-01", created_at: "", description: null, branch_id: null,
       method: null, void: false, cancel_reason: null, distribution_id: null, treasury_id: null, editable: true, cancellable: true } as any;
     expect(moveStatusText(m)).toBe("نشطة");
-    expect(moveStatusText({ ...m, replaces: "0", replaces_amount: 1000, edited_by: "احمد", edited_at: "2026-11-26T10:00:00Z", edit_reason: "غلط" }))
-      .toMatch(/^معدلة \(كانت .*1,000.*\) — احمد — 26\/11\/2026 — غلط$/);
-    expect(moveStatusText({ ...m, void: true, replaced_by: "2", cancelled_by: "احمد", cancelled_at: "2026-11-26T10:00:00Z", cancel_reason: "اتعدلت: غلط" }))
-      .toBe("تم تعديل — احمد — 26/11/2026 — غلط");
+    expect(moveStatusText({ ...m, replaces: "0", replaces_amount: 1000, edited_by: "احمد", edited_at: "2026-11-26T10:00:00Z", edit_reason: "خطأ" }))
+      .toMatch(/^معدلة \(كانت .*1,000.*\) — احمد — 26\/11\/2026 — خطأ$/);
+    expect(moveStatusText({ ...m, void: true, replaced_by: "2", cancelled_by: "احمد", cancelled_at: "2026-11-26T10:00:00Z", cancel_reason: "اتعدلت: خطأ" }))
+      .toBe("تم تعديل — احمد — 26/11/2026 — خطأ");
     expect(moveStatusText({ ...m, void: true, cancelled_by: "احمد", cancelled_at: "2026-11-26T10:00:00Z", cancel_reason: "مكررة" }))
       .toBe("ملغية — احمد — 26/11/2026 — مكررة");
   });

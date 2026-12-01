@@ -20,9 +20,9 @@ export function CompanyPositionCards({ branchId }: { branchId: string | null }) 
         <StatCard label="النقد في كل الخزن" value={formatEGP(cash)} icon={<Wallet className="w-5 h-5" />} accent="primary"
           metricHint={{ meaning: "رصيد الخزن والأوعية الآن", source: "أرصدة الأوعية لكل فرع", formula: "Σ رصيد كل وعاء" }} />
         <StatCard label="إجمالي المدين (لنا)" value={formatEGP(debit)} icon={<HandCoins className="w-5 h-5" />} accent="success"
-          metricHint={{ meaning: "الذي لنا عند الحسابات", source: "رصيد كل حساب (contacts_page)", formula: "Σ الحسابات التي رصيدها مدين" }} />
+          metricHint={{ meaning: "ما لنا عند الحسابات", source: "رصيد كل حساب (contacts_page)", formula: "Σ الحسابات التي رصيدها مدين" }} />
         <StatCard label="إجمالي الدائن (علينا)" value={formatEGP(credit)} icon={<ArrowDownCircle className="w-5 h-5" />} accent="destructive"
-          metricHint={{ meaning: "الذي علينا للحسابات", source: "رصيد كل حساب (contacts_page)", formula: "Σ الحسابات التي رصيدها دائن" }} />
+          metricHint={{ meaning: "ما علينا للحسابات", source: "رصيد كل حساب (contacts_page)", formula: "Σ الحسابات التي رصيدها دائن" }} />
       </div>
       {!branchId && <BranchFinancialDistribution rows={f.distribution} loading={f.loading} />}
     </div>

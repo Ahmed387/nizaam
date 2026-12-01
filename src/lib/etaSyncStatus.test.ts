@@ -57,7 +57,7 @@ describe("etaSyncView", () => {
 describe("etaErrorAdvice", () => {
   const n = "الساعة 11:07";
   it("wrong credentials → settings", () => {
-    const a = etaErrorAdvice("Client ID أو Client Secret غلط، أو النظام غير متسجّل في بيئة «الحقيقية» على البوابة", n, true);
+    const a = etaErrorAdvice("Client ID أو Client Secret خطأ، أو النظام غير متسجّل في بيئة «الحقيقية» على البوابة", n, true);
     expect(a.todo).toMatch(/إعدادات الربط/);
   });
   it("no permission (403)", () => {

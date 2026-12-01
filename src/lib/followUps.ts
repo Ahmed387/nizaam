@@ -39,16 +39,16 @@ export function followUpItems(d: FollowUps): FollowUpItem[] {
     { key: "other_income", label: "إيرادات أخرى هذا الشهر", value: n(d.other_income_month), money: true, hint: "مثل عمولة التحويل على العميل",
       to: "/admin/accounting/income-statement", attention: false,
       meaning: "إيرادات غير من البيع، مثل العمولة التي العميل دفعها", formula: "سطر «إيرادات أخرى» في قائمة الدخل من أول الشهر" },
-    { key: "count_diff", label: "فروقات الجرد هذا الشهر", value: n(d.count_diff_month), money: true, hint: "زيادة − عجز",
+    { key: "count_diff", label: "فروقات الجرد في هذا الشهر", value: n(d.count_diff_month), money: true, hint: "زيادة − عجز",
       to: "/admin/accounting/income-statement", attention: Math.abs(n(d.count_diff_month)) > 0.005,
-      meaning: "الذي الجرد لقاه زيادة أو ناقص عن الدفاتر", formula: "زيادة الجرد − عجز الجرد من أول الشهر" },
+      meaning: "ما الجرد لقاه زيادة أو ناقص عن الدفاتر", formula: "زيادة الجرد − عجز الجرد من أول الشهر" },
     { key: "internal", label: "مبيعات لفروعنا هذا الشهر", value: n(d.internal_sales_month?.amount), money: true,
       hint: `${n(d.internal_sales_month?.count)} فاتورة لحساب فرع داخلي`, to: "/admin/reports-hub?tab=snapshot", attention: false,
       meaning: "فواتير بيع لحسابات معلّمة «فرع داخلي» — داخل المبيعات فقط غير بيع لبره", formula: "مجموع الفواتير النشطة من غير الضريبة من أول الشهر" },
     { key: "advances", label: "سلف الشركاء", value: n(d.partner_advances?.amount), money: true,
       hint: `${n(d.partner_advances?.count)} سلفة — يتم خصم من التوزيع القادم`, to: "/admin/financial-position?tab=partners",
       attention: n(d.partner_advances?.amount) > 0,
-      meaning: "الذي الشركاء سحبوه أكثر من ربحهم", formula: "مجموع الباقي من كل سلفة مفتوحة" },
+      meaning: "ما الشركاء سحبوه أكثر من ربحهم", formula: "مجموع الباقي من كل سلفة مفتوحة" },
   ];
   // a waiting stock transfer is handled inside its branch — the card shows only while there is one
   const out = items.filter((it) => it.key !== "stock" || it.value > 0);

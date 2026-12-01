@@ -145,7 +145,7 @@ export default function TenantDetail() {
     setBusy(null);
     if (error || (data as any)?.error) return toast.error((data as any)?.error ?? (await edgeErrorMessage(error, data)) ?? "حصل خطأ");
     try { await navigator.clipboard.writeText(pwd); } catch { /* the password stays on screen to copy by hand */ }
-    toast.success("اتغيّر كلمة المرور واتنسخ — أرسله لصاحب الشركة");
+    toast.success("تم تغيير كلمة المرور ونسخها — أرسلها لصاحب الشركة");
     setPwdUser(null); setPwd("");
   };
 
@@ -153,7 +153,7 @@ export default function TenantDetail() {
     return <SuperAdminLayout><div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div></SuperAdminLayout>;
   }
   if (!t) {
-    return <SuperAdminLayout><div className="card-elevated p-10 text-center text-muted-foreground">الشركة غير موجودة. <Link className="text-primary font-bold" to="/super/tenants">ارجع للشركات</Link></div></SuperAdminLayout>;
+    return <SuperAdminLayout><div className="card-elevated p-10 text-center text-muted-foreground">الشركة غير موجودة. <Link className="text-primary font-bold" to="/super/tenants">العودة إلى الشركات</Link></div></SuperAdminLayout>;
   }
 
   return (
@@ -216,7 +216,7 @@ export default function TenantDetail() {
             </thead>
             <tbody>
               {branches.length === 0 && (
-                <tr><td colSpan={5} className="p-6 text-center text-muted-foreground">لا توجد فروع حتى الآن — صاحب الشركة هو الذي يضيفها.</td></tr>
+                <tr><td colSpan={5} className="p-6 text-center text-muted-foreground">لا توجد فروع حتى الآن — صاحب الشركة هو من يضيفها.</td></tr>
               )}
               {branches.map((b) => (
                 <tr key={b.id} className="border-t">

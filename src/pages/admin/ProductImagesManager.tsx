@@ -209,12 +209,12 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
         <StatCard label="منتجات من غير صورة" value={stats.noImgGroups} hint={`${stats.noImgProducts} في كل الفروع`} icon={<ImageOff className="w-5 h-5" />} accent={stats.noImgGroups ? "warning" : "success"}
           metricHint={{ meaning: "منتجات ليس لها صورة في أي فرع — لا ترسل أي طلب للسيرفر", source: "المنتجات (غير المؤرشفة)", formula: "منتج = كل صفوف الفروع بنفس الكود؛ يتعد لو لا يوجد ولا فرع له صورة" }} />
         <StatCard label="منتجات صورتها مفقودة" value={missing.length} icon={<AlertTriangle className="w-5 h-5" />} accent={missing.length ? "destructive" : "success"}
-          metricHint={{ meaning: "منتج متسجل عليه صورة والملف غير موجود — يرسل طلب ضايع في كل شاشة. يجب أن يبقى 0", source: "المنتجات + مخزن الصور", formula: "منتجات خانة صورتها ممتلئة والملف غير في المخزن" }} />
+          metricHint={{ meaning: "منتج مسجَّل عليه صورة والملف غير موجود — يرسل طلب ضايع في كل شاشة. يجب أن يبقى 0", source: "المنتجات + مخزن الصور", formula: "منتجات خانة صورتها ممتلئة والملف غير في المخزن" }} />
       </div>
       {canEdit && missing.length > 0 && (
         <div className="card-elevated p-3 flex flex-wrap items-center gap-2 border-destructive/40">
           <AlertTriangle className="w-4 h-4 text-destructive" />
-          <span className="text-sm">{missing.length} منتج متسجل عليهم صورة غير موجودة. «صلّحهم» يفضّي خانة الصورة فيهم فقط.</span>
+          <span className="text-sm">{missing.length} منتج مسجَّل عليهم صورة غير موجودة. «صلّحهم» يفضّي خانة الصورة فيهم فقط.</span>
           <Button size="sm" variant="outline" onClick={fixMissing} disabled={busy}><Wrench className="w-4 h-4 ml-1" /> صلّحهم</Button>
         </div>
       )}

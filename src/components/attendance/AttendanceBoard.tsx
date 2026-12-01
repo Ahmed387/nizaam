@@ -342,7 +342,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
                       title="يوم إجازته واشتغل فيه: علّم لو سيُحتسب له أجر يوم زيادة، أو اتركها وسجّله بونص">
                       <Checkbox checked={!!a.paid_extra} disabled={!editable || busy === e.id}
                         onCheckedChange={(v) => setPaidExtra(e, a, !!v)} />
-                      يتحسب يوم شغل زيادة
+                      يُحتسب يوم شغل زيادة
                     </label>
                   )}
                 </div>
@@ -356,7 +356,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
       <div className="card-elevated overflow-hidden">
         <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
           <div className="font-extrabold">مرتبات شهر {ym}</div>
-          <div className="text-xs text-muted-foreground">المرتب محسوب من الحضور تلقائياً: أيام العمل فقط هي الذي يتم احتسابه (يوم الإجازة الأسبوعية لا يتم احتسابه إلا لو اشتغل وعلّمت «يتحسب يوم شغل زيادة»)، الإجازة مدفوعة، الغياب المسجّل فقط هو الذي يتم خصمه، ونص اليوم والساعات بنسبتها. اليوم الذي ليس فيه تسجيل يتم احتسابه يوم بشكل طبيعي. البونص والجزاء المتسجلين على الشهر يتم إضافته / يتم خصمه وقت الصرف، وقسط السلف المستحق إجباري.</div>
+          <div className="text-xs text-muted-foreground">يُحسب المرتب من الحضور تلقائياً: تُحتسب أيام العمل فقط (ويوم الإجازة الأسبوعية لا يُحتسب إلا إذا عمل فيه الموظف وعلّمتَ «يُحتسب يوم عمل إضافي»)، والإجازة مدفوعة، ولا يُخصم إلا الغياب المسجَّل، ونصف اليوم والساعات بنسبتها. واليوم الذي لا يوجد فيه تسجيل يُحتسب يوماً عادياً. وتُضاف المكافآت وتُخصم الجزاءات المسجَّلة على الشهر وقت الصرف، وقسط السلفة المستحق إلزامي.</div>
         </div>
         <div className="overflow-x-auto">
           <PermTable noFilter className="w-full text-sm">

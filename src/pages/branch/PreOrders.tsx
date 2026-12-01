@@ -351,7 +351,7 @@ function OutOfStockPicker({
           <DialogTitle>اختر صنف للحجز</DialogTitle>
         </DialogHeader>
         <div className="text-xs text-muted-foreground bg-muted/50 rounded p-2">
-          القائمة تعرض الأصناف الذي مخزونها صفر — أو يمكنك أن تضيف صنف جديد. يتم تحديث Realtime.
+          القائمة تعرض الأصناف التي مخزونها صفر — أو يمكنك أن تضيف صنف جديد. يتم تحديث Realtime.
         </div>
         <div className="py-2">
           <ProductPicker

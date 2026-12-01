@@ -157,7 +157,7 @@ export function VariantAttributesFields({
         {filledCount ? (
           <VariantChips attrs={value} />
         ) : (
-          <span className="text-[11px] text-muted-foreground">لا يوجد حتى الآن خصائص متسجلة</span>
+          <span className="text-[11px] text-muted-foreground">لا يوجد حتى الآن خصائص مسجَّلة</span>
         )}
       </div>
     </div>

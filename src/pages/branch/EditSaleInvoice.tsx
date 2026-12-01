@@ -461,7 +461,7 @@ export default function EditSaleInvoice() {
   const save = async () => {
     const clean = items.filter((it) => it.product_name.trim() && it.quantity > 0);
     if (clean.length === 0) {
-      toast.error("يجب أن يكون فيه منتج واحد على الأقل");
+      toast.error("يجب أن يكون هناك منتج واحد على الأقل");
       return;
     }
     const diff = buildDiff();
@@ -1063,7 +1063,7 @@ export default function EditSaleInvoice() {
           <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
           <div>
             التعديل بيرجّع البضاعة القديمة للمخزن ويخصم البضاعة الجديدة تلقائياً. الخزينة سيتم تحديثه على الإجمالي الجديد. المدفوعات
-            والأقساط لا يتم تغييره — لو الإجمالي قلّ سيظهر فائض، ولو زاد سيصبح فيه متبقي إضافي.
+            والأقساط لا يتم تغييره — لو الإجمالي قلّ سيظهر فائض، ولو زاد سيصبح هناك متبقي إضافي.
           </div>
         </div>
 

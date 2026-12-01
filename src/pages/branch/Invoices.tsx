@@ -632,7 +632,7 @@ export default function Invoices() {
               render: (r: any) => r.status === "cancelled" || r.__gross == null ? <span className="text-muted-foreground">—</span>
                 : <span className={Number(r.__gross) < 0 ? "text-destructive" : "text-success"} title={`البيع ${formatEGP(r.__sales ?? 0)} − التكلفة ${formatEGP(r.__costFull ?? 0)}`}>{formatEGP(r.__gross)}</span> },
             { key: "__returned", header: "المردود", align: "center" as const, className: "min-w-[100px]", numeric: true,
-              render: (r: any) => Number(r.__returned) > 0 ? <span className="text-warning" title={`تكلفة التي عاد ${formatEGP(r.__returnedCost ?? 0)}`}>{formatEGP(r.__returned)}</span> : <span className="text-muted-foreground">—</span> },
+              render: (r: any) => Number(r.__returned) > 0 ? <span className="text-warning" title={`تكلفة ما عاد ${formatEGP(r.__returnedCost ?? 0)}`}>{formatEGP(r.__returned)}</span> : <span className="text-muted-foreground">—</span> },
             { key: "__profit", header: "صافي الربح بعد المردود", align: "center" as const, className: "min-w-[120px]", numeric: true,
               render: (r: any) => r.status === "cancelled" || r.__profit == null ? <span className="text-muted-foreground">—</span>
                 : <span className={`font-bold ${Number(r.__profit) < 0 ? "text-destructive" : "text-success"}`}>{formatEGP(r.__profit)}</span> },
@@ -1389,7 +1389,7 @@ export default function Invoices() {
 
       {docKind && <UnifiedDocumentMetrics kind={docKind} metrics={docMetrics} loading={docMetricsLoading} selected={cardFilter} onSelect={setCardFilter} view={view} />}
       {statusAsOf && (docKind === "sale" || docKind === "purchase") && (
-        <div className="text-xs text-muted-foreground -mt-2 mb-3">المدفوع والمتبقي وحالة السداد وأعمدة طريقة الدفع والكروت محسوبين حتى {formatDate(statusAsOf)} (آخر يوم في الفترة)، غير حتى اليوم. الذي تم دفعه بعد ذلك ظاهر تلقائياً «تم دفع بعد الفترة».</div>
+        <div className="text-xs text-muted-foreground -mt-2 mb-3">المدفوع والمتبقي وحالة السداد وأعمدة طريقة الدفع والكروت محسوبين حتى {formatDate(statusAsOf)} (آخر يوم في الفترة)، غير حتى اليوم. ما تم دفعه بعد ذلك ظاهر تلقائياً «تم دفع بعد الفترة».</div>
       )}
 
       <div ref={tableTopRef} className="scroll-mt-4" />
@@ -1401,7 +1401,7 @@ export default function Invoices() {
           totalCount={shownCount}
           onSelectPage={() => setSelected((prev) => { const n = new Map(prev); filteredRows.forEach((r: any) => n.set(r.id, r)); return n; })}
           onSelectAll={async () => {
-            if (shownCount > 2000) throw new Error(`النتائج ${shownCount.toLocaleString("en-US")} — ضيّق الفلتر لـ 2,000 أو أقل لأن تحددهم كلهم`);
+            if (shownCount > 2000) throw new Error(`النتائج ${shownCount.toLocaleString("en-US")} — ضيّق الفلتر إلى 2,000 أو أقل لتحددها كلها`);
             // every row the filters leave (all pages, the column filters too)
             const all = list ? list.rows : applyList(await ensureList());
             setSelected(new Map(all.map((r: any) => [r.id, r])));
@@ -1495,7 +1495,7 @@ export default function Invoices() {
               <b>إلغاء السند ≠ حذف السند.</b><br />
               السند سيبقى ظاهر بحالة <b>«ملغي»</b> مع سبب الإلغاء — للتدقيق.<br />
               <b>أثره المحاسبي على الخزينة سيعود تلقائياً</b> على يوم السند نفسه.<br />
-              لو هذا السند سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها سيتم إلغاؤه معه</b> والفاتورة تعود مفتوحة بالمبلغ هذا. ولو سند رد أموال فاتورة ملغاة، الأموال تعود تحت حساب العميل.
+              لو هذا السند سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها سيتم إلغاؤه معه</b> والفاتورة تعود مفتوحة بهذا المبلغ. ولو سند رد أموال فاتورة ملغاة، الأموال تعود تحت حساب العميل.
             </div>
             <Label>سبب الإلغاء *</Label>
             <Textarea value={cancelVoucherReason} onChange={(e) => setCancelVoucherReason(e.target.value)} rows={3} />

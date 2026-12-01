@@ -74,8 +74,8 @@ export function PartnerMovementsTable({ rows, branchName, methodName, canWrite, 
       {cancelling && (
         <ReasonDialog
           title={`إلغاء ${moveLabel(cancelling)} ${formatEGP(cancelling.amount)}`}
-          description={cancelling.existing ? "الحركة يتم إزالته من حسابه — لا توجد خزينة ولا قيد يتعكس. ستجدها في «الملغاة»."
-            : "الأموال تعود للخزينة في نفس يوم الحركة، والقيد يتم عكسه. لو السحب عمل سلفة، السلفة يتم إلغاؤه معه."}
+          description={cancelling.existing ? "الحركة يتم إزالتها من حسابه — لا توجد خزينة ولا قيد يُعكس. ستجدها في «الملغاة»."
+            : "الأموال تعود للخزينة في نفس يوم الحركة، والقيد يتم عكسه. لو السحب عمل سلفة، السلفة يتم إلغاؤها معه."}
           confirm="الغي الحركة"
           onClose={() => setCancelling(null)}
           onConfirm={async (reason) => {

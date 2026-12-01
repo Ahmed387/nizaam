@@ -25,7 +25,7 @@ describe("documentEdit (0141 / 0141b)", () => {
 
   it("sale kept return: 5 fridges, 2 back, edited to 1", () => {
     const m = returnEditEffect("sale", [{ name: "تلاجة", oldQty: 5, newQty: 1, returnedQty: 2 }], { newTotal: 10000, paid: 50000, returned: 20000 });
-    expect(m[0]).toBe("سيعود للمخزن 1 «تلاجة» زيادة عن الذي تم بيعه");
+    expect(m[0]).toBe("سيعود للمخزن 1 «تلاجة» زيادة عمّا تم بيعه");
     expect(m[1]).toContain("العميل سيصبح له");
   });
 

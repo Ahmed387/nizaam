@@ -865,7 +865,7 @@ function PaymentFormDialog({
               <Textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="مثال: طريقة الدفع كانت غلط..."
+                placeholder="مثال: طريقة الدفع كانت خاطئة..."
                 className="min-h-[70px]"
               />
             </div>

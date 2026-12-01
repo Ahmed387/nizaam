@@ -251,7 +251,7 @@ export default function Tenants() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>إنشاء شركة جديدة</DialogTitle>
-            <DialogDescription>تعمل الشركة وحساب صاحبها. صاحب الشركة هو الذي يضيف الفروع والموظفين، في حدود عدد الفروع التي ستحدده.</DialogDescription>
+            <DialogDescription>تُنشأ الشركة وحساب صاحبها. وصاحب الشركة هو من يضيف الفروع والموظفين، في حدود عدد الفروع التي ستحدده.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
             <div className="grid gap-1"><Label htmlFor="new-name">اسم الشركة</Label><Input id="new-name" value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} /></div>
@@ -278,7 +278,7 @@ export default function Tenants() {
                 <Input id="new-password" dir="ltr" type="text" autoComplete="new-password" value={form.admin_password} onChange={(e) => setForm({ ...form, admin_password: e.target.value })} />
                 <Button type="button" variant="outline" onClick={() => setForm({ ...form, admin_password: suggestPassword() })}>اقتراح كلمة مرور</Button>
               </div>
-              <span className="text-xs text-muted-foreground">8 حروف على الأقل. ستظهر لك مرة واحدة بعد الحفظ لأن تبعتها له.</span>
+              <span className="text-xs text-muted-foreground">8 حروف على الأقل. ستظهر لك مرة واحدة بعد الحفظ لتبعثها له.</span>
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={form.is_test} onChange={(e) => setForm({ ...form, is_test: e.target.checked })} />

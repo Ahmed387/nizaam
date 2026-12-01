@@ -54,7 +54,7 @@ describe("PermissionEditor", () => {
   it("search finds a card on any tab", () => {
     render(<Harness />);
     fireEvent.change(screen.getByLabelText("بحث في الصلاحيات"), { target: { value: "صافي الربح" } });
-    expect(screen.getByText(/نتايج البحث/)).toBeInTheDocument();
+    expect(screen.getByText(/نتائج البحث/)).toBeInTheDocument();
     expect(screen.getByText("رؤية صافي الربح")).toBeInTheDocument();
     expect(screen.queryAllByRole("tab")).toHaveLength(0);
   });

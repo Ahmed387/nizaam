@@ -78,7 +78,7 @@ export function BulkLoginsDialog({
 
         <div className="space-y-4">
           <p className="text-xs text-muted-foreground leading-6">
-            سيتم إنشاء حساب دخول لكل موظف نشط في الفرع <b>لديه بريد إلكتروني وليس له حساب بعد</b>. الذي لديه حساب أو لا يوجد
+            سيتم إنشاء حساب دخول لكل موظف نشط في الفرع <b>لديه بريد إلكتروني وليس له حساب بعد</b>. ما لديه حساب أو لا يوجد
 سيبقى البريد الإلكتروني كما هو دون تعديل.
           </p>
 
@@ -143,7 +143,7 @@ export function BulkLoginsDialog({
               <Button variant="outline" onClick={copyAll}><Copy className="w-4 h-4 ml-1" /> نسخ</Button>
             </>
           )}
-          <Button variant="outline" disabled={busy} onClick={() => run(true)}>معاينة مين سيتم إنشاؤهّه حساب</Button>
+          <Button variant="outline" disabled={busy} onClick={() => run(true)}>معاينة من سيُنشأ له حساب</Button>
           <Button disabled={busy || created > 0} onClick={() => run(false)}>
             {busy ? <Loader2 className="w-4 h-4 ml-1 animate-spin" /> : <KeyRound className="w-4 h-4 ml-1" />}
             إنشاء الحسابات

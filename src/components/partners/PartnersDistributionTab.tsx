@@ -109,7 +109,7 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>لو الشهر كسب كام… كل واحد ياخد كام؟</CardTitle></CardHeader>
+        <CardHeader><CardTitle>إذا ربح الشهر كذا… فكم يستحق كل شريك؟</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-end gap-2">
             <div><Label htmlFor="dist-example">ربح الشهر</Label><Input id="dist-example" type="number" value={profit} onChange={(e) => setProfit(e.target.value)} className="w-44" /></div>

@@ -96,7 +96,7 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
                 <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
                 <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
               </Select>
-              {from && <div className="mt-1 text-xs text-muted-foreground">رأس ماله الحالي: <b>{formatEGP(capital)}</b> — هذا أقصى شيء تطلع منه</div>}
+              {from && <div className="mt-1 text-xs text-muted-foreground">رأس ماله الحالي: <b>{formatEGP(capital)}</b> — هذا أقصى شيء تخرج منه</div>}
             </div>
           )}
           <div>

@@ -379,7 +379,7 @@ export default function StockMovements() {
       {unexplained !== 0 && !loading && (
         <div className="card-elevated p-3 mb-4 border-warning/40 bg-warning/10 text-sm">
           ⚠️ الرصيد الحالي ({product?.quantity ?? 0}) مختلف عن مجموع الحركات المسجلة بمقدار <b>{unexplained > 0 ? "+" : ""}{unexplained}</b> وحدة.
-          هذا الفرق غير متسجل كحركة — راجع الجرد أو فحص سلامة البيانات (S1 / S3).
+          هذا الفرق غير مسجَّل كحركة — راجع الجرد أو فحص سلامة البيانات (S1 / S3).
         </div>
       )}
 

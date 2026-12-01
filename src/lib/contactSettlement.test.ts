@@ -5,17 +5,17 @@ describe("«تسوية رصيد بدون أموال» button (0148)", () => {
   const today = "2026-11-04";
   const kiriazi = { branchId: "b1", side: "supplier" as const, direction: "we_owe_less" as const, amount: 661343.01, date: "2026-03-31", reason: "بونص آخر العام 2025" };
 
-  it("a supplier only gets «نقلل الذي علينا له»; a customer gets both", () => {
+  it("a supplier only gets «نخفّض ما علينا له»; a customer gets both", () => {
     expect(settleDirections("supplier").map((d) => d.value)).toEqual(["we_owe_less"]);
     expect(settleDirections("customer").map((d) => d.value)).toEqual(["he_owes_less", "we_owe_less"]);
   });
 
   it("the effect line says the till does not move and 2026 profit stays", () => {
     const e = settleEffect("supplier", "we_owe_less", 661343.01);
-    expect(e).toContain("الذي علينا للمورد يقل");
+    expect(e).toContain("ما علينا للمورد يقل");
     expect(e).toContain("661,343.01");
     expect(e).toContain("لا تتحرك الخزينة الحقيقية");
-    expect(settleEffect("customer", "he_owes_less", 58283.77)).toContain("الذي على العميل يقل");
+    expect(settleEffect("customer", "he_owes_less", 58283.77)).toContain("ما على العميل يقل");
     expect(settleEffect("customer", null, 10)).toBe("");
   });
 

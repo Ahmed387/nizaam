@@ -155,7 +155,7 @@ export default function Plans() {
                 <div><Label>أقصى مستخدمين</Label><Input type="number" min={1} placeholder="بلا حد" value={edit.max_users ?? ""} onChange={(e) => setEdit({ ...edit, max_users: numOrNull(e.target.value) })} /></div>
                 <div><Label>أقصى فواتير بيع في الشهر</Label><Input type="number" min={1} placeholder="بلا حد" value={edit.max_invoices_month ?? ""} onChange={(e) => setEdit({ ...edit, max_invoices_month: numOrNull(e.target.value) })} /></div>
               </div>
-              <div className="flex items-center gap-2"><Switch checked={edit.all_features} onCheckedChange={(v) => setEdit({ ...edit, all_features: v })} /><Label>كل الخصائص (وأي خاصية جديدة تتضاف للنظام)</Label></div>
+              <div className="flex items-center gap-2"><Switch checked={edit.all_features} onCheckedChange={(v) => setEdit({ ...edit, all_features: v })} /><Label>كل الخصائص (وأي خاصية جديدة تُضاف للنظام)</Label></div>
               {!edit.all_features && (
                 <div className="grid gap-3">
                   {groups.map((g) => {

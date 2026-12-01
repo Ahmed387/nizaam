@@ -411,7 +411,7 @@ export default function Treasury() {
     const toBr = branches.find((b) => b.id === tForm.to);
 
     toast.success(needsOwnerApproval(amt, limits.money, isOwnerUser)
-      ? `تم إرساله لصاحب الشركة يوافق — لا يوجد أموال تم تحريكها حتى يوافق`
+      ? `تم إرساله لصاحب الشركة يوافق — لا توجد أموال تم تحريكها حتى يوافق`
       : `تم تحويل ${formatEGP(amt)} لـ ${toBr?.name ?? "الفرع"}`);
     setOpenTransfer(false);
     setTForm({ to: "", amount: "", reason: "", date: cairoTodayDay() });
@@ -600,7 +600,7 @@ export default function Treasury() {
         ...allVessels.filter((o) => !isBuiltinVessel(o.value) && shownVessel(o.value)).map((o) => ({ value: o.value, label: o.label })),
       ]}
       recipientOptions={recordedByOptions}
-      recipientLabel="الذي سجّل الحركة"
+      recipientLabel="ما سجّل الحركة"
     /></PermPart>
   );
 
@@ -700,7 +700,7 @@ export default function Treasury() {
           {reversalView && (
             <div className="card-elevated p-3 mb-4 text-xs text-muted-foreground leading-6">
               هنا الحركات التي تلغي حركة أخرى فقط: إلغاء سند، إلغاء مردود، رد أموال فاتورة ملغاة، إلغاء أو تعديل دفعة وعمولتها، وقيود التصحيح العكسية.
-              هي داخلة في رصيد الخزينة وفي الكروت فوق بشكل طبيعي — تمت إزالة من جدول «حركات الخزينة» لأن يبقى نضيف.
+              هي داخلة في رصيد الخزينة وفي البطاقات أعلاه بشكل طبيعي — وقد أُزيلت من جدول «حركات الخزينة» ليبقى نظيفاً.
             </div>
           )}
           <div id="treasury-movements" className="scroll-mt-20" />
@@ -820,7 +820,7 @@ export default function Treasury() {
             searchLabel="بحث (رقم العملية، السبب، الفرع)" searchPlaceholder="رقم العملية أو السبب..."
             showAmount paymentOptions={MOVEMENT_PAYMENT_OPTIONS.filter((o) => o.value !== "credit")}
             statusOptions={(["pending", "waiting", "confirmed", "rejected", "refused", "cancelled"] as const).map((v) => ({ value: v, label: MONEY_TRANSFER_STATE_LABEL[v] }))}
-            recipientOptions={transferUsers} recipientLabel="الذي سجّل التحويل"
+            recipientOptions={transferUsers} recipientLabel="ما سجّل التحويل"
             customField={(d, set) => (
               <UnifiedDocumentFilters.Field label="الاتجاه">
                 <UnifiedDocumentFilters.Select value={d.fromBranch} options={[{ value: "out", label: "↗ صادر" }, { value: "in", label: "↘ وارد" }]} onChange={(v) => set({ fromBranch: v })} ariaLabel="الاتجاه" />
@@ -928,7 +928,7 @@ export default function Treasury() {
             <PaymentMethodPicker amount={Number(tForm.amount) || 0} value={tPayment} onChange={setTPayment} label="طريقة التنفيذ" direction="both" />
             {needsOwnerApproval(Number(tForm.amount) || 0, limits.money, isOwnerUser) && (
               <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="needs-approval">
-                المبلغ فوق {formatEGP(limits.money)} — التحويل سيذهب لصاحب الشركة يوافق عليه الأول، ولا يوجد أموال سيتم تحريكه حتى يوافق.
+                المبلغ فوق {formatEGP(limits.money)} — التحويل سيذهب لصاحب الشركة يوافق عليه أولاً، ولا توجد أموال سيتم تحريكه حتى يوافق.
               </div>
             )}
           </div>
@@ -944,7 +944,7 @@ export default function Treasury() {
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>استلام تحويل {receiveRow && formatEGP(receiveRow.amount)}</DialogTitle></DialogHeader>
           <div className="space-y-3 text-sm">
-            <p className="text-muted-foreground leading-6">اكتب الذي وصلك فعلاً. لو أقل، الفرق يعود لخزينة الفرع المرسل في نفس يوم التحويل.</p>
+            <p className="text-muted-foreground leading-6">اكتب ما وصلك فعلاً. لو أقل، الفرق يعود لخزينة الفرع المرسل في نفس يوم التحويل.</p>
             <div><Label>المبلغ الذي وصل</Label><Input type="number" min={0} step="0.01" value={receiveAmount} onChange={(e) => setReceiveAmount(e.target.value)} className="mt-1.5" /></div>
             {Number(receiveAmount) > 0 && (
               <div className="grid gap-2">
@@ -1079,7 +1079,7 @@ function TreasurySelectionBar({ rows, branchId, onSelectPage, onClear }: { rows:
   const withVoucher = rows.filter((r) => r.voucher_id);
   const openAll = () => {
     const list = withVoucher.slice(0, OPEN_DOCS_MAX).map((r) => ({ path: `/branch/${branchId}/vouchers/${r.voucher_id}`, label: r.voucher_number ?? "سند" }));
-    if (!list.length) return toast.info("الحركات المحددة ليس لها سندات تتفتح");
+    if (!list.length) return toast.info("الحركات المحددة ليس لها سندات تُفتح");
     openDocs(list);
     if (withVoucher.length > OPEN_DOCS_MAX) toast.info(`تم فتح أول ${OPEN_DOCS_MAX} فقط — أقصى عدد تابات`);
     nav(list[0].path);
@@ -1088,7 +1088,7 @@ function TreasurySelectionBar({ rows, branchId, onSelectPage, onClear }: { rows:
     try {
       const rec = withVoucher.filter((r) => r.type === "income").map((r) => r.voucher_id);
       const pay = withVoucher.filter((r) => r.type !== "income").map((r) => r.voucher_id);
-      if (!rec.length && !pay.length) return toast.info("الحركات المحددة ليس لها سندات تتطبع");
+      if (!rec.length && !pay.length) return toast.info("الحركات المحددة ليس لها سندات تُطبع");
       if (rec.length) await printDocuments("income", rec, format);
       if (pay.length) await printDocuments("expense", pay, format);
     } catch (e: any) { toast.error(e?.message ?? "تعذر الطباعة"); }

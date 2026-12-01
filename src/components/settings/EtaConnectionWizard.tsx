@@ -60,7 +60,7 @@ export function EtaConnectionWizard({ onChanged }: { onChanged?: () => void }) {
   useEffect(() => { if (tenantId) load(); }, [tenantId]);
 
   if (!s) return <div className="p-6 text-center text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline" /></div>;
-  if (!s.is_owner) return <Tip tone="warn">الربط مع منظومة الضرائب بيعمله مالك الشركة فقط.</Tip>;
+  if (!s.is_owner) return <Tip tone="warn">الربط مع منظومة الضرائب يجريه مالك الشركة فقط.</Tip>;
 
   const st = etaStepState(s, { portalOpened, erpDone });
   const portal = ETA_PORTAL[form.env];
@@ -107,12 +107,12 @@ export function EtaConnectionWizard({ onChanged }: { onChanged?: () => void }) {
           </div>
           <Tip>
             افتح البوابة وادخل بحساب الشركة التي عليه صلاحية <b>المسؤول (Admin)</b> — نفس الحساب الذي بتسجّل بيه الفواتير.
-            لو ليس لديك حساب، المحاسب أو المفوّض عن الشركة هو الذي معه.
+            إن لم يكن لديك حساب، فالمحاسب أو المفوّض عن الشركة هو من يملكه.
           </Tip>
           <Button variant="outline" asChild onClick={() => setPortalOpened(true)}>
             <a href={portal} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4 ml-2" />افتح البوابة ({portal.replace("https://", "")})</a>
           </Button>
-          {!st.done[1] && <Button variant="ghost" size="sm" onClick={() => setPortalOpened(true)}>دخلت خلاص ← الخطوة التي بعدها</Button>}
+          {!st.done[1] && <Button variant="ghost" size="sm" onClick={() => setPortalOpened(true)}>تم الدخول ← الخطوة التالية</Button>}
         </Step>
 
         <Step n={2} title="سجّل «نظام ERP» جديد على البوابة" done={st.done[2]} active={st.current === 2}>
@@ -150,7 +150,7 @@ export function EtaConnectionWizard({ onChanged }: { onChanged?: () => void }) {
           {!s.connection_ok_at && s.connection_error && (
             <Tip tone="err">
               <div>الاختبار فشل: {s.connection_error}</div>
-              <div className="text-foreground mt-1">راجع إن الـ Client ID والـ Secret منسوخين صح من غير مسافات، وإن البيئة (حقيقية / تجريبية) هي نفس الذي سجّلت فيها النظام، وبعدين احفظ واختبر مرة أخرى.</div>
+              <div className="text-foreground mt-1">راجع إن الـ Client ID والـ Secret منسوخين صح من غير مسافات، وإن البيئة (حقيقية / تجريبية) هي نفس ما سجّلت فيها النظام، وبعدين احفظ واختبر مرة أخرى.</div>
             </Tip>
           )}
         </Step>
@@ -169,7 +169,7 @@ export function EtaConnectionWizard({ onChanged }: { onChanged?: () => void }) {
               {s.last_error && <div className="text-destructive mt-1">آخر مشكلة في التحديث: {s.last_error}</div>}
             </Tip>
           )}
-          <Tip>أول مرة يجلب فواتير آخر 30 يوم، وبعد ذلك كل ساعة يجلب الجديد ويحدّث حالة التي أُلغيت أو تم رفضها.</Tip>
+          <Tip>أول مرة يجلب فواتير آخر 30 يوم، وبعد ذلك كل ساعة يجلب الجديد ويحدّث حالة ما أُلغيت أو تم رفضها.</Tip>
         </Step>
       </CardContent>
     </Card>

@@ -380,7 +380,7 @@ export function InvoicePaymentsDialog({
                           <span className="font-semibold">{h.user_name || "—"}</span>
                         </div>
                         {diffs.length === 0 ? (
-                          <div className="text-xs text-muted-foreground">لا يوجد تغييرات ملحوظة</div>
+                          <div className="text-xs text-muted-foreground">لا توجد تغييرات ملحوظة</div>
                         ) : (
                           <div className="space-y-1">
                             {diffs.map(([label, a, b], i) => (

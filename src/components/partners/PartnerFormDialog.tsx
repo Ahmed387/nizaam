@@ -98,9 +98,9 @@ export function PartnerFormDialog({ initial, onClose, onDone }: { initial?: Part
               <Input type="date" value={f.start_date} onChange={(e) => set({ start_date: e.target.value })} />
             </div>
             <div>
-              <Label>يتحاسب من متى</Label>
-              <Input type="date" value={f.accounting_from ?? ""} min={f.start_date || undefined} onChange={(e) => set({ accounting_from: e.target.value })} aria-label="يتحاسب من متى" />
-              <p className="text-[11px] text-muted-foreground mt-1">أول يوم نصيبه من الربح يتحسب منه — فارغ = من بداية الشراكة</p>
+              <Label>يُحاسَب من متى</Label>
+              <Input type="date" value={f.accounting_from ?? ""} min={f.start_date || undefined} onChange={(e) => set({ accounting_from: e.target.value })} aria-label="يُحاسَب من متى" />
+              <p className="text-[11px] text-muted-foreground mt-1">أول يوم نصيبه من الربح يُحتسب منه — فارغ = من بداية الشراكة</p>
             </div>
           </div>
 

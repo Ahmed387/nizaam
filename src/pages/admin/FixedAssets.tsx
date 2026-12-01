@@ -168,7 +168,7 @@ export default function FixedAssets() {
       setSaving(false);
       if (error) { toast.error(rpcErrorText(error)); return; }
       const d = data as any;
-      toast.success(d?.mode === "replace" ? `تم إلغاء ${d.old_code} في يومه واتعمل ${d.code} بالأرقام الصح` : "تم حفظ التعديل");
+      toast.success(d?.mode === "replace" ? `تم إلغاء ${d.old_code} في يومه وإنشاء ${d.code} بالأرقام الصحيحة` : "تم حفظ التعديل");
       setOpen(false); setEditing(null);
       load();
       return;
@@ -190,7 +190,7 @@ export default function FixedAssets() {
     setSaving(false);
     if (error) { toast.error(rpcErrorText(error)); return; }
     const d = (data as any)?.depreciation;
-    toast.success(`تمت إضافة الأصل ${(data as any)?.code ?? ""}` + (d?.entries ? ` — واتحسب إهلاك ${d.entries} شهر (${fmt(d.amount)})` : ""));
+    toast.success(`تمت إضافة الأصل ${(data as any)?.code ?? ""}` + (d?.entries ? ` — واحتُسب إهلاك ${d.entries} شهر (${fmt(d.amount)})` : ""));
     setOpen(false);
     load();
   };
@@ -265,7 +265,7 @@ export default function FixedAssets() {
                       <Label>الشهر</Label>
                       <Input type="month" value={runMonth} onChange={e => setRunMonth(e.target.value)} />
                     </div>
-                    <p className="text-sm text-muted-foreground">الإهلاك بيترحّل تلقائياً كل يوم لأي شهر انتهى. هذا الزر فقط لو تريد ترحّل شهر انتهى حالًا. الشهر الحالي لا يترحّل قبل أن ينتهي، ولا يوجد شهر بيترحّل مرتين.</p>
+                    <p className="text-sm text-muted-foreground">الإهلاك يُرحَّل تلقائياً كل يوم لأي شهر انتهى. هذا الزر فقط لو تريد ترحّل شهر انتهى حالًا. الشهر الحالي لا يُرحَّل قبل أن ينتهي، ولا يوجد شهر يُرحَّل مرتين.</p>
                   </div>
                   <DialogFooter>
                     <Button onClick={runDepreciation} disabled={running}>
@@ -298,7 +298,7 @@ export default function FixedAssets() {
                       <Select value={form.funding} onValueChange={v => setForm({ ...form, funding: v as "opening" | "paid" })}>
                         <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="opening">كان لدينا قبل النظام (رصيد افتتاحي — لا يوجد أموال تظهر)</SelectItem>
+                          <SelectItem value="opening">كان لدينا قبل النظام (رصيد افتتاحي — لا توجد أموال تظهر)</SelectItem>
                           <SelectItem value="paid">اشتريناه ودفعنا من خزينة الفرع</SelectItem>
                         </SelectContent>
                       </Select>
@@ -315,8 +315,8 @@ export default function FixedAssets() {
                     <div className="col-span-2"><Label>ملاحظات</Label><Input value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
                     {editing && moneyChanged && (
                       <div className="col-span-2 space-y-2 p-2 rounded border border-warning/40 bg-warning/10 text-sm">
-                        <div>هذا التعديل بيغيّر الأموال أو الدفاتر، فـ {editing.code} سيتم إلغاء في أيامه (الشراء والإهلاك) ويتعمل أصل جديد بالأرقام الصح. الاتنين يبقون في السجل.</div>
-                        <div><Label>سبب التعديل *</Label><Input value={editReason} onChange={e => setEditReason(e.target.value)} placeholder="مثلاً: التكلفة تمت كتابتها غلط" /></div>
+                        <div>هذا التعديل بيغيّر الأموال أو الدفاتر، فـ {editing.code} سيتم إلغاء في أيامه (الشراء والإهلاك) ويُنشأ أصل جديد بالأرقام الصح. الاتنين يبقون في السجل.</div>
+                        <div><Label>سبب التعديل *</Label><Input value={editReason} onChange={e => setEditReason(e.target.value)} placeholder="مثلاً: التكلفة تمت كتابتها بشكل خاطئ" /></div>
                       </div>
                     )}
                     {editing && !moneyChanged && (
@@ -325,7 +325,7 @@ export default function FixedAssets() {
                     {!editing && form.funding && Number(form.cost) > 0 && (
                       <div className="col-span-2 p-2 rounded bg-muted text-sm">
                         {form.funding === "paid"
-                          ? `سيظهر ${fmt(Number(form.cost))} من ${methodLabel(form.method)} في ${branchName(form.branch_id)} يوم ${form.acquisition_date}، والأصل يدخل الدفاتر بنفس المبلغ (المصروفات والربح لا يتأثروا يوم الشراء).`
+                          ? `سيظهر ${fmt(Number(form.cost))} من ${methodLabel(form.method)} في ${branchName(form.branch_id)} يوم ${form.acquisition_date}، والأصل يدخل الدفاتر بنفس المبلغ (المصروفات والربح لا يتأثران يوم الشراء).`
                           : `الأصل يدخل الدفاتر بـ ${fmt(Number(form.cost))} كرصيد افتتاحي — الخزينة لا تتأثر.`}
                         {monthly > 0 && ` بعد ذلك كل شهر ${fmt(monthly)} مصروف إهلاك (يقلّل الربح) لمدة ${form.useful_life_months} شهر.`}
                       </div>

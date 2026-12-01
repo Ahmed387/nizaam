@@ -133,7 +133,7 @@ export function PaymentFeesTab() {
     <div className="space-y-4 max-w-2xl mx-auto">
       <div className="card-elevated p-4 text-sm bg-info/5 border border-info/20 flex items-center justify-between gap-3">
         <p className="text-muted-foreground flex-1">
-          فعّل/عطّل طرق الدفع. العمولة مبقتش من هنا: الذي يعمل العملية يكتبها بنفسه (لا يوجد / رقم ثابت / نسبة) وقت البيع أو السند أو التحويل. يمكنك أن تضيف طرق دفع جديدة وهتظهر تلقائياً في صفحة المبيعات.
+          فعّل/عطّل طرق الدفع. العمولة مبقتش من هنا: ما يعمل العملية يكتبها بنفسه (لا يوجد / رقم ثابت / نسبة) وقت البيع أو السند أو التحويل. يمكنك أن تضيف طرق دفع جديدة وهتظهر تلقائياً في صفحة المبيعات.
         </p>
         <Button size="sm" className="gap-2 shrink-0" onClick={() => setAddOpen(true)}>
           <Plus className="w-4 h-4" /> إضافة طريقة

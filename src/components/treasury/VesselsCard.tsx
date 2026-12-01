@@ -63,7 +63,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   const labels = useMemo(() => Object.fromEntries(methods.map((m) => [m.value, m.label])), [methods]);
   const feeRate = (m: string) => {
     const o = methods.find((x) => x.value === m);
-    if (!o || !o.fee_value) return "لا توجد عمولة متسجلة";
+    if (!o || !o.fee_value) return "لا توجد عمولة مسجَّلة";
     return o.fee_type === "percentage" ? `${o.fee_value}% من المبلغ` : `${formatEGP(o.fee_value)} ثابت للعملية`;
   };
   const lastShown = useRef<Set<string>>(new Set());
@@ -112,12 +112,12 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                   <tr className={`border-b border-border ${pick ? "cursor-pointer hover:bg-primary/5" : ""}`} data-testid={`card-channel-${v.method}`}
                     role={pick ? "button" : undefined} tabIndex={pick ? 0 : undefined} onClick={pick}
                     onKeyDown={pick ? (e) => { if (e.key === "Enter") pick(); } : undefined}
-                    title={`${v.meaning ?? `الذي دخل وطلع من ${name} في هذه الفترة`} — اضغط ترى حركاته`}>
+                    title={`${v.meaning ?? `ما دخل وطلع من ${name} في هذه الفترة`} — اضغط ترى حركاته`}>
                     <td className="px-2 py-2.5 font-semibold">
                       <span className="flex items-center gap-1.5">
                         {list.length > 0 ? (
                           <button type="button" aria-expanded={isOpen} data-testid={`vessel-toggle-${v.method}`} onClick={(e) => { stop(e); toggle(v.method); }}
-                            title={isOpen ? "أغلق الحسابات" : "افتح وشوف الأرقام الذي جوّا هذا الوعاء"} className="rounded p-0.5 hover:bg-muted">
+                            title={isOpen ? "أغلق الحسابات" : "افتح وشوف الأرقام التي جوّا هذا الوعاء"} className="rounded p-0.5 hover:bg-muted">
                             <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? "" : "rotate-90"}`} />
                           </button>
                         ) : <span className="w-5" />}
@@ -156,7 +156,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                             <div className="mt-1 grid gap-1 md:grid-cols-2">
                               <Bar label="اليوم" sent={Number(u.sent_today)} limit={u.daily_limit} />
                               <Bar label="هذا الشهر" sent={Number(u.sent_month)} limit={u.monthly_limit} />
-                              <div className="text-[11px] text-muted-foreground">المسموح يتبعت الآن: <b>{left == null ? "مفتوح" : formatEGP(left)}</b></div>
+                              <div className="text-[11px] text-muted-foreground">المسموح يُرسل الآن: <b>{left == null ? "مفتوح" : formatEGP(left)}</b></div>
                             </div>
                           )}
                         </td>

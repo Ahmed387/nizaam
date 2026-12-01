@@ -135,12 +135,12 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
   };
   const cancelChosen = () => {
     const can = chosen.filter(directCancel), rest = chosen.length - can.length;
-    if (rest) toast.message(`${rest} فاتورة من المحدد يتم إلغاؤه من جواها (تسأل عن أموالها) — «فتح المحدد» يفتحهم`);
+    if (rest) toast.message(`${rest} فاتورة من المحدد سيتم إلغاؤها من داخلها (ستُسأل عن أموالها) — «فتح المحدد» يفتحها`);
     if (can.length) { setReason(""); setCancelRows(can); }
   };
   const openChosen = () => {
     const list = chosen.map((l) => ({ path: movementPath(l), label: l.reference ?? l.line_type })).filter((d): d is { path: string; label: string } => !!d.path);
-    if (!list.length) return toast.error("الحركات المحددة ليس لها مستند يتفتح");
+    if (!list.length) return toast.error("الحركات المحددة ليس لها مستند يُفتح");
     openDocs(list);
     toast.success(`تم فتح ${list.length} مستند فوق`);
   };
@@ -237,7 +237,7 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
                 <Button size="icon" variant="ghost" className="h-7 w-7" title="تعديل: يفتح المستند — المالك بيعدّل مباشرة وغيره يرسل طلب موافقة" aria-label="تعديل"
                   onClick={() => nav(p)}><Pencil className="w-3.5 h-3.5" /></Button>
                 <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" aria-label="إلغاء"
-                  title={directCancel(l) ? "إلغاء (يتم تسجيل عكسه)" : "إلغاء الفاتورة من جواها — تسأل عن أموالها"}
+                  title={directCancel(l) ? "إلغاء (يتم تسجيل عكسه)" : "إلغاء الفاتورة من داخلها — ستُسأل عن أموالها"}
                   onClick={() => { if (directCancel(l)) { setReason(""); setCancelRows([l]); } else nav(p); }}><Trash2 className="w-3.5 h-3.5" /></Button>
               </div>
             );

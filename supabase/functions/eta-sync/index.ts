@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
     if (!tr.ok) {
       const t = await tr.text().catch(() => "");
       throw new Error(tr.status === 400 || tr.status === 401
-        ? `Client ID أو Client Secret غلط، أو النظام غير متسجّل في بيئة «${cred.env === "preprod" ? "التجريبية" : "الحقيقية"}» على البوابة`
+        ? `Client ID أو Client Secret خطأ، أو النظام غير متسجّل في بيئة «${cred.env === "preprod" ? "التجريبية" : "الحقيقية"}» على البوابة`
         : `سيرفر الضرائب رد بـ ${tr.status}: ${t.slice(0, 200)}`);
     }
     const t = (await tr.json())?.access_token as string;
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
 
   if (mode === "detail") {
     const docUuid = String(body?.uuid ?? "");
-    if (!/^[A-Za-z0-9]{10,40}$/.test(docUuid)) return json({ ok: false, error: "رقم الفاتورة غلط" }, 400);
+    if (!/^[A-Za-z0-9]{10,40}$/.test(docUuid)) return json({ ok: false, error: "رقم الفاتورة خطأ" }, 400);
     const { data: own } = await admin.from("eta_documents").select("id").eq("tenant_id", tenantId).eq("eta_uuid", docUuid).maybeSingle();
     if (!own) return json({ ok: false, error: "الفاتورة غير موجودة" }, 404);
     try {

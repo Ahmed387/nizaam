@@ -158,7 +158,7 @@ export function BackupTab() {
         a.download = `${folderName}.zip`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-        toast.success(`اتحمّل ${names.length} ملف في ${folderName}.zip`, { id: t });
+        toast.success(`تم تحميل ${names.length} ملف في ${folderName}.zip`, { id: t });
       } catch (e: any) {
         toast.error(e?.message ?? "تعذر التحميل", { id: t });
       }

@@ -108,7 +108,7 @@ export default function Branches({ embedded }: { embedded?: boolean } = {}) {
             <p className="flex items-center gap-2 text-sm"><Clock className="w-4 h-4" /> طلبك لفرع «{limit.pending.branch_name}» وصل لصاحب المنصة ومستني ردّه.</p>
           ) : (
             <>
-              <p className="text-sm">تواصل مع صاحب المنصة لمناقشة طلبك. أرسل الطلب من هنا، وهيوصله مباشرة.</p>
+              <p className="text-sm">تواصل مع صاحب المنصة لمناقشة طلبك. أرسل الطلب من هنا وسيصله مباشرة.</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="grid gap-1"><Label htmlFor="rq-name">اسم الفرع الذي تريد تضيفه</Label><Input id="rq-name" value={req.branch_name} onChange={(e) => setReq({ ...req, branch_name: e.target.value })} placeholder="مثلاً: فرع المنصورة" /></div>
                 <div className="grid gap-1"><Label htmlFor="rq-note">رسالة لصاحب المنصة (اختياري)</Label><Input id="rq-note" value={req.note} onChange={(e) => setReq({ ...req, note: e.target.value })} /></div>

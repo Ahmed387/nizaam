@@ -31,7 +31,7 @@ export function PayExampleTable({ example, profit }: { example: ReturnType<typeo
         </tbody>
       </PermTable>
       <p className="text-xs text-muted-foreground">
-        الربح {formatEGP(profit)} − مرتبات ثابتة {formatEGP(example.fixedAll)} − نسب {formatEGP(example.pctAll)} = <b>{formatEGP(example.left)}</b> يتقسم على رأس المال.
+        الربح {formatEGP(profit)} − مرتبات ثابتة {formatEGP(example.fixedAll)} − نسب {formatEGP(example.pctAll)} = <b>{formatEGP(example.left)}</b> يُقسَّم على رأس المال.
       </p>
     </div>
   );

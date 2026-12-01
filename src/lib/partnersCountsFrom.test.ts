@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { archiveProblem, canDeletePartner, countsFromWarning, monthChoices, monthLabel, suggestCountsFrom } from "@/lib/partners";
 
-describe("«يتحسب من بداية شهر» (0295)", () => {
+describe("«يُحتسب من بداية شهر» (0295)", () => {
   it("money in counts from the month after the day it came in", () => {
     expect(suggestCountsFrom("in", "2026-11-15")).toBe("2026-12-01");
     expect(suggestCountsFrom("in", "2026-12-31")).toBe("2027-01-01");

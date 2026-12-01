@@ -63,7 +63,7 @@ export default function HiddenContacts() {
         ) : (
           <Card><CardContent className="p-0">
             <div className="p-3 text-sm text-muted-foreground leading-6">
-              لأن تخفي حساب: افتح ملف العميل أو المورد ودوس «إخفاء». الحساب المخفي لا يظهر لأي شخص غيرك في القوائم ولا البحث ولا التقارير
+              لإخفاء حساب: افتح ملف العميل أو المورد واضغط «إخفاء». والحساب المخفي لا يظهر لأي شخص غيرك في القوائم ولا البحث ولا التقارير
               ولا الخزينة، ولا أحد غيرك يقدر يعمل له فاتورة أو سند.
             </div>
             <Table permTable="hidden_contacts" className="min-w-[900px]">

@@ -249,7 +249,7 @@ export function PaymentPlansPanel({ entityType, entityId, direction }: Props) {
             <AlertDialogDescription className="space-y-2">
               <span>سيتم عكس الدفعة ({voidTarget ? formatEGP(voidTarget.amount) : ""}) بالكامل من الخزينة والدفتر العام، والقسط سيعود "معلّق".</span>
               <span className="block text-xs">الدفعة الأصلية ستبقى في السجل كـ voided للـ Audit Trail.</span>
-              <span className="block text-xs text-warning">لو أنت كاشير، الطلب سيتم إرساله لمدير الفرع يوافق عليه الأول.</span>
+              <span className="block text-xs text-warning">لو أنت كاشير، الطلب سيتم إرساله لمدير الفرع يوافق عليه أولاً.</span>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">

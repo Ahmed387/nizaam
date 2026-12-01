@@ -44,13 +44,13 @@ export const TREATMENT_LABEL: Record<Treatment, string> = {
   loss: "خسارة (عجز خزينة)", employee: "على موظف (سلفة)", prior_years: "على السنين الذين فاتت", gain: "ربح (إيرادات أخرى)",
 };
 export const STATUS_LABEL: Record<VesselCountStatus, string> = {
-  pending: "مستنية موافقة المالك", applied: "اتسوّت", rejected: "مرفوضة", cancelled: "ملغية",
+  pending: "مستنية موافقة المالك", applied: "تمت التسوية", rejected: "مرفوضة", cancelled: "ملغية",
 };
 
 /** The one line that says what the count does to the vessel. */
 export function differenceText(diff: number, fmt: (n: number) => string): string {
   if (Math.abs(diff) < 0.01) return "مطابق — لا يوجد فرق";
-  return diff < 0 ? `عجز ${fmt(Math.abs(diff))} — الوعاء سيقل بالمبلغ هذا` : `زيادة ${fmt(diff)} — الوعاء سيزيد بالمبلغ هذا`;
+  return diff < 0 ? `عجز ${fmt(Math.abs(diff))} — الوعاء سيقل بهذا المبلغ` : `زيادة ${fmt(diff)} — الوعاء سيزيد بهذا المبلغ`;
 }
 
 /** What blocks sending the count (null = ready). */
@@ -58,7 +58,7 @@ export function countProblem(o: {
   method: string; actual: string; isOwner: boolean; diff: number | null; treatment: Treatment | ""; employeeId: string; reason: string;
 }): string | null {
   if (!o.method) return "اختر الوعاء";
-  if (o.actual.trim() === "" || !(Number(o.actual) >= 0)) return "اكتب الأموال الذي في الوعاء فعلاً (صفر أو أكثر)";
+  if (o.actual.trim() === "" || !(Number(o.actual) >= 0)) return "اكتب الأموال التي في الوعاء فعلاً (صفر أو أكثر)";
   if (!o.isOwner || o.diff === null || Math.abs(o.diff) < 0.01) return null;
   if (!o.treatment || !treatmentOptions(o.diff).some((t) => t.value === o.treatment)) return o.diff < 0 ? "اختر العجز سيتم تسجيله كيف" : "اختر الزيادة سيتم تسجيله كيف";
   if (o.treatment === "employee" && !o.employeeId) return "اختر الموظف الذي العجز عليه";

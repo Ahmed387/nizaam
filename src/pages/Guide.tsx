@@ -133,7 +133,7 @@ export default function Guide() {
               className="gap-2"
               onClick={async () => {
                 await resetProgress();
-                toast.success("رجعنا من الأول — يلا بينا");
+                toast.success("عدنا من البداية — هيا بنا");
               }}
             >
               <RotateCcw className="w-4 h-4" />

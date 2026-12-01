@@ -131,7 +131,7 @@ export function StockMovementReport({ from, to }: { from: string; to: string }) 
       <p className="text-xs text-muted-foreground leading-6">
 كل الأرقام بمتوسط التكلفة لكل فرع: الداخل بتكلفته، والخارج بمتوسط الفرع وقت خروجه.
         «الباقي الآن» = الكمية الفعلية في المخزن × متوسط التكلفة.
-        «تسوية جرد» = كميات تم عدّهّلت بمستند تسوية (جرد أو تعديل كمية من شاشة المخزون).
+        «تسوية جرد» = كميات عُدّلت بمستند تسوية (جرد أو تعديل كمية من شاشة المخزون).
         «تم ضبط على الفعلي» = الفرق بين حركات المستندات والكمية الفعلية التي في المخزن. الكمية في النظام = الفعلي، ولا يوجد مستند تسوية ولا قيد في الدفاتر للفرق هذا (قرار المالك) — معروض هنا للعلم فقط.
       </p>
       {err && <div className="text-sm text-destructive">{err}</div>}
@@ -180,7 +180,7 @@ export function StockMovementReport({ from, to }: { from: string; to: string }) 
                     <td className="px-2 py-2 text-center tabular-nums whitespace-nowrap">{formatEGP(n(p.avg_cost))}</td>
                   </tr>
                 ))}
-                {products !== null && shown.length === 0 && <tr><td colSpan={COLS.length + 3} className="p-6 text-center text-muted-foreground">لا يوجد أصناف</td></tr>}
+                {products !== null && shown.length === 0 && <tr><td colSpan={COLS.length + 3} className="p-6 text-center text-muted-foreground">لا توجد أصناف</td></tr>}
               </tbody>
             </PermTable>
           </div>

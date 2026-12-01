@@ -170,7 +170,7 @@ export default function BankReconciliationDetail() {
         title: "المبالغ غير متطابقة",
         description: `كشف الحساب ${fmt(sNet)} مقابل القيد ${fmt(jNet)}. تحب تكمّل المطابقة أيضاً؟`,
         confirmLabel: "نعم، كمّل",
-        cancelLabel: "لا، ارجع",
+        cancelLabel: "لا، تراجع",
         tone: "warning",
       }))) return;
     }

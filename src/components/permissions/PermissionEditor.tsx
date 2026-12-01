@@ -60,7 +60,7 @@ export function PermissionEditor({ bind, personalNote }: { bind: EditorBinding; 
 
       <section aria-label="الصفحات" className="rounded-xl border bg-card overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-muted/40 border-b text-sm">
-          <span className="font-extrabold">{q.trim() ? `نتايج البحث (${pages.length})` : `صفحات «${section.label}»`}</span>
+          <span className="font-extrabold">{q.trim() ? `نتائج البحث (${pages.length})` : `صفحات «${section.label}»`}</span>
           {bind.scopeNote && <span className="rounded-full bg-primary/10 text-primary px-2 py-0.5 text-xs font-bold">{bind.scopeNote}</span>}
           <span className="text-muted-foreground">المفتاح يُظهر الصفحة أو يُخفيها · الأزرار الصغيرة تحدد ما يستطيع فعله · «افتح الصفحة واضبطها» لترى محتواها وتُخفي أي بطاقة</span>
         </div>

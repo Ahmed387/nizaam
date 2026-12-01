@@ -174,7 +174,7 @@ export function VesselTransfersTable({ branchId, canCancel }: { branchId: string
         value={af} onChange={setAf} onReset={() => setAf(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(af)}
         searchLabel="بحث برقم المستند" searchPlaceholder="VT00012" showAmount showNotes
         statusOptions={[{ value: "active", label: "تم" }, { value: "cancelled", label: "ملغي" }]}
-        recipientOptions={userOpts} recipientLabel="الذي سجّل التحويل"
+        recipientOptions={userOpts} recipientLabel="ما سجّل التحويل"
         customField={(d, set) => (<>
           <UnifiedDocumentFilters.Field label="من وعاء"><UnifiedDocumentFilters.Select value={d.fromBranch} options={vesselOpts} onChange={(v) => set({ fromBranch: v })} ariaLabel="من وعاء" /></UnifiedDocumentFilters.Field>
           <UnifiedDocumentFilters.Field label="إلى وعاء"><UnifiedDocumentFilters.Select value={d.toBranch} options={vesselOpts} onChange={(v) => set({ toBranch: v })} ariaLabel="إلى وعاء" /></UnifiedDocumentFilters.Field>

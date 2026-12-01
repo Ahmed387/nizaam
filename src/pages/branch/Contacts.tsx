@@ -307,7 +307,7 @@ export default function Contacts() {
     if (!data?.length) return true;
     return confirmAlert({
       title: "هذا الرقم مستخدم من قبل 📞",
-      description: `فيه ${data.length === 1 ? "" : data.length + " "}${data.length === 1 ? "حساب" : "حسابات"} بنفس التليفون: ${data
+      description: `يوجد ${data.length === 1 ? "" : data.length + " "}${data.length === 1 ? "حساب" : "حسابات"} بنفس التليفون: ${data
         .map((c: any) => `${c.name} (${c.type === "supplier" ? "مورد" : "عميل"})`)
         .join("، ")}. تحب تكمّل الحفظ أيضاً؟`,
       confirmLabel: "نعم، كمّل",
@@ -422,7 +422,7 @@ export default function Contacts() {
           value={totals?.debit_total ?? 0}
           tone="success"
           icon={<ArrowDownLeft />}
-          metricHint={{ meaning: "مجموع أرصدة الحسابات المدينة: الذي لنا عند الناس.", source: "الدفتر الموحد: رصيد كل حساب في هذا الفرع (ناحية العميل − ناحية المورد).", formula: "Σ رصيد كل حساب رصيده مدين" }}
+          metricHint={{ meaning: "مجموع أرصدة الحسابات المدينة: ما لنا عند الناس.", source: "الدفتر الموحد: رصيد كل حساب في هذا الفرع (ناحية العميل − ناحية المورد).", formula: "Σ رصيد كل حساب رصيده مدين" }}
         />
         <MetricCardWithHint
           label="إجمالي الدائن (علينا)"
@@ -431,14 +431,14 @@ export default function Contacts() {
           value={totals?.credit_total ?? 0}
           tone="destructive"
           icon={<ArrowUpRight />}
-          metricHint={{ meaning: "مجموع أرصدة الحسابات الدائنة: الذي علينا للناس.", source: "الدفتر الموحد: رصيد كل حساب في هذا الفرع (ناحية العميل − ناحية المورد).", formula: "Σ رصيد كل حساب رصيده دائن" }}
+          metricHint={{ meaning: "مجموع أرصدة الحسابات الدائنة: ما علينا للناس.", source: "الدفتر الموحد: رصيد كل حساب في هذا الفرع (ناحية العميل − ناحية المورد).", formula: "Σ رصيد كل حساب رصيده دائن" }}
         />
         <MetricCardWithHint
           label={`الصافي — ${netLabel((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0))}`}
           value={Math.abs((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0))}
           tone={netKind((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0)) === "credit" ? "destructive" : netKind((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0)) === "debit" ? "success" : "primary"}
           icon={<Wallet />}
-          metricHint={{ meaning: "الفرق بين الكارتين: مدين (أخضر) = لنا أكثر من الذي علينا، دائن (أحمر) = علينا أكثر.", source: "الكارتين الذين قبله.", formula: "إجمالي الدائن − إجمالي المدين" }}
+          metricHint={{ meaning: "الفرق بين الكارتين: مدين (أخضر) = لنا أكثر مما علينا، دائن (أحمر) = علينا أكثر.", source: "الكارتين الذين قبله.", formula: "إجمالي الدائن − إجمالي المدين" }}
         />
       </div>
 

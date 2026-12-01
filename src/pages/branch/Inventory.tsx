@@ -783,7 +783,7 @@ export default function Inventory() {
         {initialTab === "products" && otherView && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="inventory-other-store">
             <span>تعرض مخزن <b>{viewName}</b> — <b>للعرض فقط</b>. الإضافة والتعديل والأرشفة من الفرع نفسه.</span>
-            <Button size="sm" variant="outline" className="ms-auto" onClick={() => { setPicked(new Set()); setViewBranch(branchId); }}>ارجع لمخزن هذا الفرع</Button>
+            <Button size="sm" variant="outline" className="ms-auto" onClick={() => { setPicked(new Set()); setViewBranch(branchId); }}>العودة إلى مخزن هذا الفرع</Button>
           </div>
         )}
 
@@ -1055,7 +1055,7 @@ export default function Inventory() {
           const dirty = !!(form.name || form.cost_price || form.selling_price || form.market_price || form.image || (form.quantity && form.quantity !== "0") || form.category_id);
           if (dirty && !(await confirmAlert({
             title: "توجد بيانات منتج غير مسجلة بعد",
-            description: "لو قفلت الآن ستضيع كل الذي كتبته.",
+            description: "لو قفلت الآن ستضيع كل ما كتبته.",
             confirmLabel: "نعم، أغلق",
             cancelLabel: "لا، كمّل",
             tone: "warning",
@@ -1468,7 +1468,7 @@ export default function Inventory() {
 
                       {hasActiveReservations && (
                         <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive font-semibold">
-                          يوجد حجوزات نشطة — قم بإلغائها أولاً قبل الأرشفة.
+                          توجد حجوزات نشطة — قم بإلغائها أولاً قبل الأرشفة.
                         </div>
                       )}
                     </>
@@ -1479,7 +1479,7 @@ export default function Inventory() {
                       </div>
                       {hasInternalSetupOnly && (
                         <div className="rounded-lg border border-primary/25 bg-primary/5 p-4 text-sm leading-relaxed text-foreground">
-                          يوجد رصيد/تسوية داخلية فقط للمنتج. هذا لا يُعتبر فاتورة بيع أو شراء أو فاتورة شراء، والحذف النهائي مسموح وهيحذف السجلات الداخلية مع المنتج.
+يوجد رصيد/تسوية داخلية فقط للمنتج. هذا لا يُعتبر فاتورة بيع أو شراء، والحذف النهائي مسموح وسيحذف السجلات الداخلية مع المنتج.
                         </div>
                       )}
                       {!canHardDelete && (
@@ -1703,7 +1703,7 @@ function AdjustmentsList({ branchId }: { branchId: string }) {
         title="التسويات" noun="تسوية" shown={{ from: shown.length ? 1 : 0, to: shown.length, total: shown.length }}
         value={af} onChange={setAf} onReset={() => setAf(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(af)}
         searchLabel="بحث (رقم التسوية، السبب، اسم صنف داخل التسوية)" searchPlaceholder="رقم التسوية أو السبب أو اسم الصنف..."
-        showNotes recipientOptions={userOpts} recipientLabel="الذي عمل التسوية" />
+        showNotes recipientOptions={userOpts} recipientLabel="ما عمل التسوية" />
       <DataTable
         loading={loading}
         rows={shown}

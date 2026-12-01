@@ -81,7 +81,7 @@ export function IntegrityAuditPanel() {
         </div>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => exportToExcel("فحص_سلامة_البيانات", [{ name: "النتائج", rows: (view ?? shown).map((r: any) => ({
-            الكود: r.check_code, الصندوقة: SEV[r.severity]?.t ?? r.severity, المجال: AREA_LABEL[r.area] ?? r.area, البند: r.title, التفاصيل: r.details ?? "",
+            الكود: r.check_code, الدرجة: SEV[r.severity]?.t ?? r.severity, المجال: AREA_LABEL[r.area] ?? r.area, البند: r.title, التفاصيل: r.details ?? "",
             الجهة: r.contact_name ?? "", الفرع: r.branch_name ?? "", المستند: r.doc_number ?? "", المبلغ: r.amount ?? "",
           })) }])} disabled={!rows.length}><Download className="w-4 h-4 ml-1" /> Excel</Button>
           <Button size="sm" onClick={saved.runNow} disabled={loading || saved.waiting}>
@@ -120,7 +120,7 @@ export function IntegrityAuditPanel() {
           onRowClick={open}
           empty="لا توجد ملاحظات في هذا الفلتر"
           columns={[
-            { key: "sev", header: "الصندوقة", render: (r: IntegrityFinding) => <span className={`px-2 py-0.5 rounded text-xs font-bold ${SEV[r.severity]?.c ?? ""}`}>{SEV[r.severity]?.t ?? r.severity}</span> },
+            { key: "sev", header: "الدرجة", render: (r: IntegrityFinding) => <span className={`px-2 py-0.5 rounded text-xs font-bold ${SEV[r.severity]?.c ?? ""}`}>{SEV[r.severity]?.t ?? r.severity}</span> },
             { key: "code", header: "الكود", render: (r: IntegrityFinding) => <Badge variant="outline" className="font-mono">{r.check_code}</Badge> },
             { key: "area", header: "المجال", render: (r: IntegrityFinding) => AREA_LABEL[r.area] ?? r.area },
             { key: "title", header: "البند", render: (r: IntegrityFinding) => <div><div className="font-semibold">{r.title}</div><div className="text-xs text-muted-foreground">{r.details}</div></div> },

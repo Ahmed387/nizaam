@@ -584,7 +584,7 @@ function CategoryMulti({ cats, value, onChange }: { cats: { id: string; name: st
               </label>
             );
           })}
-          {cats.length === 0 && <div className="text-xs text-muted-foreground p-2">لا يوجد تصنيفات</div>}
+          {cats.length === 0 && <div className="text-xs text-muted-foreground p-2">لا توجد تصنيفات</div>}
         </div>
       </PopoverContent>
     </Popover>

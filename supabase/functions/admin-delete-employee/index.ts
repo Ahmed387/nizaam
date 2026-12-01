@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
     const { data: emp } = await admin
       .from('employees').select('id, user_id, tenant_id, name').eq('id', employee_id).maybeSingle();
     if (!emp || emp.tenant_id !== tenantId) return json({ error: 'الموظف غير موجود' }, 404);
-    if (emp.user_id === callerId) return json({ error: 'لا يمكن تحذف حسابك أنت' }, 400);
+    if (emp.user_id === callerId) return json({ error: 'لا يمكنك حذف حسابك أنت' }, 400);
 
     const userId = emp.user_id as string | null;
 

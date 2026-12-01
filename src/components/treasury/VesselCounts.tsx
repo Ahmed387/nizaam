@@ -69,7 +69,7 @@ function TreatmentPicker({ diff, branchId, treatment, setTreatment, employeeId, 
   if (!opts.length) return null;
   return (
     <div className="space-y-2">
-      <Label>{diff < 0 ? "العجز يتسجل كيف؟ *" : "الزيادة تتسجل كيف؟ *"}</Label>
+      <Label>{diff < 0 ? "العجز يُسجَّل كيف؟ *" : "الزيادة تُسجَّل كيف؟ *"}</Label>
       <div className="grid gap-2">
         {opts.map((o) => (
           <button key={o.value} type="button" data-testid={`treat-${o.value}`} onClick={() => setTreatment(o.value)}
@@ -124,7 +124,7 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
       });
       toast.success(r.status === "pending"
         ? `أُرسلت التسوية ${r.number} إلى المالك — ولن يتغير الوعاء إلا بعد موافقته`
-        : Math.abs(r.difference) < 0.01 ? `${r.number}: الوعاء مطابق` : `${r.number}: الوعاء اتسوّى${r.voucher ? ` — السند ${r.voucher}` : ""}`);
+        : Math.abs(r.difference) < 0.01 ? `${r.number}: الوعاء مطابق` : `${r.number}: تمت تسوية الوعاء${r.voucher ? ` — السند ${r.voucher}` : ""}`);
       setOpen(false); reset(); onDone?.();
     } catch (e: any) {
       toast.error(rpcErrorText(e, "تسوية الوعاء"));
@@ -136,7 +136,7 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
       <Button variant="outline" onClick={() => setOpen(true)} data-testid="vessel-count-open"><Scale className="w-4 h-4 ml-1" /> تسوية الوعاء</Button>
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>تسوية الوعاء — عدّ الأموال الذي معك</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>تسوية الوعاء — عدّ الأموال التي معك</DialogTitle></DialogHeader>
           <div className="space-y-3 text-sm">
             <div>
               <Label>الوعاء</Label>
@@ -162,7 +162,7 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
                 </div>
               </div>
             )}
-            {pending && <div className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs">فيه تسوية للوعاء هذا مستنية موافقة المالك — انتظر ردّه الأول.</div>}
+            {pending && <div className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs">توجد تسوية للوعاء هذا مستنية موافقة المالك — انتظر ردّه أولاً.</div>}
             {diff !== null && (
               <div data-testid="vc-diff" className={cn("rounded-md border p-2.5 font-semibold",
                 Math.abs(diff) < 0.01 ? "border-success/40 bg-success/10 text-success"
@@ -216,7 +216,7 @@ export function VesselCountsTable({ branchId, board, onDone }: { branchId: strin
     const p = countProblem({ method: decide.method, actual: String(decide.actual), isOwner: true, diff: Number(decide.difference), treatment, employeeId, reason });
     if (p) return toast.error(p);
     run(() => decideVesselCount({ id: decide.id, approve: true, treatment: treatment || null, employeeId: treatment === "employee" ? employeeId : null, reason }),
-      `${decide.number}: تمت موافقة والوعاء اتسوّى`, "الموافقة على التسوية");
+      `${decide.number}: تمت الموافقة وتسوية الوعاء`, "الموافقة على التسوية");
   };
   const reject = () => {
     if (!decide) return;
@@ -233,7 +233,7 @@ export function VesselCountsTable({ branchId, board, onDone }: { branchId: strin
     <div className="space-y-2">
       <div className="text-xs text-muted-foreground">
         الطريقة الآن: <b>{board?.mode === "approval" ? "الموظف يعدّ والمالك يوافق" : "المالك فقط"}</b> (يتم تغيير من الإعدادات ← الأموال والخزائن).
-        {pendingCount > 0 && <span className="text-warning font-semibold"> — فيه {pendingCount} مستنية موافقة</span>}
+        {pendingCount > 0 && <span className="text-warning font-semibold"> —يوجد {pendingCount} مستنية موافقة</span>}
       </div>
       <DataTable rows={rows} empty="لا توجد تسويات أوعية حتى الآن"
         columns={[

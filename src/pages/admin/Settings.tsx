@@ -487,8 +487,8 @@ export default function Settings() {
               <Textarea rows={3} value={invoice.footer_note} onChange={(e) => setInvoice({ ...invoice, footer_note: e.target.value })} className="mt-1.5" placeholder="شكراً لتعاملكم معنا" />
             </div>
             <div className="text-xs text-muted-foreground p-3 rounded-lg bg-surface-2 border border-border">
-              💡 شعار الشركة يظهر تلقائياً في الفاتورة طالما فيه رابط للشعار في تبويب «بيانات الشركة».
-              لو الرابط فارغ، اسم الشركة فقط هو الذي يظهر.
+              💡 شعار الشركة يظهر تلقائياً في الفاتورة طالما يوجد رابط للشعار في تبويب «بيانات الشركة».
+            إذا كان الرابط فارغاً فيظهر اسم الشركة فقط.
             </div>
 
 
@@ -563,7 +563,7 @@ export default function Settings() {
               <div>
                 <h3 className="font-bold">حد التنبيه لرصيد الخزينة (لكل فرع)</h3>
                 <p className="text-sm text-muted-foreground">
-                  لو الرصيد الإجمالي للفرع نزل تحت هذه القيمة، سيظهر تحذير في صفحة الخزينة وهيتبعت إشعار للأدمن ومدير الفرع.
+                  إذا نزل الرصيد الإجمالي للفرع تحت هذه القيمة، سيظهر تحذير في صفحة الخزينة وسيُرسل إشعار للمدير ومدير الفرع.
                   اكتب صفر لتعطيل التنبيه.
                 </p>
               </div>

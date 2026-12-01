@@ -168,8 +168,8 @@ export default function BranchCapital() {
                     <CardContent className="space-y-2 text-sm">
                       <Row label="رأس المال الحالي (دخل − خرج)" value={p.allocated_capital} icon={<Wallet className="w-4 h-4 text-primary" />} highlight />
                       <hr className="my-2" />
-                      <Row label="الذي تم بيعه (صافي المبيعات)" value={p.revenue} icon={<TrendingUp className="w-4 h-4 text-success" />} />
-                      <Row label="تكلفة التي تم بيعه" value={-p.cogs} icon={<Package className="w-4 h-4 text-muted-foreground" />} />
+                      <Row label="ما تم بيعه (صافي المبيعات)" value={p.revenue} icon={<TrendingUp className="w-4 h-4 text-success" />} />
+                      <Row label="تكلفة ما تم بيعه" value={-p.cogs} icon={<Package className="w-4 h-4 text-muted-foreground" />} />
                       <Row label="مجمل الربح" value={p.gross_profit} bold />
                       <Row label="المصروفات التشغيلية" value={-p.expenses} icon={<TrendingDown className="w-4 h-4 text-destructive" />} />
                       <Row label="صافي الربح" value={p.net_profit} bold className={p.net_profit >= 0 ? "text-success" : "text-destructive"} />

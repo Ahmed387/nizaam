@@ -73,13 +73,13 @@ export function HideContactButton({ contactId, contactName, internalBranch, onCh
           <DialogHeader><DialogTitle>{hidden ? `إظهار «${contactName}»` : `إخفاء «${contactName}»`}</DialogTitle></DialogHeader>
           {hidden ? (
             <div className="text-sm leading-7">
-              الحساب وكل فواتيره وسنداته سيعودون يظهروا لكل الذي له صلاحية مثل الأول.
+              الحساب وكل فواتيره وسنداته سيعودون يظهروا لكل ما له صلاحية كما في السابق.
             </div>
           ) : (
             <div className="text-sm leading-7 space-y-2">
               <p>هذا الحساب وكل فواتيره ومردوداته وسنداته وحركاته في الخزينة <b>سيختفون عن أي حد غيرك</b> — الموظفين والمديرين والشركاء — من القوائم والبحث والتقارير والملفات.</p>
               <p className="text-muted-foreground">أمواله ستبقى محسوبة في رصيد الخزينة والأرباح والمخزن وإجمالي الأرصدة كما هي، فممكن حد يلاحظ إن الإجمالي أكبر من الحركات التي قدامه.</p>
-              <p className="text-muted-foreground">أنت فقط الذي يمكنك أن تعمل له فاتورة أو سند بعد ذلك. وتقدر ترجّعه في أي وقت من «الحسابات المخفية».</p>
+              <p className="text-muted-foreground">أنت فقط من يمكنك أن تعمل له فاتورة أو سند بعد ذلك. وتقدر ترجّعه في أي وقت من «الحسابات المخفية».</p>
               <Textarea value={reason} onChange={e => setReason(e.target.value)} placeholder="السبب (اختياري — يظهر لك فقط)" />
             </div>
           )}

@@ -11,7 +11,7 @@ export interface CountProduct { id: string; name: string; sku?: string | null; q
 export const COUNT_MODE_LABEL: Record<CountMode, string> = {
   words: "بكلمة في اسم الصنف",
   items: "أصناف بعينها",
-  moved: "الأصناف الذي تم تحريكها في فترة",
+  moved: "الأصناف التي تم تحريكها في فترة",
 };
 
 /** Every item whose name / code has all the typed words (no limit — the whole group goes in the count). */
@@ -35,6 +35,6 @@ export function partialProblem(mode: CountMode, ids: string[], s: { words?: stri
   if (mode === "words" && !s.words?.trim()) return "اكتب كلمة من اسم الصنف (مثلاً غسالة)";
   if (mode === "moved" && (!s.from || !s.to)) return "اختر الفترة (من ← إلى)";
   if (mode === "moved" && s.from && s.to && s.to < s.from) return "تاريخ «إلى» قبل «من»";
-  if (!ids.length) return "لا يوجد أصناف — اختر صنف واحد على الأقل";
+  if (!ids.length) return "لا توجد أصناف — اختر صنف واحد على الأقل";
   return null;
 }

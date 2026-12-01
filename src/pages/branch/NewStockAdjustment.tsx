@@ -149,9 +149,9 @@ export default function NewStockAdjustment() {
             </HoverCardTrigger>
             <HoverCardContent className="w-80 text-right" side="bottom" align="end">
               <div className="space-y-2 text-sm">
-                <p className="font-semibold">أي ماذا تسوية المخزن في الفرع؟</p>
+                <p className="font-semibold">ما هي تسوية المخزن في الفرع؟</p>
                 <p className="text-muted-foreground">
-                  هي تعديل كمية المنتج في النظام لأن تطابق الكمية الفعلية الموجودة في المخزن
+                  هي تعديل كمية المنتج في النظام لتطابق الكمية الفعلية الموجودة في المخزن
                   بعد أن تعمل جرد، لتغطية أي فرق بسبب تلف أو فقد أو خطأ إدخال.
                 </p>
                 <div className="border-t pt-2">

@@ -34,7 +34,7 @@ export function accountSectionHtml(u: AccountUsage, vesselLabel: string, rows: S
       <tr><td>اليوم</td><td class="num">${lim(u.daily_limit)}</td><td class="num">${formatEGP(u.sent_today)}</td><td class="num">${dLeft == null ? "—" : formatEGP(dLeft)}</td></tr>
       <tr><td>هذا الشهر</td><td class="num">${lim(u.monthly_limit)}</td><td class="num">${formatEGP(u.sent_month)}</td><td class="num">${mLeft == null ? "—" : formatEGP(mLeft)}</td></tr>
     </tbody></table>
-    <div style="margin:4px 0 8px">المسموح يتبعت الآن: <b>${left == null ? "مفتوح" : formatEGP(left)}</b></div>
+    <div style="margin:4px 0 8px">المسموح يُرسل الآن: <b>${left == null ? "مفتوح" : formatEGP(left)}</b></div>
     <h3 style="margin:6px 0">كشف الحركات من ${esc(from)} إلى ${esc(to)}</h3>
     <table><thead><tr><th>التاريخ</th><th>الفرع</th><th>البيان</th><th>الطرف الآخر</th><th>رقم العملية</th><th>وارد</th><th>صادر</th></tr></thead>
       <tbody>${body}</tbody>

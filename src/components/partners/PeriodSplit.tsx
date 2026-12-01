@@ -68,7 +68,7 @@ export function PeriodSplit({ from, to, reloadKey, onDone }: { from: string; to:
       description: [
         ...lines.map((l) => `${rows.find((r) => r.partner_id === l.partner_id)?.name}: ${formatEGP(l.amount)}`),
         choice === "keep" && t.under ? `الباقي ${formatEGP(avail - sent)} يبقى في الشركة (أرباح محتجزة).` : "",
-        "المبالغ تذهب كارت «صافي الربح» الخاص كل شريك، والسلف المفتوحة يتم خصمه من نصيبه الأول.",
+        "المبالغ تذهب كارت «صافي الربح» الخاص كل شريك، والسلف المفتوحة يتم خصمها من نصيبه أولاً.",
       ].filter(Boolean).join("\n"),
       confirmLabel: "نعم، وزّع", cancelLabel: "لا، انتظر", tone: "warning",
     });
@@ -142,7 +142,7 @@ export function PeriodSplit({ from, to, reloadKey, onDone }: { from: string; to:
                           <Input type="number" min={0} aria-label={`مبلغ ${r.name}`} disabled={!canWrite} value={String(r.amount)}
                             onChange={(e) => setRows(setAmount(rows, r.partner_id, Number(e.target.value || 0), avail))} />
                         </td>
-                        <td className="p-2 text-xs text-warning">{r.advances > 0 ? `عليه سلفة ${formatEGP(r.advances)} — يتم خصم من نصيبه الأول` : ""}</td>
+                        <td className="p-2 text-xs text-warning">{r.advances > 0 ? `عليه سلفة ${formatEGP(r.advances)} — يتم خصم من نصيبه أولاً` : ""}</td>
                       </tr>
                     ))}
                     <tr className="border-t bg-muted/30 font-extrabold" data-testid="split-total">
@@ -184,7 +184,7 @@ export function PeriodSplit({ from, to, reloadKey, onDone }: { from: string; to:
                     <span className="text-sm"><b>(أ) اترك الباقي في الشركة</b>
                       <span className="block text-xs text-muted-foreground">
                         يتوزع {formatEGP(t.total)} فقط. الـ {formatEGP(t.rest)} تبقى «أرباح محتجزة» في الدفاتر — ملك الشركة، غير في كارت أي شريك.
-                        يمكنك أن توزعهم لاحقاً من نفس الفترة (هتلاقيهم في «المتاح»). لو قفلت الفترة بعد التوزيع يبقون محتجزين للشركة.
+                        يمكنك أن توزعهم لاحقاً من نفس الفترة (ستجدها في «المتاح»). لو قفلت الفترة بعد التوزيع يبقون محتجزين للشركة.
                       </span></span>
                   </label>
                   <label className="flex gap-2 items-start cursor-pointer">

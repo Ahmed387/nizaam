@@ -57,8 +57,8 @@ export function EquityChangesView({ from, to, branch }: StatementProps) {
         <CardContent className="p-4 flex flex-wrap items-end gap-4">
           <div className="text-sm">
             <div className="font-semibold">قائمة التغيرات في حقوق الملكية — من القيود</div>
-            <div className="text-xs text-muted-foreground">حقوق الشركاء أول الفترة، وإيه الذي زاد ونقص، وربح الفترة، والرصيد آخر الفترة.</div>
-            {branch && <div className="text-xs text-warning mt-1">هذه القائمة للشركة كلها — حقوق الملكية لا يتم تقسيمه على الفروع.</div>}
+            <div className="text-xs text-muted-foreground">حقوق الشركاء أول الفترة، وإيه ما زاد ونقص، وربح الفترة، والرصيد آخر الفترة.</div>
+            {branch && <div className="text-xs text-warning mt-1">هذه القائمة للشركة كلها — حقوق الملكية لا يتم تقسيمها على الفروع.</div>}
           </div>
           {data && (
             <div className={`ms-auto flex items-center gap-2 text-sm font-semibold ${Math.abs(diff) <= 0.05 ? "text-success" : "text-destructive"}`}>

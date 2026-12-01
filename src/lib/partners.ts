@@ -107,7 +107,7 @@ export function partnerMoneyProblem(input: {
   source?: WithdrawSource; capitalPart?: number; cards?: { capital: number; profit: number };
 }): string | null {
   if (!(input.amount > 0)) return "اكتب المبلغ";
-  if (!input.branchId) return "اختر الفرع الذي الأموال ستدخل / تطلع منه";
+  if (!input.branchId) return "اختر الفرع الذي الأموال ستدخل / تخرج منه";
   if (!input.date) return "اختر التاريخ";
   if (input.date > input.today) return "التاريخ في المستقبل";
   if (input.kind === "withdrawal" && input.cards) {
@@ -135,7 +135,7 @@ export const toFraction = (percentText: string | number) => round4(Number(percen
 /**
  * The % of the profit each partner takes (the card shows it). Active partners only. When anybody has capital it follows
  * the capital (5M + 5M → 50 / 50); with no capital recorded yet it is 0 for everybody (the distribution splits by
- * capital only — `partner_shares_for_month`), flagged `fromCapital: false` so the screen says «لسه مفيش رأس مال متسجل».
+ * capital only — `partner_shares_for_month`), flagged `fromCapital: false` so the screen says «لسه مفيش رأس مال مسجَّل».
  */
 export function profitShares(rows: Pick<PartnerCards, "partner" | "capital">[]): Record<string, { share: number; fromCapital: boolean }> {
   const active = rows.filter((r) => r.partner.is_active);
@@ -238,9 +238,9 @@ export function canDeletePartner(c: Pick<PartnerCards, "contributions" | "capita
 }
 /** why «أرشفة» is not possible yet, or null */
 export function archiveProblem(c: Pick<PartnerCards, "capital" | "profit" | "advances">): string | null {
-  if (Math.abs(Number(c.capital) || 0) > 0.005) return `رأس ماله ${formatEGP(Number(c.capital))} — اسحبه الأول`;
-  if (Math.abs(Number(c.profit) || 0) > 0.005) return `صافي ربحه ${formatEGP(Number(c.profit))} — صفّيه الأول`;
-  if ((Number(c.advances) || 0) > 0.005) return `عليه سلف ${formatEGP(Number(c.advances))} — سُدّد الأول`;
+  if (Math.abs(Number(c.capital) || 0) > 0.005) return `رأس ماله ${formatEGP(Number(c.capital))} — اسحبه أولاً`;
+  if (Math.abs(Number(c.profit) || 0) > 0.005) return `صافي ربحه ${formatEGP(Number(c.profit))} — صفّيه أولاً`;
+  if ((Number(c.advances) || 0) > 0.005) return `عليه سلف ${formatEGP(Number(c.advances))} — سُدّد أولاً`;
   return null;
 }
 export const deletePartner = (partnerId: string, reason: string) => rpc<{ name: string }>("delete_partner", { p_partner: partnerId, p_reason: reason });
@@ -303,7 +303,7 @@ export function partnerPayload(f: PartnerForm): Record<string, unknown> {
 
 /** The first thing wrong with the partner form, or null. */
 export function partnerFormProblem(f: PartnerForm): string | null {
-  if (f.accounting_from && f.start_date && f.accounting_from < f.start_date) return "«يتحاسب من» لا يمكن يبقى قبل بداية الشراكة";
+  if (f.accounting_from && f.start_date && f.accounting_from < f.start_date) return "لا يمكن أن يسبق «يُحاسَب من» بداية الشراكة";
   if (f.role_kind === "employee_partner" && !f.employee_id) return "اختر الموظف";
   if (f.role_kind === "partner" && !f.employee_id && !f.name.trim()) return "اكتب اسم الشريك";
   if (f.operating_on && !(Number(f.operating_percent) > 0 && Number(f.operating_percent) <= 100)) return "اكتب نسبة التشغيل (من 1 لـ 100)";
@@ -431,8 +431,8 @@ export function editKindOf(m: Pick<PartnerMovement, "editable" | "existing" | "t
 /** «اتدفعت إمتى» against «بيتحسب من»: an error stops the save, a warning only shows (owner 2026-11-26) */
 export function depositCheck(day: string, deposited: string, today: string): { error?: string; warning?: string } {
   if (!deposited) return {};
-  if (deposited > today) return { error: "تاريخ اليداع لا يمكن يكون بعد اليوم" };
-  if (day && deposited > day) return { warning: "تاريخ اليداع بعد «يتم احتساب من» — أي يأخذ ربح عن فترة قبل أن يدفع. تم تأكيد إن هذا مقصود." };
+  if (deposited > today) return { error: "لا يمكن أن يكون تاريخ الإيداع بعد اليوم" };
+  if (day && deposited > day) return { warning: "تاريخ الإيداع بعد «يتم احتساب من» — أي يأخذ ربح عن فترة قبل أن يدفع. تم تأكيد إن هذا مقصود." };
   return {};
 }
 
@@ -511,8 +511,8 @@ export function advanceLimitProblem(maxAdvance: number | null | undefined, openN
 /** «تتسد إزاي؟» check before sending */
 export function repayProblem(mode: RepayMode, monthly: number, remaining: number, isEmployee: boolean): string | null {
   if (mode === "profit") return null;
-  if (!isEmployee) return "غير موظف — ليس له مرتب يتخصم منه";
-  if (!(monthly > 0)) return "اكتب القسط الذي يتخصم من المرتب كل شهر";
+  if (!isEmployee) return "غير موظف — ليس له مرتب يُخصم منه";
+  if (!(monthly > 0)) return "اكتب القسط الذي يُخصم من المرتب كل شهر";
   if (monthly > remaining + 0.005) return `القسط أكبر من الباقي (${formatEGP(remaining)})`;
   return null;
 }

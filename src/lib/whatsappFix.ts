@@ -12,7 +12,7 @@ export interface PhoneProblem { kind: "missing" | "not_mobile"; text: string }
 export function phoneProblem(phone: string | null | undefined): PhoneProblem | null {
   if (waPhone(phone)) return null;
   const raw = String(phone ?? "").trim();
-  if (!raw) return { kind: "missing", text: "لا يوجد رقم موبايل متسجل في ملفه." };
+  if (!raw) return { kind: "missing", text: "لا يوجد رقم موبايل مسجَّل في ملفه." };
   return { kind: "not_mobile", text: `الرقم المسجّل في ملفه (${raw}) ليس رقم هاتف محمول، لذلك لن يُفتح واتساب عليه.` };
 }
 

@@ -80,7 +80,7 @@ export function returnEditEffect(
     const drop = Number(l.oldQty) - Number(l.newQty);
     if (kind === "sale") {
       const extra = Number(l.returnedQty) - Number(l.newQty);
-      if (l.returnedQty > 0 && extra > 0) out.push(`سيعود للمخزن ${q(extra)} «${l.name}» زيادة عن الذي تم بيعه`);
+      if (l.returnedQty > 0 && extra > 0) out.push(`سيعود للمخزن ${q(extra)} «${l.name}» زيادة عمّا تم بيعه`);
     } else if (drop > 0) {
       const after = l.stock == null ? null : Number(l.stock) - drop;
       out.push(`المخزن سيقل ${q(drop)} «${l.name}» أيضاً${after == null ? "" : ` ويبقى ${after < 0 ? "−" : ""}${q(Math.abs(after))}`}`);

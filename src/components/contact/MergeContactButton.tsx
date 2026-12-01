@@ -143,7 +143,7 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
           <DialogHeader>
             <DialogTitle>دمج حسابين</DialogTitle>
             <DialogDescription>
-              كل مستندات الحساب الذي سيتم إزالته يتم نقله للحساب الباقي، والحساب القديم يتم أرشفته (لا يتم حذفه). لا يوجد أموال ولا خزينة ولا بضاعة يتم تحريكه.
+              كل مستندات الحساب الذي سيتم إزالته يتم نقله للحساب الباقي، والحساب القديم يتم أرشفته (لا يتم حذفه). لا توجد أموال ولا خزينة ولا بضاعة يتم تحريكه.
             </DialogDescription>
           </DialogHeader>
 
@@ -175,7 +175,7 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
             <div className="space-y-4">
               <div className="grid gap-2 sm:grid-cols-2 text-sm">
                 <div className="rounded border border-destructive/40 p-3">
-                  <div className="text-xs text-destructive font-semibold">سيتم إزالة (يتأرشف)</div>
+                  <div className="text-xs text-destructive font-semibold">سيتم إزالة (يُؤرشف)</div>
                   <div className="font-bold">{keepThis ? other.name : contactName}</div>
                 </div>
                 <div className="rounded border border-success/50 p-3">
@@ -221,7 +221,7 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
               {preview && (
                 <div className="space-y-3">
                   <div className="rounded border">
-                    <div className="px-3 py-2 text-sm font-semibold bg-muted/50">الذي سيتم نقله للحساب الباقي</div>
+                    <div className="px-3 py-2 text-sm font-semibold bg-muted/50">ما سيتم نقله للحساب الباقي</div>
                     {moved.length === 0 ? <div className="px-3 py-2 text-sm text-muted-foreground">لا توجد مستندات على الحساب الذي سيتم إزالته.</div> : (
                       <PermTable noFilter className="w-full text-sm">
                         <tbody>
@@ -270,7 +270,7 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
                   )}
                   {preview.balanced
                     ? <p className="text-xs text-success">رصيد كل فرع بعد الدمج = رصيد الحسابين فيه قبله. لا يوجد فرق.</p>
-                    : <p className="text-sm text-destructive font-semibold">فيه فرق بعد الدمج (عميل {formatEGP(preview.difference.customer)}، مورد {formatEGP(preview.difference.supplier)}) — الدمج سيتم رفضه.</p>}
+                    : <p className="text-sm text-destructive font-semibold">يوجد فرق بعد الدمج (عميل {formatEGP(preview.difference.customer)}، مورد {formatEGP(preview.difference.supplier)}) — الدمج سيتم رفضه.</p>}
                 </div>
               )}
             </div>

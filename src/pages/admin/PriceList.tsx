@@ -707,7 +707,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>حذف المورد؟</AlertDialogTitle>
-            <AlertDialogDescription>لا يمكن التراجع. لو فيه منتجات مرتبطة احذفها أولاً.</AlertDialogDescription>
+            <AlertDialogDescription>لا يمكن التراجع. لو توجد منتجات مرتبطة احذفها أولاً.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>إلغاء</AlertDialogCancel>

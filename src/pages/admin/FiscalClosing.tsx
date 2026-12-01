@@ -450,7 +450,7 @@ export default function FiscalClosing() {
               <AlertDialogDescription asChild>
                 <div className="space-y-2 text-right">
                   <div>
-                    ستُإغلاق الفترة <b>{closeTarget?.name}</b> ({closeTarget?.period_start} → {closeTarget?.period_end}).
+                    ستُغلق الفترة <b>{closeTarget?.name}</b> ({closeTarget?.period_start} → {closeTarget?.period_end}).
                   </div>
                   <ul className="list-disc pr-5 space-y-1 text-sm">
                     <li>سيتم إنشاء <b>قيد إقفال تلقائي</b> يرحّل الإيرادات والمصروفات.</li>

@@ -161,7 +161,7 @@ export default function SaleReturnView() {
                 <div className="flex justify-between"><span>تم خصم من الديْن الذي على العميل</span><span className="font-bold">{formatEGP(debt)}</span></div>
                 <div className="flex justify-between"><span>خرج نقداً من الخزينة للعميل</span><span className="font-bold">{formatEGP(cash)}</span></div>
                 <div className="flex justify-between"><span>عاد تحويل (محفظة/بنك/انستاباي)</span><span className="font-bold">{formatEGP(trans)}</span></div>
-                <div className="flex justify-between border-t border-border pt-1.5 mt-1.5"><span className="font-bold">مجموع الذي اتسوّى</span><span className="font-extrabold text-success">{formatEGP(debt + cash + trans)}</span></div>
+                <div className="flex justify-between border-t border-border pt-1.5 mt-1.5"><span className="font-bold">مجموع ما تمت تسويته</span><span className="font-extrabold text-success">{formatEGP(debt + cash + trans)}</span></div>
               </div>
               <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
 أي: إذا كان على العميل أموال، فإن المردود يسدّد الدين أولاً، وما يتبقى بعد ذلك هو الذي يخرج من الخزينة فقط.

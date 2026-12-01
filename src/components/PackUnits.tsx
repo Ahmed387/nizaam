@@ -50,7 +50,7 @@ export function PackStepper({ qty, product, onChange, min = 1, piecePrice, onApp
           سعر ال{name}: <b className="tabular-nums">{packPriceOf(product, piecePrice).toLocaleString("en-US")}</b>
           {saving > 0.005 && onApplyDiscount && (
             <button type="button" className="mr-1 rounded border border-primary/40 px-1.5 py-0.5 text-primary hover:bg-primary/10"
-              title={`يخصم ${saving.toLocaleString("en-US")} لأن الكراتين الكاملة تتحسب بسعر ال${name}`} onClick={() => onApplyDiscount(saving)}>طبّق سعر ال{name}</button>
+              title={`يخصم ${saving.toLocaleString("en-US")} لأن الكراتين الكاملة تُحتسب بسعر ال${name}`} onClick={() => onApplyDiscount(saving)}>طبّق سعر ال{name}</button>
           )}
         </span>
       )}

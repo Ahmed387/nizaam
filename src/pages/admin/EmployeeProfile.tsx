@@ -496,7 +496,7 @@ export default function EmployeeProfile() {
                 <div className="rounded-lg bg-surface-2 p-2.5"><div className="text-[11px] text-muted-foreground">الأساسي</div><b className="tabular-nums">{formatEGP(preview.base)}</b></div>
                 <div className="rounded-lg bg-destructive/10 p-2.5"><div className="text-[11px] text-muted-foreground">خصم الغياب ({preview.counts.absent} يوم{preview.counts.half_day + preview.counts.hourly ? ` + ${preview.counts.half_day + preview.counts.hourly} جزئي` : ""})</div><b className="tabular-nums text-destructive">− {formatEGP(preview.attendance_deduction)}</b></div>
                 <div className="rounded-lg bg-info/10 p-2.5"><div className="text-[11px] text-muted-foreground">إجازات (مدفوعة)</div><b className="tabular-nums">{preview.counts.leave} يوم</b></div>
-                <div className="rounded-lg bg-success/10 p-2.5"><div className="text-[11px] text-muted-foreground">بونص − جزاءات متسجلة</div><b className="tabular-nums"><span className="text-success">+{formatEGP(preview.adjustments?.bonus ?? 0)}</span> / <span className="text-destructive">−{formatEGP(preview.adjustments?.penalty ?? 0)}</span></b></div>
+                <div className="rounded-lg bg-success/10 p-2.5"><div className="text-[11px] text-muted-foreground">بونص − جزاءات مسجَّلة</div><b className="tabular-nums"><span className="text-success">+{formatEGP(preview.adjustments?.bonus ?? 0)}</span> / <span className="text-destructive">−{formatEGP(preview.adjustments?.penalty ?? 0)}</span></b></div>
                 <div className="rounded-lg bg-warning/10 p-2.5"><div className="text-[11px] text-muted-foreground">قسط السلف المستحق (رصيد {formatEGP(preview.advance_remaining)})</div><b className="tabular-nums text-warning">− {formatEGP(Math.min(preview.advance_due, preview.attendance_amount))}</b></div>
                 <div className="rounded-lg bg-primary/10 p-2.5"><div className="text-[11px] text-muted-foreground">الصافي المتوقع</div><b className="tabular-nums text-primary">{(() => { const g = preview.attendance_amount + Number(preview.adjustments?.bonus ?? 0) - Number(preview.adjustments?.penalty ?? 0); return formatEGP(g - Math.min(preview.advance_due, Math.max(0, g))); })()}</b></div>
               </div>
@@ -534,7 +534,7 @@ export default function EmployeeProfile() {
 
         <TabsContent value="adjustments" className="mt-4">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div className="text-sm text-muted-foreground">البونص يتم إضافته والجزاء يتم خصمه من مرتب الشهر الخاص عندما يتصرف — وبيظهر في سند الصرف والخزينة والتقارير من خلال المرتب.</div>
+            <div className="text-sm text-muted-foreground">تُضاف المكافأة ويُخصم الجزاء من مرتب الشهر الخاص بهما عند صرفه — ويظهران في سند الصرف والخزينة والتقارير من خلال المرتب.</div>
             <div className="flex gap-2">
               <Button variant="outline" className="text-success" onClick={() => setAdjOpen("bonus")}>+ بونص</Button>
               <Button variant="outline" className="text-destructive" onClick={() => setAdjOpen("penalty")}>− جزاء</Button>

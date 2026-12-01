@@ -114,7 +114,7 @@ export function CancelReturnDialog({ target, onClose, onDone }: { target: Cancel
                     {kind === "sale" ? (
                       <>
                         <li>الكمية التي عادت سيتم سحبه مرة أخرى من المخزن</li>
-                        <li>الأموال الذي أُعيدت للعميل ستدخل الخزينة مرة أخرى</li>
+                        <li>الأموال التي أُعيدت للعميل ستدخل الخزينة مرة أخرى</li>
                         <li>الديْن الذي تم خصمه سيعود على الفاتورة كما كان</li>
                         <li>الكميات ستعود متاحة للإرجاع مرة أخرى على الفاتورة الأصلية</li>
                         <li>القيد المحاسبي للمردود سيتم إزالته</li>
@@ -122,7 +122,7 @@ export function CancelReturnDialog({ target, onClose, onDone }: { target: Cancel
                     ) : (
                       <>
                         <li>الكمية ستعود للمخزن آخر</li>
-                        <li>الأموال الذي المورد ردّها ستخرج من الخزينة</li>
+                        <li>الأموال التي المورد ردّها ستخرج من الخزينة</li>
                         <li>ذمة المورد ستعود كما كانت</li>
                         <li>القيد المحاسبي للمردود سيتم إزالته</li>
                       </>
@@ -150,7 +150,7 @@ export function CancelReturnDialog({ target, onClose, onDone }: { target: Cancel
                 {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Ban className="w-4 h-4" />} نعم، الغي المردود
               </Button>
               <Button onClick={onClose} disabled={busy} variant="outline" className="flex-1 font-extrabold">
-                لا، ارجع
+                لا، تراجع
               </Button>
             </div>
       </div>

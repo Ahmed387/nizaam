@@ -78,9 +78,9 @@ export default function Categories({ embedded }: { embedded?: boolean } = {}) {
 
   const remove = async (c: any) => {
     const kids = cats.filter((x) => x.parent_id === c.id).length;
-    if (kids > 0) return toast.error(`لا يمكن تمسح "${c.name}" لأن تحته ${kids} تصنيف فرعي — امسحهم الأول`);
+    if (kids > 0) return toast.error(`لا يمكن حذف "${c.name}" لأن تحته ${kids} تصنيفاً فرعياً — احذفها أولاً`);
     const { count } = await supabase.from("products").select("id", { head: true, count: "exact" }).eq("category_id", c.id);
-    if ((count ?? 0) > 0) return toast.error(`لا يمكن تمسح "${c.name}" لأن فيه ${count} منتج مربوط بيه`);
+    if ((count ?? 0) > 0) return toast.error(`لا يمكن حذف "${c.name}" لأنه مرتبط بـ ${count} منتج`);
     if (!(await confirmAlert({ title: `تمسح تصنيف "${c.name}"؟`, description: "لا يمكن التراجع عن هذه الخطوة — هل أنت متأكد؟", confirmLabel: "نعم، امسح", cancelLabel: "لا، اتركها", tone: "danger" }))) return;
     const { error } = await supabase.from("categories").delete().eq("id", c.id);
     if (error) return toast.error(error.message.replace(/^.*?:\s*/, ""));

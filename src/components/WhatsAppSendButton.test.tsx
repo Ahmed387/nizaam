@@ -27,7 +27,7 @@ describe("زر الواتساب — رقم غير موجود ← تنبيه ← 
     render(<WhatsAppSendButton phone={null} contactId="c1" canSavePhone fixPath={FIX} buildText={() => "hi"} />);
     fireEvent.click(screen.getByRole("button", { name: /أرسل للعميل واتساب/ }));
     const alert = screen.getByTestId("wa-problem");
-    expect(alert.textContent).toContain("لا يوجد رقم موبايل متسجل");
+    expect(alert.textContent).toContain("لا يوجد رقم موبايل مسجَّل");
     expect(open).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /سجّل رقمه في ملفه/ }));
     expect(nav).toHaveBeenCalledWith(FIX);
@@ -79,7 +79,7 @@ describe("زر الواتساب — رقم غير موجود ← تنبيه ← 
       render(<WhatsAppSendButton phone="01001234567" contactId="c1" canSavePhone fixPath={FIX} buildText={() => "فاتورة IN1"} pdf={pdf} />);
       fireEvent.click(screen.getByRole("button", { name: /أرسل للعميل واتساب/ }));
       expect(open).toHaveBeenCalledWith("", "_blank");
-      expect(screen.getByRole("button", { name: /بنجهز الـ PDF/ })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /جارٍ تجهيز ملف PDF/ })).toBeDisabled();
       await waitFor(() => expect(w.location.href).toMatch(/^https:\/\/wa\.me\/201001234567\?text=/));
       const text = decodeURIComponent(w.location.href.split("text=")[1]);
       expect(text).toContain("فاتورة IN1");
@@ -91,11 +91,11 @@ describe("زر الواتساب — رقم غير موجود ← تنبيه ← 
 
     it("the PDF fails: the message still goes, without the link, and the cashier is told", async () => {
       const w = fakeWin(); open.mockReturnValue(w);
-      pdfLinkFor.mockRejectedValue(new Error("لم أستطع أرفع الـ PDF: quota"));
+      pdfLinkFor.mockRejectedValue(new Error("تعذّر رفع ملف PDF: quota"));
       render(<WhatsAppSendButton phone="01001234567" contactId="c1" canSavePhone fixPath={FIX} buildText={() => "hi"} pdf={pdf} />);
       fireEvent.click(screen.getByRole("button", { name: /أرسل للعميل واتساب/ }));
       await waitFor(() => expect(w.location.href).toBe("https://wa.me/201001234567?text=hi"));
-      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/أرفع الـ PDF.*من غير الـ PDF/));
+      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/رفع ملف PDF.*بدونه/));
     });
   });
 });

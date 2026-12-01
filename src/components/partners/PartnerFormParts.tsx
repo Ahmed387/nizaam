@@ -50,7 +50,7 @@ export function CountsFromFields({ dir, day, onDay, month, onMonth, touched, onT
         <DayField id={`${prefix}-day`} label={dayLabel ?? (dir === "in" ? "تم دفع متى" : "تم سحب متى")} value={day} min={minDay} max={today} onChange={setDay}
           hint={`اليوم الذي الأموال ${dir === "in" ? "دخلت" : "خرجت"} فيه فعلاً`} />
         <div>
-          <Label htmlFor={`${prefix}-month`} className="text-sm font-semibold">يتحسب من بداية شهر</Label>
+          <Label htmlFor={`${prefix}-month`} className="text-sm font-semibold">يُحتسب من بداية شهر</Label>
           <Select value={month} onValueChange={(v) => { onTouched(); onMonth(v); }}>
             <SelectTrigger id={`${prefix}-month`} className="h-11 mt-1.5" data-testid={`${prefix}-month`}><SelectValue placeholder="اختر الشهر" /></SelectTrigger>
             <SelectContent>

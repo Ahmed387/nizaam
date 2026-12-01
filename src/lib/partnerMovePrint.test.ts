@@ -17,7 +17,7 @@ describe("إيصال حركة شريك", () => {
     expect(h).toContain("نشط");
   });
   it("escapes text and shows a cancelled movement as cancelled", () => {
-    const h = partnerMoveReceiptHtml({ ...base, description: "<b>x</b>", void: true, cancel_reason: "غلط", cancelled_by: "احمد ناصر" }, "ش", "—");
+    const h = partnerMoveReceiptHtml({ ...base, description: "<b>x</b>", void: true, cancel_reason: "خطأ", cancelled_by: "احمد ناصر" }, "ش", "—");
     expect(h).toContain("&lt;b&gt;x&lt;/b&gt;");
     expect(h).toMatch(/ملغية/);
   });

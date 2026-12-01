@@ -82,14 +82,14 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
         </div>
 
         {!pending ? (
-          <div className="text-sm text-muted-foreground">لا يوجد رأس مال جديد محتاج قرار.{info.capital_new === 0 && active.length === 0 && " سجّل «موجود بالفعل» لكل شريك الأول."}</div>
+          <div className="text-sm text-muted-foreground">لا يوجد رأس مال جديد محتاج قرار.{info.capital_new === 0 && active.length === 0 && " سجّل «موجود بالفعل» لكل شريك أولاً."}</div>
         ) : !isOwner ? (
           <div className="text-sm text-muted-foreground">هذا القرار لصاحب الشركة فقط.</div>
         ) : gap > 0 ? (
           <div className="space-y-3">
             <div className="font-bold">هذا الفرق راح أين؟ (يمكنك أن تقسمه على أكثر من اختيار)</div>
             <div className="rounded-lg border p-3 text-sm">
-              <b>1) أصول غير متسجلة</b> (معرض، عربية، أجهزة): ضيف كل واحد في{" "}
+              <b>1) أصول غير مسجَّلة</b> (معرض، عربية، أجهزة): ضيف كل واحد في{" "}
               <Link to="/admin/accounting/fixed-assets" className="text-primary underline">الأصول الثابتة</Link> واختار «كان لدينا قبل النظام» — الفرق هنا سيقل تلقائياً.
             </div>
             <div className="rounded-lg border p-3 grid gap-2 max-w-md">
@@ -126,7 +126,7 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
                   <Button type="button" size="icon" variant="ghost" aria-label="شيل السحب" onClick={() => setForm({ ...form, drawings: form.drawings.filter((_, j) => j !== i) })}><Trash2 className="w-4 h-4" /></Button>
                 </div>
               ))}
-              <p className="text-xs text-muted-foreground">«نسبته تقل» = رأس ماله ونسبته من الربح يتم احتسابه بعد السحب من أول شهر. «تبقى كما هي» = يتم تسجيله مسحوبات فقط.</p>
+              <p className="text-xs text-muted-foreground">«نسبته تقل» = يُعاد احتساب رأس ماله ونسبته من الربح بعد السحب منذ أول شهر. «تبقى كما هي» = يُسجَّل السحب فقط دون تغيير النسبة.</p>
             </div>
             <div className={`text-sm font-bold ${Math.abs(left) < 0.05 ? "text-success" : "text-warning"}`} data-testid="gap-left">
               {Math.abs(left) < 0.05 ? "✓ الفرق كله تم توزيعه" : `يتبقى ${formatEGP(left)} من الفرق`}
@@ -150,9 +150,9 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
 
         {preview && (
           <div className="rounded-xl border-2 border-primary/40 bg-primary/5 p-3 space-y-2" data-testid="gap-preview">
-            <div className="font-bold">قبل أن تسجّل — الذي سيحدث:</div>
+            <div className="font-bold">قبل أن تسجّل — ما سيحدث:</div>
             {preview.leave ? (
-              <p className="text-sm">لا يوجد أي قيد. الميزانية تبقى فيها «رصيد افتتاحي» من غير ما يتقسم على الشركاء، والنسب نشطة على «موجود بالفعل» كما هي.</p>
+              <p className="text-sm">لا يوجد أي قيد. الميزانية تبقى فيها «رصيد افتتاحي» من غير ما يُقسَّم على الشركاء، والنسب نشطة على «موجود بالفعل» كما هي.</p>
             ) : (
               <ul className="text-sm space-y-1">
                 {preview.lines.map((l, i) => (

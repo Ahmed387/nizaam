@@ -135,7 +135,7 @@ export default function FlexibleDistribution({ embedded, onDone }: { embedded?: 
       toast.error(error.message);
       return;
     }
-    toast.success("تم التوزيع — القيود اتسجّلت في دفتر الأستاذ");
+    toast.success("تم التوزيع — وسُجّلت القيود في دفتر الأستاذ");
     // owner 2026-11-14 «ب»: after the distribution the system ASKS to lock those days (0218 — a lock, no closing entry)
     if (isOwner && toDate < cairoTodayDay()) {
       const lock = await confirmAlert({
@@ -296,7 +296,7 @@ export default function FlexibleDistribution({ embedded, onDone }: { embedded?: 
                       <TableHead className="text-right">النسبة</TableHead>
                       <TableHead className="text-right">النصيب (إجمالي)</TableHead>
                       <TableHead className="text-right">تفاصيل الشهور (النسبة ← المبلغ)</TableHead>
-                      <TableHead className="text-right">يتضاف لرصيده</TableHead>
+                      <TableHead className="text-right">يُضاف لرصيده</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

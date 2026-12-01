@@ -48,7 +48,7 @@ export function TransferFeeCards({ branchId, from, to }: { branchId?: string | n
   const label = (k: string) => methods.find((m) => m.value === k)?.label ?? k;
   const rate = (k: string) => {
     const m = methods.find((x) => x.value === k);
-    if (!m || !m.fee_value) return "لا توجد عمولة متسجلة";
+    if (!m || !m.fee_value) return "لا توجد عمولة مسجَّلة";
     return m.fee_type === "percentage" ? `${m.fee_value}% من المبلغ` : `${formatEGP(m.fee_value)} ثابت للعملية`;
   };
 

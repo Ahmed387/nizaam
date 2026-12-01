@@ -1042,7 +1042,7 @@ export default function NewShipment() {
                   <div className="px-4 pb-4">
                     <VariantAttributesFields
                       compact
-                      subtitle="سجّل خصائص الصنف لأن يتميز في المخزن والفواتير"
+                      subtitle="سجّل خصائص الصنف ليتميز في المخزن والفواتير"
                       value={{
                         brand: l.brand ?? "",
                         model: l.model ?? "",
@@ -1091,7 +1091,7 @@ export default function NewShipment() {
               onActivate={addAnother}
               label="منتج آخر"
               hint="— اضغط هنا لإضافة صنف جديد"
-              notReadyText="كمّل بيانات الصنف الحالي (الاسم + الكمية + السعر + الماركة والموديل) وهيظهرلك «منتج آخر»"
+              notReadyText="أكمل بيانات الصنف الحالي (الاسم + الكمية + السعر + الماركة والموديل) وسيظهر لك «منتج آخر»"
             />
 
 
@@ -1117,7 +1117,7 @@ export default function NewShipment() {
                   <div className={`font-bold ${overTreasury ? "text-rose-700 dark:text-rose-300" : "text-violet-700 dark:text-violet-300"}`}>رصيد خزينة الفرع الآن</div>
                   <div className={`text-xs ${overTreasury ? "text-rose-600 font-semibold" : "text-muted-foreground"}`}>
                     {overTreasury
-                      ? `لا يمكن تدفع ${formatEGP(plannedPaidNow)} — المتاح ${formatEGP(treasuryBalance)} فقط. اختر "آجل" أو قلّل المبلغ.`
+                      ? `لا يمكن دفع ${formatEGP(plannedPaidNow)} — المتاح ${formatEGP(treasuryBalance)} فقط. اختر "آجل" أو قلّل المبلغ.`
                       : "أقصى مبلغ يمكنك أن تدفعه نقدي الآن هو هذا الرصيد."}
                   </div>
                 </div>

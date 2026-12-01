@@ -468,7 +468,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
               <Textarea rows={2} className="mt-1.5" value={hoNotes} onChange={(e) => setHoNotes(e.target.value)} />
             </div>
             <div className="text-xs text-muted-foreground">
-              الوردية ستبقى مفتوحة وحساباتها كما هي — هذا إقرار استلام عهدة داخلي غير مبيعات ولا مصروف، وهيتبعت إشعار فوري للأونر.
+              ستبقى الوردية مفتوحة وحساباتها كما هي — هذا إقرار استلام عهدة داخلي وليس مبيعات ولا مصروفاً، وسيُرسل إشعار فوري للمالك.
             </div>
           </div>
           <DialogFooter className="gap-2">

@@ -187,7 +187,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
           <CalendarOff className="w-5 h-5 text-warning shrink-0 mt-0.5" />
           <div className="text-sm">
             <div className="font-bold">الفرع مغلق في هذا اليوم</div>
-            <div className="text-muted-foreground">{branchOff} — الغياب في هذا اليوم غير محسوب على الموظفين، واليوم هذا مستبعد من أيام العمل.</div>
+            <div className="text-muted-foreground">{branchOff} — الغياب في هذا اليوم غير محسوب على الموظفين، وهذا اليوم مستبعد من أيام العمل.</div>
           </div>
         </div>
       )}

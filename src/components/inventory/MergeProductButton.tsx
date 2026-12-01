@@ -137,7 +137,7 @@ export function MergeProductButton({ sku, name, me, icon = false, onDone }: {
                 ))}
                 {!searching && hits.length === 0 && (
                   <div className="px-3 py-4 text-sm text-muted-foreground">
-                    {q.trim().length === 0 ? "لا يوجد أصناف اسمها قريب — اكتب جزء من اسم الصنف الآخر أو كوده" : q.trim().length === 1 ? "اكتب حرف أيضاً" : "لا يوجد صنف بالكلام هذا"}
+                    {q.trim().length === 0 ? "لا توجد أصناف اسمها قريب — اكتب جزء من اسم الصنف الآخر أو كوده" : q.trim().length === 1 ? "اكتب حرف أيضاً" : "لا يوجد صنف بالكلام هذا"}
                   </div>
                 )}
               </div>
@@ -146,7 +146,7 @@ export function MergeProductButton({ sku, name, me, icon = false, onDone }: {
             <div className="space-y-4">
               <div className="grid gap-2 sm:grid-cols-2 text-sm">
                 <div className="rounded border border-destructive/40 p-3">
-                  <div className="text-xs text-destructive font-semibold">سيتم إزالة (يتأرشف)</div>
+                  <div className="text-xs text-destructive font-semibold">سيتم إزالة (يُؤرشف)</div>
                   <div className="font-bold">{goneName}</div>
                   <div className="text-xs text-muted-foreground">كود {fromSku}</div>
                 </div>
@@ -216,7 +216,7 @@ export function MergeProductButton({ sku, name, me, icon = false, onDone }: {
                     </PermTable>
                   </div>
                   <div className="rounded border">
-                    <div className="px-3 py-2 text-sm font-semibold bg-muted/50">الذي سيتم نقله للكود الباقي</div>
+                    <div className="px-3 py-2 text-sm font-semibold bg-muted/50">ما سيتم نقله للكود الباقي</div>
                     {moved.length === 0 ? <div className="px-3 py-2 text-sm text-muted-foreground">لا توجد حركات على الكود الذي سيتم إزالته.</div> : (
                       <PermTable noFilter className="w-full text-sm">
                         <tbody>

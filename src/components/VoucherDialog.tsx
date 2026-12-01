@@ -250,7 +250,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     if (!amt || amt <= 0) return toast.error("أدخل مبلغ صحيح");
     const vErr = validateTransferPayment(pm);
     if (!isEdit && type === "payment" && availableForMethod !== null && amt + Number(pm.fee_amount || 0) > availableForMethod) {
-      return toast.error("الأموال الذي في الخزينة غير مكفية", {
+      return toast.error("الأموال التي في الخزينة غير مكفية", {
         description: `تصرف من خزينة ${branchName} — وعاء ${PAYMENT_METHOD_LABELS[pm.method]} فيه ${formatEGP(availableForMethod)} فقط، وإنت طالب ${formatEGP(amt + Number(pm.fee_amount || 0))} (بالعمولة).`,
         duration: 8000,
       });

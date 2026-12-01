@@ -36,7 +36,7 @@ export function TransferApprovalLimits() {
   return (
     <div className="card-elevated p-4 space-y-3" data-testid="transfer-limits">
       <div className="flex items-center gap-2 font-extrabold"><ShieldCheck className="w-5 h-5 text-primary" /> موافقة المالك على التحويلات بين الفروع</div>
-      <p className="text-xs text-muted-foreground">0 = من غير موافقة. البضاعة يتم احتسابه بمتوسط تكلفتها في الفرع المرسل. التحويل الذي تعمله أنت لا ينتظر.</p>
+      <p className="text-xs text-muted-foreground">0 = من غير موافقة. البضاعة يتم احتسابها بمتوسط تكلفتها في الفرع المرسل. التحويل الذي تعمله أنت لا ينتظر.</p>
       <div className="grid sm:grid-cols-2 gap-3">
         <div>
           <Label>تحويل أموال فوق (ج.م)</Label>
@@ -51,7 +51,7 @@ export function TransferApprovalLimits() {
       </div>
       {isOwner
         ? <Button onClick={save} disabled={busy} className="gap-2">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} حفظ</Button>
-        : <p className="text-xs text-muted-foreground">صاحب الشركة فقط الذي يغير هذا الحد.</p>}
+        : <p className="text-xs text-muted-foreground">صاحب الشركة فقط من يغير هذا الحد.</p>}
     </div>
   );
 }

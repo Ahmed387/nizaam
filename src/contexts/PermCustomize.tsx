@@ -168,7 +168,7 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
     }
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error, "حفظ الصلاحيات"));
-    toast.success(state.role ? `تم حفظ دور «${state.name}» — وصل لكل الذي عليه` : `تم حفظ الذي يظهر لـ ${state.name}`);
+    toast.success(state.role ? `تم حفظ دور «${state.name}» — وصل لكل ما عليه` : `تم حفظ ما يظهر لـ ${state.name}`);
     if (andExit) exit();
   };
   const setAll = (visible: boolean | null) => setState((s) => {
@@ -199,7 +199,7 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
       {active && (
         <div dir="rtl" role="region" aria-label="شريط تظبيط الصفحة" className="sticky top-0 z-[60] bg-slate-900 text-white">
           <div className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
-            <span className="flex items-center gap-2 font-extrabold"><Eye className="w-4 h-4" aria-hidden="true" /> {roleMode ? <>تضبط دور «{state!.name}» — يتم تطبيق على كل الموظفين الذين عليه</> : <>تضبط الذي يظهر لـ {state!.name} ({state!.roleNames.map((r) => roleLabel(r)).join("، ") || "بدون دور"})</>}</span>
+            <span className="flex items-center gap-2 font-extrabold"><Eye className="w-4 h-4" aria-hidden="true" /> {roleMode ? <>تضبط دور «{state!.name}» — يتم تطبيق على كل الموظفين الذين عليه</> : <>تضبط ما يظهر لـ {state!.name} ({state!.roleNames.map((r) => roleLabel(r)).join("، ") || "بدون دور"})</>}</span>
             <span className="text-slate-300">{parts.length ? `${hiddenCount} مخفي من ${parts.length} في هذه الصفحة` : "هذه الصفحة لا يزال لا توجد بوكسات يتم ضبطه"}</span>
             {urlBranch && !roleMode && (
               <span role="radiogroup" aria-label="التغيير لمين" className="flex rounded-lg border border-slate-500 overflow-hidden">

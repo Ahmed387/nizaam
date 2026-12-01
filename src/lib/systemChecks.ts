@@ -34,7 +34,7 @@ export function isFresh(c: Pick<SavedCheck<unknown>, "checked_at" | "requested_a
 
 /** «آخر فحص: النهارده 9:20 ص — من 25 دقيقة» */
 export function checkedText(iso: string | null, now = new Date()): string {
-  if (!iso || new Date(iso).getTime() < 86_400_000) return "لم لم يتم إنشاؤه فحص";
+  if (!iso || new Date(iso).getTime() < 86_400_000) return "لم يتم إنشاؤه فحص";
   const d = new Date(iso);
   const time = d.toLocaleTimeString("ar-EG", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" });
   const day = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });

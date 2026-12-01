@@ -57,13 +57,13 @@ export function WhatsAppSendButton({ phone, contactId, canSavePhone, buildText, 
     const text = buildText();
     if (!pdf) { window.open(waLink(to, text), "_blank", "noopener"); return; }
     const w = window.open("", "_blank");
-    try { if (w) w.document.body.innerHTML = '<p dir="rtl" style="font-family:sans-serif;padding:24px">بنجهز الفاتورة PDF… ثواني وواتساب سيفتح</p>'; } catch { /* another origin */ }
+    try { if (w) w.document.body.innerHTML = '<p dir="rtl" style="font-family:sans-serif;padding:24px">جارٍ تجهيز ملف PDF للفاتورة… لحظات ويُفتح واتساب</p>'; } catch { /* another origin */ }
     setBusy(true);
     const el = pdf.element();
     const ready = el && pdf.tenantId
       ? pdfLinkFor(el, pdf.tenantId, pdf.kind, pdf.docId).then((url) => withPdfLink(text, url, pdf.label))
       : Promise.reject(new Error("الفاتورة غير ظاهرة على الشاشة"));
-    ready.catch((e: any) => { toast.error(`${e?.message ?? "الـ PDF ما لم يتم إنشاؤه"} — سيتم إرسالها الرسالة من غير الـ PDF`); return text; })
+    ready.catch((e: any) => { toast.error(`${e?.message ?? "تعذّر إنشاء ملف PDF"} — سيتم إرسال الرسالة بدونه`); return text; })
       .then((final) => {
         const link = waLink(to, final);
         if (w && !w.closed) { w.opener = null; w.location.href = link; } else window.open(link, "_blank", "noopener");
@@ -99,7 +99,7 @@ export function WhatsAppSendButton({ phone, contactId, canSavePhone, buildText, 
         title={saved ? `يفتح واتساب على محادثة ${party} والرسالة مكتوبة — اضغط «إرسال»` : `لا يوجد رقم موبايل صالح ${toParty}`}
         className={`border-success text-success hover:bg-success/10 transition-shadow ${highlight ? "ring-4 ring-success/40 animate-pulse" : ""}`}>
         {busy ? <Loader2 className="w-4 h-4 ml-1 animate-spin" /> : <MessageCircle className="w-4 h-4 ml-1" />}
-        {busy ? "بنجهز الـ PDF…" : who === "supplier" ? "أرسل للمورد واتساب" : "أرسل للعميل واتساب"}
+        {busy ? "جارٍ تجهيز ملف PDF…" : who === "supplier" ? "أرسل للمورد واتساب" : "أرسل للعميل واتساب"}
       </Button>
 
       <Dialog open={mode === "problem"} onOpenChange={(o) => !o && setMode(null)}>
@@ -108,8 +108,8 @@ export function WhatsAppSendButton({ phone, contactId, canSavePhone, buildText, 
             <DialogTitle className="flex items-center gap-2"><PhoneOff className="w-5 h-5 text-warning" /> لا يمكن نبعت {toParty} واتساب الآن</DialogTitle>
             <DialogDescription asChild>
               <div className="space-y-2 text-sm" data-testid="wa-problem">
-                <p>{problem?.text ?? "لا يوجد رقم موبايل متسجل في ملفه."}</p>
-                <p>الواتساب يفتح على محادثة {party} برقم موبايله، فلازم الرقم يتسجل في ملف {party} الأول.</p>
+                <p>{problem?.text ?? "لا يوجد رقم موبايل مسجَّل في ملفه."}</p>
+                <p>الواتساب يفتح على محادثة {party} برقم موبايله، فلازم الرقم يُسجَّل في ملف {party} الأول.</p>
                 {canGoFix
                   ? <p className="text-foreground">اضغط «سجّل رقمه في ملفه»: هتروح لصفحة {party} وخانة التليفون مفتوحة، وبعد الحفظ ستعود هنا وتبعت.</p>
                   : <p className="text-foreground">غير من صلاحيتك تعدّل ملف {party} — اطلب من المدير يسجّل رقمه، أو اكتب الرقم وابعت هذه المرة.</p>}

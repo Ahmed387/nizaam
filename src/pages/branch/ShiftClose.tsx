@@ -294,7 +294,7 @@ export default function ShiftClose() {
               <Textarea rows={2} className="mt-1.5" value={hoNotes} onChange={(e) => setHoNotes(e.target.value)} />
             </div>
             <div className="text-xs text-muted-foreground">
-              الوردية ستبقى مفتوحة وحساباتها كما هي — هذا إقرار تسليم عهدة داخلي، وهيتبعت إشعار فوري للمدير المستلم وللأونر.
+              ستبقى الوردية مفتوحة وحساباتها كما هي — هذا إقرار تسليم عهدة داخلي، وسيُرسل إشعار فوري للمدير المستلم وللمالك.
             </div>
           </div>
           <DialogFooter className="gap-2">

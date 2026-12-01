@@ -73,7 +73,7 @@ export default function ProductImagesBulk({ onDone }: { onDone?: () => void } = 
         return { ...r, target, status: !target || tooBig ? "skip" : "wait", error: tooBig ? "أكبر من 25 ميجا" : undefined };
       });
       setItems(list); setDoneCount(0);
-      if (!list.length) toast.error("لا يوجد صور في الذي اخترته");
+      if (!list.length) toast.error("لا يوجد صور فيما اخترته");
     } catch (e: any) {
       toast.error(e?.message ?? "لم أستطع أقرا الملفات");
     } finally {
@@ -141,7 +141,7 @@ export default function ProductImagesBulk({ onDone }: { onDone?: () => void } = 
       <div className="card-elevated p-4 space-y-2">
         <div className="flex items-center gap-2 font-extrabold"><ImagePlus className="w-5 h-5 text-primary" /> رفع صور المنتجات بالجملة</div>
         <p className="text-sm text-muted-foreground leading-7">
-          اختر ملف zip أو صور كثير مرة واحدة. كل صورة بتتصغّر <b>على جهازك قبل أن تترفع</b>: أكبر طول {PRODUCT_IMAGE.maxDim} بيكسل، صيغة WebP،
+          اختر ملف zip أو صور كثير مرة واحدة. كل صورة بتتصغّر <b>على جهازك قبل أن تُرفع</b>: أكبر طول {PRODUCT_IMAGE.maxDim} بيكسل، صيغة WebP،
           ولا يوجد صورة أكبر من {Math.round(PRODUCT_IMAGE.maxBytes / 1024)} KB — فالسيرفر مبيشوفش الحجم الكبير تماماً.
           الصورة يتم ربطه بمنتجها من <b>اسم الملف</b>: لو اسمها نفس اسم الصورة التي المنتج مستنيها، أو نفس <b>كود المنتج</b>.
         </p>

@@ -68,7 +68,7 @@ describe("«دمج حسابين» search (migration 0223, owner answer «ب»)",
     fireEvent.change(screen.getByPlaceholderText(/اكتب أي جزء/), { target: { value: "نقابه" } });
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("merge_contact_candidates", { p_contact: "me", p_query: "نقابه" }));
     fireEvent.click(await screen.findByRole("button", { name: /اسماء النقابة/ }));
-    expect(await screen.findByText("سيتم إزالة (يتأرشف)")).toBeInTheDocument();
+    expect(await screen.findByText("سيتم إزالة (يُؤرشف)")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "معاينة قبل الدمج" })).toBeInTheDocument();
   });
 

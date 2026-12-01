@@ -87,7 +87,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
           <div><Label>تاريخ المردود</Label><Input type="date" value={date} min="2026-01-01" max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} /></div>
         </div>
         <div className="space-y-2">
-          <Label>الأصناف الذي عادت</Label>
+          <Label>الأصناف التي عادت</Label>
           {lines.map((l, i) => {
             const hits = l.product_id ? [] : matchProducts(q[i] ?? "", products, 8);
             return (

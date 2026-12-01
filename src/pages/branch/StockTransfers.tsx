@@ -157,7 +157,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
       if (it.quantity > prod.quantity) return toast.error(`${prod.name}: المتاح ${prod.quantity} فقط`);
     }
 
-    if (transferDate && transferDate > cairoToday()) return toast.error("لا يمكن تسجّل تحويل بتاريخ في المستقبل");
+    if (transferDate && transferDate > cairoToday()) return toast.error("لا يمكن تسجيل تحويل بتاريخ في المستقبل");
 
     // التاريخ يُمرَّر مع التحويل نفسه: الرصيد التاريخي بيتحقق منه داخل نفس المعاملة
     // ولو الرصيد في اليوم المختار مش كافي التحويل بيترفض تمامًا (بدون تجاوز).
@@ -183,7 +183,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
       const p = products.find((x) => x.id === c.product_id);
       return `• ${p?.name ?? "—"} × ${c.quantity}`;
     }).join("\n");
-    toast.success(waiting ? "قيمة التحويل فوق الحد — تم إرساله لصاحب الشركة يوافق الأول" : `تم إرسال الطلب إلى ${toBr?.name ?? "الفرع"}`, {
+    toast.success(waiting ? "قيمة التحويل فوق الحد — تم إرساله لصاحب الشركة يوافق أولاً" : `تم إرسال الطلب إلى ${toBr?.name ?? "الفرع"}`, {
       description: waiting ? `لا توجد بضاعة تم تحريكها حتى يوافق:\n${summary}` : `${cleaned.length} صنف بانتظار تأكيد الفرع المستلم:\n${summary}`,
       duration: 6000,
     });
@@ -852,7 +852,7 @@ function ProductCombobox({
               </CommandGroup>
             )}
             {near.length > 0 && (
-              <CommandGroup heading="أكواد قريبة من الذي كتبته">
+              <CommandGroup heading="أكواد قريبة مما كتبته">
                 {near.map((n) => item(n.item, n.distance === 1 ? "فرق حرف" : "فرق حرفين"))}
               </CommandGroup>
             )}

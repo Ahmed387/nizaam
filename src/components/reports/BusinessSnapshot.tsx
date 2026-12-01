@@ -39,7 +39,7 @@ export function BusinessSnapshot({ compact = false, defaultFrom }: { compact?: b
     setErr(null);
     supabase.rpc("owner_business_snapshot" as any, { p_from: from, p_to: to } as any).then(({ data, error }) => {
       if (off) return;
-      if (error) { setErr(rpcErrorText(error, "تقرير «بنكسب ولا بنخسر»")); setData(null); } else setData(data as any);
+      if (error) { setErr(rpcErrorText(error, "تقرير «هل نربح أم نخسر؟»")); setData(null); } else setData(data as any);
     });
     return () => { off = true; };
   }, [from, to]);
@@ -96,7 +96,7 @@ export function BusinessSnapshot({ compact = false, defaultFrom }: { compact?: b
       {/* Money: sold vs really received vs still owed */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Kpi icon={<Receipt />} label="المبيعات (صافي)" value={t?.net_sales} hint={`${t?.invoices ?? 0} فاتورة − مردودات ${formatEGP(t?.returns ?? 0)}${(t?.internal_sales ?? 0) > 0.005 ? ` • منها بين الفروع ${formatEGP(t?.internal_sales ?? 0)}` : ""}`} />
-        <Kpi icon={<HandCoins />} label="المحصّل فعلاً في اليد" value={t?.collected} hint="نقدي + بنك + محفظة دخلت من العملاء في الفترة، ناقص الذي تم رده لهم" />
+        <Kpi icon={<HandCoins />} label="المحصّل فعلاً في اليد" value={t?.collected} hint="نقدي + بنك + محفظة دخلت من العملاء في الفترة، ناقص ما تم رده لهم" />
         <Kpi icon={<Clock />} label="إجمالي المدين (لنا)" value={debit.all ?? undefined} hint="مجموع أرصدة الحسابات المدينة اليوم (حساب جاري) — نفس كارت صفحة العملاء والموردين" />
       </div>
 

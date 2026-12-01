@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 const MODES: { value: VesselCountMode; title: string; text: string }[] = [
-  { value: "owner", title: "المالك فقط", text: "أنت فقط الذي تعدّ الوعاء وتختار الفرق يتسجل كيف — يتم تسجيل مباشرة." },
-  { value: "approval", title: "الموظف يعدّ والمالك يوافق", text: "الذي معه صلاحية «تسوية الوعاء» يعدّ ويبعتلك. الوعاء لا يتم تغييره غير عندما توافق وتختار الفرق يتسجل كيف." },
+  { value: "owner", title: "المالك فقط", text: "أنت فقط من تعدّ الوعاء وتختار الفرق يُسجَّل كيف — يتم تسجيل مباشرة." },
+  { value: "approval", title: "الموظف يعدّ والمالك يوافق", text: "ما معه صلاحية «تسوية الوعاء» يعدّ ويبعتلك. الوعاء لا يتم تغييره غير عندما توافق وتختار الفرق يُسجَّل كيف." },
 ];
 
 /** 0294: who does «تسوية الوعاء» — owner only. */
@@ -28,7 +28,7 @@ export function VesselCountSetting() {
     <div className="card-elevated p-6 space-y-3 max-w-2xl mx-auto" data-testid="vessel-count-setting">
       <div className="font-bold">تسوية الوعاء — مين يعدّ الأموال الفعلية؟</div>
       <p className="text-xs text-muted-foreground">
-        التسوية بتخلّي رصيد الوعاء في النظام (النقد، فودافون، إنستاباي…) مثل الأموال الذي معك فعلاً. العجز أو الزيادة أنت الذي تختار يتسجلوا كيف كل مرة.
+        التسوية بتخلّي رصيد الوعاء في النظام (النقد، فودافون، إنستاباي…) مثل الأموال التي معك فعلاً. العجز أو الزيادة أنت الذي تختار يتسجلوا كيف كل مرة.
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         {MODES.map((m) => (
@@ -39,7 +39,7 @@ export function VesselCountSetting() {
           </button>
         ))}
       </div>
-      {mode === "approval" && <p className="text-xs text-muted-foreground">الصلاحية يتم فتحه لكل موظف من الإعدادات ← الموظفين ← «تسوية الوعاء». مدير الفرع معه افتراضياً.</p>}
+      {mode === "approval" && <p className="text-xs text-muted-foreground">الصلاحية يتم فتحها لكل موظف من الإعدادات ← الموظفين ← «تسوية الوعاء». مدير الفرع معه افتراضياً.</p>}
     </div>
   );
 }

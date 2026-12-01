@@ -221,7 +221,7 @@ export default function NewSaleReturn() {
         .eq("id", editId).maybeSingle();
       if (!r) { toast.error("المردود غير موجود"); return; }
       if (!canEditReturn(r as any, canInBranch("returns.update", branchId!))) {
-        toast.error("هذا المردود لا يمكن يتعدل (ملغي، أو قبل 2026، أو غير معك صلاحية «تعديل المردودات»)");
+        toast.error("لا يمكن تعديل هذا المردود (ملغي، أو قبل 2026، أو غير معك صلاحية «تعديل المردودات»)");
         nav(`/branch/${branchId}/sale-returns/${editId}`);
         return;
       }
@@ -347,7 +347,7 @@ export default function NewSaleReturn() {
         return toast.error("اختر حسابنا الذي الأموال تم تحويلها منه" );
       if (refundMode === "balance" && !customer) return toast.error("لا يمكن الإضافة لحساب العميل (الفاتورة نقدي)");
       if (refundMode === "mixed" && balancePart > 0 && !customer) return toast.error("لا يمكن الإضافة لحساب العميل (الفاتورة نقدي)");
-      if (refundMode === "mixed" && cashPart > 0 && transferPart > 0) return toast.error("الأموال الذي ستعود بطريقة واحدة (نقداً أو تحويلاً) — والباقي ينزل من حسابه");
+      if (refundMode === "mixed" && cashPart > 0 && transferPart > 0) return toast.error("الأموال التي ستعود بطريقة واحدة (نقداً أو تحويلاً) — والباقي ينزل من حسابه");
 
       // Return-window policy (skipped when this call is already an approved owner override, and for an edit:
       // the return already exists and only the owner edits)
@@ -560,13 +560,13 @@ export default function NewSaleReturn() {
     <BranchLayout>
       <PageHeader
         title={editId ? `تعديل مردود بيع ${editOld?.number ?? ""}` : "مردود بيع جديد"}
-        subtitle={editId ? "عند الحفظ: المردود القديم يتم إلغاؤه والجديد بيتسجّل بنفس تاريخه" : "إرجاع بضاعة من العميل"}
+        subtitle={editId ? "عند الحفظ: المردود القديم يتم إلغاؤه والجديد يُسجَّل بنفس تاريخه" : "إرجاع بضاعة من العميل"}
       />
 
       {editId && editOld && (
         <div dir="rtl" className="mb-4 rounded-xl border-2 border-primary/40 bg-primary/5 p-4 text-sm font-medium space-y-1">
           <div className="font-extrabold text-primary">✏️ تعدّل المردود {editOld.number} — قيمته {formatEGP(editOld.total)} — بتاريخ {formatDate(editOld.day)}</div>
-          <div>الذي سيحدث عندما تحفظ: المردود القديم سيتم إلغاؤه (يبقى في القائمة ملغي) وهيتسجّل مردود جديد بنفس التاريخ وبنفس الفاتورة. في هذا اليوم الخزينة والمخزن والقيد هيبيّنوا الفرق فقط.</div>
+          <div>ما سيحدث عند الحفظ: يُلغى المردود القديم (ويبقى في القائمة ملغياً) ويُسجَّل مردود جديد بنفس التاريخ وبنفس الفاتورة. وفي هذا اليوم تُظهر الخزينة والمخزن والقيد الفرق فقط.</div>
         </div>
       )}
 
@@ -703,7 +703,7 @@ export default function NewSaleReturn() {
                     </div>
                   </div>
                       ))}
-                      {/* شريط «صنف آخر» — بالنقر الصريح ينقلك لأول صنف لسه فاضي */}
+                      {/* شريط «صنف آخر» — بالنقر الصريح ينقلك إلى أول صنف ما زال فارغاً */}
                       {lines.some((x) => x.max_qty > 0 && (x.quantity ?? 0) === 0) && (
                         <AddAnotherBar
                           label="صنف آخر"
@@ -755,7 +755,7 @@ export default function NewSaleReturn() {
             </div>
 
             <div className="space-y-3">
-              <Label>{customer ? `العميل سيأخذ ${formatEGP(total)} أموال، ولا تنزل من حسابه؟ *` : "طريقة الاسترداد *"}</Label>
+              <Label>{customer ? `العميل سيأخذ ${formatEGP(total)} أموال، أم تُخصم من حسابه؟ *` : "طريقة الاسترداد *"}</Label>
               {customer && accountNet != null && accountNet > 0.005 && refundMode !== "balance" && (cashPart + transferPart) > 0 && (
                 <div className="rounded-md border border-warning/50 bg-warning/10 p-2 text-xs flex flex-wrap items-center justify-between gap-2">
                   <span>العميل عليه <b>{formatEGP(accountNet)}</b> — الأفضل تنزل المردود من حسابه بدلاً من أن ترجعله أموال.</span>

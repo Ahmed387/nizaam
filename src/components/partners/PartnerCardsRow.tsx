@@ -17,15 +17,15 @@ export function PartnerCardsRow({ cards, selected, onSelect }: {
 }) {
   const items: { key: CardKey; label: string; value: number; hint: string; meaning: string; formula: string; icon: JSX.Element; accent: any }[] = [
     { key: "contributions", label: "المساهمات", value: cards.contributions, hint: "لا يقل أبداً",
-      meaning: "كل الأموال الذي الشريك ضعها في الشركة من أول يوم", formula: "رأس المال الأول + كل مساهمة", icon: <ArrowUpCircle className="w-5 h-5" />, accent: "success" },
-    { key: "capital_withdrawals", label: "المسحوبات من رأس المال", value: cards.capital_withdrawals, hint: "الذي سحبه من رأس ماله",
-      meaning: "الذي سحبه وقال إنه «من رأس المال»", formula: "مجموع السحب من رأس المال", icon: <ArrowDownCircle className="w-5 h-5" />, accent: "destructive" },
+      meaning: "كل الأموال التي الشريك ضعها في الشركة من أول يوم", formula: "رأس المال الأول + كل مساهمة", icon: <ArrowUpCircle className="w-5 h-5" />, accent: "success" },
+    { key: "capital_withdrawals", label: "المسحوبات من رأس المال", value: cards.capital_withdrawals, hint: "ما سحبه من رأس ماله",
+      meaning: "ما سحبه وقال إنه «من رأس المال»", formula: "مجموع السحب من رأس المال", icon: <ArrowDownCircle className="w-5 h-5" />, accent: "destructive" },
     { key: "capital", label: "رأس المال حتى اليوم", value: cards.capital, hint: "يتم تقسيم عليه الربح",
       meaning: "رأس ماله الحالي — نسبته في التوزيع يتم احتسابه منه (التغيير يسري من أول الشهر الذي بعده)", formula: "المساهمات − المسحوبات من رأس المال", icon: <Landmark className="w-5 h-5" />, accent: "primary" },
     { key: "profit", label: "صافي الربح", value: cards.profit, hint: `يُحتسب له ${formatEGP(cards.profit_in)} − خرج ${formatEGP(cards.profit_out)}`,
       meaning: "الربح المحتسب له ولم يسحبه بعد", formula: "نصيبه من التوزيع + حصة التشغيل + مرتبه من الربح − السحب من الربح − سداد السلف من نصيبه", icon: <TrendingUp className="w-5 h-5" />, accent: cards.profit < 0 ? "destructive" : "success" },
     { key: "advances", label: "السلف", value: cards.advances, hint: "يتم خصم من التوزيع القادم",
-      meaning: "الذي سحبه أكثر من ربحه — بمجرد أن ياخد نصيب يتم خصمه منه", formula: "مجموع الباقي من كل سلفة مفتوحة", icon: <HandCoins className="w-5 h-5" />, accent: cards.advances > 0 ? "warning" : "secondary" },
+      meaning: "ما سحبه أكثر من ربحه — وبمجرد أن يستحق نصيباً يُخصم منه", formula: "مجموع الباقي من كل سلفة مفتوحة", icon: <HandCoins className="w-5 h-5" />, accent: cards.advances > 0 ? "warning" : "secondary" },
   ];
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">

@@ -120,7 +120,7 @@ export async function buildDocPdf(lib: any, fontkit: any, fonts: { regular: Uint
     // ---- the money saved with it (its own vouchers)
     const pays = (p.payments ?? []).filter((x) => x.status !== "cancelled");
     need(24);
-    textR(pays.length ? "الأموال الذي تم تسجيلها معه" : "لا يوجد أموال تم تسجيلها معه (آجل)", RIGHT, y - 12, bold, 11, accent);
+    textR(pays.length ? "الأموال التي تم تسجيلها معه" : "لا توجد أموال تم تسجيلها معه (آجل)", RIGHT, y - 12, bold, 11, accent);
     y -= 20;
     if (pays.length) {
       table([{ title: "رقم السند", w: 22 }, { title: "النوع", w: 22 }, { title: "طريقة الدفع", w: 30 }, { title: "المبلغ", w: 26, num: true }],

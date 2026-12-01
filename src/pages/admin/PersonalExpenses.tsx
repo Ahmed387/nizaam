@@ -603,7 +603,7 @@ export default function PersonalExpenses() {
     if (totDep > 0) {
       const allSpent = rows.reduce((s, r) => s + Number(r.amount), 0);
       const rem = totDep - allSpent;
-      if (rem < 0) out.push({ id: `dep-neg-${Math.round(rem)}`, tone: "hot", title: "صرفت أكثر من الذي أودعته 😅", body: `إيداعاتك ${EGP(totDep)} وصرفت ${EGP(allSpent)} — عليك ${EGP(Math.abs(rem))}` });
+      if (rem < 0) out.push({ id: `dep-neg-${Math.round(rem)}`, tone: "hot", title: "صرفت أكثر مما أودعته 😅", body: `إيداعاتك ${EGP(totDep)} وصرفت ${EGP(allSpent)} — عليك ${EGP(Math.abs(rem))}` });
       else if (rem <= totDep * 0.1) out.push({ id: `dep-low-${Math.round(rem)}`, tone: "warn", title: "رصيدك الشخصي قارب على الانتهاء", body: `باقيلك ${EGP(rem)} فقط من إجمالي ${EGP(totDep)}` });
     }
     const curDep = depositMonthTotals.get(curKey) || 0;
@@ -671,7 +671,7 @@ export default function PersonalExpenses() {
     // تجميع كل الحقول الناقصة مرة واحدة في Alert شيك
     const missing: string[] = [];
     if (!amt || amt <= 0) missing.push("المبلغ — اكتب مبلغ صحيح أكبر من صفر");
-    if (!form.category.trim()) missing.push("التصنيف — اختر تصنيف من الذي تحت أو اكتب تصنيف جديد");
+    if (!form.category.trim()) missing.push("التصنيف — اختر تصنيف مما تحت أو اكتب تصنيف جديد");
     if (!form.description.trim()) missing.push("الوصف — اكتب وصف مختصر للمصروف");
     if (!form.expense_datetime) missing.push("التاريخ والوقت");
     if (missing.length) { setFormErrors(missing); return; }
@@ -729,7 +729,7 @@ export default function PersonalExpenses() {
     if (!ownerId) return;
     const amt = Number(depForm.amount);
     const missing: string[] = [];
-    if (!amt || amt <= 0) missing.push("مبلغ اليداع — اكتب مبلغ صحيح أكبر من صفر");
+    if (!amt || amt <= 0) missing.push("مبلغ الإيداع — اكتب مبلغ صحيح أكبر من صفر");
     if (!depForm.category.trim()) missing.push("التصنيف — حدد مصدر اليداع (مثلاً: ميزانية شهرية)");
     if (!depForm.deposit_datetime) missing.push("التاريخ والوقت");
     if (missing.length) { setDepErrors(missing); return; }
@@ -954,8 +954,8 @@ export default function PersonalExpenses() {
         ["البند", "القيمة (ج.م)"],
         ["الفترة", mkey ? monthLabel(mkey) : "كل الفترة"],
         ...(mkey ? [["رصيد أول الشهر (الباقي من الشهور الذي قبلها)", Number(opening.toFixed(2))]] : []),
-        ["إجمالي الذي أودعته", totDep],
-        ["إجمالي الذي صرفته", totExp],
+        ["إجمالي ما أودعته", totDep],
+        ["إجمالي ما صرفته", totExp],
         ["الباقي في المحفظة", Number((opening + totDep - totExp).toFixed(2))],
       ];
       if (mkey) {
@@ -1460,7 +1460,7 @@ export default function PersonalExpenses() {
         </div>
         {balRemaining < 0 && (
           <div className="mt-3 text-xs font-bold text-red-700 dark:text-red-300 bg-red-500/10 border border-red-500/40 rounded-lg px-3 py-2">
-            ⚠️ صرفت أكثر من الذي أودعته بـ {EGP(Math.abs(balRemaining))} {isAll ? "إجمالاً" : "في هذه الفترة"}
+            ⚠️ صرفت أكثر مما أودعته بـ {EGP(Math.abs(balRemaining))} {isAll ? "إجمالاً" : "في هذه الفترة"}
           </div>
         )}
         {balDeposited === 0 && (
@@ -1599,7 +1599,7 @@ export default function PersonalExpenses() {
                         />
                       </div>
                       <div className="mt-1 text-[10px] text-muted-foreground">
-                        صرفت {pct.toFixed(0)}% من الذي أودعته هذه السنة
+                        صرفت {pct.toFixed(0)}% مما أودعته هذه السنة
                       </div>
 
                       <div className="mt-3 pt-3 border-t grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
@@ -1783,7 +1783,7 @@ export default function PersonalExpenses() {
         </div>
         <div className="px-4 py-2.5 text-[11px] text-muted-foreground border-t bg-muted/30 flex items-center gap-1.5">
           <Tag className="w-3.5 h-3.5 shrink-0" />
-          اضغط على أي صف لأن تفتح كل مصاريف هذا التصنيف وتفلترها بالتاريخ براحتك
+          اضغط على أي صف لتفتح كل مصاريف هذا التصنيف وتفلترها بالتاريخ كما تشاء
         </div>
       </Card>
       )}
@@ -1862,7 +1862,7 @@ export default function PersonalExpenses() {
           {/* ملخص سريع: صرفت كام؟ */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 p-4 pb-2">
             {[
-              { label: "إجمالي الذي تم صرفه", value: catStats.total, unit: "ج.م", cls: "from-rose-500/15 to-rose-500/5 border-rose-400/30 text-rose-600 dark:text-rose-400" },
+              { label: "إجمالي ما تم صرفه", value: catStats.total, unit: "ج.م", cls: "from-rose-500/15 to-rose-500/5 border-rose-400/30 text-rose-600 dark:text-rose-400" },
               { label: "عدد العمليات", value: catStats.count, unit: "", cls: "from-sky-500/15 to-sky-500/5 border-sky-400/30 text-sky-600 dark:text-sky-400" },
               { label: "متوسط العملية", value: catStats.avg, unit: "ج.م", cls: "from-amber-500/15 to-amber-500/5 border-amber-400/30 text-amber-600 dark:text-amber-400" },
               { label: "أكبر مصروف", value: catStats.max, unit: "ج.م", cls: "from-violet-500/15 to-violet-500/5 border-violet-400/30 text-violet-600 dark:text-violet-400" },
@@ -2178,13 +2178,13 @@ export default function PersonalExpenses() {
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl p-3 bg-emerald-500/5 border border-emerald-400/30 hover:border-emerald-400/60 transition-colors">
                 <Label className="text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
-                  <ArrowDownToLine className="w-3.5 h-3.5" /> مبلغ اليداع (ج.م) *
+                  <ArrowDownToLine className="w-3.5 h-3.5" /> مبلغ الإيداع (ج.م) *
                 </Label>
                 <Input
                   type="number" step="0.01" inputMode="decimal"
                   value={depForm.amount}
                   onChange={e => { setDepForm({ ...depForm, amount: e.target.value }); setDepErrors(p => p.filter(x => !x.startsWith("مبلغ الإيداع"))); }}
-                  className={`mt-1.5 h-11 text-lg font-bold bg-background ${depErrors.some(x => x.startsWith("مبلغ اليداع")) ? "border-red-500 ring-1 ring-red-500" : "border-emerald-300/50 focus-visible:ring-emerald-400"}`}
+                  className={`mt-1.5 h-11 text-lg font-bold bg-background ${depErrors.some(x => x.startsWith("مبلغ الإيداع")) ? "border-red-500 ring-1 ring-red-500" : "border-emerald-300/50 focus-visible:ring-emerald-400"}`}
                   placeholder="0.00"
                 />
               </div>

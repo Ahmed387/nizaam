@@ -51,7 +51,7 @@ export function CogsStatementView({ from, to, branch }: StatementProps) {
         <CardContent className="p-4 flex flex-wrap items-end gap-4">
           <div className="text-sm">
             <div className="font-semibold">قائمة تكلفة البضاعة المباعة — من القيود</div>
-            <div className="text-xs text-muted-foreground">المخزون أول وآخر الفترة والمشتريات، وبيطلع منها تكلفة التي تم بيعه.</div>
+            <div className="text-xs text-muted-foreground">المخزون أول الفترة وآخرها والمشتريات، ومنها تُستخرج تكلفة البضاعة المباعة.</div>
           </div>
           {d && (
             <div className={`ms-auto flex items-center gap-2 text-sm font-semibold ${Math.abs(diff) <= 0.05 ? "text-success" : "text-destructive"}`}>
@@ -76,7 +76,7 @@ export function CogsStatementView({ from, to, branch }: StatementProps) {
                 {n(d.other) !== 0 && line("حركات مخزون أخرى", n(d.other), { sign: "+" })}
                 {line("البضاعة المتاحة للبيع", n(d.available), { bold: true })}
                 {line("مخزون آخر المدة", -n(d.closing), { sign: "−" })}
-                {line("تكلفة البضاعة المباعة", n(d.cogs), { bold: true, note: `تكلفة التي تم بيعه ${formatEGP(n(d.sold_at_cost))} − تكلفة التي عاد من العملاء ${formatEGP(n(d.customer_returns))}` })}
+                {line("تكلفة البضاعة المباعة", n(d.cogs), { bold: true, note: `تكلفة ما تم بيعه ${formatEGP(n(d.sold_at_cost))} − تكلفة ما عاد من العملاء ${formatEGP(n(d.customer_returns))}` })}
               </TableBody>
             </Table>
           </CardContent>

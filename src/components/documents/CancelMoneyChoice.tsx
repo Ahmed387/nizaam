@@ -56,19 +56,19 @@ export function CancelMoneyChoice({ side, direct, toAccount, preview, canCredit,
   const options: { key: MoneyChoice; icon: any; title: string; hint: string; disabled?: boolean; why?: string | null }[] = [
     {
       key: "credit", icon: Wallet,
-      title: side === "customer" ? "تتحط تحت حسابه" : "تبقى تحت حساب المورد",
-      hint: side === "customer" ? "الأموال دخلت فعلاً وهتفضل رصيد له يشتري بيه لاحقاً" : "الأموال اندفعت فعلاً وهتفضل رصيد لنا لديه",
+      title: side === "customer" ? "توضع تحت حسابه" : "تبقى تحت حساب المورد",
+      hint: side === "customer" ? "الأموال دخلت فعلاً وستبقى رصيداً له يشتري به لاحقاً" : "الأموال دُفعت فعلاً وستبقى رصيداً لنا لديه",
       disabled: !canCredit, why: !canCredit ? "لا يوجد عميل مسجل على الفاتورة" : null,
     },
     {
       key: "refund", icon: Banknote,
       title: side === "customer" ? "يسترد أمواله" : "المورد أعد فلوسنا",
       hint: side === "customer" ? "سند صرف «رد» بتاريخ اليوم من الخزينة" : "سند قبض بتاريخ اليوم في الخزينة",
-      disabled: onlyCredit || direct <= 0.005, why: onlyCredit ? "فاتورة قبل 2026" : direct <= 0.005 ? "لا يوجد أموال مدفوعة على هذه الفاتورة نفسها" : null,
+      disabled: onlyCredit || direct <= 0.005, why: onlyCredit ? "فاتورة قبل 2026" : direct <= 0.005 ? "لا توجد أموال مدفوعة على هذه الفاتورة نفسها" : null,
     },
     {
       key: "void", icon: Ban,
-      title: "الفاتورة غلط ولا يوجد أموال تم دفعها",
+      title: "الفاتورة خطأ ولا توجد أموال تم دفعها",
       hint: "تُلغى الدفعات في يومها الأصلي وتنتقل سنداتها إلى «الملغاة» — دون سند جديد",
       disabled: voidDisabled, why: onlyCredit ? "فاتورة قبل 2026" : preview?.void_block ?? null,
     },

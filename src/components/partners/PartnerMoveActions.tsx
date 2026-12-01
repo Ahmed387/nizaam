@@ -118,7 +118,7 @@ function TillMoveEditDialog({ m, onClose, onDone }: { m: PartnerMovement; onClos
   const changed = amt !== Number(m.amount) || date !== m.date || month !== oldMonth || notes.trim() !== "";
   const save = async () => {
     if (!(amt > 0)) return toast.error("اكتب المبلغ");
-    if (!date || date > today) return toast.error("التاريخ لا يمكن يكون بعد اليوم");
+    if (!date || date > today) return toast.error("لا يمكن أن يكون التاريخ بعد اليوم");
     if (!reason.trim()) return toast.error("اكتب سبب التعديل");
     setBusy(true);
     try {
@@ -132,7 +132,7 @@ function TillMoveEditDialog({ m, onClose, onDone }: { m: PartnerMovement; onClos
       <DialogContent dir="rtl" className="max-w-lg">
         <DialogHeader>
           <DialogTitle>تعديل {TX_LABEL[m.type]}</DialogTitle>
-          <DialogDescription>الحركة القديمة يتم إلغاؤه في يومها والجديدة يتم تسجيله بنفس الفرع والوعاء، وبيفضل مكتوب مين عدّل وليه.</DialogDescription>
+          <DialogDescription>الحركة القديمة يتم إلغاؤها في يومها والجديدة يتم تسجيلها بنفس الفرع والوعاء، ويبقى مسجلاً من عدّل ولماذا.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
           <div><Label htmlFor="tm-amount">المبلغ الصح</Label><Input id="tm-amount" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></div>
@@ -140,11 +140,11 @@ function TillMoveEditDialog({ m, onClose, onDone }: { m: PartnerMovement; onClos
             touched={touched} onTouched={() => setTouched(true)} today={today} minDay="2026-01-01" />
           <button type="button" className="text-xs text-primary underline justify-self-start" onClick={() => setMonth(suggestCountsFrom(dir, date))}>أعد الشهر للقاعدة</button>
           <div><Label htmlFor="tm-notes">البيان (اتركه فارغ = كما هو)</Label><Textarea id="tm-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
-          <div><Label htmlFor="tm-reason">سبب التعديل (إجباري)</Label><Input id="tm-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: تمت كتابة يوم غلط" /></div>
+          <div><Label htmlFor="tm-reason">سبب التعديل (إجباري)</Label><Input id="tm-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: تمت كتابة يوم خطأ" /></div>
           {changed && (
             <div className="rounded-lg bg-muted p-3 text-xs space-y-1" data-testid="till-edit-effect">
-              <div>• يوم {m.date}: {inFlow ? "يطلع" : "يرجع"} {formatEGP(Number(m.amount))} {inFlow ? "من" : "لـ"} الخزينة (إلغاء الحركة القديمة) والقيد يتم عكسه في نفس اليوم.</div>
-              <div>• يوم {date}: {inFlow ? "يدخل" : "يطلع"} {formatEGP(amt)} {inFlow ? "الخزينة" : "من الخزينة"} بنفس الفرع والوعاء.</div>
+              <div>• يوم {m.date}: {inFlow ? "يخرج" : "يرجع"} {formatEGP(Number(m.amount))} {inFlow ? "من" : "لـ"} الخزينة (إلغاء الحركة القديمة) والقيد يتم عكسه في نفس اليوم.</div>
+              <div>• يوم {date}: {inFlow ? "يدخل" : "يخرج"} {formatEGP(amt)} {inFlow ? "الخزينة" : "من الخزينة"} بنفس الفرع والوعاء.</div>
               {amt !== Number(m.amount) && (
                 <div>• رأس ماله {(inFlow ? amt > Number(m.amount) : amt < Number(m.amount)) ? "يزيد" : "يقل"} {formatEGP(Math.abs(amt - Number(m.amount)))}.</div>
               )}

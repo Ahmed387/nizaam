@@ -20,7 +20,7 @@ type Kind = "in" | "out";
 type Mode = "capital" | "profit";
 
 /** the notes part of «رأس مال موجود بالفعل — …» / «سحب قبل السيستم — …» */
-const notesOf = (d?: string | null) => (d ?? "").replace(/^(رأس مال موجود بالفعل|سحب قبل السيستم)( — )?/, "");
+const notesOf = (d?: string | null) => (d ?? "").replace(/^(رأس مال موجود بالفعل|سحب قبل (?:السيستم|النظام))( — )?/, ""); // legacy-data: القيود القديمة المحفوظة
 
 /**
  * Money before the system, both ways, in ONE polished form (owner 2026-11-26 «الفورم … يبقي افضل في الديزاين»):
@@ -64,7 +64,7 @@ export function OldMoneyDialog({ kind, cards, active, editing, onClose, onDone }
   const profitAfter = !isIn && mode === "profit" ? profitNow + (editing ? old : 0) - amt : profitNow;
   const overCapital = !isIn && mode === "capital" && amt > base + 0.005;
   const problem = !(amt > 0) ? "اكتب المبلغ" : !isIn && !mode ? "اختر هذه السحبة من رأس ماله ولا من الربح"
-    : overCapital ? `رأس ماله ${formatEGP(base)} فقط` : !moneyDay ? `اختر ${isIn ? "تم دفع" : "تم سحب"} متى` : moneyDay > today ? "اليوم لا يمكن يكون بعد اليوم"
+    : overCapital ? `رأس ماله ${formatEGP(base)} فقط` : !moneyDay ? `اختر ${isIn ? "تم دفع" : "تم سحب"} متى` : moneyDay > today ? "لا يمكن أن يكون اليوم بعد اليوم الحالي"
     : !day ? "اختر من أي شهر يبدأ الاحتساب" : day > today ? "هذا الشهر لم يأتِ بعد — سجّلها «مساهمة» من الخزينة"
     : editing && !reason.trim() ? "اكتب سبب التعديل" : null;
 
@@ -101,8 +101,8 @@ export function OldMoneyDialog({ kind, cards, active, editing, onClose, onDone }
             </div>
           </div>
           <DialogDescription className="text-xs leading-5 mt-2 text-right">
-            {isIn ? "أموال الشريك دفعها قبل النظام. يتم احتساب في رأس ماله ونسبته من الربح فقط."
-              : "أموال الشريك سحبها قبل النظام."} الخزن والدفاتر لا يتم تحريكه.
+            {isIn ? "أموال الشريك دفعها قبل النظام. يُحتسب ضمن رأس ماله ونسبته من الربح فقط."
+              : "أموال الشريك سحبها قبل النظام."} ولا تتأثر الخزائن ولا الدفاتر.
           </DialogDescription>
           <PartnerChips items={[
             { label: "رأس ماله", value: formatEGP(capNow) }, { label: "نسبته من الربح", value: pct(shareNow) },
@@ -127,7 +127,7 @@ export function OldMoneyDialog({ kind, cards, active, editing, onClose, onDone }
               <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="السحبة من أين">
                 {([
                   { v: "capital" as Mode, t: "من رأس ماله", d: "رأس ماله ونسبته من الربح يقلوا من الشهر الذي تختاره تحت." },
-                  { v: "profit" as Mode, t: "من الربح", d: "نسبته تبقى كما هي. المبلغ يتخصم من كارت «صافي الربح» الخاص — لو أكبر من ربحه يبان بالسالب حتى يتغطى من التوزيع القادم." },
+                  { v: "profit" as Mode, t: "من الربح", d: "نسبته تبقى كما هي. المبلغ يُخصم من كارت «صافي الربح» الخاص — لو أكبر من ربحه يبان بالسالب حتى يتغطى من التوزيع القادم." },
                 ]).map((o) => (
                   <button key={o.v} type="button" role="radio" aria-checked={mode === o.v} disabled={!!editing && mode !== o.v}
                     data-testid={`om-mode-${o.v}`} onClick={() => !editing && setMode(o.v)}
@@ -157,20 +157,20 @@ export function OldMoneyDialog({ kind, cards, active, editing, onClose, onDone }
           {editing && (
             <section>
               <Label htmlFor="om-reason" className="text-sm font-semibold">سبب التعديل <span className="text-destructive">*</span></Label>
-              <Input id="om-reason" className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: المبلغ تمت كتابته غلط" />
+              <Input id="om-reason" className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: المبلغ تمت كتابته بشكل خاطئ" />
             </section>
           )}
 
           {amt > 0 && (isIn || mode) && (
             <section className="rounded-xl border bg-muted/40 p-4 space-y-2 text-sm" data-testid="existing-effect">
-              <div className="font-semibold text-xs text-muted-foreground">الذي سيحدث</div>
+              <div className="font-semibold text-xs text-muted-foreground">ما سيحدث</div>
               <EffectRow label="رأس ماله" before={formatEGP(capNow)} after={formatEGP(Math.max(capAfter, 0))} changed={capAfter !== capNow} />
               <EffectRow label="نسبته من الربح" before={pct(shareNow)} after={pct(shareAfter)} changed={Math.abs(shareAfter - shareNow) > 1e-6}
                 note={(isIn || mode === "capital") && day ? `من ${monthLabel(day)}` : undefined} />
               {!isIn && mode === "profit" && (
                 <EffectRow label="صافي ربحه" before={formatEGP(profitNow)} after={formatEGP(profitAfter)} changed warn={profitAfter < 0} />
               )}
-              {overCapital && <div className="text-xs text-destructive">رأس ماله {formatEGP(base)} فقط — لا يمكن يتسحب منه أكثر.</div>}
+              {overCapital && <div className="text-xs text-destructive">رأس ماله {formatEGP(base)} فقط — لا يمكن سحب أكثر من ذلك.</div>}
               <div className="text-[11px] text-muted-foreground pt-1 border-t">لن تتغير الخزن والدفاتر والربح.{editing ? " الحركة القديمة هتتعلّم «تم تعديل» وتروح «الملغاة»." : ""}</div>
             </section>
           )}

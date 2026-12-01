@@ -129,7 +129,7 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
             <div className="space-y-1 rounded-md border border-primary/30 bg-primary/5 p-3 text-xs">
               <div className="flex items-center gap-1 font-semibold"><Archive className="h-4 w-4" /> فاتورة من قبل بداية الدفتر الموحد ({docDate})</div>
               <div>• الإلغاء يتم تسجيله اليوم كـ«مردودات مبيعات» — مبيعات 2025 وتكلفتها في دفاترها كما هي، والبضاعة تعود المخزن.</div>
-              {hasContact && <div>• الباقي عليها يتم خصمه من رصيد العميل الافتتاحي (في حدود هذا الرصيد). الذي دفعه عليها في 2026 يتم احتسابه مرة واحدة فقط، والرد نقدي فقط.</div>}
+              {hasContact && <div>• الباقي عليها يتم خصمه من رصيد العميل الافتتاحي (في حدود هذا الرصيد). ما دفعه عليها في 2026 يتم احتسابه مرة واحدة فقط، والرد نقدي فقط.</div>}
             </div>
           )}
 
@@ -138,7 +138,7 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
           {!needsChoice ? (
             <div className="rounded-md bg-muted p-3 text-center text-muted-foreground">
               {toAccount > 0.005
-                ? `لا يوجد أموال مدفوعة على هذه الفاتورة نفسها — ${formatEGP(toAccount)} تم خصم من تحت حسابه وهيرجعوا لحسابه لوحدهم`
+                ? `لا توجد أموال مدفوعة على هذه الفاتورة نفسها — ${formatEGP(toAccount)} تم خصمها من حسابه وسترجع إلى حسابه وحدها`
                 : "لم يتم دفع أي مبلغ — لا يوجد مبلغ للرد"}
             </div>
           ) : (

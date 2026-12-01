@@ -194,7 +194,7 @@ function BulkEditDialog({ kind, rows, canDate, onClose, onFinished }: {
               <label className="flex items-center gap-2 font-semibold"><Checkbox checked={notesOn} onCheckedChange={(v) => setNotesOn(!!v)} />الملاحظات</label>
               {notesOn && (<>
                 <div className="flex gap-4 text-sm">
-                  <label className="flex items-center gap-1.5"><input type="radio" checked={notesMode === "append"} onChange={() => setNotesMode("append")} />تتضاف بعد الملاحظات الموجودة</label>
+                  <label className="flex items-center gap-1.5"><input type="radio" checked={notesMode === "append"} onChange={() => setNotesMode("append")} />تُضاف بعد الملاحظات الموجودة</label>
                   <label className="flex items-center gap-1.5"><input type="radio" checked={notesMode === "replace"} onChange={() => setNotesMode("replace")} />تحل محل الملاحظات الموجودة</label>
                 </div>
                 <Textarea rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="اكتب الملاحظة" />
@@ -211,7 +211,7 @@ function BulkEditDialog({ kind, rows, canDate, onClose, onFinished }: {
                   <p className="text-xs text-muted-foreground">
                     {kind === "purchase"
                       ? "تُنقل فاتورة الشراء مع قيدها، لكن تبقى دفعاتها في أيامها. وإذا كانت الفاتورة نقدية فقد تصبح آجلة بعد النقل، فاستخدم «تحويل إلى نقدي» بعدها."
-                      : "الأموال الذي تم دفعها مع المستند يومه يتم نقله معه هي وخزنتها، والمراجعة ستُظهر لك المبالغ قبل التنفيذ."}
+                      : "الأموال التي تم دفعها مع المستند يومه يتم نقله معه هي وخزنتها، والمراجعة ستُظهر لك المبالغ قبل التنفيذ."}
                   </p>
                 </>)}
               </div>
@@ -221,7 +221,7 @@ function BulkEditDialog({ kind, rows, canDate, onClose, onFinished }: {
           <div className="space-y-3">
             <div className="rounded-lg border bg-muted/40 p-3 text-sm">
               سيتم نقل {rows.length.toLocaleString("en-US")} {BULK_LABEL[kind].many} لتاريخ <b>{formatDate(day)}</b>
-              {moving > 0 && <> ومعاهم أموال <b>{formatEGP(moving)}</b> سيتم إزالة من خزينة أيامها القديمة وتتحط في خزينة يوم {formatDate(day)}</>}.
+              {moving > 0 && <> ومعاهم أموال <b>{formatEGP(moving)}</b> سيتم إزالة من خزينة أيامها القديمة وتوضع في خزينة يوم {formatDate(day)}</>}.
               {notesOn && <> والملاحظات {notesMode === "replace" ? "سيتم تغيير" : "سيتم إضافة لها"}: «{notes.trim() || "—"}».</>}
             </div>
             <div className="max-h-[45vh] overflow-auto rounded-lg border">
@@ -295,7 +295,7 @@ function BulkCancelDialog({ kind, rows, canCancelRow, onClose, onFinished }: {
               : "السند يبقى ظاهر كـ «ملغي» وأثره يتم عكسه في يومه الأصلي."} الإجمالي {formatEGP(total)}.
           </DialogDescription>
         </DialogHeader>
-        {skipped > 0 && <div className="rounded-md bg-warning/10 p-2 text-xs text-warning">{skipped} لن يتلغوا (ملغيين بالفعل أو غير مسموح لك تلغيهم).</div>}
+        {skipped > 0 && <div className="rounded-md bg-warning/10 p-2 text-xs text-warning">{skipped} لن تُلغى (ملغاة بالفعل أو غير مسموح لك تلغيهم).</div>}
         <div className="space-y-1.5">
           <Label>سبب الإلغاء (لكل المحدد)</Label>
           <Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />

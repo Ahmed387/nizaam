@@ -161,7 +161,7 @@ export function TemplatesPermissions() {
     const { error } = await supabase.from("permission_templates" as any).update({ perms: t.perms, base_role: t.base_role, name: t.name, updated_at: new Date().toISOString() } as any).eq("id", id);
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error as any, "حفظ الدور"));
-    toast.success(`تم حفظ دور «${t.name}» — وصل لكل الذي عليه`);
+    toast.success(`تم حفظ دور «${t.name}» — وصل لكل ما عليه`);
     load();
   };
 
@@ -175,7 +175,7 @@ export function TemplatesPermissions() {
     }
     const { error } = await supabase.rpc("delete_company_role" as any, args);
     if (error) return toast.error(rpcErrorText(error as any, "مسح الدور"));
-    toast.success(n ? `تم نقل ${n} موظف واتمسح الدور` : "تم حذف الدور");
+    toast.success(n ? `تم نقل ${n} موظف وحذف الدور` : "تم حذف الدور");
     setDelOpen(null); setMoveTo("");
     setSel({ kind: "role", role: MANAGED_ROLES[0] });
     load();
@@ -222,7 +222,7 @@ export function TemplatesPermissions() {
               <button type="button" aria-label={`غيّر اسم ${roleLabel(r)}`} title="غيّر الاسم" onClick={() => { setRenameTo(labelOf(r) ?? ""); setRenameOpen(r); }}
                 className="w-8 h-8 shrink-0 rounded-md flex items-center justify-center text-muted-foreground hover:bg-muted"><Pencil className="w-3.5 h-3.5" /></button>
               {r !== "viewer" && (
-                <button type="button" aria-label={`${isHidden ? "إظهار" : "إخفاء"} ${roleLabel(r)}`} title={isHidden ? "إظهار" : n ? `عليه ${n} موظف — انقلهم الأول` : "إخفاء من الشركة"}
+                <button type="button" aria-label={`${isHidden ? "إظهار" : "إخفاء"} ${roleLabel(r)}`} title={isHidden ? "إظهار" : n ? `عليه ${n} موظف — انقلهم أولاً` : "إخفاء من الشركة"}
                   onClick={() => roleSetting(r, !isHidden, labelOf(r))}
                   className="w-8 h-8 shrink-0 rounded-md flex items-center justify-center text-muted-foreground hover:bg-muted">
                   {isHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -253,8 +253,8 @@ export function TemplatesPermissions() {
             <div className="text-xl font-extrabold">{title}</div>
             <div className="text-xs text-muted-foreground">
               {sel.kind === "role"
-                ? "أي تغيير هنا يتم تطبيقه على كل الموظفين الذين بالدور هذا، ماعدا الحاجات التي متعدّلة للموظف نفسه."
-                : `دور من لديك مبني على «${roleLabel(tplDraft[sel.id]?.base_role ?? "")}». أي تغيير هنا يصل لكل الـ ${usersByTpl[sel.id] ?? 0} موظف الذي عليه مباشرة، ماعدا الذي متعدّل للموظف نفسه.`}
+                ? "أي تغيير هنا يتم تطبيقه على كل الموظفين الذين بالدور هذا، عدا ما عُدِّل للموظف نفسه."
+                : `دور من لديك مبني على «${roleLabel(tplDraft[sel.id]?.base_role ?? "")}». أي تغيير هنا يصل لكل الـ ${usersByTpl[sel.id] ?? 0} موظف الذي عليه مباشرة، عدا ما عُدِّل للموظف نفسه.`}
             </div>
           </div>
           {sel.kind === "role" ? (
@@ -287,7 +287,7 @@ export function TemplatesPermissions() {
         <DialogContent dir="rtl">
           <DialogHeader>
             <DialogTitle>دور جديد</DialogTitle>
-            <DialogDescription>الدور بيتبني على دور جاهز، وبعدين تغلق وتفتح فيه الذي أنت تريد. أي موظف تحطه عليه يسير عليه، ولما تعدّل الدور يتم عدّهّل لديهم كلهم.</DialogDescription>
+            <DialogDescription>الدور يُبنى على دور جاهز، وبعدين تغلق وتفتح فيه الذي أنت تريد. أي موظف تحطه عليه يسير عليه، وعند تعديل الدور يُطبَّق التعديل عليهم جميعاً.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1"><Label htmlFor="new-tpl">اسم الدور</Label><Input id="new-tpl" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} placeholder="مثلاً: مندوب مبيعات" /></div>
@@ -327,7 +327,7 @@ export function TemplatesPermissions() {
             <DialogTitle>امسح دور «{delOpen ? templates.find((t) => t.id === delOpen)?.name : ""}»</DialogTitle>
             <DialogDescription>
               {delOpen && (usersByTpl[delOpen] ?? 0) > 0
-                ? `عليه ${usersByTpl[delOpen]} موظف. اختر سيتم نقله على أنهي دور قبل أن يتمسح — لا أحد سيبقى من غير دور.`
+                ? `عليه ${usersByTpl[delOpen]} موظف. اختر سيتم نقله على أنهي دور قبل أن يُمسح — لا أحد سيبقى من غير دور.`
                 : "لا يوجد حد عليه. سيتم حذف مباشرة."}
             </DialogDescription>
           </DialogHeader>

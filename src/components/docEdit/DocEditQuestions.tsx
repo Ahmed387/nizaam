@@ -61,7 +61,7 @@ export function useDocEditQuestions() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-warning" /> هذا المستند عليه مردود</DialogTitle>
             <DialogDescription>
-              عليه {opts.returns?.numbers.join("، ")}. ستلغي المردود ولا هتسيبه؟
+              عليه {opts.returns?.numbers.join("، ")}. هل ستلغي المردود أم تبقيه؟
             </DialogDescription>
           </DialogHeader>
           {(opts.returns?.effects.length ?? 0) > 0 && (
@@ -86,7 +86,7 @@ export function useDocEditQuestions() {
           <DialogHeader>
             <DialogTitle>{word} دافع أكثر من الإجمالي الجديد</DialogTitle>
             <DialogDescription>
-              الفرق {formatEGP(opts.excess?.amount ?? 0)}. يبقى على حسابه، ولا يرجعله الآن؟
+              الفرق {formatEGP(opts.excess?.amount ?? 0)}. أيبقى على حسابه أم يُردّ إليه الآن؟
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -95,7 +95,7 @@ export function useDocEditQuestions() {
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {(methods.length ? methods : [{ value: "cash", label: "نقدي", is_builtin: true, is_enabled: true }]).map((m) => (
-                  <SelectItem key={m.value} value={m.value}>{m.label}{m.value === opts.excess?.defaultMethod ? " (الذي دفع بيه)" : ""}</SelectItem>
+                  <SelectItem key={m.value} value={m.value}>{m.label}{m.value === opts.excess?.defaultMethod ? " (ما دفع بيه)" : ""}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -106,7 +106,7 @@ export function useDocEditQuestions() {
               يبقى على حسابه
             </Button>
             <Button onClick={() => { answers.current.excess = { action: "refund", amount: opts.excess!.amount, method }; finish(answers.current); }}>
-              يرجعله {formatEGP(opts.excess?.amount ?? 0)} الآن
+              يُردّ إليه {formatEGP(opts.excess?.amount ?? 0)} الآن
             </Button>
             <Button variant="ghost" onClick={() => finish(null)}>رجوع</Button>
           </DialogFooter>

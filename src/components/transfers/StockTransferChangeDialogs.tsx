@@ -40,7 +40,7 @@ export function EditStockTransferDialog({ row, onClose, onDone }: { row: any | n
     const { error } = await supabase.rpc("edit_stock_transfer" as any, { p_transfer_id: row.id, p_quantity: q, p_reason: reason.trim() } as any);
     setBusy(false);
     if (error) return toast.error(rpcErrorText(error));
-    toast.success("تم تعديلت الكمية");
+    toast.success("تم تعديل الكمية");
     onDone(); onClose();
   };
   const diff = Math.trunc(Number(qty) || 0) - Number(row.quantity);

@@ -62,7 +62,7 @@ export function FinancialAnalysisView({ from, to, branch, cmpFrom, cmpTo }: Stat
   const ratios = useMemo(() => (data ? ratiosOf(data) : []), [data]);
   const hideProfit = (key: string) => !canProfit && (key === "net_profit" || key === "net_margin" || key === "roe");
 
-  if (loading) return <div className="py-10 text-center text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline ml-2" />بنحلل القوائم…</div>;
+  if (loading) return <div className="py-10 text-center text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline ml-2" />جارٍ تحليل القوائم…</div>;
   if (err) return <div className="text-sm text-destructive">{err}</div>;
   if (!data) return null;
 

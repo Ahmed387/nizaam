@@ -268,7 +268,7 @@ export default function BranchProfile() {
           <DataTable
             onView={onView("products")}
             rows={products}
-            empty="لا يوجد منتجات"
+            empty="لا توجد منتجات"
             columns={[
               { key: "name", header: "الصنف", render: (r: any) => <span className="font-semibold">{r.name}</span> },
               { key: "sku", header: "SKU", render: (r: any) => <span className="font-mono text-xs">{r.sku}</span> },

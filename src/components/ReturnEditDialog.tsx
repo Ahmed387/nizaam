@@ -46,7 +46,7 @@ export function ReturnEditDialog({
     const dateChanged = canEditDate && date !== initialDate;
     if (dateChanged) {
       if (!date) return toast.error("اختر التاريخ");
-      if (date > today) return toast.error("لا يمكن تاريخ في المستقبل");
+      if (date > today) return toast.error("لا يمكن إدخال تاريخ في المستقبل");
       if (minDay && date < minDay) return toast.error("تاريخ المردود لا يمكن أن يسبق تاريخ الفاتورة الأصلية");
     }
     setBusy(true);

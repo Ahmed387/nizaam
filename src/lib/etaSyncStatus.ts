@@ -44,8 +44,8 @@ export function etaErrorAdvice(err: string, next: string, isOwner: boolean): Eta
     : "تواصل مع مالك الشركة يدخل «إعدادات الربط» ويكتب Client ID و Client Secret مرة أخرى.";
   if (err.includes("احفظ Client ID"))
     return { reason: "بيانات الربط غير محفوظة.", todo: settingsTodo };
-  if (err.includes("Client ID أو Client Secret غلط"))
-    return { reason: "منظومة الضرائب رفضت بيانات الدخول (Client ID أو Client Secret غلط، أو تم تغييره على البوابة، أو البيئة غلط).", todo: settingsTodo };
+  if (err.includes("Client ID أو Client Secret غلط") || err.includes("Client ID أو Client Secret خطأ"))
+    return { reason: "منظومة الضرائب رفضت بيانات الدخول (Client ID أو Client Secret خطأ، أو تم تغييره على البوابة، أو البيئة خطأ).", todo: settingsTodo };
   if (err.includes("ليس له صلاحية") || /\b403\b/.test(e))
     return {
       reason: "الدخول نجح، فقط نظام الـ ERP على بوابة الضرائب ليس له صلاحية يقرا الفواتير.",
@@ -81,7 +81,7 @@ export function etaSyncView(s: EtaSyncSettings, now: Date = new Date()): EtaSync
     return {
       tone: "off", last, next: null,
       problem: {
-        reason: "الاستقبال من منظومة الضرائب متوقف، فلا يوجد فواتير جديدة يتم سحبه.",
+        reason: "الاستقبال من منظومة الضرائب متوقف، فلا توجد فواتير جديدة يتم سحبها.",
         todo: s.is_owner ? "شغّله من «إعدادات الربط»." : "تواصل مع مالك الشركة يشغّله من «إعدادات الربط».",
       },
     };

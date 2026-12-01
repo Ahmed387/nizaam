@@ -73,7 +73,7 @@ export function VesselAccountsEditor({ method }: { method: string }) {
     });
     setBusy(false);
     if (error) {
-      if ((error as any).code === "23505") return toast.error("هذا الرقم متسجل من قبل في نفس الوعاء");
+      if ((error as any).code === "23505") return toast.error("هذا الرقم مسجَّل من قبل في نفس الوعاء");
       return toast.error(rpcErrorText(error, "الحساب"));
     }
     toast.success("الحساب تمت إضافته");
@@ -111,13 +111,13 @@ export function VesselAccountsEditor({ method }: { method: string }) {
         <div className="text-sm">
           <div className="font-semibold flex items-center gap-1.5"><Users className="w-4 h-4" /> حسابات الوعاء</div>
           <div className="text-xs text-muted-foreground">
-            الأرقام الذي الأموال تنقص عليها (موظف من الشركة أو رقم من خارج). لو فيه حساب نشط، اختياره يصبح إجباري في أي دفع بالوعاء هذا، وكل حساب له رصيده.
+            الأرقام التي الأموال تنقص عليها (موظف من الشركة أو رقم من خارج). لو توجد حساب نشط، اختياره يصبح إجباري في أي دفع بالوعاء هذا، وكل حساب له رصيده.
           </div>
         </div>
         {canEdit && !adding && <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus className="w-4 h-4 ml-1" /> ضيف حساب</Button>}
       </div>
 
-      {rows.length === 0 && !adding && <div className="text-xs text-muted-foreground">لا توجد حسابات — الدفع بالوعاء هذا يكتب الرقم بإيده مثل الأول.</div>}
+      {rows.length === 0 && !adding && <div className="text-xs text-muted-foreground">لا توجد حسابات — الدفع بالوعاء هذا يكتب الرقم بإيده كما في السابق.</div>}
 
       {rows.map((a) => {
         const b = bal[a.id];

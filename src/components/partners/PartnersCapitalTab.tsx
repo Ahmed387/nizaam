@@ -61,7 +61,7 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
           {rows.map((m) => (
             <tr key={m.id} data-testid={`cap-move-${m.id}`} className={`border-t ${cancelled ? "text-muted-foreground" : ""}`}>
               <td className="p-2 tabular-nums">{m.date}</td>
-              <td className="p-2 tabular-nums" title={m.deposited_on ? "اليوم الذي الأموال تم تحريكها فيه فعلاً" : "غير متسجل — عدّل الحركة وحطه"}>{m.deposited_on ?? "—"}</td>
+              <td className="p-2 tabular-nums" title={m.deposited_on ? "اليوم الذي الأموال تم تحريكها فيه فعلاً" : "غير مسجَّل — عدّل الحركة وحطه"}>{m.deposited_on ?? "—"}</td>
               <td className="p-2">{m.partner}</td>
               <td className="p-2">{moveLabel(m)}</td>
               <td className={`p-2 tabular-nums font-bold ${cancelled ? "line-through" : m.type === "contribution" || m.type === "capital_adjustment" ? "text-success" : "text-destructive"}`}>{formatEGP(m.amount)}</td>
@@ -84,7 +84,7 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
     <div className="space-y-5">
       {totalCapital <= 0 && (
         <div className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm" role="alert">
-          لا يوجد حتى الآن رأس مال متسجل لأي شريك — التوزيع يتم تقسيمه على رأس المال، فلا أحد سيأخذ شيء حتى تسجّل رأس مال كل شريك.
+          لا يوجد حتى الآن رأس مال مسجَّل لأي شريك — التوزيع يتم تقسيمه على رأس المال، فلا أحد سيأخذ شيء حتى تسجّل رأس مال كل شريك.
           لو الأموال تم دفعها من قبل اضغط «موجود بالفعل».
         </div>
       )}
@@ -158,7 +158,7 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
       {oldMoney && <OldMoneyDialog kind={oldMoney.kind} cards={oldMoney.cards} active={active} onClose={() => setOldMoney(null)} onDone={refresh} />}
       {money && <PartnerMoneyDialog kind={money.kind} cards={money.cards} active={active} onClose={() => setMoney(null)} onDone={refresh} />}
       {cancelling && <ReasonDialog title={`إلغاء ${moveLabel(cancelling)} — ${formatEGP(cancelling.amount)}`}
-        description={cancelling.existing ? "الحركة يتم إزالته من حسابه — لا توجد خزينة ولا قيد يتعكس. ستجدها في «الملغاة»." : "الأموال ستعود / تطلع من نفس الخزينة في نفس اليوم. ستجدها في «الملغاة»."}
+        description={cancelling.existing ? "الحركة يتم إزالتها من حسابه — لا توجد خزينة ولا قيد يُعكس. ستجدها في «الملغاة»." : "الأموال ستعود / تخرج من نفس الخزينة في نفس اليوم. ستجدها في «الملغاة»."}
         onConfirm={cancel} onClose={() => setCancelling(null)} />}
     </div>
   );

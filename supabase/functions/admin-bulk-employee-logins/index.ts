@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
         continue;
       }
       if (!email) {
-        results.push({ id: e.id, name, email: '', status: 'skipped', reason: 'لا يوجد بريد إلكتروني — ضيفه الأول' });
+        results.push({ id: e.id, name, email: '', status: 'skipped', reason: 'لا يوجد بريد إلكتروني — ضيفه أولاً' });
         continue;
       }
       if (e.user_id) {

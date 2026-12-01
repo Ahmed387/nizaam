@@ -21,12 +21,12 @@ const TOP: Record<DocKind, CardDef[]> = {
   sale: [
     { key: "active", label: "إجمالي المبيعات", icon: <TrendingUp />, tone: "primary", countWord: "فاتورة", meaning: "قيمة فواتير البيع النشطة المعروضة وعددها (الملغاة في تبويب «الملغاة» تلقائياً).", formula: "Σ إجمالي الفاتورة للفواتير النشطة" },
     { key: "cashDocs", label: "نقدي", icon: <Banknote />, tone: "success", countWord: "فاتورة", split: "cash", meaning: "الفواتير التي تم دفعها كلها أموال (نقدي / إنستاباي / محفظة / بنكي) وقت البيع نفسه. تحت الكارت: تم دفع كيف.", formula: "Σ إجمالي الفواتير التي المدفوع وقت البيع = إجمالي الفاتورة" },
-    { key: "creditDocs", label: "آجل", icon: <Clock />, tone: "warning", countWord: "فاتورة", split: "credit", meaning: "أي فاتورة ما لم يتم دفعه كلها أموال وقت البيع. تحت الكارت: عددها والمتبقي عليها.", formula: "Σ إجمالي الفواتير − الفواتير النقدية" },
+    { key: "creditDocs", label: "آجل", icon: <Clock />, tone: "warning", countWord: "فاتورة", split: "credit", meaning: "أي فاتورة لم تُدفع كاملة وقت البيع. تحت الكارت: عددها والمتبقي عليها.", formula: "Σ إجمالي الفواتير − الفواتير النقدية" },
   ],
   purchase: [
     { key: "active", label: "إجمالي المشتريات", icon: <TrendingUp />, tone: "primary", countWord: "فاتورة شراء", meaning: "قيمة فواتير الشراء المطابقة وعددها.", formula: "Σ إجمالي التكلفة" },
     { key: "cashDocs", label: "نقدي", icon: <Banknote />, tone: "success", countWord: "فاتورة شراء", split: "cash", meaning: "فواتير الشراء الذي تم دفعها كلها أموال للمورد وقت الفاتورة نفسها. تحت الكارت: تم دفع كيف.", formula: "Σ إجمالي الفواتير التي المدفوع وقت الفاتورة = إجماليها" },
-    { key: "creditDocs", label: "آجل", icon: <Clock />, tone: "warning", countWord: "فاتورة شراء", split: "credit", meaning: "أي فاتورة شراء ما لم يتم دفعه كلها وقتها. تحت الكارت: عددها والمتبقي عليها.", formula: "Σ إجمالي الفواتير − الفواتير النقدية" },
+    { key: "creditDocs", label: "آجل", icon: <Clock />, tone: "warning", countWord: "فاتورة شراء", split: "credit", meaning: "أي فاتورة شراء لم تُدفع كاملة وقتها. تحت الكارت: عددها والمتبقي عليها.", formula: "Σ إجمالي الفواتير − الفواتير النقدية" },
   ],
   sale_return: [
     { key: "active", label: "إجمالي المردود", icon: <TrendingUp />, tone: "primary", countWord: "مردود نشط", meaning: "قيمة مردودات البيع النشطة.", formula: "Σ قيمة المردود حيث الحالة = نشط" },
@@ -57,7 +57,7 @@ const BUCKET_DEFS: { key: CollectionBucket; label: string; icon: ReactNode; wher
   { key: "instapay", label: "انستاباي", icon: <CreditCard />, where: "الحساب البنكي المربوط بانستاباي المختار في المستند — غير في صندوق النقد" },
   { key: "wallet", label: "محفظة (فودافون كاش وغيرها)", icon: <Smartphone />, where: "المحفظة المختارة في المستند (فودافون كاش وغيرها) — غير في صندوق النقد" },
   { key: "bank", label: "تحويل / إيداع بنكي", icon: <Landmark />, where: "الحساب البنكي المختار في المستند — غير في صندوق النقد" },
-  { key: "other", label: "خصم من الرصيد (من غير أموال)", icon: <Scale />, where: "لا يوجد أموال تم تحريكها: تم خصم من رصيد/مقدم الطرف لدينا" },
+  { key: "other", label: "خصم من الرصيد (من غير أموال)", icon: <Scale />, where: "لا توجد أموال تم تحريكها: تم خصم من رصيد/مقدم الطرف لدينا" },
 ];
 /** Vouchers always move a real treasury, so they have no prepaid-balance bucket. */
 const BUCKETS_FOR: Record<DocKind, CollectionBucket[]> = {
@@ -70,8 +70,8 @@ const BUCKETS_FOR: Record<DocKind, CollectionBucket[]> = {
   expense: ["cash", "instapay", "wallet", "bank"],
 };
 const BUCKET_TITLE: Record<DocKind, string> = {
-  sale: "الأموال الذي دخلت الفرع من العملاء في الفترة — حسب مكان استلامها (تشمل تحصيل مديونيات قديمة ومقدمات، غير فقط الفواتير المعروضة)",
-  purchase: "الأموال الذي خرجت من الفرع للموردين في الفترة — حسب المكان الذي تم دفعها منه (تشمل سداد مديونيات قديمة ومقدمات)",
+  sale: "الأموال التي دخلت الفرع من العملاء في الفترة — حسب مكان استلامها (تشمل تحصيل مديونيات قديمة ومقدمات، غير فقط الفواتير المعروضة)",
+  purchase: "الأموال التي خرجت من الفرع للموردين في الفترة — حسب المكان الذي تم دفعها منه (تشمل سداد مديونيات قديمة ومقدمات)",
   sale_return: "رد قيمة المردودات — حسب المكان الذي خرجت منه الأموال",
   purchase_return: "استرداد قيمة مردودات الشراء — حسب المكان الذي دخلت فيه الأموال",
   income: "حركة سندات القبض — إلى أين دخلت الأموال بالتحديد (نقد أم إنستاباي أم محفظة أم بنك)",
@@ -104,12 +104,12 @@ export function UnifiedDocumentMetrics({ kind, metrics, loading, selected, onSel
 
   const top = TOP[kind];
   const extra: CardDef | null = kind === "sale"
-    ? { key: "__moneyIn", label: "إجمالي الأموال الذي دخلت من العملاء", icon: <Wallet />, tone: "success", filterable: false, value: moneyIn,
+    ? { key: "__moneyIn", label: "إجمالي الأموال التي دخلت من العملاء", icon: <Wallet />, tone: "success", filterable: false, value: moneyIn,
         meaning: "كل الأموال التي دخلت الفرع فعلاً من العملاء في الفترة (نقدي + بنكي + محفظة + إنستاباي)، سواء عن فواتير الفترة أو تحصيل مديونية قديمة أو مقدَّم. لذلك قد تكون أكبر من «المحصّل من هذه الفواتير».",
         formula: "Σ (أموال داخلة − أموال مردودة) من الدفتر الموحد لحساب العملاء، في الفرع والفترة" }
     : kind === "purchase"
-    ? { key: "__moneyOut", label: "إجمالي الأموال الذي تم دفعها للموردين", icon: <Wallet />, tone: "destructive", filterable: false, value: moneyIn,
-        meaning: "كل الأموال الذي خرجت من الفرع للموردين في الفترة، سواء على فواتير الفترة أو سداد مديونية قديمة أو مقدم.",
+    ? { key: "__moneyOut", label: "إجمالي الأموال التي تم دفعها للموردين", icon: <Wallet />, tone: "destructive", filterable: false, value: moneyIn,
+        meaning: "كل الأموال التي خرجت من الفرع للموردين في الفترة، سواء على فواتير الفترة أو سداد مديونية قديمة أو مقدم.",
         formula: "Σ (أموال خارجة − أموال مستردة) من الدفتر الموحد لحساب الموردين، في الفرع والفترة" }
     : null;
   const settled = kind === "sale" || kind === "purchase";
@@ -164,7 +164,7 @@ function SplitLines({ kind, split, side, countLine }: { kind: DocKind; split?: i
           <div key={m.key} className="flex justify-between gap-2"><span>{(kind === "purchase" ? m.purchase : m.sale) ?? m.label}</span><span className="tabular-nums font-semibold text-foreground">{fmt(split?.byBucket[m.key] ?? 0)}</span></div>
         ))}
         {(split?.after ?? 0) > 0.01 && (
-          <div className="flex justify-between gap-2 text-[11px]" title="تم دفع على هذه الفواتير بعد آخر يوم في الفترة — غير داخل في الأرقام الذي فوق">
+          <div className="flex justify-between gap-2 text-[11px]" title="تم دفع على هذه الفواتير بعد آخر يوم في الفترة — غير داخل في الأرقام التي فوق">
             <span>تم دفع بعد الفترة</span>
             <span className="tabular-nums font-semibold text-info">{fmt(split?.after ?? 0)}</span>
           </div>

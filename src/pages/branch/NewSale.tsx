@@ -2172,13 +2172,13 @@ export default function NewSale() {
                 <div className="flex items-center gap-2 font-bold mb-1">
                   <AlertTriangle className="w-4 h-4" /> {hasLoss ? "لا يمكن إصدار الفاتورة" : "بيع بأقل من سعر الشراء"}
                 </div>
-                <div>المنتجات التالية يتم بيعه بأقل من سعر الشراء:</div>
+                <div>المنتجات التالية يتم بيعها بأقل من سعر الشراء:</div>
                 <ul className="mt-1 list-disc list-inside">
                   {lossItems.map((i) => <li key={i.product_id}>{i.product_name}</li>)}
                 </ul>
                 <div className="mt-1">{hasLoss
                   ? "عدّل السعر أو خفّض الخصم — البيع بأقل من سعر الشراء محتاج صلاحية يفتحها المالك."
-                  : "مسموحلك — والمالك سيصله إشعار بالفاتورة هذه."}</div>
+                  : "مسموحلك — والمالك سيصله إشعار بهذه الفاتورة."}</div>
               </div>
             )}
 
