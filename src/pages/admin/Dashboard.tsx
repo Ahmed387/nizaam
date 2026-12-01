@@ -104,7 +104,7 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <PermPart page="admin_home" part="sales_today">
         <Link to="/admin/reports-hub?tab=central" className="block hover:scale-[1.02] transition-transform" title="افتح التقارير التفصيلية">
-          <StatCard label="مبيعات النهارده" value={formatEGP(salesToday)} icon={<DollarSign className="w-5 h-5" />} accent="success" hint={`${invoicesToday} فاتورة`} />
+          <StatCard label="مبيعات اليوم" value={formatEGP(salesToday)} icon={<DollarSign className="w-5 h-5" />} accent="success" hint={`${invoicesToday} فاتورة`} />
         </Link>
         </PermPart>
         <PermPart page="admin_home" part="low_stock">
@@ -138,7 +138,7 @@ export default function AdminDashboard() {
                 <Button asChild size="sm" className="gap-1"><Link to={`/branch/${b.id}/dashboard`}>دخول <ArrowUpRight className="w-4 h-4" /></Link></Button>
               </div>
               <div className="flex items-center justify-between rounded-lg bg-surface-2 px-3 py-2">
-                <span className="text-sm text-muted-foreground">مبيعات النهارده</span>
+                <span className="text-sm text-muted-foreground">مبيعات اليوم</span>
                 <FinancialAmount value={b.todaySales} size="md" className="justify-end font-extrabold text-success" />
               </div>
               <div className="grid grid-cols-4 gap-2">

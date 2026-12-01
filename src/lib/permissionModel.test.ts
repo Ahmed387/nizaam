@@ -66,7 +66,7 @@ describe("overrides model", () => {
   });
 
   it("labels and rows for saving", () => {
-    expect(keyLabel("part.dashboard.till_balance.view")).toBe("الرئيسية ← رصيد الخزنة");
+    expect(keyLabel("part.dashboard.till_balance.view")).toBe("الرئيسية ← رصيد الخزينة");
     expect(keyLabel("sales.delete")).toBe("المبيعات — يلغي");
     expect(toRows({ "a.view": true })).toEqual([{ key: "a.view", allowed: true }]);
   });

@@ -62,7 +62,7 @@ export function VesselAccountsEditor({ method }: { method: string }) {
   };
 
   const add = async () => {
-    if (!who) return toast.error("اختار صاحب الحساب");
+    if (!who) return toast.error("اختر صاحب الحساب");
     if (!name.trim()) return toast.error("اكتب اسم صاحب الحساب");
     if (!number.trim()) return toast.error("اكتب الرقم / رقم الحساب");
     setBusy(true);
@@ -73,10 +73,10 @@ export function VesselAccountsEditor({ method }: { method: string }) {
     });
     setBusy(false);
     if (error) {
-      if ((error as any).code === "23505") return toast.error("الرقم ده متسجل قبل كده في نفس الوعاء");
+      if ((error as any).code === "23505") return toast.error("هذا الرقم متسجل قبل هكذا في نفس الوعاء");
       return toast.error(rpcErrorText(error, "الحساب"));
     }
-    toast.success("الحساب اتضاف");
+    toast.success("الحساب تمت إضافته");
     setAdding(false); setWho(""); setName(""); setNumber(""); setDaily(""); setMonthly("");
     load();
   };
@@ -111,13 +111,13 @@ export function VesselAccountsEditor({ method }: { method: string }) {
         <div className="text-sm">
           <div className="font-semibold flex items-center gap-1.5"><Users className="w-4 h-4" /> حسابات الوعاء</div>
           <div className="text-xs text-muted-foreground">
-            الأرقام اللي الفلوس بتنزل عليها (موظف من الشركة أو رقم من بره). لو فيه حساب شغال، اختياره بيبقى إجباري في أي دفع بالوعاء ده، وكل حساب ليه رصيده.
+            الأرقام الذي الأموال تنقص عليها (موظف من الشركة أو رقم من بره). لو فيه حساب شغال، اختياره بيبقى إجباري في أي دفع بالوعاء هذا، وكل حساب له رصيده.
           </div>
         </div>
         {canEdit && !adding && <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus className="w-4 h-4 ml-1" /> ضيف حساب</Button>}
       </div>
 
-      {rows.length === 0 && !adding && <div className="text-xs text-muted-foreground">مفيش حسابات — الدفع بالوعاء ده بيكتب الرقم بإيده زي الأول.</div>}
+      {rows.length === 0 && !adding && <div className="text-xs text-muted-foreground">لا توجد حسابات — الدفع بالوعاء هذا بيكتب الرقم بإيده زي الأول.</div>}
 
       {rows.map((a) => {
         const b = bal[a.id];
@@ -163,7 +163,7 @@ export function VesselAccountsEditor({ method }: { method: string }) {
           <div>
             <Label className="text-xs">صاحب الحساب</Label>
             <Select value={who} onValueChange={pickWho}>
-              <SelectTrigger className="mt-1 h-9"><SelectValue placeholder="اختار موظف أو «رقم من بره الشركة»" /></SelectTrigger>
+              <SelectTrigger className="mt-1 h-9"><SelectValue placeholder="اختر موظف أو «رقم من بره الشركة»" /></SelectTrigger>
               <SelectContent>
                 {emps.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
                 <SelectItem value="other">➕ رقم من بره الشركة</SelectItem>
@@ -173,7 +173,7 @@ export function VesselAccountsEditor({ method }: { method: string }) {
           {who && (
             <div className="grid sm:grid-cols-2 gap-2">
               <div>
-                <Label className="text-xs">الاسم اللي هيظهر</Label>
+                <Label className="text-xs">الاسم الذي سيظهر</Label>
                 <Input className="mt-1 h-9" value={name} onChange={(e) => setName(e.target.value)} placeholder="مثلًا: رقم أحمد" />
               </div>
               <div>

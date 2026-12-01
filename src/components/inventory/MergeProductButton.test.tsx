@@ -69,13 +69,13 @@ describe("«دمج صنف تاني» (0298)", () => {
   it("a refused preview shows why and offers no confirm", async () => {
     rpc.mockImplementation((name: string) => name === "merge_product_candidates"
       ? Promise.resolve({ data: CANDS, error: null })
-      : Promise.resolve({ data: { ...PREVIEW, ok: false, problems: [{ kind: "distributed", text: "الدمج هيغيّر تكلفة مبيعات في شهر أرباحه اتوزعت على الشركاء: 2026-03" }] }, error: null }));
+      : Promise.resolve({ data: { ...PREVIEW, ok: false, problems: [{ kind: "distributed", text: "الدمج هيغيّر تكلفة مبيعات في شهر أرباحه تم توزيعها على الشركاء: 2026-03" }] }, error: null }));
     show();
     fireEvent.click(screen.getByRole("button", { name: /دمج صنف تاني/ }));
     fireEvent.click(await screen.findByRole("button", { name: /سخان ميكانيكال 50 لتر هيرو عادى/ }));
     fireEvent.click(screen.getByRole("button", { name: "اعكس (مين يفضل)" }));
     fireEvent.click(screen.getByRole("button", { name: "معاينة قبل الدمج" }));
-    expect(await screen.findByText(/أرباحه اتوزعت على الشركاء/)).toBeInTheDocument();
+    expect(await screen.findByText(/أرباحه تم توزيعها على الشركاء/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "تأكيد الدمج" })).toBeNull();
     expect(rpc).toHaveBeenCalledWith("merge_products", expect.objectContaining({ p_from_sku: "1412", p_into_sku: "273" }));
   });

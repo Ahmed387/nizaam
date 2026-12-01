@@ -65,12 +65,12 @@ export function finalLines(rows: SplitRow[], available: number, rest: RestChoice
 
 /** why «وزّع» is closed (null = it can go) */
 export function splitProblem(p: SplitPreview | null, rows: SplitRow[], rest: RestChoice | null): string | null {
-  if (!p) return "اختار الفترة الأول";
-  if (p.pay_missing) return "سجّل مرتبات الشركاء للفترة دي (خطوة 1) الأول";
-  if (!(p.available > 0)) return "مفيش ربح متاح للتوزيع في الفترة دي";
+  if (!p) return "اختر الفترة الأول";
+  if (p.pay_missing) return "سجّل مرتبات الشركاء للفترة هذه (خطوة 1) الأول";
+  if (!(p.available > 0)) return "لا يوجد ربح متاح للتوزيع في هذه الفترة";
   const t = splitTotals(rows, p.available);
   if (t.total <= 0) return "اكتب نصيب شريك واحد على الأقل";
   if (t.over) return "الإجمالي أكبر من المتاح — نزّل نسبة حد";
-  if (t.under && !rest) return "اختار هتعمل إيه في الباقي";
+  if (t.under && !rest) return "اختر هتعمل إيه في الباقي";
   return null;
 }

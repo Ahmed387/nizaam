@@ -22,7 +22,7 @@ export interface TreasuryLink {
 }
 
 export const SRC_LABEL: Record<string, string> = {
-  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مرتجع بيع", purchase_return: "مرتجع شراء",
+  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مردود بيع", purchase_return: "مردود شراء",
 };
 const SRC_PATH: Record<string, string> = {
   sale: "sales", purchase: "shipments", sale_return: "sale-returns", purchase_return: "purchase-returns",

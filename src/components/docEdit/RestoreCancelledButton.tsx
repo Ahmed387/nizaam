@@ -15,13 +15,13 @@ import {
 } from "@/lib/documentEdit";
 
 const KIND_LABEL: Record<RestoreKind, string> = {
-  invoice: "فاتورة", voucher: "سند", sale_return: "مرتجع", purchase_return: "مرتجع شراء", shipment: "فاتورة شراء",
+  invoice: "فاتورة", voucher: "سند", sale_return: "مردود", purchase_return: "مردود شراء", shipment: "فاتورة شراء",
 };
 const KIND_NOTE: Record<RestoreKind, string> = {
-  invoice: "بنفس الرقم والتاريخ. البضاعة هتطلع من المخزن تاني (حتى لو المخزن هينزل تحت الصفر)، والبيع والتكلفة يرجعوا في يومها.",
-  voucher: "بنفس الرقم والتاريخ. الفلوس هترجع للخزنة في يومها الأصلي.",
-  sale_return: "بنفس الرقم والتاريخ. القطع ترجع المخزن تاني، والفلوس اللي رجعت الخزنة وقت الإلغاء تطلع تاني في يوم المرتجع.",
-  purchase_return: "بنفس الرقم والتاريخ. القطع تطلع من المخزن تاني، والفلوس اللي طلعت وقت الإلغاء ترجع الخزنة في يوم المرتجع.",
+  invoice: "بنفس الرقم والتاريخ. البضاعة ستظهر من المخزن تاني (حتى لو المخزن سينقص تحت الصفر)، والبيع والتكلفة يرجعوا في يومها.",
+  voucher: "بنفس الرقم والتاريخ. الأموال ستعود للخزينة في يومها الأصلي.",
+  sale_return: "بنفس الرقم والتاريخ. القطع ترجع المخزن تاني، والفلوس الذي رجعت الخزينة وقت الإلغاء تطلع تاني في يوم المردود.",
+  purchase_return: "بنفس الرقم والتاريخ. القطع تطلع من المخزن تاني، والفلوس الذي طلعت وقت الإلغاء ترجع الخزينة في يوم المردود.",
   shipment: "بنفس الرقم والتاريخ. البضاعة ترجع المخزن، والقيد يرجع، وخطة السداد ترجع زي ما كانت.",
 };
 
@@ -56,12 +56,12 @@ export function RestoreCancelledButton({ kind, doc, onDone }: {
   const choices = restoreChoices(kind, doc, left);
   const label = `${KIND_LABEL[kind]} ${doc.number ?? ""}`.trim();
   const needsAnswer = choices.length > 0;
-  const question = kind === "invoice" ? `وقت الإلغاء رجع للعميل ${formatEGP(left)}. هيحصل فيهم إيه؟`
-    : shipQ === "refund" ? `وقت الإلغاء المورد رجّعلنا ${formatEGP(doc.refund_amount ?? 0)}. هيحصل فيهم إيه؟`
-    : "وقت الإلغاء دفعات الفاتورة اتلغت (غلط ومفيش فلوس). دلوقتي:";
+  const question = kind === "invoice" ? `وقت الإلغاء رجع للعميل ${formatEGP(left)}. سيحدث فيهم إيه؟`
+    : shipQ === "refund" ? `وقت الإلغاء المورد رجّعلنا ${formatEGP(doc.refund_amount ?? 0)}. سيحدث فيهم إيه؟`
+    : "وقت الإلغاء دفعات الفاتورة اتلغت (غلط ومفيش أموال). الآن:";
 
   const send = async () => {
-    if (needsAnswer && !money) return toast.error("اختار هيحصل إيه في الفلوس");
+    if (needsAnswer && !money) return toast.error("اختر سيحدث إيه في الأموال");
     if (!isOwner && !reason.trim()) return toast.error("اكتب السبب");
     setBusy(true);
     try {
@@ -114,7 +114,7 @@ export function RestoreCancelledButton({ kind, doc, onDone }: {
             </div>
           )}
           <DialogFooter className="gap-2 sm:justify-start">
-            <Button onClick={send} disabled={busy}>{isOwner ? "رجّعه" : "ابعت طلب للمالك"}</Button>
+            <Button onClick={send} disabled={busy}>{isOwner ? "رجّعه" : "أرسل طلب للمالك"}</Button>
             <Button variant="ghost" onClick={() => setOpen(false)}>رجوع</Button>
           </DialogFooter>
         </DialogContent>

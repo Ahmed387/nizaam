@@ -117,7 +117,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
     setApproving(id);
     try {
       await overrideShiftOpening(id, "اعتماد إداري من سجل الورديات");
-      toast.success("تم اعتماد العهدة — الكاشير يقدر يبيع دلوقتي");
+      toast.success("تم اعتماد العهدة — أمين الصندوق يقدر يبيع الآن");
       await Promise.all([loadPending(), load()]);
     } catch (e: any) {
       toast.error(e.message ?? "تعذر الاعتماد");
@@ -251,7 +251,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
           <PermTable className="w-full text-sm">
             <thead className="bg-muted/50">
               <tr className="text-right whitespace-nowrap">
-                <th className="p-3">الكاشير</th>
+                <th className="p-3">أمين الصندوق</th>
                 <th className="p-3">الفرع</th>
                 <th className="p-3">الفتح</th>
                 <th className="p-3">القفل</th>
@@ -283,7 +283,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
                     <td className="p-3 text-xs">{r.closed_by_name ?? (r.status === "auto_closed" ? "النظام (تلقائي)" : "—")}</td>
                     <td className="p-3 text-center tabular-nums">{formatEGP(r.opening_cash)}</td>
                     <td className={`p-3 text-center tabular-nums font-semibold ${od != null && Math.abs(od) > 0.005 ? "text-destructive" : ""}`}
-                        title={od != null ? `الكاشير عدّ ${formatEGP(Number(r.reported_opening_cash ?? 0))} — السيستم متوقع ${formatEGP(Number(r.expected_opening_cash ?? 0))}` : undefined}>
+                        title={od != null ? `أمين الصندوق عدّ ${formatEGP(Number(r.reported_opening_cash ?? 0))} — السيستم متوقع ${formatEGP(Number(r.expected_opening_cash ?? 0))}` : undefined}>
                       {od == null ? <span className="text-muted-foreground">—</span> : formatEGP(od)}
                     </td>
                     <td className="p-3 text-center tabular-nums">{money(f.cash_sales)}</td>
@@ -292,7 +292,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
                     <td className={`p-3 text-center tabular-nums font-bold ${tone(f.variance)}`}>{money(f.variance)}</td>
                     <td className="p-3 text-center">
                       {statusBadge(r.status)}
-                      {f.live && <div className="text-[10px] text-muted-foreground mt-1">الأرقام لحد دلوقتي</div>}
+                      {f.live && <div className="text-[10px] text-muted-foreground mt-1">الأرقام حتى الآن</div>}
                     </td>
                     <td className="p-3">
                       <div className="flex items-center justify-center gap-1">
@@ -335,7 +335,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
                         {!breakdowns[r.id] ? (
                           <div className="text-xs text-muted-foreground">جاري التحميل…</div>
                         ) : breakdowns[r.id].length === 0 ? (
-                          <div className="text-xs text-muted-foreground">مفيش تحصيلات في الوردية دي</div>
+                          <div className="text-xs text-muted-foreground">لا توجد تحصيلات في هذه الوردية</div>
                         ) : (
                           <div className="flex flex-wrap gap-3">
                             {breakdowns[r.id].map((b) => (
@@ -412,7 +412,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
           <PermTable className="w-full text-sm">
             <thead className="bg-muted/50">
               <tr className="text-right">
-                <th className="p-2">الكاشير</th>
+                <th className="p-2">أمين الصندوق</th>
                 <th className="p-2">ورديات</th>
                 <th className="p-2">شهور</th>
                 <th className="p-2">إجمالي الفرق</th>
@@ -446,7 +446,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
           <div className="space-y-4">
             <div className="rounded-lg border border-border p-3 text-sm space-y-1 bg-muted/30">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">الكاشير</span>
+                <span className="text-muted-foreground">أمين الصندوق</span>
                 <span className="font-semibold">{hoShift?.cashier_name ?? "—"}</span>
               </div>
               <div className="flex items-center justify-between">
@@ -459,7 +459,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
               </div>
             </div>
             <div>
-              <Label>المبلغ المستلم من الكاشير (جنيه)</Label>
+              <Label>المبلغ المستلم من أمين الصندوق (جنيه)</Label>
               <Input type="number" min={0} step="0.01" className="mt-1.5 text-lg"
                 value={hoAmount} onChange={(e) => setHoAmount(Number(e.target.value))} autoFocus />
             </div>
@@ -468,7 +468,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
               <Textarea rows={2} className="mt-1.5" value={hoNotes} onChange={(e) => setHoNotes(e.target.value)} />
             </div>
             <div className="text-xs text-muted-foreground">
-              الوردية هتفضل مفتوحة وحساباتها زي ما هي — ده إقرار استلام عهدة داخلي مش مبيعات ولا مصروف، وهيتبعت إشعار فوري للأونر.
+              الوردية ستبقى مفتوحة وحساباتها زي ما هي — هذا إقرار استلام عهدة داخلي غير مبيعات ولا مصروف، وهيتبعت إشعار فوري للأونر.
             </div>
           </div>
           <DialogFooter className="gap-2">

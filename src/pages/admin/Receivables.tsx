@@ -61,7 +61,7 @@ export default function Receivables({ embedded }: { embedded?: boolean } = {}) {
     <DataTable
       loading={loading}
       rows={list}
-      empty="مفيش حسابات"
+      empty="لا توجد حسابات"
       onRowClick={(r: any) => navigate(`/admin/contacts/${r.id}`)}
       columns={[
         { key: "account_no", header: "رقم الحساب", align: "center", render: (r: any) => r.account_no ?? "—" },

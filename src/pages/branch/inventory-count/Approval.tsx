@@ -59,7 +59,7 @@ export default function Approval() {
 
   const reject = async () => {
     setSaving(true);
-    const why = window.prompt("ليه بترجّعه للمراجعة؟ (هيظهر في ملاحظات الجرد)") ?? "";
+    const why = window.prompt("له بترجّعه للمراجعة؟ (سيظهر في ملاحظات الجرد)") ?? "";
     const { error } = await (supabase.rpc as any)("return_inventory_session", { p_session: sessionId, p_reason: why });
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error));

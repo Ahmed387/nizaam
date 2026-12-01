@@ -82,7 +82,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
   const problem = (makesAdvance ? advanceLimitProblem(cards.partner.max_advance, advNow, split.advance) : null)
     ?? partnerMoneyProblem({ kind, amount: amt, branchId, date, today, source, capitalPart: Number(capitalPart || 0), cards })
     ?? (makesAdvance ? repayProblem(repayMode, Number(monthly || 0), split.advance, isEmployee) : null)
-    ?? (!month ? "اختار يتحسب من بداية أنهي شهر" : hasAccounts && !account ? (isIn ? "اختار الحساب اللي الفلوس وصلت عليه" : "اختار الحساب اللي الفلوس اتحولت منه") : null);
+    ?? (!month ? "اختر يتحسب من بداية أنهي شهر" : hasAccounts && !account ? (isIn ? "اختر الحساب الذي الأموال وصلت عليه" : "اختر الحساب الذي الأموال تم تحويلها منه") : null);
 
   const save = async () => {
     if (problem) return toast.error(problem);
@@ -93,7 +93,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
       let failed = 0;
       if (makesAdvance && repayMode !== "profit" && r.advance_id) {
         try { await setPartnerAdvanceRepay(r.advance_id, repayMode, Number(monthly || 0)); }
-        catch (e: any) { toast.error(`السحب اتسجل، بس طريقة السداد ماتسجلتش: ${e.message} — غيّرها من «السلف» في صفحته`); }
+        catch (e: any) { toast.error(`السحب تم تسجيله، بس طريقة السداد ماتسجلتش: ${e.message} — غيّرها من «السلف» في صفحته`); }
       }
       if (files.length) {
         const { data } = await supabase.from("partner_transactions").select("id").eq("related_treasury_id", r.treasury_id).order("created_at").limit(1);
@@ -102,7 +102,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
           try { if (!id) throw new Error("no row"); await uploadRecordAttachment("partner_transaction", id, f, user?.id); } catch { failed += 1; }
         }
       }
-      toast.success(isIn ? `اتسجلت مساهمة ${formatEGP(amt)} لـ ${name}` : `اتسجل سحب ${formatEGP(amt)}: ${withdrawalSentence(r)}`);
+      toast.success(isIn ? `تم تسجيل مساهمة ${formatEGP(amt)} لـ ${name}` : `تم تسجيل سحب ${formatEGP(amt)}: ${withdrawalSentence(r)}`);
       if (failed) toast.error(`${failed} مرفق مترفعش — ارفعه من زرار 📎 جنب الحركة`);
       onDone();
       onClose();
@@ -115,8 +115,8 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
   const Icon = isIn ? ArrowUpCircle : ArrowDownCircle;
   const sources: { v: WithdrawSource; t: string; d: string }[] = [
-    { v: "profit", t: "من الربح", d: "نسبته تفضل زي ما هي. اللي فوق صافي ربحه يبقى سلفة لوحده." },
-    { v: "capital", t: "من رأس ماله", d: "رأس ماله ونسبته من الربح يقلوا من الشهر اللي تختاره." },
+    { v: "profit", t: "من الربح", d: "نسبته تفضل زي ما هي. الذي فوق صافي ربحه يبقى سلفة لوحده." },
+    { v: "capital", t: "من رأس ماله", d: "رأس ماله ونسبته من الربح يقلوا من الشهر الذي تختاره." },
     { v: "split", t: "جزء وجزء", d: "جزء من رأس ماله والباقي من الربح." },
   ];
   return (
@@ -131,7 +131,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
             </div>
           </div>
           <DialogDescription className="text-xs leading-5 mt-2 text-right">
-            {isIn ? "الفلوس بتدخل خزنة الفرع والوعاء اللي تختارهم، ورأس ماله بيزيد بيها." : "الفلوس بتطلع من خزنة الفرع والوعاء اللي تختارهم."}
+            {isIn ? "الأموال تدخل خزينة الفرع والوعاء الذي تختارهم، ورأس ماله يزيد بيها." : "الأموال تظهر من خزينة الفرع والوعاء الذي تختارهم."}
           </DialogDescription>
           <PartnerChips items={[
             { label: "رأس ماله", value: formatEGP(capNow) },
@@ -154,7 +154,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
           {!isIn && (
             <section>
-              <div className="text-sm font-semibold mb-2">السحب ده من إيه؟</div>
+              <div className="text-sm font-semibold mb-2">هذا السحب من إيه؟</div>
               <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="السحب من إيه">
                 {sources.map((o) => (
                   <button key={o.v} type="button" role="radio" aria-checked={source === o.v} data-testid={`pm-source-${o.v}`} onClick={() => setSource(o.v)}
@@ -177,9 +177,9 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
           {makesAdvance && (
             <section className="rounded-xl border border-warning/40 bg-warning/5 p-3 space-y-2" data-testid="pm-repay">
-              <div className="text-sm font-semibold">السحب ده هيعمل سلفة {formatEGP(split.advance)} — تتسد إزاي؟</div>
+              <div className="text-sm font-semibold">هذا السحب هيعمل سلفة {formatEGP(split.advance)} — تتسد كيف؟</div>
               <RepayModeFields mode={repayMode} setMode={setRepayMode} monthly={monthly} setMonthly={setMonthly} remaining={split.advance} isEmployee={isEmployee} />
-              {cards.partner.max_advance != null && <div className="text-[11px] text-muted-foreground">الحد الأقصى لسلفه {formatEGP(Number(cards.partner.max_advance))} — عليه دلوقتي {formatEGP(advNow)}</div>}
+              {cards.partner.max_advance != null && <div className="text-[11px] text-muted-foreground">الحد الأقصى لسلفه {formatEGP(Number(cards.partner.max_advance))} — عليه الآن {formatEGP(advNow)}</div>}
             </section>
           )}
 
@@ -188,9 +188,9 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
           <section className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label className="text-sm font-semibold">{isIn ? "تدخل خزنة فرع" : "تطلع من خزنة فرع"}</Label>
+              <Label className="text-sm font-semibold">{isIn ? "تدخل خزينة فرع" : "تطلع من خزينة فرع"}</Label>
               <Select value={branchId ?? ""} onValueChange={setBranchId}>
-                <SelectTrigger className="h-11 mt-1.5" data-testid="pm-branch"><SelectValue placeholder="اختار الفرع" /></SelectTrigger>
+                <SelectTrigger className="h-11 mt-1.5" data-testid="pm-branch"><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
                 <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
@@ -206,7 +206,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
               </Select>
               {hasAccounts && (
                 <div className="mt-2">
-                  <Label className="text-xs">{isIn ? "الحساب اللي الفلوس وصلت عليه *" : "الحساب اللي الفلوس اتحولت منه *"}</Label>
+                  <Label className="text-xs">{isIn ? "الحساب الذي الأموال وصلت عليه *" : "الحساب الذي الأموال تم تحويلها منه *"}</Label>
                   <VesselAccountSelect sending={!isIn} method={method} value={account} onChange={setAccount} className="mt-1" />
                 </div>
               )}
@@ -222,20 +222,20 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
           {amt > 0 && (
             <section className="rounded-xl border bg-muted/40 p-4 space-y-2 text-sm" data-testid="pm-effect">
-              <div className="font-semibold text-xs text-muted-foreground">اللي هيحصل</div>
+              <div className="font-semibold text-xs text-muted-foreground">الذي سيحدث</div>
               <EffectRow label="رأس ماله" before={formatEGP(capNow)} after={formatEGP(Math.max(capAfter, 0))} changed={Math.abs(capDelta) > 0.005}
                 note={month ? `من ${monthLabel(month)}` : undefined} />
               <EffectRow label="نسبته من الربح" before={pct(shareNow)} after={pct(shareAfter)} changed={!!active && Math.abs(shareAfter - shareNow) > 1e-6}
                 note={month ? `من ${monthLabel(month)}` : undefined} />
               {!isIn && split.profit > 0 && <EffectRow label="صافي ربحه" before={formatEGP(profitNow)} after={formatEGP(profitNow - split.profit)} changed />}
               {!isIn && split.advance > 0 && <EffectRow label="سلف عليه" before={formatEGP(advNow)} after={formatEGP(advNow + split.advance)} changed warn />}
-              {!isIn && <div className={`text-xs rounded-md p-2 ${split.advance > 0 ? "bg-warning/10" : "bg-background"}`}>هيتسجل: {withdrawalSentence(split) || "—"}</div>}
+              {!isIn && <div className={`text-xs rounded-md p-2 ${split.advance > 0 ? "bg-warning/10" : "bg-background"}`}>سيتم تسجيل: {withdrawalSentence(split) || "—"}</div>}
             </section>
           )}
         </div>
 
         <div className="flex items-center gap-2 border-t bg-background px-6 py-3">
-          <Button onClick={save} disabled={busy || !!problem} data-testid="pm-save">{busy ? "بيتسجل…" : isIn ? "سجّل المساهمة" : "سجّل السحب"}</Button>
+          <Button onClick={save} disabled={busy || !!problem} data-testid="pm-save">{busy ? "يتم تسجيل…" : isIn ? "سجّل المساهمة" : "سجّل السحب"}</Button>
           <Button variant="ghost" onClick={onClose}>رجوع</Button>
           {problem && amount !== "" && <span className="text-xs text-muted-foreground mr-auto" data-testid="pm-problem">{problem}</span>}
         </div>

@@ -29,13 +29,13 @@ const qty = (v: unknown) => n(v).toLocaleString("en-US");
 const COLS: { label: string; q: keyof Line; v: keyof Line; tone?: string }[] = [
   { label: "أول المدة", q: "opening_qty", v: "opening_value" },
   { label: "اشترينا (+)", q: "purchased_qty", v: "purchased_value", tone: "text-success" },
-  { label: "مرتجع بيع رجع (+)", q: "sale_return_qty", v: "sale_return_value", tone: "text-success" },
+  { label: "مردود بيع رجع (+)", q: "sale_return_qty", v: "sale_return_value", tone: "text-success" },
   { label: "تحويل وارد (+)", q: "transfer_in_qty", v: "transfer_in_value", tone: "text-success" },
-  { label: "اتباع بالتكلفة (−)", q: "sold_qty", v: "sold_cost", tone: "text-destructive" },
-  { label: "مرتجع شراء (−)", q: "purchase_return_qty", v: "purchase_return_value", tone: "text-destructive" },
+  { label: "تم بيع بالتكلفة (−)", q: "sold_qty", v: "sold_cost", tone: "text-destructive" },
+  { label: "مردود شراء (−)", q: "purchase_return_qty", v: "purchase_return_value", tone: "text-destructive" },
   { label: "تحويل صادر (−)", q: "transfer_out_qty", v: "transfer_out_value", tone: "text-destructive" },
   { label: "تسوية جرد (بمستند)", q: "count_qty", v: "count_value", tone: "text-warning" },
-  { label: "اتظبط على الفعلي (من غير قيد)", q: "unrecorded_qty", v: "unrecorded_value", tone: "text-muted-foreground" },
+  { label: "تم ضبط على الفعلي (من غير قيد)", q: "unrecorded_qty", v: "unrecorded_value", tone: "text-muted-foreground" },
 ];
 
 /**
@@ -110,7 +110,7 @@ export function StockMovementReport({ from, to }: { from: string; to: string }) 
       <tr className="text-xs">
         <th className="px-3 py-2.5 font-extrabold text-right">{first}</th>
         {COLS.map((c) => <th key={c.label} className="px-2 py-2.5 font-extrabold text-center whitespace-nowrap">{c.label}</th>)}
-        <th className="px-2 py-2.5 font-extrabold text-center bg-primary/10 whitespace-nowrap">الباقي دلوقتي</th>
+        <th className="px-2 py-2.5 font-extrabold text-center bg-primary/10 whitespace-nowrap">الباقي الآن</th>
         {withAvg && <th className="px-2 py-2.5 font-extrabold text-center whitespace-nowrap">متوسط التكلفة</th>}
       </tr>
       <tr className="text-[10px] text-muted-foreground"><th />{COLS.map((c) => <th key={c.label} className="pb-1.5 font-normal">قطع / قيمة</th>)}<th className="pb-1.5 font-normal">قطع / قيمة</th>{withAvg && <th />}</tr>
@@ -129,10 +129,10 @@ export function StockMovementReport({ from, to }: { from: string; to: string }) 
         )}
       </div>
       <p className="text-xs text-muted-foreground leading-6">
-        كل الأرقام بمتوسط التكلفة لكل فرع: اللي دخل بتكلفته، واللي طلع بمتوسط الفرع وقت ما طلع.
-        «الباقي دلوقتي» = الكمية الفعلية في المخزن × متوسط التكلفة.
-        «تسوية جرد» = كميات اتعدّلت بمستند تسوية (جرد أو تعديل كمية من شاشة المخزون).
-        «اتظبط على الفعلي» = الفرق بين حركات المستندات والكمية الفعلية اللي في المخزن. الكمية في السيستم = الفعلي، ومفيش مستند تسوية ولا قيد في الدفاتر للفرق ده (قرار المالك) — معروض هنا للعلم بس.
+        كل الأرقام بمتوسط التكلفة لكل فرع: الذي دخل بتكلفته، واللي طلع بمتوسط الفرع وقت ما طلع.
+        «الباقي الآن» = الكمية الفعلية في المخزن × متوسط التكلفة.
+        «تسوية جرد» = كميات تم عدّهّلت بمستند تسوية (جرد أو تعديل كمية من شاشة المخزون).
+        «تم ضبط على الفعلي» = الفرق بين حركات المستندات والكمية الفعلية التي في المخزن. الكمية في السيستم = الفعلي، ومفيش مستند تسوية ولا قيد في الدفاتر للفرق هذا (قرار المالك) — معروض هنا للعلم بس.
       </p>
       {err && <div className="text-sm text-destructive">{err}</div>}
 
@@ -180,7 +180,7 @@ export function StockMovementReport({ from, to }: { from: string; to: string }) 
                     <td className="px-2 py-2 text-center tabular-nums whitespace-nowrap">{formatEGP(n(p.avg_cost))}</td>
                   </tr>
                 ))}
-                {products !== null && shown.length === 0 && <tr><td colSpan={COLS.length + 3} className="p-6 text-center text-muted-foreground">مفيش أصناف</td></tr>}
+                {products !== null && shown.length === 0 && <tr><td colSpan={COLS.length + 3} className="p-6 text-center text-muted-foreground">لا يوجد أصناف</td></tr>}
               </tbody>
             </PermTable>
           </div>

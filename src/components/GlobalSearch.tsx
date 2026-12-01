@@ -99,7 +99,7 @@ export function GlobalSearch() {
               {q.trim().length < 2 && <div className="p-4 text-center text-xs text-muted-foreground">اكتب حرفين على الأقل. ↑↓ للتنقل و Enter للفتح.</div>}
               {error && <div className="p-4 text-center text-sm text-destructive">{error}</div>}
               {!loading && !error && q.trim().length >= 2 && hits.length === 0 && (
-                <div className="p-4 text-center text-sm text-muted-foreground">مفيش نتايج لـ «{q.trim()}»</div>
+                <div className="p-4 text-center text-sm text-muted-foreground">لا يوجد نتايج لـ «{q.trim()}»</div>
               )}
               {groups.map((g) => (
                 <CommandPrimitive.Group key={g.label} heading={g.label}

@@ -49,7 +49,7 @@ export function useUnsavedChanges(isDirty: boolean, message: string) {
       e.preventDefault();
       e.stopPropagation();
       void confirmAlert({
-        title: "لسه فيه بيانات مش متسجلة",
+        title: "لسه فيه بيانات غير متسجلة",
         description: message,
         confirmLabel: "أيوه، اخرج وسيبها",
         cancelLabel: "لأ، كمّل شغلي",

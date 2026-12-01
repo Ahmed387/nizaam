@@ -436,7 +436,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
               {group("أساسي", essential)}
               {group("تفاصيل", details)}
               <button type="button" data-testid="cols-reset-widths" disabled={!active} onClick={putAllBack}
-                title={active ? "كل الأعمدة ترجع لعرضها الأصلي — المخفي يفضل مخفي" : "مفيش ولا عمود اتغير مقاسه"}
+                title={active ? "كل الأعمدة ترجع لعرضها الأصلي — المخفي يفضل مخفي" : "لا يوجد ولا عمود تم تغييره مقاسه"}
                 className="mt-1 block w-full rounded-md border-t px-2 py-1.5 text-right text-xs hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent">
                 رجّع المقاسات الافتراضية
               </button>

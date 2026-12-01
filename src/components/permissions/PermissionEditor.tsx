@@ -40,7 +40,7 @@ export function PermissionEditor({ bind, personalNote }: { bind: EditorBinding; 
       <div className="relative">
         <Search className="w-4 h-4 absolute top-3 right-3 text-muted-foreground" aria-hidden="true" />
         <label htmlFor="perm-search" className="sr-only">بحث في الصلاحيات</label>
-        <Input id="perm-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن صفحة… (مثلاً: الخزنة، صافي الربح)" className="pr-9" />
+        <Input id="perm-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن صفحة… (مثلاً: الخزينة، صافي الربح)" className="pr-9" />
       </div>
 
       {!q.trim() && (
@@ -51,7 +51,7 @@ export function PermissionEditor({ bind, personalNote }: { bind: EditorBinding; 
               <button key={s.id} type="button" role="tab" aria-selected={sel} onClick={() => setTab(s.id)}
                 className={`flex flex-col items-center gap-0.5 rounded-xl border px-2 py-2.5 min-h-[60px] transition-colors ${sel ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:border-primary/50"}`}>
                 <span className="font-extrabold">{s.label}</span>
-                <span className="text-xs opacity-85">{s.id === "personal" ? "بتاعتك انت بس" : `${countOn(s)} من ${s.pages.length} ظاهرين`}</span>
+                <span className="text-xs opacity-85">{s.id === "personal" ? "الخاصة بك أنت بس" : `${countOn(s)} من ${s.pages.length} ظاهرين`}</span>
               </button>
             );
           })}
@@ -69,12 +69,12 @@ export function PermissionEditor({ bind, personalNote }: { bind: EditorBinding; 
           <div className="p-5 flex items-start gap-3">
             <Lock className="w-5 h-5 text-warning shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
-              <div className="font-extrabold">المصاريف الشخصية بتاعتك انت بس</div>
-              <div className="text-sm text-muted-foreground leading-relaxed">{personalNote ?? "مش بتتفتح من هنا. بتختار مين يشوفها من تاب «المصاريف الشخصية» زي ما هي دلوقتي."}</div>
+              <div className="font-extrabold">المصاريف الشخصية الخاصة بك أنت بس</div>
+              <div className="text-sm text-muted-foreground leading-relaxed">{personalNote ?? "لا يتم فتحه من هنا. تختار مين يشوفها من تاب «المصاريف الشخصية» زي ما هي الآن."}</div>
             </div>
           </div>
         )}
-        {q.trim() && !pages.length && <div className="p-6 text-sm text-muted-foreground text-center">مفيش صفحة بالاسم ده.</div>}
+        {q.trim() && !pages.length && <div className="p-6 text-sm text-muted-foreground text-center">لا توجد صفحة بالاسم هذا.</div>}
 
         {pages.map((p) => {
           const onKey = pageOnKey(p);

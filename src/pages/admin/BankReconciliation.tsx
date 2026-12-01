@@ -65,7 +65,7 @@ export default function BankReconciliation() {
       payment_method: acctForm.branch_id && acctForm.payment_method ? acctForm.payment_method : null,
     });
     if (error) { toast.error(error.message); return; }
-    toast.success("تم إضافة الحساب البنكي");
+    toast.success("تمت إضافة الحساب البنكي");
     setOpenAcct(false);
     setAcctForm({ name: "", bank_name: "", account_number: "", currency: "EGP", gl_account_id: "", opening_balance: "0", branch_id: "", payment_method: "" });
     load();
@@ -114,7 +114,7 @@ export default function BankReconciliation() {
                     <div><Label>الرصيد الافتتاحي</Label><Input type="number" value={acctForm.opening_balance} onChange={e => setAcctForm({ ...acctForm, opening_balance: e.target.value })} /></div>
                   </div>
                   <div className="grid grid-cols-2 gap-3 rounded border border-primary/30 p-2">
-                    <div className="col-span-2 text-xs text-muted-foreground">وعاء السيستم اللي الكشف ده بتاعه — المطابقة هتبقى مع حركات الوعاء ده في الفرع ده بس (الأفضل).</div>
+                    <div className="col-span-2 text-xs text-muted-foreground">وعاء السيستم الذي هذا الكشف الخاص — المطابقة هتبقى مع حركات هذا الوعاء في هذا الفرع بس (الأفضل).</div>
                     <div>
                       <Label>الفرع</Label>
                       <Select value={acctForm.branch_id} onValueChange={v => setAcctForm({ ...acctForm, branch_id: v })}>

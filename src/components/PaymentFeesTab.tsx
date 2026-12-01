@@ -119,7 +119,7 @@ export function PaymentFeesTab() {
   };
 
   const removeCustom = async (key: string) => {
-    if (!(await confirmAlert({ title: "حذف طريقة الدفع دي؟", description: "بتتمسح بس لو مفيش عليها ولا حركة. لو عليها حركات عطّلها بدل ما تمسحها.", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if (!(await confirmAlert({ title: "حذف طريقة هذه الدفع؟", description: "يتم حذف بس لو لا يوجد عليها ولا حركة. لو عليها حركات عطّلها بدل ما تمسحها.", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
     const { error } = await supabase.from("transfer_fees").delete().eq("payment_method", key);
     if (error) return toast.error(error.message.includes("حركات") ? error.message : `ماتمسحتش: ${error.message}`);
     toast.success("تم الحذف");
@@ -133,7 +133,7 @@ export function PaymentFeesTab() {
     <div className="space-y-4 max-w-2xl mx-auto">
       <div className="card-elevated p-4 text-sm bg-info/5 border border-info/20 flex items-center justify-between gap-3">
         <p className="text-muted-foreground flex-1">
-          فعّل/عطّل طرق الدفع. العمولة مبقتش من هنا: اللي بيعمل العملية بيكتبها بنفسه (مفيش / رقم ثابت / نسبة) وقت البيع أو السند أو التحويل. تقدر تضيف طرق دفع جديدة وهتظهر تلقائياً في صفحة المبيعات.
+          فعّل/عطّل طرق الدفع. العمولة مبقتش من هنا: الذي بيعمل العملية يكتبها بنفسه (لا يوجد / رقم ثابت / نسبة) وقت البيع أو السند أو التحويل. تقدر تضيف طرق دفع جديدة وهتظهر تلقائياً في صفحة المبيعات.
         </p>
         <Button size="sm" className="gap-2 shrink-0" onClick={() => setAddOpen(true)}>
           <Plus className="w-4 h-4" /> إضافة طريقة
@@ -180,7 +180,7 @@ export function PaymentFeesTab() {
             <div className="flex items-center justify-between gap-3 mb-3 rounded-md border border-border/60 p-2.5">
               <div className="text-sm">
                 <div className="font-semibold">تظهر في اختيارات الدفع</div>
-                <div className="text-xs text-muted-foreground">لو قفلتها: مش هتظهر وإنت بتختار طريقة الدفع في البيع والشراء والمرتجعات والسندات. حركاتها القديمة ورصيدها والتحويل منها بيفضلوا زي ما هما.</div>
+                <div className="text-xs text-muted-foreground">لو قفلتها: غير ستظهر وإنت تختار طريقة الدفع في البيع والشراء والمردودات والسندات. حركاتها القديمة ورصيدها والتحويل منها يبقون زي ما هما.</div>
               </div>
               <Switch checked={f.show_in_payments !== false} onCheckedChange={(v) => updateRow(f.payment_method, { show_in_payments: v })} />
             </div>
@@ -188,7 +188,7 @@ export function PaymentFeesTab() {
             {!f.is_builtin && (
               <div className="flex items-center justify-between gap-3 mb-3 rounded-md border border-border/60 p-2.5">
                 <div className="text-sm">
-                  <div className="font-semibold">وعاء دفتري (مش فلوس حقيقية)</div>
+                  <div className="font-semibold">وعاء دفتري (غير أموال حقيقية)</div>
                   <div className="text-xs text-muted-foreground">زي «خصومات / عروض الشركات»: من غير رقم تحويل ولا عمولة، وممكن رصيده يبقى بالسالب.</div>
                 </div>
                 <Switch checked={f.kind === "virtual"} onCheckedChange={(v) => updateRow(f.payment_method, { kind: v ? "virtual" : "wallet", ...(v ? { fee_value: 0 } : {}) })} />
@@ -216,7 +216,7 @@ export function PaymentFeesTab() {
             </div>
             <div className="flex items-center justify-between gap-3 rounded-md border border-border/60 p-2.5">
               <div className="text-sm">
-                <div className="font-semibold">وعاء دفتري (مش فلوس حقيقية)</div>
+                <div className="font-semibold">وعاء دفتري (غير أموال حقيقية)</div>
                 <div className="text-xs text-muted-foreground">من غير رقم تحويل ولا عمولة، وممكن رصيده يبقى بالسالب.</div>
               </div>
               <Switch checked={newM.kind === "virtual"} onCheckedChange={(v) => setNewM({ ...newM, kind: v ? "virtual" : "wallet" })} />

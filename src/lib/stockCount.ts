@@ -27,7 +27,7 @@ export function countWaitingFor(status: CountStatus): string {
     case "reviewing": return "مستني مراجعة المدير";
     case "pending_approval": return "مستني اعتماد صاحب الشركة";
     case "closed": return "اتعتمد";
-    case "cancelled": return "اتلغى";
+    case "cancelled": return "ملغى";
     default: return "—";
   }
 }

@@ -30,7 +30,7 @@ export function SettleWithoutMoneyButton(p: Props) {
   if (!isOwner) return null;
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}><Scale className="w-4 h-4 ml-1" /> تسوية رصيد بدون فلوس</Button>
+      <Button variant="outline" onClick={() => setOpen(true)}><Scale className="w-4 h-4 ml-1" /> تسوية رصيد بدون أموال</Button>
       {open && <SettleWithoutMoneyDialog {...p} open={open} onOpenChange={setOpen} />}
     </>
   );
@@ -80,13 +80,13 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
     const input = { branchId, side: sd, direction, amount: amt, date, reason };
     const problem = settleProblem(input, cairoTodayDay());
     if (problem) return toast.error(problem);
-    if (direction && !directionAllowed(sd, direction, net)) return toast.error("الاتجاه ده عكس رصيده في الفرع ده");
-    if (isOver && !over) return toast.error("المبلغ أكبر من رصيده — اختار: لحد الصفر بس ولا كمّل ويقلب");
+    if (direction && !directionAllowed(sd, direction, net)) return toast.error("هذا الاتجاه عكس رصيده في هذا الفرع");
+    if (isOver && !over) return toast.error("المبلغ أكبر من رصيده — اختر: لحد الصفر بس ولا كمّل ويقلب");
     const send = isOver && over === "zero" ? { ...input, amount: Math.abs(net) } : input;
     setBusy(true);
     try {
       const res = await settleContactWithoutMoney(contactId, send, isOver && over === "flip");
-      toast.success(`اتسجلت التسوية ${res?.settlement_number ?? ""} — ${settleEffect(sd, direction, send.amount).split(" — ")[0]}`);
+      toast.success(`تم تسجيل التسوية ${res?.settlement_number ?? ""} — ${settleEffect(sd, direction, send.amount).split(" — ")[0]}`);
       setAmount(""); setReason("");
       load(); onDone?.();
     } catch (e: any) {
@@ -100,9 +100,9 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dir="rtl" className="max-w-lg max-h-[90vh] overflow-y-auto" data-testid="swm-dialog">
         <DialogHeader>
-          <DialogTitle>تسوية رصيد {contactName} بدون فلوس</DialogTitle>
+          <DialogTitle>تسوية رصيد {contactName} بدون أموال</DialogTitle>
           <DialogDescription>
-            الرصيد بيقل على «أرباح السنين اللي فاتت». مفيش فلوس بتدخل أو تطلع من أي خزنة، وربح 2026 ما بيتغيرش.
+            الرصيد يقل على «أرباح السنين الذين فاتت». لا يوجد أموال تدخل أو تطلع من أي خزينة، وربح 2026 ما يتم تغييره.
           </DialogDescription>
         </DialogHeader>
 
@@ -120,12 +120,12 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
           {info === null ? <div className="text-muted-foreground">بيحمّل الرصيد…</div>
             : withBal.length === 0 ? (
               <div className="rounded-md border border-dashed p-3 text-center text-muted-foreground" data-testid="swm-empty">
-                مفيش رصيد على حساب ال{sd === "customer" ? "عميل" : "مورد"} في أي فرع — مفيش حاجة تتسوّى.
+                لا يوجد رصيد على حساب ال{sd === "customer" ? "عميل" : "مورد"} في أي فرع — لا شيء تتسوّى.
               </div>
             ) : (
               <>
                 <div>
-                  <Label>الفرع (اللي ليه فيه رصيد بس)</Label>
+                  <Label>الفرع (الذي له فيه رصيد بس)</Label>
                   <div className="mt-1">
                     <BranchBalancePick prefix="swm" value={branchId} onPick={setBranchId} text={(n) => balanceText(sd, n)}
                       items={withBal.map((b) => ({ id: b.branch_id, name: b.branch, net: Number(b[sd]) }))} />
@@ -141,7 +141,7 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
                           direction === d.value ? "border-primary bg-primary/10" : "border-border bg-background hover:bg-muted",
                           !ok && "opacity-50 cursor-not-allowed hover:bg-background")}>
                         <div className="font-semibold">{d.label}</div>
-                        {!ok && <div className="text-xs text-muted-foreground">مش متاح — رصيده {balanceText(sd, net)}</div>}
+                        {!ok && <div className="text-xs text-muted-foreground">غير متاح — رصيده {balanceText(sd, net)}</div>}
                       </button>
                     );
                   })}
@@ -158,7 +158,7 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
                 </div>
                 {isOver && (
                   <div className="rounded-md border border-warning/50 bg-warning/5 p-2 space-y-2" data-testid="swm-over">
-                    <div className="font-semibold">المبلغ {formatEGP(amt)} أكبر من رصيده ({balanceText(sd, net)}) — انت تقرر:</div>
+                    <div className="font-semibold">المبلغ {formatEGP(amt)} أكبر من رصيده ({balanceText(sd, net)}) — أنت تقرر:</div>
                     <ChoiceCards prefix="swm-over" value={over} onPick={setOver} options={[
                       { value: "zero", title: `سوّي لحد الصفر بس (${formatEGP(Math.abs(net))})`, note: "رصيده يبقى صفر، والباقي ما يتسجلش." },
                       { value: "flip", title: `كمّل بـ ${formatEGP(amt)} ويقلب`, note: `رصيده يبقى ${balanceText(sd, balanceAfter(net, amt))}.` },

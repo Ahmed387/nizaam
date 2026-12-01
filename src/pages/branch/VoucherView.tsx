@@ -27,7 +27,7 @@ export default function VoucherView() {
 
   return (
     <BranchLayout>
-      {missing && <div className="p-8 text-center text-muted-foreground">السند مش موجود أو مش مسموح لك تشوفه</div>}
+      {missing && <div className="p-8 text-center text-muted-foreground">السند غير موجود أو غير مسموح لك تشوفه</div>}
       {!v && !missing && <div className="p-8 text-center text-muted-foreground">جاري التحميل...</div>}
       {v && !edit && (
         <VoucherViewDialog voucher={v} open onOpenChange={(o) => { if (!o) back(); }} categoryName={v.voucher_categories?.name}

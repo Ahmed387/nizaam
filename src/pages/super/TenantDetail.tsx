@@ -88,7 +88,7 @@ export default function TenantDetail() {
     } as any);
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error, "تعديل الشركة"));
-    toast.success("اتحفظ");
+    toast.success("تم حفظ");
     load();
   };
 
@@ -97,7 +97,7 @@ export default function TenantDetail() {
     const { error } = await supabase.rpc("super_set_branch_paused" as any, { p_branch: b.id, p_paused: paused, p_reason: reason ?? null } as any);
     setBusy(null);
     if (error) return toast.error(rpcErrorText(error, "إيقاف الفرع"));
-    toast.success(paused ? `اتوقف ${branchLabel(b.name)} — موظفينه مش هيقدروا يدخلوه` : `${branchLabel(b.name)} اشتغل تاني`);
+    toast.success(paused ? `تم إيقاف ${branchLabel(b.name)} — موظفينه غير سيستطيعون يدخلوه` : `${branchLabel(b.name)} اشتغل تاني`);
     setPauseTarget(null); setPauseReason("");
     load();
   };
@@ -107,7 +107,7 @@ export default function TenantDetail() {
     const { error } = await supabase.rpc("super_delete_branch" as any, { p_branch: b.id } as any);
     setBusy(null);
     if (error) return toast.error(rpcErrorText(error, "حذف الفرع"));
-    toast.success(`اتحذف ${branchLabel(b.name)}`);
+    toast.success(`تم حذف ${branchLabel(b.name)}`);
     load();
   };
 
@@ -122,7 +122,7 @@ export default function TenantDetail() {
       await logAudit({ userId: user.id, userName: profile.name, tenantId: t.id, action: "UPDATE", entity: "Tenant", entityId: t.id,
         details: { event: suspend ? "suspend" : "activate", reason: payload.suspension_reason, tenant: t.name } });
     }
-    toast.success(suspend ? "اتوقفت الشركة — صاحبها وموظفينها مش هيقدروا يدخلوا" : "الشركة اشتغلت تاني");
+    toast.success(suspend ? "تم إيقاف الشركة — صاحبها وموظفينها غير سيستطيعون يدخلوا" : "الشركة اشتغلت تاني");
     setSuspendOpen(false); setSuspendReason("");
     load();
   };
@@ -133,7 +133,7 @@ export default function TenantDetail() {
     const { error } = await supabase.rpc("super_delete_tenant" as any, { p_tenant: t.id, p_confirm_name: confirmName } as any);
     setBusy(null);
     if (error) return toast.error(rpcErrorText(error, "حذف الشركة"));
-    toast.success(`اتحذفت شركة ${t.name}`);
+    toast.success(`تم حذف شركة ${t.name}`);
     nav("/super/tenants", { replace: true });
   };
 
@@ -153,7 +153,7 @@ export default function TenantDetail() {
     return <SuperAdminLayout><div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div></SuperAdminLayout>;
   }
   if (!t) {
-    return <SuperAdminLayout><div className="card-elevated p-10 text-center text-muted-foreground">الشركة مش موجودة. <Link className="text-primary font-bold" to="/super/tenants">ارجع للشركات</Link></div></SuperAdminLayout>;
+    return <SuperAdminLayout><div className="card-elevated p-10 text-center text-muted-foreground">الشركة غير موجودة. <Link className="text-primary font-bold" to="/super/tenants">ارجع للشركات</Link></div></SuperAdminLayout>;
   }
 
   return (
@@ -177,12 +177,12 @@ export default function TenantDetail() {
           <div className="grid gap-1">
             <Label htmlFor="t-limit">عدد الفروع المسموح</Label>
             <Input id="t-limit" type="number" min={Math.max(1, used)} dir="ltr" value={form.max_branches} onChange={(e) => setForm({ ...form, max_branches: e.target.value })} />
-            <span className="text-xs text-muted-foreground">عندها {used} فروع دلوقتي — العدد ماينفعش يقل عن كده.</span>
+            <span className="text-xs text-muted-foreground">عندها {used} فروع الآن — العدد ماينفعش يقل عن هكذا.</span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold">أصحابها:</span>
-          {owners.length === 0 && <span className="text-sm text-muted-foreground">مفيش</span>}
+          {owners.length === 0 && <span className="text-sm text-muted-foreground">لا يوجد</span>}
           {owners.map((o) => (
             <span key={o.id} className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3 py-1 text-sm font-bold">
               {o.name ?? o.email}
@@ -216,7 +216,7 @@ export default function TenantDetail() {
             </thead>
             <tbody>
               {branches.length === 0 && (
-                <tr><td colSpan={5} className="p-6 text-center text-muted-foreground">لسه مفيش فروع — صاحب الشركة هو اللي بيضيفها.</td></tr>
+                <tr><td colSpan={5} className="p-6 text-center text-muted-foreground">لسه لا توجد فروع — صاحب الشركة هو الذي بيضيفها.</td></tr>
               )}
               {branches.map((b) => (
                 <tr key={b.id} className="border-t">
@@ -241,7 +241,7 @@ export default function TenantDetail() {
                         </Button>
                       )}
                       <Button size="sm" variant="outline" className="text-destructive border-destructive/40" disabled={busy === b.id}
-                        onClick={() => deleteBranch(b)} title="بيتحذف بس لو الفرع فاضي — غير كده يتوقف">
+                        onClick={() => deleteBranch(b)} title="يتم حذف بس لو الفرع فاضي — غير هكذا يتوقف">
                         <Trash2 className="w-4 h-4 ml-1" /> حذف
                       </Button>
                     </div>
@@ -251,12 +251,12 @@ export default function TenantDetail() {
             </tbody>
           </PermTable>
         </div>
-        <p className="text-sm text-muted-foreground">«حذف» بيشتغل بس لفرع لسه مافيهوش ولا فاتورة ولا فلوس ولا موظفين. اللي فيه شغل بيتوقف بس، وتاريخه بيفضل محفوظ.</p>
+        <p className="text-sm text-muted-foreground">«حذف» يعمل بس لفرع لسه مافيهوش ولا فاتورة ولا أموال ولا موظفين. الذي فيه شغل يتم إيقافه بس، وتاريخه يبقى محفوظ.</p>
       </section>
 
       <section className="rounded-xl border border-destructive/30 bg-destructive/5 p-5 grid gap-3">
         <h2 className="text-lg font-extrabold text-destructive">إيقاف أو حذف الشركة</h2>
-        <p className="text-sm text-muted-foreground">الإيقاف بيمنع صاحب الشركة وكل موظفينها من الدخول لحد ما تشغّلها تاني. البيانات كلها بتفضل زي ما هي.</p>
+        <p className="text-sm text-muted-foreground">الإيقاف بيمنع صاحب الشركة وكل موظفينها من الدخول لحد ما تشغّلها تاني. البيانات كلها تبقى زي ما هي.</p>
         <div className="flex flex-wrap gap-2">
           {t.is_suspended ? (
             <Button className="bg-success text-success-foreground hover:bg-success/90" onClick={() => toggleSuspend(false)}><CheckCircle2 className="w-4 h-4 ml-1" /> تشغيل الشركة تاني</Button>
@@ -273,7 +273,7 @@ export default function TenantDetail() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>إيقاف فرع «{pauseTarget?.name}» مؤقتاً</DialogTitle>
-            <DialogDescription>موظفين الفرع ده مش هيقدروا يدخلوه، ومحدش هيقدر يسجّل فيه حاجة. صاحب الشركة هيفضل يشوف بياناته. الفروع التانية شغالة عادي.</DialogDescription>
+            <DialogDescription>موظفين هذا الفرع غير سيستطيعون يدخلوه، ومحدش سيستطيع يسجّل فيه شيء. صاحب الشركة سيبقى يشوف بياناته. الفروع التانية شغالة عادي.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1"><Label htmlFor="p-reason">السبب (اختياري)</Label><Textarea id="p-reason" value={pauseReason} onChange={(e) => setPauseReason(e.target.value)} /></div>
           <DialogFooter>
@@ -287,7 +287,7 @@ export default function TenantDetail() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>إيقاف شركة «{t.name}»</DialogTitle>
-            <DialogDescription>كل المستخدمين هيتعملهم تسجيل خروج ومش هيقدروا يدخلوا لحد ما تشغّلها تاني. البيانات بتفضل محفوظة.</DialogDescription>
+            <DialogDescription>كل المستخدمين سيتم إنشاؤه تسجيل خروج ومش سيستطيعون يدخلوا لحد ما تشغّلها تاني. البيانات تبقى محفوظة.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1"><Label htmlFor="s-reason">السبب (اختياري)</Label><Textarea id="s-reason" value={suspendReason} onChange={(e) => setSuspendReason(e.target.value)} /></div>
           <DialogFooter>
@@ -301,7 +301,7 @@ export default function TenantDetail() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>حذف شركة «{t.name}» نهائياً</DialogTitle>
-            <DialogDescription>الحذف مش بيرجع. بيشتغل بس لو الشركة لسه فاضية (مافيهاش فواتير ولا فلوس ولا منتجات ولا موظفين). لو فيها شغل، وقّفها بدل الحذف.</DialogDescription>
+            <DialogDescription>الحذف لا يعود. يعمل بس لو الشركة لسه فاضية (مافيهاش فواتير ولا أموال ولا منتجات ولا موظفين). لو فيها شغل، وقّفها بدل الحذف.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1">
             <Label htmlFor="c-name">اكتب اسم الشركة بالظبط للتأكيد</Label>
@@ -326,7 +326,7 @@ export default function TenantDetail() {
             <Input dir="ltr" value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="new-password" />
             <Button type="button" variant="outline" onClick={() => setPwd(suggestPassword())}>اقتراح</Button>
           </div>
-          <p className="text-sm text-muted-foreground">الباسورد القديم هيبطل يشتغل. انسخ الجديد وابعته لصاحب الشركة — مش هيظهر تاني.</p>
+          <p className="text-sm text-muted-foreground">الباسورد القديم هيبطل يشتغل. انسخ الجديد وابعته لصاحب الشركة — غير سيظهر تاني.</p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPwdUser(null)}>إلغاء</Button>
             <Button className="btn-gradient" disabled={busy === "pwd"} onClick={setPassword}>{busy === "pwd" && <Loader2 className="w-4 h-4 ml-1 animate-spin" />} حفظ ونسخ</Button>

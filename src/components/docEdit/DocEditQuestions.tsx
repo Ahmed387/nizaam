@@ -59,22 +59,22 @@ export function useDocEditQuestions() {
       <Dialog open={step === "returns"} onOpenChange={(o) => { if (!o) finish(null); }}>
         <DialogContent dir="rtl" className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-warning" /> المستند ده عليه مرتجع</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-warning" /> هذا المستند عليه مردود</DialogTitle>
             <DialogDescription>
-              عليه {opts.returns?.numbers.join("، ")}. هتلغي المرتجع ولا هتسيبه؟
+              عليه {opts.returns?.numbers.join("، ")}. هتلغي المردود ولا هتسيبه؟
             </DialogDescription>
           </DialogHeader>
           {(opts.returns?.effects.length ?? 0) > 0 && (
             <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm space-y-1">
-              <div className="font-semibold">لو سبت المرتجع:</div>
+              <div className="font-semibold">لو سبت المردود:</div>
               {opts.returns!.effects.map((e) => <div key={e}>• {e}</div>)}
             </div>
           )}
           <DialogFooter className="flex-wrap gap-2 sm:justify-start">
-            <Button onClick={() => { answers.current.returnAction = "cancel"; next("returns"); }}>الغي المرتجع وكمّل</Button>
-            <Button variant="secondary" onClick={() => { answers.current.returnAction = "keep"; next("returns"); }}>سيب المرتجع وكمّل</Button>
+            <Button onClick={() => { answers.current.returnAction = "cancel"; next("returns"); }}>الغي المردود وكمّل</Button>
+            <Button variant="secondary" onClick={() => { answers.current.returnAction = "keep"; next("returns"); }}>سيب المردود وكمّل</Button>
             {opts.returns?.onEditReturn && (
-              <Button variant="outline" onClick={() => { finish(null); opts.returns?.onEditReturn?.(); }}>عدّل المرتجع</Button>
+              <Button variant="outline" onClick={() => { finish(null); opts.returns?.onEditReturn?.(); }}>عدّل المردود</Button>
             )}
             <Button variant="ghost" onClick={() => finish(null)}><Undo2 className="w-4 h-4 ml-1" /> رجوع</Button>
           </DialogFooter>
@@ -86,27 +86,27 @@ export function useDocEditQuestions() {
           <DialogHeader>
             <DialogTitle>{word} دافع أكتر من الإجمالي الجديد</DialogTitle>
             <DialogDescription>
-              الفرق {formatEGP(opts.excess?.amount ?? 0)}. يفضل على حسابه، ولا يرجعله دلوقتي؟
+              الفرق {formatEGP(opts.excess?.amount ?? 0)}. يفضل على حسابه، ولا يرجعله الآن؟
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label>لو هيرجعله دلوقتي: من أنهي وعاء</Label>
+            <Label>لو هيرجعله الآن: من أنهي وعاء</Label>
             <Select value={method} onValueChange={setMethod}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {(methods.length ? methods : [{ value: "cash", label: "نقدي", is_builtin: true, is_enabled: true }]).map((m) => (
-                  <SelectItem key={m.value} value={m.value}>{m.label}{m.value === opts.excess?.defaultMethod ? " (اللي دفع بيه)" : ""}</SelectItem>
+                  <SelectItem key={m.value} value={m.value}>{m.label}{m.value === opts.excess?.defaultMethod ? " (الذي دفع بيه)" : ""}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {fee > 0 && <p className="text-xs text-muted-foreground">عمولة الوعاء ده: {formatEGP(fee)}</p>}
+            {fee > 0 && <p className="text-xs text-muted-foreground">عمولة هذا الوعاء: {formatEGP(fee)}</p>}
           </div>
           <DialogFooter className="flex-wrap gap-2 sm:justify-start">
             <Button variant="secondary" onClick={() => { answers.current.excess = { action: "keep", amount: opts.excess!.amount }; finish(answers.current); }}>
               يفضل على حسابه
             </Button>
             <Button onClick={() => { answers.current.excess = { action: "refund", amount: opts.excess!.amount, method }; finish(answers.current); }}>
-              يرجعله {formatEGP(opts.excess?.amount ?? 0)} دلوقتي
+              يرجعله {formatEGP(opts.excess?.amount ?? 0)} الآن
             </Button>
             <Button variant="ghost" onClick={() => finish(null)}>رجوع</Button>
           </DialogFooter>

@@ -129,7 +129,7 @@ export function SystemAuditWidgets() {
                     <Alert key={v.branch_id ?? "none"} variant="destructive" className="py-2">
                       <AlertDescription className="text-xs leading-relaxed">
                         <span className="font-bold">{v.branch_name ?? "بدون فرع"}</span> — فرق {fmt(v.variance)} جنيه
-                        <div className="text-[11px] opacity-80">الخزنة: {fmt(v.treasury_balance)} • الدفاتر: {fmt(v.gl_balance)}</div>
+                        <div className="text-[11px] opacity-80">الخزينة: {fmt(v.treasury_balance)} • الدفاتر: {fmt(v.gl_balance)}</div>
                       </AlertDescription>
                     </Alert>
                   ))
@@ -157,7 +157,7 @@ export function SystemAuditWidgets() {
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : state.vouchersNoCategory === 0 && state.staleInvoices === 0 ? (
-              <OkLine text="مفيش مشاكل في العمليات" />
+              <OkLine text="لا يوجد مشاكل في العمليات" />
             ) : (
               <>
                 {state.vouchersNoCategory > 0 && (
@@ -186,13 +186,13 @@ export function SystemAuditWidgets() {
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : state.invoicesNoItems === 0 ? (
-              <OkLine text="مفيش بيانات يتيمة في آخر الفواتير" />
+              <OkLine text="لا توجد بيانات يتيمة في آخر الفواتير" />
             ) : (
               <div className="rounded-lg border border-warning/30 bg-warning/5 p-2 text-xs">
                 فيه <span className="font-bold">{state.invoicesNoItems}</span> فاتورة من غير أي أصناف — راجعها أو احذفها.
               </div>
             )}
-            <div className="text-[11px] text-muted-foreground">الفحص بيتم على آخر 500 فاتورة للحفاظ على سرعة النظام.</div>
+            <div className="text-[11px] text-muted-foreground">الفحص يتم على آخر 500 فاتورة للحفاظ على سرعة النظام.</div>
           </CardContent>
         </Card>
       </div>

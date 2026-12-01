@@ -53,7 +53,7 @@ export function ShiftSchedulesTab() {
   }, [branches.length]);
 
   const add = async () => {
-    if (!draft.branch_id) return toast.error("اختار الفرع");
+    if (!draft.branch_id) return toast.error("اختر الفرع");
     if (!draft.shift_name.trim()) return toast.error("اكتب اسم الوردية");
     if (draft.is_extra && !draft.shift_date) return toast.error("حدد تاريخ الوردية الاستثنائية");
     setSaving(true);
@@ -128,7 +128,7 @@ export function ShiftSchedulesTab() {
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : (<><Plus className="w-4 h-4 me-2" />إضافة الوردية</>)}
         </Button>
         <div className="text-[11px] text-muted-foreground">
-          الوردية اللي بتعدي منتصف الليل (مثلاً 16:15 إلى 00:00) مدعومة تلقائيًا. البيع بيتوقف قبل نهاية الوردية بـ 10 دقائق.
+          الوردية التي بتعدي منتصف الليل (مثلاً 16:15 إلى 00:00) مدعومة تلقائيًا. البيع يتم إيقافه قبل نهاية الوردية بـ 10 دقائق.
         </div>
       </Card>
 
@@ -138,7 +138,7 @@ export function ShiftSchedulesTab() {
           <Card key={b.id} className="p-4">
             <div className="font-bold text-sm mb-3">{b.name}</div>
             {list.length === 0 ? (
-              <div className="text-xs text-muted-foreground">مفيش ورديات محددة للفرع ده — القفل التلقائي هيشتغل بالساعات الافتراضية.</div>
+              <div className="text-xs text-muted-foreground">لا توجد ورديات محددة للفرع هذا — القفل التلقائي سيعمل بالساعات الافتراضية.</div>
             ) : (
               <div className="space-y-2">
                 {list.map((r) => (

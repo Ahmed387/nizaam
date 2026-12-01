@@ -47,7 +47,7 @@ export default function BranchRequests() {
     } as any);
     setBusy(null);
     if (error) return toast.error(rpcErrorText(error, "الرد على الطلب"));
-    toast.success(approve ? `اتوافق — الحد بقى ${(data as any)?.new_limit} فروع` : "اترفض الطلب");
+    toast.success(approve ? `تمت موافقة — الحد بقى ${(data as any)?.new_limit} فروع` : "تم رفض الطلب");
     load();
   };
 
@@ -62,7 +62,7 @@ export default function BranchRequests() {
         <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
       ) : (
         <div className="grid gap-4">
-          {pending.length === 0 && <div className="card-elevated p-8 text-center text-muted-foreground">مفيش طلبات مستنية دلوقتي.</div>}
+          {pending.length === 0 && <div className="card-elevated p-8 text-center text-muted-foreground">لا توجد طلبات مستنية الآن.</div>}
           {pending.map((q) => {
             const val = custom[q.id] ?? String(q.limit_at_request + 1);
             return (
@@ -93,7 +93,7 @@ export default function BranchRequests() {
                         const n = Number(val);
                         if (!Number.isInteger(n) || n <= q.branches_at_request) return toast.error(`العدد لازم يكون أكبر من ${q.branches_at_request}`);
                         decide(q, true, n);
-                      }}>موافقة بالعدد ده</Button>
+                      }}>موافقة بالعدد هذا</Button>
                   </div>
                 </div>
               </article>
@@ -113,7 +113,7 @@ export default function BranchRequests() {
                       <tr key={q.id} className="border-t">
                         <td className="p-3 font-semibold">{names[q.tenant_id] ?? "—"}</td>
                         <td className="p-3">{q.branch_name ?? "—"}</td>
-                        <td className="p-3">{q.status === "approved" ? `اتوافق (الحد ${q.new_limit})` : "اترفض"}</td>
+                        <td className="p-3">{q.status === "approved" ? `تمت موافقة (الحد ${q.new_limit})` : "تم رفض"}</td>
                         <td className="p-3 text-muted-foreground">{q.decided_at ? new Date(q.decided_at).toLocaleDateString("ar-EG") : "—"}</td>
                       </tr>
                     ))}

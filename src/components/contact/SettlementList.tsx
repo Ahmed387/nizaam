@@ -39,7 +39,7 @@ export function SettlementList({ list, branchName, onChanged }: {
   const pl = row?.kind === "profit_loss";
   return (
     <div className="mt-2 min-w-0 border-t pt-3" data-testid="settle-list">
-      <div className="mb-2 text-sm font-semibold">التسويات اللي اتعملت</div>
+      <div className="mb-2 text-sm font-semibold">التسويات التي تم إنشاؤها</div>
       <div className="max-w-full overflow-x-auto">
       <PermTable className="w-full text-xs">
         <thead><tr><th className="text-right">الرقم</th><th className="text-right">التاريخ</th><th className="text-right">النوع</th>
@@ -71,8 +71,8 @@ export function SettlementList({ list, branchName, onChanged }: {
             <DialogTitle>إلغاء التسوية {row?.settlement_number}</DialogTitle>
             <DialogDescription>
               {pl
-                ? `الرصيد يرجع زي ما كان، و${row?.result === "gain" ? "الربح" : "الخسارة"} (${formatEGP(row?.amount ?? 0)}) تتشال من ربح شهرها. الخزن الحقيقية ما تتحركش. لو فترة يومها مقفولة الإلغاء هيترفض.`
-                : "الرصيد يرجع زي ما كان، والإلغاء بيتسجل في يوم التسوية نفسه. الخزن الحقيقية ما تتحركش."}
+                ? `الرصيد يرجع زي ما كان، و${row?.result === "gain" ? "الربح" : "الخسارة"} (${formatEGP(row?.amount ?? 0)}) تتشال من ربح شهرها. الخزن الحقيقية ما تتحركش. لو فترة يومها مقفولة الإلغاء سيتم رفضه.`
+                : "الرصيد يرجع زي ما كان، والإلغاء يتم تسجيله في يوم التسوية نفسه. الخزن الحقيقية ما تتحركش."}
             </DialogDescription>
           </DialogHeader>
           <Textarea rows={2} placeholder="سبب الإلغاء" data-testid="settle-cancel-reason" value={reason} onChange={(e) => setReason(e.target.value)} />

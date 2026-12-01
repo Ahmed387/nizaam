@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     });
     if (uErr) {
       const friendly = /weak|guess|pwned/i.test(String(uErr.message))
-        ? 'كلمة المرور ضعيفة أو مستخدمة بكثرة. اختار كلمة أقوى.'
+        ? 'كلمة المرور ضعيفة أو مستخدمة بكثرة. اختر كلمة أقوى.'
         : uErr.message;
       return json({ error: friendly }, 422);
     }

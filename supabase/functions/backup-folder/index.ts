@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
     };
 
     const staged = await listFolder(admin, stageDir);
-    if (!staged.length) return await fail("مفيش ملفات في المرحلة");
+    if (!staged.length) return await fail("لا توجد ملفات في المرحلة");
     const moveOne = async (f: { name: string }): Promise<string | null> => {
       let last = "";
       for (let attempt = 1; attempt <= 4; attempt++) {

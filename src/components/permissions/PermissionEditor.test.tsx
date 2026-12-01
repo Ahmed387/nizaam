@@ -83,7 +83,7 @@ describe("PermissionEditor", () => {
   it("the personal-expenses tab only explains, it changes nothing", () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole("tab", { name: /المصاريف الشخصية/ }));
-    expect(screen.getByText("المصاريف الشخصية بتاعتك انت بس")).toBeInTheDocument();
+    expect(screen.getByText("المصاريف الشخصية الخاصة بك أنت بس")).toBeInTheDocument();
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
   });
 });

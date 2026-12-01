@@ -33,7 +33,7 @@ const Page = () => (
   <>
     <PermPart page="dashboard" part="sales_today"><div>كارت مبيعات اليوم</div></PermPart>
     <PermPart page="dashboard" part="sales_month"><div>كارت مبيعات الشهر</div></PermPart>
-    <PermPart page="dashboard" part="till_balance"><div>كارت رصيد الخزنة</div></PermPart>
+    <PermPart page="dashboard" part="till_balance"><div>كارت رصيد الخزينة</div></PermPart>
   </>
 );
 const show = (url: string) => render(<MemoryRouter initialEntries={[url]}><PermCustomizeProvider><Page /></PermCustomizeProvider></MemoryRouter>);
@@ -44,7 +44,7 @@ describe("PermPart — normal use", () => {
   it("shows the card when the user can see it and hides it otherwise", () => {
     show("/branch/b1/dashboard");
     expect(screen.getByText("كارت مبيعات اليوم")).toBeInTheDocument();
-    expect(screen.queryByText("كارت رصيد الخزنة")).toBeNull();
+    expect(screen.queryByText("كارت رصيد الخزينة")).toBeNull();
   });
 
   it("an employee who adds ?perm_for gets nothing special", () => {
@@ -59,7 +59,7 @@ describe("PermPart — customize on the page (owner)", () => {
   it("puts a show / hide button on every card for that employee", async () => {
     show("/branch/b1/dashboard?perm_for=u2");
     expect(await screen.findByRole("region", { name: "شريط تظبيط الصفحة" })).toBeInTheDocument();
-    expect(await screen.findByText(/بتظبط اللي يظهر لـ mohayassr07/)).toBeInTheDocument();
+    expect(await screen.findByText(/تضبط الذي يظهر لـ mohayassr07/)).toBeInTheDocument();
     // his saved override hides «مبيعات الشهر»
     expect(await screen.findByRole("button", { name: /إظهار مبيعات الشهر عن mohayassr07/ })).toBeInTheDocument();
     expect(await screen.findByText(/1 مخفي من 3/)).toBeInTheDocument();
@@ -67,10 +67,10 @@ describe("PermPart — customize on the page (owner)", () => {
 
   it("hides a card, previews as him, and saves through save_user_permissions", async () => {
     show("/branch/b1/dashboard?perm_for=u2");
-    fireEvent.click(await screen.findByRole("button", { name: /إخفاء رصيد الخزنة عن mohayassr07/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /إخفاء رصيد الخزينة عن mohayassr07/ }));
     expect(screen.getByText(/2 مخفي من 3/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "شوفها بعينه" }));
-    expect(screen.queryByText("كارت رصيد الخزنة")).toBeNull();
+    expect(screen.queryByText("كارت رصيد الخزينة")).toBeNull();
     expect(screen.getByText("كارت مبيعات اليوم")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_user_permissions", {
@@ -86,13 +86,13 @@ describe("PermPart — customize on the page (owner)", () => {
   });
 });
 
-describe("per-branch customize («الفرع ده بس»)", () => {
+describe("per-branch customize («هذا الفرع بس»)", () => {
   beforeEach(() => { auth.isAdmin = true; auth.isOwner = true; rpc.mockReset(); rpc.mockResolvedValue({ data: 1, error: null }); sessionStorage.clear(); });
 
   it("with perm_scope=branch a hidden card is saved for this branch only", async () => {
     show("/branch/b1/dashboard?perm_for=u2&perm_scope=branch");
-    expect(await screen.findByRole("radio", { name: "الفرع ده بس" })).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزنة عن mohayassr07/ }));
+    expect(await screen.findByRole("radio", { name: "هذا الفرع بس" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزينة عن mohayassr07/ }));
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_user_permissions", {
       p_user: "u2",
@@ -103,7 +103,7 @@ describe("per-branch customize («الفرع ده بس»)", () => {
   it("«كل الفروع» saves the rule for every branch", async () => {
     show("/branch/b1/dashboard?perm_for=u2&perm_scope=branch");
     fireEvent.click(await screen.findByRole("radio", { name: "كل الفروع" }));
-    fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزنة عن mohayassr07/ }));
+    fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزينة عن mohayassr07/ }));
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_user_permissions", {
       p_user: "u2",
@@ -117,9 +117,9 @@ describe("customize a whole role on the page (owner 2026-10-25)", () => {
 
   it("?perm_role=cashier hides a card for every cashier — saved into the role", async () => {
     show("/branch/b1/dashboard?perm_role=cashier");
-    expect(await screen.findByText(/بتظبط دور «cashier» — بيتطبق على كل الموظفين اللي عليه/)).toBeInTheDocument();
-    expect(screen.queryByRole("radio", { name: "الفرع ده بس" })).toBeNull(); // a role is for every branch
-    fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزنة عن cashier/ }));
+    expect(await screen.findByText(/تضبط دور «cashier» — يتم تطبيق على كل الموظفين الذين عليه/)).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "هذا الفرع بس" })).toBeNull(); // a role is for every branch
+    fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزينة عن cashier/ }));
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
     await waitFor(() => expect(writes.find((w) => w.table === "role_permissions")).toMatchObject({
       op: "upsert", rows: [{ tenant_id: "t1", role: "cashier", permission_key: "part.dashboard.till_balance.view", allowed: false }],
@@ -128,8 +128,8 @@ describe("customize a whole role on the page (owner 2026-10-25)", () => {
 
   it("?perm_role=tpl:<id> saves into the company role", async () => {
     show("/branch/b1/dashboard?perm_role=tpl:tp1");
-    expect(await screen.findByText(/بتظبط دور «مندوب مبيعات»/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزنة عن مندوب مبيعات/ }));
+    expect(await screen.findByText(/تضبط دور «مندوب مبيعات»/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزينة عن مندوب مبيعات/ }));
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
     await waitFor(() => expect(writes.find((w) => w.table === "permission_templates")).toMatchObject({ op: "update", x: { perms: { "part.dashboard.till_balance.view": false } } }));
   });

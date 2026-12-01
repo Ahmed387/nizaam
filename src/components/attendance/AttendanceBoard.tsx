@@ -145,8 +145,8 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
   const dayRows = useMemo(() => new Map(att.filter((a) => a.date === day).map((a) => [a.employee_id, a])), [att, day]);
 
   const setKind = async (emp: any, kind: DayKind, hours?: number) => {
-    if (!canEdit(emp)) return toast.error("مش مسموح لك تعدّل حضور الموظف ده");
-    if (day > today) return toast.error("مينفعش تسجّل حضور ليوم لسه مجاش");
+    if (!canEdit(emp)) return toast.error("غير مسموح لك تعدّل حضور هذا الموظف");
+    if (day > today) return toast.error("لا يمكن تسجّل حضور ليوم لسه مجاش");
     setBusy(emp.id);
     const patch: any = { status: kind, hours: kind === "hourly" ? (hours ?? (Number(dayRows.get(emp.id)?.hours) || 4)) : null };
     const existing = dayRows.get(emp.id);
@@ -160,12 +160,12 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
 
   /** 0269: a day off worked — the owner decides if it is an extra paid day (else a bonus). */
   const setPaidExtra = async (emp: any, row: any, on: boolean) => {
-    if (!canEdit(emp)) return toast.error("مش مسموح لك تعدّل حضور الموظف ده");
+    if (!canEdit(emp)) return toast.error("غير مسموح لك تعدّل حضور هذا الموظف");
     setBusy(emp.id);
     const { error } = await supabase.from("attendance").update({ paid_extra: on } as any).eq("id", row.id);
     setBusy(null);
     if (error) return toast.error(error.message);
-    toast.success(on ? "اتحسب يوم شغل زيادة" : "مش هيتحسب يوم زيادة");
+    toast.success(on ? "تم احتساب يوم شغل زيادة" : "غير سيتم احتسابه يوم زيادة");
     load();
   };
 
@@ -174,10 +174,10 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
   const applyBulk = async (kind: DayKind) => {
     const days = targetDays.filter((d) => d <= today);
     const emps = employees.filter((e) => selEmps.has(e.id));
-    if (!emps.length) return toast.error("اختار موظف واحد على الأقل");
-    if (!days.length) return toast.error(targetDays.length ? "مينفعش تسجّل حضور لأيام لسه مجتش" : "اختار يوم واحد على الأقل من الكالندر");
+    if (!emps.length) return toast.error("اختر موظف واحد على الأقل");
+    if (!days.length) return toast.error(targetDays.length ? "لا يمكن تسجّل حضور لأيام لسه مجتش" : "اختر يوم واحد على الأقل من الكالندر");
     const allowed = emps.filter((e) => canEdit(e));
-    if (!allowed.length) return toast.error("مش مسموح لك تعدّل حضور الموظفين دول");
+    if (!allowed.length) return toast.error("غير مسموح لك تعدّل حضور الموظفين هؤلاء");
     const hours = kind === "hourly" ? Math.max(0, Math.min(24, Number(bulkHours) || 0)) : null;
     if (kind === "hourly" && !hours) return toast.error("اكتب عدد الساعات");
     const existing = new Map(att.map((a) => [`${a.employee_id}|${a.date}`, a]));
@@ -201,7 +201,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
       }
       const label = KINDS.find((k) => k.key === kind)?.label ?? kind;
       const skipped = (emps.length - allowed.length) + (targetDays.length - days.length);
-      toast.success(`اتسجل «${label}» لـ ${allowed.length} موظف × ${days.length} يوم${skipped ? ` (اتخطى ${skipped} — مش مسموح أو أيام لسه مجتش)` : ""}`);
+      toast.success(`تم تسجيل «${label}» لـ ${allowed.length} موظف × ${days.length} يوم${skipped ? ` (اتخطى ${skipped} — غير مسموح أو أيام لسه مجتش)` : ""}`);
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -248,7 +248,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
               {multi ? "✓ تحديد أكتر من يوم" : "تحديد أكتر من يوم"}
             </Button>
             {multi && <>
-              <Button size="sm" variant="ghost" onClick={selectWorkDaysToToday}>كل الشهر لحد النهارده</Button>
+              <Button size="sm" variant="ghost" onClick={selectWorkDaysToToday}>كل الشهر لحد اليوم</Button>
               <Button size="sm" variant="ghost" onClick={() => setSelDays(new Set())}>مسح</Button>
               <span className="text-muted-foreground">متحدد {selDays.size} يوم</span>
             </>}
@@ -289,7 +289,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
             <div className="font-extrabold">{multi
               ? `تسجيل جماعي — ${selDays.size} يوم`
               : `حضور يوم ${new Date(`${day}T00:00:00`).toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" })}`}</div>
-            <span className="text-xs text-muted-foreground">{multi ? "علّم على الموظفين وبعدين اختار الحالة تحت" : "اختار الحالة لكل موظف — أو علّم على أكتر من موظف وطبّق مرة واحدة"}</span>
+            <span className="text-xs text-muted-foreground">{multi ? "علّم على الموظفين وبعدين اختر الحالة تحت" : "اختر الحالة لكل موظف — أو علّم على أكتر من موظف وطبّق مرة واحدة"}</span>
           </div>
           {employees.length > 0 && (
             <div className="mb-3 rounded-lg border border-primary/30 bg-primary/5 p-2 flex flex-wrap items-center gap-2 text-xs">
@@ -356,7 +356,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
       <div className="card-elevated overflow-hidden">
         <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
           <div className="font-extrabold">مرتبات شهر {ym}</div>
-          <div className="text-xs text-muted-foreground">المرتب محسوب من الحضور تلقائياً: أيام الشغل بس هي اللي بتتحسب (يوم الإجازة الأسبوعية مش بيتحسب إلا لو اشتغل وعلّمت «يتحسب يوم شغل زيادة»)، الإجازة مدفوعة، الغياب المسجّل بس هو اللي بيتخصم، ونص اليوم والساعات بنسبتها. اليوم اللي مفيهوش تسجيل بيتحسب يوم عادي. البونص والجزاء المتسجلين على الشهر بيتضافوا / بيتخصموا وقت الصرف، وقسط السلف المستحق إجباري.</div>
+          <div className="text-xs text-muted-foreground">المرتب محسوب من الحضور تلقائياً: أيام الشغل بس هي الذي يتم احتسابه (يوم الإجازة الأسبوعية لا يتم احتسابه إلا لو اشتغل وعلّمت «يتحسب يوم شغل زيادة»)، الإجازة مدفوعة، الغياب المسجّل بس هو الذي يتم خصمه، ونص اليوم والساعات بنسبتها. اليوم الذي مفيهوش تسجيل يتم احتسابه يوم عادي. البونص والجزاء المتسجلين على الشهر يتم إضافته / يتم خصمه وقت الصرف، وقسط السلف المستحق إجباري.</div>
         </div>
         <div className="overflow-x-auto">
           <PermTable noFilter className="w-full text-sm">
@@ -390,7 +390,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
                     <td className="px-2 py-2 tabular-nums text-warning">{formatEGP(advance)}</td>
                     <td className="px-2 py-2 tabular-nums font-extrabold text-primary">{formatEGP(gross - advance)}</td>
                     <td className="px-2 py-2">
-                      {s ? <span className="inline-flex items-center gap-1 text-success text-xs font-bold"><CheckCircle2 className="w-4 h-4" /> اتصرف {formatEGP(s.net_salary)}</span>
+                      {s ? <span className="inline-flex items-center gap-1 text-success text-xs font-bold"><CheckCircle2 className="w-4 h-4" /> تم صرف {formatEGP(s.net_salary)}</span>
                         : <Button size="sm" className="gap-1" disabled={!canPay} title={canPay ? undefined : "صلاحية «صرف المرتبات» مقفولة عليك"} onClick={() => setPayFor(p)}><Wallet className="w-4 h-4" /> صرف</Button>}
                     </td>
                   </tr>
@@ -405,7 +405,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
       {hasDaily && (
         <div className="card-elevated p-4" data-testid="daily-pending-card">
           <div className="font-extrabold mb-1">اليوميات المستنية</div>
-          <div className="text-xs text-muted-foreground mb-3">الموظفين اليوميين بيقبضوا آخر كل يوم على الأيام اللي حضروها (الإجازة ويوم الإجازة الأسبوعية مش بيتحسبوا إلا لو علّمت «يتحسب يوم شغل زيادة»). اليوم اللي حضوره مش متسجل بيفضل مستني ومبيتصرفش.</div>
+          <div className="text-xs text-muted-foreground mb-3">الموظفين اليوميين بيقبضوا آخر كل يوم على الأيام التي حضروها (الإجازة ويوم الإجازة الأسبوعية لا يتم احتسابه إلا لو علّمت «يتحسب يوم شغل زيادة»). اليوم الذي حضوره غير متسجل يبقى مستني ومبيتصرفش.</div>
           <DailyPendingList branchId={branchId} canPay={canPay} onPaid={load} />
         </div>
       )}

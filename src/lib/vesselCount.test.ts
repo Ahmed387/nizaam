@@ -41,7 +41,7 @@ describe("0294 vessel count: before sending", () => {
     expect(countProblem({ ...base, treatment: "gain" })).toContain("العجز");
     expect(countProblem({ ...base, treatment: "employee" })).toContain("الموظف");
     expect(countProblem({ ...base, treatment: "loss" })).toContain("سبب");
-    expect(countProblem({ ...base, treatment: "loss", reason: "فلوس ناقصة" })).toBeNull();
+    expect(countProblem({ ...base, treatment: "loss", reason: "أموال ناقصة" })).toBeNull();
   });
   it("staff in approval mode only send the count — the owner chooses later", () => {
     expect(countProblem({ ...base, isOwner: false })).toBeNull();

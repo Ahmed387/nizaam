@@ -67,11 +67,11 @@ export function VesselAccessEditor() {
   if (!isOwner) return null;
 
   const save = async () => {
-    if (!who) return toast.error("اختار الشخص");
+    if (!who) return toast.error("اختر الشخص");
     setBusy(true);
     try {
       await saveVesselRules(who, rowsToSave(vessels, accLevels));
-      toast.success(`اتحفظت الأوعية لـ ${people.find((p) => p.id === who)?.name ?? ""}`);
+      toast.success(`تم حفظ الأوعية لـ ${people.find((p) => p.id === who)?.name ?? ""}`);
     } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
   };
 
@@ -80,15 +80,15 @@ export function VesselAccessEditor() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Wallet className="w-5 h-5 text-primary" /> الأوعية لكل شخص</CardTitle>
         <p className="text-xs text-muted-foreground">
-          لكل شخص: كل وعاء «يشوف ويستخدم» أو «يشوف بس مايدفعش» أو «مخفي خالص» — والوعاء اللي فيه أكتر من رقم تقدر تحدد كل رقم لوحده.
-          انت كصاحب الشركة بتشوف كل الأوعية دايماً.
+          لكل شخص: كل وعاء «يشوف ويستخدم» أو «يشوف بس مايدفعش» أو «مخفي خالص» — والوعاء الذي فيه أكتر من رقم تقدر تحدد كل رقم لوحده.
+          أنت كصاحب الشركة بتشوف كل الأوعية دايماً.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="max-w-sm">
           <Label htmlFor="va-person">الشخص</Label>
           <select id="va-person" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={who} onChange={(e) => setWho(e.target.value)}>
-            <option value="">اختار…</option>
+            <option value="">اختر…</option>
             {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </div>

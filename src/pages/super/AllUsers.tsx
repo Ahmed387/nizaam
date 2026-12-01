@@ -94,11 +94,11 @@ export default function AllUsers() {
                     </td>
                     <td className="p-3 text-xs" dir="ltr">
                       {r.email}
-                      {r.is_partner_login && <div className="text-[10px] text-muted-foreground" dir="rtl">حساب شريك — بيدخل بـ «{r.username}»</div>}
+                      {r.is_partner_login && <div className="text-[10px] text-muted-foreground" dir="rtl">حساب شريك — يدخل بـ «{r.username}»</div>}
                     </td>
                     <td className="p-3">
                       {r.tenant_name ? <span className="font-medium">{r.tenant_name}</span>
-                        : <span className="text-destructive text-xs flex items-center gap-1"><AlertTriangle className="w-3.5 h-3.5" /> مش مربوط بشركة</span>}
+                        : <span className="text-destructive text-xs flex items-center gap-1"><AlertTriangle className="w-3.5 h-3.5" /> غير مربوط بشركة</span>}
                     </td>
                     <td className="p-3">
                       <div className="flex gap-1 flex-wrap">
@@ -110,7 +110,7 @@ export default function AllUsers() {
                     </td>
                     <td className="p-3">
                       <Badge variant={r.is_active ? "default" : "secondary"}>{r.is_active ? "نشط" : "معطل"}</Badge>
-                      {!r.has_profile && <div className="text-[10px] text-destructive mt-1">مفيش ملف مستخدم</div>}
+                      {!r.has_profile && <div className="text-[10px] text-destructive mt-1">لا يوجد ملف مستخدم</div>}
                     </td>
                     <td className="p-3 text-muted-foreground text-xs">
                       {r.last_sign_in_at ? new Date(r.last_sign_in_at).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }) : "لم يدخل"}
@@ -141,7 +141,7 @@ function SetPasswordDialog({ row, onClose, onDone }: { row: Row; onClose: () => 
     const { data, error } = await supabase.functions.invoke("super-set-password", { body: { user_id: row.id, new_password: pwd } });
     setSaving(false);
     if (error || (data as any)?.error) return toast.error((data as any)?.error ?? (await edgeErrorMessage(error, data)) ?? "حصل خطأ");
-    toast.success("اتغيرت كلمة المرور — الحساب مفعّل ويقدر يدخل دلوقتي");
+    toast.success("تم تغيير كلمة المرور — الحساب مفعّل ويقدر يدخل الآن");
     onDone();
   };
   return (
@@ -150,7 +150,7 @@ function SetPasswordDialog({ row, onClose, onDone }: { row: Row; onClose: () => 
         <DialogHeader><DialogTitle>كلمة مرور جديدة لـ {row.name ?? row.email}</DialogTitle></DialogHeader>
         <div className="space-y-3 text-sm">
           <p className="text-muted-foreground">
-            بيدخل بـ <b dir="ltr">{row.is_partner_login ? row.username : row.email}</b>. الحساب هيتفعّل كمان لو كان موقوف أو الإيميل مش متأكد.
+            يدخل بـ <b dir="ltr">{row.is_partner_login ? row.username : row.email}</b>. الحساب هيتفعّل أيضاً لو كان موقوف أو الإيميل غير متأكد.
           </p>
           <div><Label>كلمة المرور الجديدة</Label><Input type="text" dir="ltr" value={pwd} onChange={(e) => setPwd(e.target.value)} className="mt-1.5" /></div>
         </div>

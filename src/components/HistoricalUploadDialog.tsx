@@ -66,15 +66,15 @@ export function HistoricalUploadDialog({ open, onOpenChange, onDone }: Props) {
           out.push({
             ...plan,
             state: seen.has(sha) ? "duplicate" : plan.kind && c.docs ? "ready" : "error",
-            note: seen.has(sha) ? "الملف ده اترفع قبل كده — مش هيتكرر"
-              : !plan.kind ? "مش ملف فواتير / سندات من «سهل»" : !c.docs ? "مفيش مستندات في الملف" : undefined,
+            note: seen.has(sha) ? "هذا الملف تم رفعه قبل هكذا — غير سيتم تكراره"
+              : !plan.kind ? "غير ملف فواتير / سندات من «سهل»" : !c.docs ? "لا توجد مستندات في الملف" : undefined,
           });
         } catch (e: any) {
           out.push({ fileName: src.name, sha256: "", kind: null, branch: "", dateFrom: null, dateTo: null,
             parsed: { invoices: [], vouchers: [], skipped: 0 }, state: "error", note: `مقدرتش أقرا الملف: ${e.message}` });
         }
       }
-      if (!sources.length) toast.error("اختار ملفات إكسيل (.xlsx) أو ملف zip فيه ملفات «سهل»");
+      if (!sources.length) toast.error("اختر ملفات إكسيل (.xlsx) أو ملف zip فيه ملفات «سهل»");
     } finally {
       setRows((prev) => [...prev, ...out]);
       setReading(false);
@@ -95,15 +95,15 @@ export function HistoricalUploadDialog({ open, onOpenChange, onDone }: Props) {
         const state: Row["state"] = res.status === "duplicate" ? "duplicate" : res.errors.length ? "error" : "done";
         if (state === "done") { ok++; rep += res.replaced; }
         setRows((p) => p.map((x, j) => (j === i ? { ...x, state,
-          note: res.status === "duplicate" ? "اترفع قبل كده" : res.errors.length ? res.errors.slice(0, 2).join(" / ")
-            : `اتحفظ: ${res.invoices + res.vouchers} مستند${res.items ? ` و ${res.items} صنف` : ""}${res.replaced ? ` — استبدل ${res.replaced} من رفعة قديمة لنفس الفترة` : ""}` } : x)));
+          note: res.status === "duplicate" ? "تم رفع قبل هكذا" : res.errors.length ? res.errors.slice(0, 2).join(" / ")
+            : `تم حفظ: ${res.invoices + res.vouchers} مستند${res.items ? ` و ${res.items} صنف` : ""}${res.replaced ? ` — استبدل ${res.replaced} من رفعة قديمة لنفس الفترة` : ""}` } : x)));
       } catch (e: any) {
         setRows((p) => p.map((x, j) => (j === i ? { ...x, state: "error", note: e.message } : x)));
       }
     }
     setBusy(false);
     setProgress(null);
-    if (ok) toast.success(`اترفع ${ok} ملف${rep ? ` (استبدل ${rep} مستند قديم لنفس الفترات)` : ""}`);
+    if (ok) toast.success(`تم رفع ${ok} ملف${rep ? ` (استبدل ${rep} مستند قديم لنفس الفترات)` : ""}`);
     onDone();
   };
 
@@ -116,7 +116,7 @@ export function HistoricalUploadDialog({ open, onOpenChange, onDone }: Props) {
           <DialogTitle>رفع ملفات «سهل» للأرشيف</DialogTitle>
           <DialogDescription>
             ارفع ملف أو كذا ملف أو ملف zip. السيستم بيعرف نوع كل ملف من الشيت، والفرع من اسم الملف (تقدر تعدّله)، والفترة من التواريخ.
-            الملف اللي اترفع قبل كده بيتخطى، ورفع نفس الفرع والنوع والفترة تاني بيستبدل القديم. الأرشيف بره السيستم ومش بيأثر على الخزنة ولا الحسابات ولا المخزون.
+            الملف الذي تم رفعه قبل هكذا بيتخطى، ورفع نفس الفرع والنوع والفترة تاني يستبدل القديم. الأرشيف بره السيستم ومش بيأثر على الخزينة ولا الحسابات ولا المخزون.
           </DialogDescription>
         </DialogHeader>
 

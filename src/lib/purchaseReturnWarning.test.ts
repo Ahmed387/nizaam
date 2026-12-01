@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { onAccountWarning } from "./purchaseReturnWarning";
 
-describe("مرتجع شراء «على حساب المورد» — تنبيه قبل الحفظ (owner 2026-11-19)", () => {
+describe("مردود شراء «على حساب المورد» — تنبيه قبل الحفظ (owner 2026-11-19)", () => {
   it("we owe him nothing: he becomes مدين لكم by the whole on-account part", () => {
     expect(onAccountWarning(2000, 0)).toBe("المورد هيبقى مدين لكم 2,000 — متأكد؟");
   });

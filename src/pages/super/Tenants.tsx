@@ -251,7 +251,7 @@ export default function Tenants() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>إنشاء شركة جديدة</DialogTitle>
-            <DialogDescription>بتعمل الشركة وحساب صاحبها. صاحب الشركة هو اللي بيضيف الفروع والموظفين، في حدود عدد الفروع اللي هتحدده.</DialogDescription>
+            <DialogDescription>بتعمل الشركة وحساب صاحبها. صاحب الشركة هو الذي بيضيف الفروع والموظفين، في حدود عدد الفروع التي هتحدده.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
             <div className="grid gap-1"><Label htmlFor="new-name">اسم الشركة</Label><Input id="new-name" value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} /></div>
@@ -261,7 +261,7 @@ export default function Tenants() {
                 <Label htmlFor="new-type">نوع الشركة</Label>
                 <Input id="new-type" list="business-types" value={form.business_type} onChange={(e) => setForm({ ...form, business_type: e.target.value })} />
                 <datalist id="business-types">{BUSINESS_TYPES.map((b) => <option key={b} value={b} />)}</datalist>
-                <span className="text-xs text-muted-foreground">اختار من القائمة أو اكتب نوع جديد.</span>
+                <span className="text-xs text-muted-foreground">اختر من القائمة أو اكتب نوع جديد.</span>
               </div>
               <div className="grid gap-1">
                 <Label htmlFor="new-limit">عدد الفروع المسموح</Label>
@@ -278,7 +278,7 @@ export default function Tenants() {
                 <Input id="new-password" dir="ltr" type="text" autoComplete="new-password" value={form.admin_password} onChange={(e) => setForm({ ...form, admin_password: e.target.value })} />
                 <Button type="button" variant="outline" onClick={() => setForm({ ...form, admin_password: suggestPassword() })}>اقتراح باسورد</Button>
               </div>
-              <span className="text-xs text-muted-foreground">8 حروف على الأقل. هتظهرلك مرة واحدة بعد الحفظ عشان تبعتها له.</span>
+              <span className="text-xs text-muted-foreground">8 حروف على الأقل. هتظهرلك مرة واحدة بعد الحفظ لأن تبعتها له.</span>
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={form.is_test} onChange={(e) => setForm({ ...form, is_test: e.target.checked })} />
@@ -297,20 +297,20 @@ export default function Tenants() {
       <Dialog open={!!createdCreds} onOpenChange={(o) => !o && setCreatedCreds(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-success" /> اتعملت شركة «{createdCreds?.company}»</DialogTitle>
-            <DialogDescription>ابعت البيانات دي لصاحب الشركة. هيقدر يضيف لحد {createdCreds?.limit} فروع.</DialogDescription>
+            <DialogTitle className="flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-success" /> تم إنشاء شركة «{createdCreds?.company}»</DialogTitle>
+            <DialogDescription>أرسل هذه البيانات لصاحب الشركة. سيستطيع يضيف لحد {createdCreds?.limit} فروع.</DialogDescription>
           </DialogHeader>
           <dl className="grid gap-2 rounded-xl border bg-muted/40 p-4">
             <div className="flex gap-3"><dt className="w-20 text-muted-foreground">الإيميل</dt><dd dir="ltr" className="font-bold">{createdCreds?.email}</dd></div>
             <div className="flex gap-3"><dt className="w-20 text-muted-foreground">الباسورد</dt><dd dir="ltr" className="font-extrabold tracking-wide">{createdCreds?.password}</dd></div>
           </dl>
-          <p className="text-sm text-warning">الباسورد ده مش هيظهر تاني. لو اتنسى، افتح الشركة واضغط «تغيير باسورد صاحبها».</p>
+          <p className="text-sm text-warning">هذا الباسورد غير سيظهر تاني. لو اتنسى، افتح الشركة واضغط «تغيير باسورد صاحبها».</p>
           <DialogFooter>
             <Button onClick={async () => {
               if (!createdCreds) return;
               try {
                 await navigator.clipboard.writeText(`الإيميل: ${createdCreds.email}\nالباسورد: ${createdCreds.password}`);
-                toast.success("اتنسخ");
+                toast.success("تم نسخ");
               } catch { toast.error("مقدرتش أنسخ — انسخهم بإيدك"); }
             }}><Copy className="w-4 h-4 ml-1" /> نسخ الإيميل والباسورد</Button>
             <Button variant="outline" onClick={() => setCreatedCreds(null)}>تمام</Button>

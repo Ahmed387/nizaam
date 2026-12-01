@@ -76,7 +76,7 @@ export function ViewersTab() {
   };
 
   const remove = async (userId: string, name: string) => {
-    if (!(await confirmAlert({ title: `حذف حساب المراقب "${name}"؟`, description: "الخطوة دي مش هتترجع تاني — متأكد؟", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if (!(await confirmAlert({ title: `حذف حساب المراقب "${name}"؟`, description: "هذه الخطوة غير هتترجع تاني — متأكد؟", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
     const { data, error } = await supabase.functions.invoke("manage-viewer", {
       body: { action: "delete", user_id: userId },
     });
@@ -107,7 +107,7 @@ export function ViewersTab() {
         <div>
           <h3 className="font-bold">حسابات المراقبة (Viewers)</h3>
           <p className="text-sm text-muted-foreground">
-            المراقب يقدر يشوف كل بيانات الشركة (الفواتير، المخزون، الخزينة، التقارير...) لكن مش هيقدر يعدل أو يحذف أي حاجة.
+            المراقب يقدر يشوف كل بيانات الشركة (الفواتير، المخزون، الخزينة، التقارير...) لكن غير سيستطيع يعدل أو يحذف أي شيء.
             ممكن تضيف أكتر من حساب بإيميل وباسورد مختلف، ومجرد ما تحفظ يقدر يدخل علطول.
           </p>
         </div>

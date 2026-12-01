@@ -41,7 +41,7 @@ export function PlatformTelegramCard() {
     setBusy("");
     if (error) return toast.error(rpcErrorText(error));
     setToken("");
-    toast.success("اتحفظ المفتاح");
+    toast.success("تم حفظ المفتاح");
     await setup();
   };
 
@@ -51,12 +51,12 @@ export function PlatformTelegramCard() {
         <Send className="w-5 h-5 text-primary" />
         <h3 className="font-bold">بوت تليجرام للتنبيهات</h3>
         {st?.ok_at ? <Badge className="bg-success/15 text-success border-success/30">جاهز — @{st.bot_username}</Badge>
-          : st?.has_token ? <Badge variant="outline">المفتاح متحفظ — محتاج تجهيز</Badge> : <Badge variant="outline">مش متجهز</Badge>}
+          : st?.has_token ? <Badge variant="outline">المفتاح متحفظ — محتاج تجهيز</Badge> : <Badge variant="outline">غير متجهز</Badge>}
         {st && <span className="text-xs text-muted-foreground">شركات مربوطة: {st.linked_companies}</span>}
       </div>
       <p className="text-sm text-muted-foreground">
-        اعمل بوت من <span dir="ltr">@BotFather</span> على تليجرام (أمر <span dir="ltr">/newbot</span>)، انسخ المفتاح اللي بيديهولك
-        والزقه هنا. المفتاح بيتحفظ مشفر ومش بيظهر تاني. بعدها كل صاحب شركة يربط تليجرامه من الإعدادات.
+        أنشئ بوت من <span dir="ltr">@BotFather</span> على تليجرام (أمر <span dir="ltr">/newbot</span>)، انسخ المفتاح الذي بيديهولك
+        والزقه هنا. المفتاح يتم حفظه مشفر ومش يظهر تاني. بعدها كل صاحب شركة يربط تليجرامه من الإعدادات.
       </p>
       {st?.last_error && <div className="text-sm text-destructive">آخر محاولة: {st.last_error}</div>}
       <div className="flex gap-2 flex-wrap">

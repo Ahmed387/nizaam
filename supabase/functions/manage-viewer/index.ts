@@ -11,10 +11,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 function friendlyAuthError(message: string): string {
   const v = String(message ?? "").toLowerCase();
   if (v.includes("weak") || v.includes("guess") || v.includes("pwned")) {
-    return "كلمة المرور ضعيفة أو مستخدمة بكثرة. اختار كلمة أقوى فيها حروف كبيرة وصغيرة وأرقام ورمز.";
+    return "كلمة المرور ضعيفة أو مستخدمة بكثرة. اختر كلمة أقوى فيها حروف كبيرة وصغيرة وأرقام ورمز.";
   }
   if (v.includes("already been registered") || v.includes("already registered") || v.includes("duplicate")) {
-    return "الإيميل ده مستخدم بالفعل في حساب تاني. جرّب إيميل مختلف.";
+    return "هذا الإيميل مستخدم بالفعل في حساب تاني. جرّب إيميل مختلف.";
   }
   if (v.includes("invalid email") || v.includes("email address")) {
     return "الإيميل غير صالح. تأكد إنه إيميل حقيقي زي name@company.com";
@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
       if (t?.owner_user_id === callerId) isAdmin = true;
     }
     if (!isAdmin) return j({ error: "مسموح للمدير أو المالك بس" }, 403);
-    if (!tenantId) return j({ error: "حسابك مش مربوط بشركة" }, 403);
+    if (!tenantId) return j({ error: "حسابك غير مربوط بشركة" }, 403);
 
     const parsedBody = BodySchema.safeParse(await req.json().catch(() => ({})));
     if (!parsedBody.success) return businessError("البيانات المدخلة غير صحيحة أو ناقصة");
@@ -117,7 +117,7 @@ Deno.serve(async (req) => {
       if (usernameErr) return j({ error: "تعذر فحص البريد قبل إنشاء الحساب" }, 500);
 
       if (usernameProfile?.tenant_id && usernameProfile.tenant_id !== tenantId) {
-        return businessError("الإيميل ده مستخدم بالفعل في شركة تانية. استخدم إيميل مختلف.");
+        return businessError("هذا الإيميل مستخدم بالفعل في شركة تانية. استخدم إيميل مختلف.");
       }
 
       if (usernameProfile?.id) {
@@ -185,7 +185,7 @@ Deno.serve(async (req) => {
         // without a profile may still carry stale cross-tenant roles.
         const { data: prof } = await admin.from("profiles").select("tenant_id").eq("id", existingId).maybeSingle();
         if (prof?.tenant_id && prof.tenant_id !== tenantId) {
-          return businessError("الإيميل ده مستخدم في شركة تانية.");
+          return businessError("هذا الإيميل مستخدم في شركة تانية.");
         }
         const { data: authRoles, error: authRolesErr } = await admin
           .from("user_roles")
@@ -196,7 +196,7 @@ Deno.serve(async (req) => {
           Boolean(row.tenant_id && row.tenant_id !== tenantId)
         );
         if (hasForeignTenantRole) {
-          return businessError("الإيميل ده مرتبط بالفعل بشركة تانية. استخدم إيميل مختلف لحساب المراقبة.");
+          return businessError("هذا الإيميل مرتبط بالفعل بشركة تانية. استخدم إيميل مختلف لحساب المراقبة.");
         }
         const { error: upErr } = await admin.auth.admin.updateUserById(existingId, { password, email_confirm: true });
         if (upErr) return businessError(friendlyAuthError(upErr.message));
@@ -234,11 +234,11 @@ Deno.serve(async (req) => {
     if (action === "delete") {
       const userId = body.user_id;
       const { data: tProf } = await admin.from("profiles").select("tenant_id").eq("id", userId).maybeSingle();
-      if (!tProf || tProf.tenant_id !== tenantId) return j({ error: "الحساب ده مش في شركتك" }, 403);
+      if (!tProf || tProf.tenant_id !== tenantId) return j({ error: "هذا الحساب غير في شركتك" }, 403);
       const { data: tRoles } = await admin.from("user_roles").select("role").eq("user_id", userId);
       const tRoleNames = (tRoles ?? []).map((r: any) => r.role);
       if (!tRoleNames.includes("viewer") || tRoleNames.includes("admin") || tRoleNames.includes("owner") || tRoleNames.includes("super_admin")) {
-        return businessError("الحسابات اللي ممكن تتمسح من هنا هي حسابات المراقبة بس");
+        return businessError("الحسابات التي ممكن تتمسح من هنا هي حسابات المراقبة بس");
       }
       const otherRoles = tRoleNames.filter((role) => role !== "viewer");
       if (otherRoles.length > 0) {
@@ -261,7 +261,7 @@ Deno.serve(async (req) => {
       const pwdErr = validatePassword(password);
       if (pwdErr) return businessError(pwdErr);
       const { data: tProf } = await admin.from("profiles").select("tenant_id").eq("id", userId).maybeSingle();
-      if (!tProf || tProf.tenant_id !== tenantId) return j({ error: "الحساب ده مش في شركتك" }, 403);
+      if (!tProf || tProf.tenant_id !== tenantId) return j({ error: "هذا الحساب غير في شركتك" }, 403);
       const { error } = await admin.auth.admin.updateUserById(userId, { password });
       if (error) return businessError(friendlyAuthError(error.message));
       return j({ ok: true });

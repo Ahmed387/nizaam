@@ -19,7 +19,7 @@ import { Loader2, RefreshCcw, ShieldCheck, Download } from "lucide-react";
  *                     stock vs batches and movement log, cancelled documents still in the journal.
  */
 const AREA_LABEL: Record<string, string> = {
-  opening: "أرصدة افتتاحية", ledger: "الدفتر الموحد", documents: "المستندات", treasury: "الخزنة", stock: "المخزون", journal: "القيود",
+  opening: "أرصدة افتتاحية", ledger: "الدفتر الموحد", documents: "المستندات", treasury: "الخزينة", stock: "المخزون", journal: "القيود",
 };
 const SEV: Record<string, { t: string; c: string }> = {
   error: { t: "خطأ", c: "bg-destructive/15 text-destructive" },
@@ -70,11 +70,11 @@ export function IntegrityAuditPanel() {
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-5 h-5 text-primary" />
           <div>
-            <div className="font-bold">فحص سلامة البيانات (الأرصدة والمستندات والخزنة والمخزون)</div>
-            <div className="text-xs text-muted-foreground">قراءة بس — الفحص ما بيعدلش أي حاجة. بيشتغل لوحده كل ساعة.</div>
+            <div className="font-bold">فحص سلامة البيانات (الأرصدة والمستندات والخزينة والمخزون)</div>
+            <div className="text-xs text-muted-foreground">قراءة بس — الفحص ما بيعدلش أي شيء. يعمل لوحده كل ساعة.</div>
             <div className="text-xs mt-0.5">
               {saved.waiting
-                ? <span className="text-primary font-semibold"><Loader2 className="w-3 h-3 animate-spin inline ml-1" />الفحص شغال في الخلفية — النتيجة هتظهر لوحدها (أقل من دقيقتين)</span>
+                ? <span className="text-primary font-semibold"><Loader2 className="w-3 h-3 animate-spin inline ml-1" />الفحص شغال في الخلفية — النتيجة ستظهر لوحدها (أقل من دقيقتين)</span>
                 : <span className="text-muted-foreground">{checkedText(saved.check?.checked_at ?? null)}</span>}
             </div>
           </div>
@@ -85,7 +85,7 @@ export function IntegrityAuditPanel() {
             الجهة: r.contact_name ?? "", الفرع: r.branch_name ?? "", المستند: r.doc_number ?? "", المبلغ: r.amount ?? "",
           })) }])} disabled={!rows.length}><Download className="w-4 h-4 ml-1" /> Excel</Button>
           <Button size="sm" onClick={saved.runNow} disabled={loading || saved.waiting}>
-            {saved.waiting ? <Loader2 className="w-4 h-4 animate-spin ml-1" /> : <RefreshCcw className="w-4 h-4 ml-1" />} افحص دلوقتي
+            {saved.waiting ? <Loader2 className="w-4 h-4 animate-spin ml-1" /> : <RefreshCcw className="w-4 h-4 ml-1" />} افحص الآن
           </Button>
         </div>
       </div>
@@ -106,10 +106,10 @@ export function IntegrityAuditPanel() {
 
       {error && <div className="text-sm text-destructive">{error}</div>}
       {!error && !loading && neverRan && (
-        <div className="text-sm text-muted-foreground">الفحص لسه ما اشتغلش — دوس «افحص دلوقتي».</div>
+        <div className="text-sm text-muted-foreground">الفحص لسه ما اشتغلش — اضغط «افحص الآن».</div>
       )}
       {!error && !loading && !neverRan && rows.length === 0 && (
-        <div className="text-sm text-success font-semibold">✓ مفيش أي ملاحظات — الأرصدة والمستندات متطابقة.</div>
+        <div className="text-sm text-success font-semibold">✓ لا يوجد أي ملاحظات — الأرصدة والمستندات متطابقة.</div>
       )}
 
       {rows.length > 0 && (
@@ -118,7 +118,7 @@ export function IntegrityAuditPanel() {
           rows={shown}
           onView={setView}
           onRowClick={open}
-          empty="مفيش ملاحظات في الفلتر ده"
+          empty="لا توجد ملاحظات في هذا الفلتر"
           columns={[
             { key: "sev", header: "الدرجة", render: (r: IntegrityFinding) => <span className={`px-2 py-0.5 rounded text-xs font-bold ${SEV[r.severity]?.c ?? ""}`}>{SEV[r.severity]?.t ?? r.severity}</span> },
             { key: "code", header: "الكود", render: (r: IntegrityFinding) => <Badge variant="outline" className="font-mono">{r.check_code}</Badge> },

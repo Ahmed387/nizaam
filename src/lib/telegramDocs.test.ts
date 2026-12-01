@@ -33,9 +33,9 @@ describe("documents to the group (0268)", () => {
     expect(c).toContain("المبلغ: <b>500</b> — كاش");
     expect(c).toContain("اجرة توكتوك");
   });
-  it("«اتلغى» with reason and who", () => {
+  it("«تم إلغاء» with reason and who", () => {
     const m = cancelMessage({ ...sale, event: "cancel", cancel: { reason: "غلط في السعر", by: "احمد ناصر", at: "2026-11-18T19:00:00Z" } });
-    expect(m).toContain("اتلغى: فاتورة بيع IN47906");
+    expect(m).toContain("تم إلغاء: فاتورة بيع IN47906");
     expect(m).toContain("السبب: غلط في السعر");
     expect(m).toContain("ألغاه: احمد ناصر");
   });

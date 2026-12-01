@@ -50,7 +50,7 @@ export function PackStepper({ qty, product, onChange, min = 1, piecePrice, onApp
           سعر ال{name}: <b className="tabular-nums">{packPriceOf(product, piecePrice).toLocaleString("en-US")}</b>
           {saving > 0.005 && onApplyDiscount && (
             <button type="button" className="mr-1 rounded border border-primary/40 px-1.5 py-0.5 text-primary hover:bg-primary/10"
-              title={`يخصم ${saving.toLocaleString("en-US")} عشان الكراتين الكاملة تتحسب بسعر ال${name}`} onClick={() => onApplyDiscount(saving)}>طبّق سعر ال{name}</button>
+              title={`يخصم ${saving.toLocaleString("en-US")} لأن الكراتين الكاملة تتحسب بسعر ال${name}`} onClick={() => onApplyDiscount(saving)}>طبّق سعر ال{name}</button>
           )}
         </span>
       )}
@@ -93,7 +93,7 @@ export function PackSizeButton({ product, onDone }: { product: any; onDone?: () 
           <DialogHeader>
             <DialogTitle>وحدة الصنف</DialogTitle>
             <DialogDescription>
-              المخزون والأسعار والفواتير بتفضل بالقطعة. هنا بتحدد الكرتونة فيها كام قطعة عشان الكميات تتعرض وتتكتب بالكرتونة كمان. بيتطبق على نفس الكود في كل الفروع.
+              المخزون والأسعار والفواتير تبقى بالقطعة. هنا بتحدد الكرتونة فيها كام قطعة لأن الكميات تتعرض وتتكتب بالكرتونة أيضاً. يتم تطبيق على نفس الكود في كل الفروع.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -103,7 +103,7 @@ export function PackSizeButton({ product, onDone }: { product: any; onDone?: () 
               <Label>سعر بيع ال{name || "كرتونة"} (اختياري)</Label>
               <Input type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} className="mt-1.5"
                 placeholder={`${((parseInt(size) || 1) * (Number(product?.selling_price) || 0)).toLocaleString("en-US")} — محسوب من سعر القطعة`} />
-              <p className="mt-1 text-[11px] text-muted-foreground">سعر القطعة {Number(product?.selling_price || 0).toLocaleString("en-US")}. سيبه فاضي والسيستم يحسب ال{name || "كرتونة"} = عدد القطع × سعر القطعة. اكتب سعر لو ال{name || "كرتونة"} ليها سعر مخصوص.</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">سعر القطعة {Number(product?.selling_price || 0).toLocaleString("en-US")}. سيبه فاضي والسيستم يحسب ال{name || "كرتونة"} = عدد القطع × سعر القطعة. اكتب سعر لو ال{name || "كرتونة"} لها سعر مخصوص.</p>
             </div>
           </div>
           <DialogFooter className="gap-2">

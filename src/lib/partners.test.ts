@@ -30,7 +30,7 @@ describe("partnerMoneyProblem", () => {
     expect(partnerMoneyProblem({ ...base, source: "capital", cards })).toBe(`رأس ماله ${formatEGP(800000)} بس`);
   });
   it("needs a branch, an amount and a past date", () => {
-    expect(partnerMoneyProblem({ ...base, branchId: null, source: "profit", cards })).toMatch("اختار الفرع");
+    expect(partnerMoneyProblem({ ...base, branchId: null, source: "profit", cards })).toMatch("اختر الفرع");
     expect(partnerMoneyProblem({ ...base, amount: 0, source: "profit", cards })).toBe("اكتب المبلغ");
     expect(partnerMoneyProblem({ ...base, date: "2026-11-05", source: "profit", cards })).toBe("التاريخ في المستقبل");
   });
@@ -63,7 +63,7 @@ describe("labels and cards", () => {
   });
   it("the withdrawal sentence names each part", () => {
     expect(withdrawalSentence({ capital: 0, profit: 150000, advance: 50000 })).toBe(
-      `${formatEGP(150000)} من الربح + ${formatEGP(50000)} سلفة (أكتر من ربحه — بتتخصم من التوزيع الجاي)`);
+      `${formatEGP(150000)} من الربح + ${formatEGP(50000)} سلفة (أكتر من ربحه — يتم خصم من التوزيع الجاي)`);
   });
 });
 
@@ -80,8 +80,8 @@ describe("partner form", () => {
     expect(partnerPayload({ ...f, role_kind: "partner", name: "س" })).toMatchObject({ salary_mode: "none", salary_percent: 0 });
   });
   it("asks for what is missing", () => {
-    expect(partnerFormProblem({ ...f, employee_id: null })).toBe("اختار الموظف");
-    expect(partnerFormProblem({ ...f, salary_branch_id: null })).toMatch("اختار الفرع");
+    expect(partnerFormProblem({ ...f, employee_id: null })).toBe("اختر الموظف");
+    expect(partnerFormProblem({ ...f, salary_branch_id: null })).toMatch("اختر الفرع");
     expect(partnerFormProblem({ ...f, operating_percent: "0" })).toMatch("نسبة التشغيل");
     expect(partnerFormProblem({ ...f, salary_mode: "fixed", salary_amount: "" })).toBe("اكتب المرتب الثابت");
     expect(partnerFormProblem(f)).toBeNull();
@@ -175,7 +175,7 @@ describe("0288 capital records", () => {
     expect(depositCheck("2026-01-01", "2026-11-27", "2026-11-26").error).toBeTruthy();
     const w = depositCheck("2026-01-01", "2026-03-01", "2026-11-26");
     expect(w.error).toBeUndefined();
-    expect(w.warning).toContain("بعد «بيتحسب من»");
+    expect(w.warning).toContain("بعد «يتم احتساب من»");
   });
   it("moveStatusText: edited / cancelled say who, when, why", () => {
     const m = { id: "1", type: "capital_adjustment", amount: 1200, date: "2026-01-01", created_at: "", description: null, branch_id: null,
@@ -184,7 +184,7 @@ describe("0288 capital records", () => {
     expect(moveStatusText({ ...m, replaces: "0", replaces_amount: 1000, edited_by: "احمد", edited_at: "2026-11-26T10:00:00Z", edit_reason: "غلط" }))
       .toMatch(/^معدلة \(كانت .*1,000.*\) — احمد — 26\/11\/2026 — غلط$/);
     expect(moveStatusText({ ...m, void: true, replaced_by: "2", cancelled_by: "احمد", cancelled_at: "2026-11-26T10:00:00Z", cancel_reason: "اتعدلت: غلط" }))
-      .toBe("اتعدلت — احمد — 26/11/2026 — غلط");
+      .toBe("تم تعديل — احمد — 26/11/2026 — غلط");
     expect(moveStatusText({ ...m, void: true, cancelled_by: "احمد", cancelled_at: "2026-11-26T10:00:00Z", cancel_reason: "مكررة" }))
       .toBe("ملغية — احمد — 26/11/2026 — مكررة");
   });

@@ -629,9 +629,9 @@ function ValuesPane({ list, filter, onApply, onCancel, hasFilter }: { list: Face
             </label>
           </li>
         ))}
-        {!shown.length && <li className="py-3 text-center text-muted-foreground text-xs">مفيش قيم بالحروف دي</li>}
+        {!shown.length && <li className="py-3 text-center text-muted-foreground text-xs">لا يوجد قيم بالحروف هذه</li>}
       </ul>
-      {shown.length > SHOW_MAX && <div className="px-4 pb-2 text-xs text-muted-foreground">ظاهر أول {SHOW_MAX} من {shown.length.toLocaleString("en-US")} قيمة — اكتب حروف عشان تلاقي الباقي</div>}
+      {shown.length > SHOW_MAX && <div className="px-4 pb-2 text-xs text-muted-foreground">ظاهر أول {SHOW_MAX} من {shown.length.toLocaleString("en-US")} قيمة — اكتب حروف لأن تلاقي الباقي</div>}
       <Footer canApply={all.some((v) => sel.has(v)) || (filter?.values ?? []).some((v) => sel.has(v))} onApply={apply} onClear={() => onApply(null)} onCancel={onCancel} hasFilter={hasFilter} />
     </>
   );
@@ -757,7 +757,7 @@ function DatePane({ list, filter, onApply, onCancel, hasFilter }: { list: Facet[
             </li>
           );
         })}
-        {blanks > 0 && <li className="py-1.5 text-xs text-muted-foreground">{BLANK_LABEL}: {blanks.toLocaleString("en-US")} — مش داخلين في فلتر التاريخ</li>}
+        {blanks > 0 && <li className="py-1.5 text-xs text-muted-foreground">{BLANK_LABEL}: {blanks.toLocaleString("en-US")} — غير داخلين في فلتر التاريخ</li>}
       </ul>
       <Footer canApply={sel.size > 0 || !!from || !!to} onApply={apply} onClear={() => onApply(null)} onCancel={onCancel} hasFilter={hasFilter} />
     </>

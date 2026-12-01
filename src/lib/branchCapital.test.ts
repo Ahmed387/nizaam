@@ -41,7 +41,7 @@ describe("capitalProblem", () => {
                fromAccount: "", toAccount: "", fromIsPartners: false };
   it("passes a valid return", () => { expect(capitalProblem(ok)).toBeNull(); });
   it("needs a branch, a destination and an amount", () => {
-    expect(capitalProblem({ ...ok, from: "" })).toMatch("اختار الفرع");
+    expect(capitalProblem({ ...ok, from: "" })).toMatch("اختر الفرع");
     expect(capitalProblem({ ...ok, to: "" })).toMatch("رايح فين");
     expect(capitalProblem({ ...ok, amount: 0 })).toMatch("المبلغ");
   });
@@ -59,7 +59,7 @@ describe("capitalProblem", () => {
     expect(capitalProblem({ ...ok, capital: 900000, amount: 70000 })).toMatch("60,000");
   });
   it("requires both accounts on a vessel that has accounts", () => {
-    expect(capitalProblem({ ...ok, needsAccounts: true, toAccount: "0100" })).toMatch("هيتحول منه");
+    expect(capitalProblem({ ...ok, needsAccounts: true, toAccount: "0100" })).toMatch("سيتم تحويله منه");
     expect(capitalProblem({ ...ok, needsAccounts: true, fromAccount: "0100" })).toMatch("هيوصل عليه");
     expect(capitalProblem({ ...ok, needsAccounts: true, fromAccount: "0100", toAccount: "0101" })).toBeNull();
   });

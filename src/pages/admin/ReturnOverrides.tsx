@@ -82,7 +82,7 @@ export default function ReturnOverrides({ embedded }: { embedded?: boolean } = {
     }));
     const meta = [
       ["الشركة", tenant?.name ?? ""],
-      ["التقرير", "تجاوزات نافذة المرتجعات"],
+      ["التقرير", "تجاوزات نافذة المردودات"],
       ["تاريخ التصدير", new Date().toLocaleString("ar-EG")],
       ["صدّره", profile?.name ?? ""],
       ["عدد التجاوزات", String(data.length)],
@@ -91,7 +91,7 @@ export default function ReturnOverrides({ embedded }: { embedded?: boolean } = {
     const ws = XLSX.utils.aoa_to_sheet(meta);
     XLSX.utils.sheet_add_json(ws, data, { origin: -1 });
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "تجاوزات المرتجعات");
+    XLSX.utils.book_append_sheet(wb, ws, "تجاوزات المردودات");
     XLSX.writeFile(wb, `return-overrides-${cairoTodayDay()}.xlsx`);
     toast.success(`تم تصدير ${data.length} تجاوز`);
   };
@@ -104,7 +104,7 @@ export default function ReturnOverrides({ embedded }: { embedded?: boolean } = {
         <StatCard label="أقصى عمر فاتورة (يوم)" value={stats.maxDays} icon={<UserCheck className="w-5 h-5" />} accent="secondary" />
       </div>
 
-      <PermCard label="بحث وفلاتر تجاوزات المرتجعات"><div className="card-elevated p-4 flex flex-wrap items-end gap-3">
+      <PermCard label="بحث وفلاتر تجاوزات المردودات"><div className="card-elevated p-4 flex flex-wrap items-end gap-3">
         <div className="flex-1 min-w-[200px]">
           <div className="text-xs text-muted-foreground mb-1">بحث (المالك / رقم الفاتورة / السبب)</div>
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث…" />
@@ -126,7 +126,7 @@ export default function ReturnOverrides({ embedded }: { embedded?: boolean } = {
         onView={setView}
         loading={loading}
         rows={filtered}
-        empty="لا توجد تجاوزات مسجّلة — كل المرتجعات تمت داخل الفترة المسموحة ✅"
+        empty="لا توجد تجاوزات مسجّلة — كل المردودات تمت داخل الفترة المسموحة ✅"
         columns={[
           { key: "created_at", header: "التاريخ", render: (r: Row) => formatDateTime(r.created_at) },
           { key: "user_name", header: "المالك المُتجاوِز", render: (r: Row) => r.user_name || "—" },
@@ -166,7 +166,7 @@ export default function ReturnOverrides({ embedded }: { embedded?: boolean } = {
 
   return (
     <AdminLayout>
-      <PageHeader title="تجاوزات نافذة المرتجعات" subtitle="كل مرتجع تم بعد انتهاء الفترة المسموحة — مين تجاوز، امتى، والسبب" />
+      <PageHeader title="تجاوزات نافذة المردودات" subtitle="كل مردود تم بعد انتهاء الفترة المسموحة — مين تجاوز، متى، والسبب" />
       {body}
     </AdminLayout>
   );

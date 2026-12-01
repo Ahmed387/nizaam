@@ -33,8 +33,8 @@ export type DocEditPayload = DocEditStep & {
 export const ENTITY_LABELS: Record<DocEntity, string> = {
   invoice: "فاتورة بيع",
   shipment: "فاتورة شراء",
-  sale_return: "مرتجع بيع",
-  purchase_return: "مرتجع شراء",
+  sale_return: "مردود بيع",
+  purchase_return: "مردود شراء",
   voucher: "سند",
 };
 
@@ -80,19 +80,19 @@ export function returnEditEffect(
     const drop = Number(l.oldQty) - Number(l.newQty);
     if (kind === "sale") {
       const extra = Number(l.returnedQty) - Number(l.newQty);
-      if (l.returnedQty > 0 && extra > 0) out.push(`هيرجع للمخزن ${q(extra)} «${l.name}» زيادة عن اللي اتباع`);
+      if (l.returnedQty > 0 && extra > 0) out.push(`سيعود للمخزن ${q(extra)} «${l.name}» زيادة عن الذي تم بيعه`);
     } else if (drop > 0) {
       const after = l.stock == null ? null : Number(l.stock) - drop;
-      out.push(`المخزن هيقل ${q(drop)} «${l.name}» كمان${after == null ? "" : ` ويبقى ${after < 0 ? "−" : ""}${q(Math.abs(after))}`}`);
+      out.push(`المخزن سيقل ${q(drop)} «${l.name}» أيضاً${after == null ? "" : ` ويبقى ${after < 0 ? "−" : ""}${q(Math.abs(after))}`}`);
     }
   }
   const bal = Math.round((Number(money.newTotal) - Number(money.paid) - Number(money.returned)) * 100) / 100;
   if (kind === "sale") {
-    if (bal < -0.005) out.push(`العميل هيبقى ليه ${formatEGP(-bal)}`);
+    if (bal < -0.005) out.push(`العميل هيبقى له ${formatEGP(-bal)}`);
     else if (bal > 0.005) out.push(`العميل هيبقى عليه ${formatEGP(bal)}`);
   } else {
     if (bal < -0.005) out.push(`المورد هيبقى عليه لنا ${formatEGP(-bal)}`);
-    else if (bal > 0.005) out.push(`هيفضل علينا للمورد ${formatEGP(bal)}`);
+    else if (bal > 0.005) out.push(`سيبقى علينا للمورد ${formatEGP(bal)}`);
   }
   return out;
 }
@@ -135,7 +135,7 @@ export async function activeReturnsOf(kind: "sale" | "purchase", docId: string):
 
 /** The toast after sending: what happened, in one line. */
 export function submitMessage(r: SubmitResult, label: string): string {
-  return r.mode === "requested" ? `اتبعت طلب تعديل «${label}» للمالك — هيتنفذ لما يوافق` : `اتعدّل «${label}»`;
+  return r.mode === "requested" ? `اتبعت طلب تعديل «${label}» للمالك — سيتم تنفيذ لما يوافق` : `تم تعديل «${label}»`;
 }
 
 export type DiffLine = { product_id?: string | null; name: string; qty: number; price: number };
@@ -147,10 +147,10 @@ export function lineDiff(before: DiffLine[], after: DiffLine[]): string[] {
   const a = new Map(before.map((l, i) => [key(l, i), l]));
   const b = new Map(after.map((l, i) => [key(l, i), l]));
   const out: string[] = [];
-  a.forEach((o, k) => { if (!b.has(k)) out.push(`اتشال «${o.name}» (كان ${fmt(o.qty)} × ${fmt(o.price)})`); });
+  a.forEach((o, k) => { if (!b.has(k)) out.push(`تمت إزالة «${o.name}» (كان ${fmt(o.qty)} × ${fmt(o.price)})`); });
   b.forEach((n, k) => {
     const o = a.get(k);
-    if (!o) { out.push(`اتضاف «${n.name}»: ${fmt(n.qty)} × ${fmt(n.price)}`); return; }
+    if (!o) { out.push(`تمت إضافة «${n.name}»: ${fmt(n.qty)} × ${fmt(n.price)}`); return; }
     if (Number(o.qty) !== Number(n.qty)) out.push(`كمية «${n.name}»: ${fmt(o.qty)} ← ${fmt(n.qty)}`);
     if (Math.abs(Number(o.price) - Number(n.price)) > 0.005) out.push(`سعر «${n.name}»: ${fmt(o.price)} ← ${fmt(n.price)}`);
   });
@@ -196,11 +196,11 @@ export function restoreChoices(kind: RestoreKind, doc: RestoreDoc, left = 0): Re
     const x = formatEGP(left);
     const mustCollect = walkIn && doc.refund_method === "cash";
     return [
-      { action: "collect", method: "cash", label: "يدفعهم تاني دلوقتي",
-        effect: `الخزنة +${x} النهارده — الفاتورة تبقى مدفوعة زي ما كانت` },
+      { action: "collect", method: "cash", label: "يدفعهم تاني الآن",
+        effect: `الخزينة +${x} اليوم — الفاتورة تبقى مدفوعة زي ما كانت` },
       { action: "debt", label: "يفضلوا عليه",
-        effect: `الخزنة زي ما هي — الفاتورة تفضل مفتوحة وعليه ${x}`,
-        disabled: mustCollect, why: mustCollect ? "عميل نقدي من غير اسم: الفلوس لازم ترجع." : undefined },
+        effect: `الخزينة زي ما هي — الفاتورة تفضل مفتوحة وعليه ${x}`,
+        disabled: mustCollect, why: mustCollect ? "عميل نقدي من غير اسم: الأموال لازم ترجع." : undefined },
     ];
   }
   if (kind !== "shipment") return [];
@@ -208,36 +208,36 @@ export function restoreChoices(kind: RestoreKind, doc: RestoreDoc, left = 0): Re
   if (q === "refund") {
     const x = formatEGP(Number(doc.refund_amount ?? 0));
     return [
-      { action: "pay", label: "هترجعهوله النهارده",
-        effect: `الخزنة −${x} النهارده — حسابه يرجع زي ما كان قبل الإلغاء` },
+      { action: "pay", label: "هترجعهوله اليوم",
+        effect: `الخزينة −${x} اليوم — حسابه يرجع زي ما كان قبل الإلغاء` },
       { action: "as_before", label: "كأن الاسترداد ماحصلش (بيومه)",
-        effect: `الخزنة −${x} في يوم الاسترداد نفسه (خزنة اليوم ده تتغير) — حسابه يرجع زي ما كان قبل الإلغاء` },
+        effect: `الخزينة −${x} في يوم الاسترداد نفسه (خزينة هذا اليوم تتغير) — حسابه يرجع زي ما كان قبل الإلغاء` },
       { action: "keep", label: "تفضل معانا وتبقى علينا له",
-        effect: `الخزنة زي ما هي (الـ ${x} يفضلوا فيها) — حسابه: علينا له ${x} تدفعهمله بعدين زي أي دين مورد`,
-        disabled: walkIn, why: walkIn ? "مفيش مورد على الفاتورة: الفلوس لازم ترجعله." : undefined },
+        effect: `الخزينة زي ما هي (الـ ${x} يفضلوا فيها) — حسابه: علينا له ${x} تدفعهمله بعدين زي أي دين مورد`,
+        disabled: walkIn, why: walkIn ? "لا يوجد مورد على الفاتورة: الأموال لازم ترجعله." : undefined },
     ];
   }
   if (q === "void") {
     return [
-      { action: "pay", method: "cash", label: "ندفعهم للمورد تاني دلوقتي (نقدي)",
-        effect: "الخزنة تقل بمبلغ الدفعات النهارده — الفاتورة تبقى مدفوعة زي ما كانت" },
+      { action: "pay", method: "cash", label: "ندفعهم للمورد تاني الآن (نقدي)",
+        effect: "الخزينة تقل بمبلغ الدفعات اليوم — الفاتورة تبقى مدفوعة زي ما كانت" },
       { action: "debt", label: "يفضلوا علينا",
-        effect: "الخزنة زي ما هي — الفاتورة تفضل مفتوحة وعلينا له مبلغ الدفعات" },
+        effect: "الخزينة زي ما هي — الفاتورة تفضل مفتوحة وعلينا له مبلغ الدفعات" },
     ];
   }
   return [];
 }
 
 const RESTORE_FALLBACK: Record<RestoreMoney["action"], string> = {
-  collect: "العميل هيدفع تاني دلوقتي", debt: "الفلوس تفضل علينا للمورد", pay: "الفلوس هتطلع للمورد النهارده",
-  as_before: "كأن الاسترداد ماحصلش (بيومه)", keep: "الفلوس تفضل معانا وتبقى علينا للمورد",
+  collect: "العميل هيدفع تاني الآن", debt: "الأموال تفضل علينا للمورد", pay: "الأموال ستظهر للمورد اليوم",
+  as_before: "كأن الاسترداد ماحصلش (بيومه)", keep: "الأموال تفضل معانا وتبقى علينا للمورد",
 };
 
 /** The request for «استرجاع من الملغاة» — the same door as an edit. The card says the choice and its effect. */
 export function restorePayload(kind: RestoreKind, id: string, money: RestoreMoney | null, left = 0, doc: RestoreDoc = {}): DocEditPayload {
   const diff = ["الحالة: ملغي ← شغال (بنفس الرقم والتاريخ)"];
   if (kind === "invoice" && money && left > 0) {
-    diff.push(money.action === "collect" ? `العميل هيدفع ${formatEGP(left)} تاني دلوقتي` : `الـ ${formatEGP(left)} يفضلوا على العميل`);
+    diff.push(money.action === "collect" ? `العميل هيدفع ${formatEGP(left)} تاني الآن` : `الـ ${formatEGP(left)} يفضلوا على العميل`);
     const c = restoreChoices(kind, doc, left).find((x) => x.action === money.action);
     if (c) diff.push(c.effect);
   }

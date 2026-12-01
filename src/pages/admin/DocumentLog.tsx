@@ -40,7 +40,7 @@ type Ev = {
 };
 
 const DOC_LABEL: Record<DocType, string> = {
-  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مرتجع بيع", purchase_return: "مرتجع شراء",
+  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مردود بيع", purchase_return: "مردود شراء",
   receipt: "سند قبض", payment: "سند صرف",
 };
 const ACTION_LABEL: Record<string, string> = {
@@ -54,7 +54,7 @@ const ACTION_TONE: Record<string, string> = {
 };
 const FIELD_LABEL: Record<string, string> = {
   invoice_date: "تاريخ المستند", voucher_date: "تاريخ السند", total: "الإجمالي", subtotal: "قبل الخصم", discount_amount: "الخصم",
-  vat_amount: "الضريبة", total_cost: "الإجمالي", total_extra_costs: "مصاريف إضافية", total_refund: "قيمة المرتجع",
+  vat_amount: "الضريبة", total_cost: "الإجمالي", total_extra_costs: "مصاريف إضافية", total_refund: "قيمة المردود",
   total_amount: "الإجمالي", amount: "المبلغ", fee_amount: "العمولة", refund_cash_amount: "رد كاش", refund_transfer_amount: "رد تحويل",
   refund_balance_amount: "على الحساب", contact_id: "العميل / المورد", invoice_id: "الفاتورة", party_id: "الجهة", party_name: "اسم الجهة",
   recipient_name: "المستلم", received_by: "المستلم", notes: "الملاحظات", description: "البيان", reason: "السبب",
@@ -310,7 +310,7 @@ export default function DocumentLog({ embedded }: { embedded?: boolean } = {}) {
     { key: "wallet", header: "محفظة", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).wallet) },
     { key: "bank", header: "بنكي", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).bank) },
     { key: "account", header: "من / على الحساب", align: "center", className: "min-w-[100px]", numeric: true, render: (e: Ev) => cell(money(e).account) },
-    { key: "other", header: "من مرتجع", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).other) },
+    { key: "other", header: "من مردود", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).other) },
     { key: "status", header: "الحالة", align: "center", className: "min-w-[70px]", render: (e: Ev) => e.snapshot?.status === "cancelled" ? <span className="font-semibold text-destructive">ملغي</span> : "نشط" },
     { key: "recipient", header: "المستلم", align: "center", className: "min-w-[110px]", render: (e: Ev) => text(e.snapshot?.recipient) },
     { key: "notes", header: "الملاحظات", align: "center", className: "min-w-[140px]", render: (e: Ev) => text(e.snapshot?.notes) },
@@ -352,7 +352,7 @@ export default function DocumentLog({ embedded }: { embedded?: boolean } = {}) {
     <ConditionalLayout variant="admin" embedded={embedded}>
       <PageHeader
         title="سجل المستندات"
-        subtitle={`${shownTotal.toLocaleString("en-US")} عملية — كل خطوة على فواتير البيع والشراء والمرتجعات وسندات القبض والصرف، باللي عملها ووقتها الفعلي. اضغط على أي صف تشوف قبل وبعد.`}
+        subtitle={`${shownTotal.toLocaleString("en-US")} عملية — كل خطوة على فواتير البيع والشراء والمردودات وسندات القبض والصرف، باللي عملها ووقتها الفعلي. اضغط على أي صف تشوف قبل وبعد.`}
         actions={<div className="flex gap-2">
           <Button variant="outline" onClick={exportAll}><FileSpreadsheet className="w-4 h-4 ml-1" /> تصدير Excel</Button>
           {isOwner && <PurgeDocumentLogButton />}
@@ -397,8 +397,8 @@ export default function DocumentLog({ embedded }: { embedded?: boolean } = {}) {
         </div>
         {hasFilters && <Button size="sm" variant="ghost" className="h-7 gap-1" onClick={clear}><X className="h-3.5 w-3.5" />مسح الفلاتر</Button>}
         <p className="text-[11px] text-muted-foreground">
-          الفترة على وقت العملية الفعلي (مش تاريخ المستند). المدفوع والمتبقي وطريقة الدفع للفواتير محسوبين لحد آخر يوم العملية؛ «التصنيف» هو تصنيف الفاتورة النهارده.
-          العمليات قبل تشغيل السجل اتجمعت من السجل القديم والمستندات نفسها، فممكن يكون ناقصها اسم المستخدم.
+          الفترة على وقت العملية الفعلي (غير تاريخ المستند). المدفوع والمتبقي وطريقة الدفع للفواتير محسوبين لحد آخر يوم العملية؛ «التصنيف» هو تصنيف الفاتورة اليوم.
+          العمليات قبل تشغيل السجل تم جمعها من السجل القديم والمستندات نفسها، فممكن يكون ناقصها اسم المستخدم.
         </p>
       </div></PermCard>
 
@@ -411,7 +411,7 @@ export default function DocumentLog({ embedded }: { embedded?: boolean } = {}) {
         getRowKey={(e: Ev) => e.id}
         onRowClick={(e: Ev) => setOpen(e)}
         minTableWidth="2300px"
-        empty="مفيش عمليات بالفلاتر دي"
+        empty="لا توجد عمليات بالفلاتر هذه"
       />
       <NumberedPagination page={page} pageCount={Math.max(1, Math.ceil(shownTotal / PAGE))} disabled={loading} onChange={setPage} />
 
@@ -478,9 +478,9 @@ function PurgeDocumentLogButton() {
           <DialogHeader>
             <DialogTitle>مسح سجل المستندات كله</DialogTitle>
             <DialogDescription>
-              السجل ده بيقول مين عمل إيه وإمتى في كل فاتورة ومرتجع وسند (قبل ← بعد). بعد المسح التاريخ ده بيروح ومابيرجعش،
-              وتقرير «نشاط اليوم» للأيام اللي فاتت هيبقى فاضي. الفواتير والسندات والخزن والأرصدة نفسها مابتتأثرش.
-              صدّر Excel الأول لو عاوز نسخة. اكتب كلمة «مسح» للتأكيد.
+              هذا السجل يقول مين عمل إيه وإمتى في كل فاتورة ومردود وسند (قبل ← بعد). بعد المسح هذا التاريخ يذهب ومابيرجعش،
+              وتقرير «نشاط اليوم» للأيام الذي فاتت هيبقى فاضي. الفواتير والسندات والخزن والأرصدة نفسها مابتتأثرش.
+              صدّر Excel الأول لو تريد نسخة. اكتب كلمة «مسح» للتأكيد.
             </DialogDescription>
           </DialogHeader>
           <Input value={word} onChange={(e) => setWord(e.target.value)} placeholder="مسح" aria-label="كلمة التأكيد" />
@@ -491,7 +491,7 @@ function PurgeDocumentLogButton() {
               try {
                 const { data, error } = await (supabase.rpc as any)("purge_document_log", { p_confirm: word.trim() });
                 if (error) throw error;
-                toast.success(`اتمسح ${data?.rows ?? ""} سطر — المساحة اللي رجعت ${data?.freed ?? ""}`);
+                toast.success(`تم حذف ${data?.rows ?? ""} سطر — المساحة التي رجعت ${data?.freed ?? ""}`);
                 setOpen(false);
                 setTimeout(() => window.location.reload(), 800);
               } catch (e: any) { toast.error(rpcErrorText(e)); } finally { setBusy(false); }

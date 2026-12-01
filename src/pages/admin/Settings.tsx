@@ -254,7 +254,7 @@ export default function Settings() {
         const groups = [
           { g: "company", label: "الشركة والفواتير", icon: Building2 },
           { g: "sales", label: "البيع والمخزون", icon: Boxes },
-          { g: "money", label: "الفلوس والخزائن", icon: Wallet },
+          { g: "money", label: "الأموال والخزائن", icon: Wallet },
           { g: "branches", label: "الفروع والورديات", icon: Clock },
           { g: "people", label: "المستخدمين والصلاحيات", icon: Users2 },
           { g: "security", label: "الأمان والنسخ الاحتياطي", icon: ShieldCheck },
@@ -337,7 +337,7 @@ export default function Settings() {
               <Percent className="w-5 h-5 text-primary shrink-0 mt-0.5" />
               <div>
                 <h3 className="font-bold">إعدادات الخصم</h3>
-                <p className="text-sm text-muted-foreground">حدّد أقصى نسبة خصم يقدر الكاشير يطبّقها بدون موافقة. أي تجاوز يتم إرساله للأدمن.</p>
+                <p className="text-sm text-muted-foreground">حدّد أقصى نسبة خصم يقدر أمين الصندوق يطبّقها بدون موافقة. أي تجاوز يتم إرساله للأدمن.</p>
               </div>
             </div>
 
@@ -379,7 +379,7 @@ export default function Settings() {
             <div className="max-w-md pt-2 border-t">
               <Label>الحد الأدنى لسعر البيع (للكاشير)</Label>
               <p className="text-xs text-muted-foreground mt-1">
-                الكاشير مش هيقدر يبيع بأقل من الحد ده حتى لو عمل خصم.
+                أمين الصندوق غير سيستطيع يبيع بأقل من هذا الحد حتى لو عمل خصم.
               </p>
               <RadioGroup value={minPriceFloor} onValueChange={(v) => setMinPriceFloor(v as any)} className="grid sm:grid-cols-3 gap-2 mt-2">
                 <label className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer ${minPriceFloor === "cost" ? "border-primary bg-primary/5" : ""}`}>
@@ -487,8 +487,8 @@ export default function Settings() {
               <Textarea rows={3} value={invoice.footer_note} onChange={(e) => setInvoice({ ...invoice, footer_note: e.target.value })} className="mt-1.5" placeholder="شكراً لتعاملكم معنا" />
             </div>
             <div className="text-xs text-muted-foreground p-3 rounded-lg bg-surface-2 border border-border">
-              💡 شعار الشركة بيظهر تلقائياً في الفاتورة طالما فيه رابط للشعار في تبويب «بيانات الشركة».
-              لو الرابط فاضي، اسم الشركة بس هو اللي بيظهر.
+              💡 شعار الشركة يظهر تلقائياً في الفاتورة طالما فيه رابط للشعار في تبويب «بيانات الشركة».
+              لو الرابط فاضي، اسم الشركة بس هو الذي يظهر.
             </div>
 
 
@@ -500,7 +500,7 @@ export default function Settings() {
             <div className="pt-6 mt-2 border-t border-border space-y-3">
               <div>
                 <h3 className="font-bold">ضريبة القيمة المضافة</h3>
-                <p className="text-xs text-muted-foreground">عند تفعيلها هتظهر كأوبشن في شاشة إصدار الفاتورة، وتقدر تعدّل النسبة من هنا.</p>
+                <p className="text-xs text-muted-foreground">عند تفعيلها ستظهر كأوبشن في شاشة إصدار الفاتورة، وتقدر تعدّل النسبة من هنا.</p>
               </div>
               <div className="flex items-center justify-between p-3 rounded-lg bg-surface-2">
                 <Label className="cursor-pointer">تفعيلها افتراضياً</Label>
@@ -529,7 +529,7 @@ export default function Settings() {
               <Input type="number" min={0} value={inventory.default_low_stock_alert}
                 onChange={(e) => setInventory({ ...inventory, default_low_stock_alert: Number(e.target.value) })}
                 className="mt-1.5" />
-              <p className="text-xs text-muted-foreground mt-1">القيمة المستخدمة عند إنشاء منتج جديد، وعند الحفظ هتتطبق فوراً على كل المنتجات الموجودة</p>
+              <p className="text-xs text-muted-foreground mt-1">القيمة المستخدمة عند إنشاء منتج جديد، وعند الحفظ سيتم تطبيقه فوراً على كل المنتجات الموجودة</p>
             </div>
             <Button
               onClick={async () => {
@@ -563,7 +563,7 @@ export default function Settings() {
               <div>
                 <h3 className="font-bold">حد التنبيه لرصيد الخزينة (لكل فرع)</h3>
                 <p className="text-sm text-muted-foreground">
-                  لو الرصيد الإجمالي للفرع نزل تحت القيمة دي، هيظهر تحذير في صفحة الخزينة وهيتبعت إشعار للأدمن ومدير الفرع.
+                  لو الرصيد الإجمالي للفرع نزل تحت هذه القيمة، سيظهر تحذير في صفحة الخزينة وهيتبعت إشعار للأدمن ومدير الفرع.
                   اكتب صفر لتعطيل التنبيه.
                 </p>
               </div>
@@ -600,8 +600,8 @@ export default function Settings() {
               <div>
                 <h3 className="font-bold">الأهداف الشهرية (لكل فرع)</h3>
                 <p className="text-sm text-muted-foreground">
-                  لكل فرع هدفين: هدف المبيعات (بيتقارن بصافي مبيعات الشهر بعد المرتجعات) وهدف صافي الربح
-                  (بيتقارن بصافي ربح الشهر من الدفاتر — نفس رقم قائمة الدخل). كل هدف ليه مؤشر في لوحة الفرع. اكتب صفر لتعطيل الهدف.
+                  لكل فرع هدفين: هدف المبيعات (بيتقارن بصافي مبيعات الشهر بعد المردودات) وهدف صافي الربح
+                  (بيتقارن بصافي ربح الشهر من الدفاتر — نفس رقم قائمة الدخل). كل هدف له مؤشر في لوحة الفرع. اكتب صفر لتعطيل الهدف.
                 </p>
               </div>
             </div>
@@ -653,7 +653,7 @@ export default function Settings() {
                 <div>
                   <h2 className="text-lg font-bold">سياسة الإرجاع</h2>
                   <p className="text-sm text-muted-foreground mt-1">
-                    حدد عدد الأيام المسموح فيها بإرجاع المبيعات. بعد انتهاء الفترة يتم منع الكاشير والمدير من عمل مرتجع،
+                    حدد عدد الأيام المسموح فيها بإرجاع المبيعات. بعد انتهاء الفترة يتم منع أمين الصندوق والمدير من عمل مردود،
                     ويسمح <b>للمالك فقط</b> بالتجاوز مع تسجيل السبب في سجل التدقيق.
                     <br />
                     <span className="text-xs">استثناءات (لا يتم تطبيق الفترة عليها): الفواتير المرتبطة بخطط تقسيط، الحجوزات المكتملة، معاملات الشركاء.</span>

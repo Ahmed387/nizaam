@@ -113,7 +113,7 @@ export async function buildReportPdf(lib: any, fontkit: any, fonts: { regular: U
           row([timeText(it.at), `${actLabel(it.action)} ${docLabel(it.doc_type)}`, it.number ?? "—", it.party ?? "—",
                it.amount != null ? money(it.amount) : "—"], reg, 9);
         }
-        if (u.items_total > u.items.length) para(`و ${u.items_total - u.items.length} حركة كمان`, reg, 9, muted, 8);
+        if (u.items_total > u.items.length) para(`و ${u.items_total - u.items.length} حركة أيضاً`, reg, 9, muted, 8);
         y -= 2;
       }
       if (u.other?.length) {

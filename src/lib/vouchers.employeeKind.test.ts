@@ -39,6 +39,6 @@ describe("0294: salary paid twice", () => {
 
 describe("0294: vessel-count categories are not for hand-written vouchers", () => {
   it.each(["vessel_short_loss", "vessel_short_prior", "vessel_over_gain", "vessel_over_prior"])("%s is reserved", (k) => {
-    expect(isReservedVoucherCategory(cat("x", { system_key: k, name: "عجز خزنة" }))).toBe(true);
+    expect(isReservedVoucherCategory(cat("x", { system_key: k, name: "عجز خزينة" }))).toBe(true);
   });
 });

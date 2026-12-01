@@ -21,8 +21,8 @@ export function whenLabel(iso: string | null | undefined, now: Date = new Date()
   const today = cairoDay(now);
   const yesterday = cairoDay(new Date(now.getTime() - 86_400_000));
   const day = cairoDay(d);
-  if (day === today) return `النهارده ${clock(d)}`;
-  if (day === yesterday) return `امبارح ${clock(d)}`;
+  if (day === today) return `اليوم ${clock(d)}`;
+  if (day === yesterday) return `أمس ${clock(d)}`;
   const [, m, dd] = day.split("-");
   return `${dd}/${m} — ${clock(d)}`;
 }
@@ -40,34 +40,34 @@ export type EtaProblem = { reason: string; todo: string };
 export function etaErrorAdvice(err: string, next: string, isOwner: boolean): EtaProblem {
   const e = err.toLowerCase();
   const settingsTodo = isOwner
-    ? "ادخل «إعدادات الربط» واكتب Client ID و Client Secret تاني زي ما هما على بوابة الضرايب، وبعدين دوس «اختبر الاتصال»."
-    : "كلّم مالك الشركة يدخل «إعدادات الربط» ويكتب Client ID و Client Secret تاني.";
+    ? "ادخل «إعدادات الربط» واكتب Client ID و Client Secret تاني زي ما هما على بوابة الضرائب، وبعدين اضغط «اختبر الاتصال»."
+    : "تواصل مع مالك الشركة يدخل «إعدادات الربط» ويكتب Client ID و Client Secret تاني.";
   if (err.includes("احفظ Client ID"))
-    return { reason: "بيانات الربط مش محفوظة.", todo: settingsTodo };
+    return { reason: "بيانات الربط غير محفوظة.", todo: settingsTodo };
   if (err.includes("Client ID أو Client Secret غلط"))
-    return { reason: "منظومة الضرايب رفضت بيانات الدخول (Client ID أو Client Secret غلط، أو اتغيروا على البوابة، أو البيئة غلط).", todo: settingsTodo };
+    return { reason: "منظومة الضرائب رفضت بيانات الدخول (Client ID أو Client Secret غلط، أو تم تغييره على البوابة، أو البيئة غلط).", todo: settingsTodo };
   if (err.includes("مالوش صلاحية") || /\b403\b/.test(e))
     return {
-      reason: "الدخول نجح، بس نظام الـ ERP على بوابة الضرايب مالوش صلاحية يقرا الفواتير.",
+      reason: "الدخول نجح، بس نظام الـ ERP على بوابة الضرائب مالوش صلاحية يقرا الفواتير.",
       todo: isOwner
-        ? "ادخل بوابة الضرايب ← «أنظمة الـ ERP» ← افتح النظام وفعّل صلاحية قراءة المستندات، وبعدين دوس «اسحب دلوقتي»."
-        : "كلّم مالك الشركة يفعّل صلاحية قراءة المستندات لنظام الـ ERP على بوابة الضرايب.",
+        ? "ادخل بوابة الضرائب ← «أنظمة الـ ERP» ← افتح النظام وفعّل صلاحية قراءة المستندات، وبعدين اضغط «اسحب الآن»."
+        : "تواصل مع مالك الشركة يفعّل صلاحية قراءة المستندات لنظام الـ ERP على بوابة الضرائب.",
     };
   if (/\b429\b/.test(e))
-    return { reason: "منظومة الضرايب وقفت الطلبات مؤقتاً عشان كترت ورا بعض.", todo: `استنى شوية — السيستم هيحاول تاني لوحده ${next}.` };
+    return { reason: "منظومة الضرائب وقفت الطلبات مؤقتاً لأن كترت ورا بعض.", todo: `استنى قليلاً — السيستم هيحاول تاني لوحده ${next}.` };
   if (/\b401\b/.test(e))
-    return { reason: "مفتاح الدخول للمنظومة خلص في النص.", todo: `مفيش حاجة مطلوبة — دوس «اسحب دلوقتي» أو استنى السحب الجاي ${next}.` };
-  if (err.includes("مش قادرين نوصل") || /\b5\d\d\b/.test(e) || e.includes("fetch") || e.includes("timeout") || e.includes("network"))
+    return { reason: "مفتاح الدخول للمنظومة خلص في النص.", todo: `لا شيء مطلوبة — اضغط «اسحب الآن» أو استنى السحب الجاي ${next}.` };
+  if (err.includes("غير قادرين نوصل") || /\b5\d\d\b/.test(e) || e.includes("fetch") || e.includes("timeout") || e.includes("network"))
     return {
-      reason: "منظومة الضرايب مش بترد دلوقتي — المشكلة عندهم مش عندك.",
-      todo: `مفيش حاجة مطلوبة منك — السيستم هيحاول تاني لوحده ${next}. لو مستعجل دوس «اسحب دلوقتي» بعد شوية.`,
+      reason: "منظومة الضرائب غير بترد الآن — المشكلة عندهم غير عندك.",
+      todo: `لا شيء مطلوبة منك — السيستم هيحاول تاني لوحده ${next}. لو مستعجل اضغط «اسحب الآن» بعد قليلاً.`,
     };
-  return { reason: err, todo: "دوس «اسحب دلوقتي». لو نفس الرسالة رجعت، كلّم الدعم وابعتله الرسالة دي زي ما هي." };
+  return { reason: err, todo: "اضغط «اسحب الآن». لو نفس الرسالة رجعت، تواصل مع الدعم وابعتله هذه الرسالة زي ما هي." };
 }
 
 export type EtaSyncView = {
   tone: "ok" | "warn" | "error" | "off";
-  last: string;          // «النهارده 10:07 ص»
+  last: string;          // «اليوم 10:07 ص»
   next: string | null;   // «11:07 ص»
   problem: EtaProblem | null;
 };
@@ -81,19 +81,19 @@ export function etaSyncView(s: EtaSyncSettings, now: Date = new Date()): EtaSync
     return {
       tone: "off", last, next: null,
       problem: {
-        reason: "الاستقبال من منظومة الضرايب متوقف، فمفيش فواتير جديدة بتتسحب.",
-        todo: s.is_owner ? "شغّله من «إعدادات الربط»." : "كلّم مالك الشركة يشغّله من «إعدادات الربط».",
+        reason: "الاستقبال من منظومة الضرائب متوقف، فمفيش فواتير جديدة يتم سحبه.",
+        todo: s.is_owner ? "شغّله من «إعدادات الربط»." : "تواصل مع مالك الشركة يشغّله من «إعدادات الربط».",
       },
     };
   if (s.last_error) return { tone: "error", last, next, problem: etaErrorAdvice(s.last_error, nextWords, s.is_owner) };
   if (!s.last_sync_at)
-    return { tone: "warn", last, next, problem: { reason: "لسه محصلش أي سحب من المنظومة.", todo: `دوس «اسحب دلوقتي» أو استنى السحب التلقائي ${nextWords}.` } };
+    return { tone: "warn", last, next, problem: { reason: "لسه محصلش أي سحب من المنظومة.", todo: `اضغط «اسحب الآن» أو استنى السحب التلقائي ${nextWords}.` } };
   if (now.getTime() - new Date(s.last_sync_at).getTime() > STALE_MS)
     return {
       tone: "warn", last, next,
       problem: {
         reason: "السحب التلقائي واقف — المفروض يشتغل كل ساعة، وآخر مرة اشتغل كانت من أكتر من ساعتين.",
-        todo: "دوس «اسحب دلوقتي». لو آخر سحب ماتغيرش بعد دقيقتين، كلّم الدعم.",
+        todo: "اضغط «اسحب الآن». لو آخر سحب لم يتغير بعد دقيقتين، تواصل مع الدعم.",
       },
     };
   return { tone: "ok", last, next, problem: null };

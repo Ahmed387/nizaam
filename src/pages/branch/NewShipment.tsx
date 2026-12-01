@@ -150,7 +150,7 @@ export default function NewShipment() {
 
   const createSupplier = async () => {
     if (!newSup.name.trim()) return toast.error("اسم الشركة مطلوب");
-    if (!tenantId) return toast.error("مفيش حساب مرتبط — جرّب تعمل تسجيل خروج ودخول تاني");
+    if (!tenantId) return toast.error("لا يوجد حساب مرتبط — جرّب تعمل تسجيل خروج ودخول تاني");
     setSavingSup(true);
     const { data, error } = await saveContact(null, {
       type: "supplier",
@@ -550,8 +550,8 @@ export default function NewShipment() {
     if (plannedPaidNow > 0) {
       const bal = await fetchTreasuryBalance();
       if (bal !== null && plannedPaidNow > bal + 0.01) {
-        toast.error("رصيد الخزنة مش كفاية 🚫", {
-          description: `الخزنة فيها ${formatEGP(bal)} بس، وانت بتحاول تدفع ${formatEGP(plannedPaidNow)}. غيّر طريقة الدفع لـ "آجل" أو قلّل المبلغ المدفوع لحد ${formatEGP(bal)}.`,
+        toast.error("رصيد الخزينة غير كفاية 🚫", {
+          description: `الخزينة فيها ${formatEGP(bal)} بس، وانت بتحاول تدفع ${formatEGP(plannedPaidNow)}. غيّر طريقة الدفع لـ "آجل" أو قلّل المبلغ المدفوع لحد ${formatEGP(bal)}.`,
           duration: 9000,
         });
         setOpenSections((s) => ({ ...s, payment: true }));
@@ -647,7 +647,7 @@ export default function NewShipment() {
       } catch (planErr: any) {
         console.error("payment plan failed:", planErr);
         docWarning({
-          title: "فاتورة الشراء ودفعها اتسجلوا ✅",
+          title: "فاتورة الشراء ودفعها تم تسجيله ✅",
           description: `بس مواعيد السداد أو صور الإيصال ما اتسجلتش (${planErr?.message ?? "خطأ غير معروف"}). المدفوع نفسه محفوظ مع الفاتورة.`,
         });
       }
@@ -914,7 +914,7 @@ export default function NewShipment() {
             <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-sky-500/20 flex items-center justify-center shadow-inner">
               <Package className="w-7 h-7 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <p className="text-sm text-muted-foreground mb-3">مفيش أصناف لسه — ابدأ بإضافة أول منتج</p>
+            <p className="text-sm text-muted-foreground mb-3">لا يوجد أصناف لسه — ابدأ بإضافة أول منتج</p>
             <Button onClick={addAnother} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"><Plus className="w-4 h-4" />إضافة منتج</Button>
           </div>
 
@@ -1042,7 +1042,7 @@ export default function NewShipment() {
                   <div className="px-4 pb-4">
                     <VariantAttributesFields
                       compact
-                      subtitle="سجّل خصائص الصنف عشان يتميز في المخزن والفواتير"
+                      subtitle="سجّل خصائص الصنف لأن يتميز في المخزن والفواتير"
                       value={{
                         brand: l.brand ?? "",
                         model: l.model ?? "",
@@ -1114,11 +1114,11 @@ export default function NewShipment() {
             {treasuryBalance !== null && (
               <div className={`mb-4 rounded-xl border px-4 py-3 flex items-center justify-between gap-3 ${overTreasury ? "border-rose-500 bg-rose-500/10" : "border-violet-500/20 bg-gradient-to-l from-violet-500/10 to-transparent"}`}>
                 <div className="text-sm">
-                  <div className={`font-bold ${overTreasury ? "text-rose-700 dark:text-rose-300" : "text-violet-700 dark:text-violet-300"}`}>رصيد خزنة الفرع دلوقتي</div>
+                  <div className={`font-bold ${overTreasury ? "text-rose-700 dark:text-rose-300" : "text-violet-700 dark:text-violet-300"}`}>رصيد خزينة الفرع الآن</div>
                   <div className={`text-xs ${overTreasury ? "text-rose-600 font-semibold" : "text-muted-foreground"}`}>
                     {overTreasury
-                      ? `مش هينفع تدفع ${formatEGP(plannedPaidNow)} — المتاح ${formatEGP(treasuryBalance)} بس. اختار "آجل" أو قلّل المبلغ.`
-                      : "أقصى مبلغ تقدر تدفعه نقدي دلوقتي هو الرصيد ده."}
+                      ? `غير هينفع تدفع ${formatEGP(plannedPaidNow)} — المتاح ${formatEGP(treasuryBalance)} بس. اختر "آجل" أو قلّل المبلغ.`
+                      : "أقصى مبلغ تقدر تدفعه نقدي الآن هو هذا الرصيد."}
                   </div>
                 </div>
                 <b className={`text-lg whitespace-nowrap ${overTreasury ? "text-rose-600" : "text-violet-600 dark:text-violet-400"}`}>{formatEGP(treasuryBalance)}</b>
@@ -1137,8 +1137,8 @@ export default function NewShipment() {
         >
           <div className="p-5 space-y-3">
             <div className="rounded-xl border border-violet-500/20 bg-violet-500/10 p-3 text-xs leading-relaxed text-violet-800 dark:text-violet-200">
-              <b>خد بالك:</b> الدفعات دي بتتسجل فورًا في الخزنة وحساب المورد — يعني مش مربوطة بزرار «حفظ التعديلات» تحت.
-              أي دفعة تضيفها أو تعدلها هنا بتتحفظ لوحدها على طول.
+              <b>خد بالك:</b> هذه الدفعات يتم تسجيله فورًا في الخزينة وحساب المورد — أي غير مربوطة بزرار «حفظ التعديلات» تحت.
+              أي دفعة تضيفها أو تعدلها هنا يتم حفظه لوحدها مباشرة.
             </div>
             <ShipmentPaymentsPanel shipmentId={shipmentId} canEdit={canEditPayments} />
           </div>
@@ -1321,7 +1321,7 @@ export default function NewShipment() {
                 className="h-9 border-teal-500/20 focus-visible:ring-teal-500/30"
               />
               <p className="text-[10px] text-muted-foreground leading-relaxed">
-                بتتحسب على صافي البضاعة بعد الخصم، وبتتضاف على إجمالي الفاتورة — ومش بتدخل في تكلفة الوحدة (بتتسجل في حساب «ضريبة القيمة المضافة على المشتريات»).
+                يتم احتساب على صافي البضاعة بعد الخصم، وبتتضاف على إجمالي الفاتورة — ومش تدخل في تكلفة الوحدة (يتم تسجيل في حساب «ضريبة القيمة المضافة على المشتريات»).
               </p>
             </div>
           </div>

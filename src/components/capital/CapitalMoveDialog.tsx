@@ -80,7 +80,7 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
           p_from: from, p_to: to === partnerId ? null : to, p_amount: amt, p_date: date, p_method: method, p_notes: notes || null, ...acc });
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error, "رأس المال"));
-    toast.success(`اتنقل ${formatEGP(amt)} من «${nameOf(from)}» لـ «${nameOf(to)}»`);
+    toast.success(`تم نقل ${formatEGP(amt)} من «${nameOf(from)}» لـ «${nameOf(to)}»`);
     onDone(); onClose();
   };
 
@@ -93,16 +93,16 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
             <div>
               <Label>من فرع *</Label>
               <Select value={from} onValueChange={(v) => { setFrom(v); if (to === v) setTo(partnerId ?? ""); }}>
-                <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختار الفرع" /></SelectTrigger>
+                <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
                 <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
               </Select>
-              {from && <div className="mt-1 text-xs text-muted-foreground">رأس ماله الحالي: <b>{formatEGP(capital)}</b> — ده أقصى حاجة تطلع منه</div>}
+              {from && <div className="mt-1 text-xs text-muted-foreground">رأس ماله الحالي: <b>{formatEGP(capital)}</b> — هذا أقصى شيء تطلع منه</div>}
             </div>
           )}
           <div>
             <Label>{mode === "allocate" ? "للفرع *" : "رايح فين *"}</Label>
             <Select value={to} onValueChange={setTo}>
-              <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختار" /></SelectTrigger>
+              <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر" /></SelectTrigger>
               <SelectContent>
                 {mode === "out" && partnerId && <SelectItem value={partnerId}>يرجع لخزينة الشركاء</SelectItem>}
                 {branches.filter((b) => b.id !== from).map((b) => (
@@ -117,16 +117,16 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
               <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
               <SelectContent>{methods.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
             </Select>
-            {from && <div className="mt-1 text-xs text-muted-foreground">المتاح في «{nameOf(from)}» على الوعاء ده: <b>{balance === null ? "..." : formatEGP(balance)}</b></div>}
+            {from && <div className="mt-1 text-xs text-muted-foreground">المتاح في «{nameOf(from)}» على هذا الوعاء: <b>{balance === null ? "..." : formatEGP(balance)}</b></div>}
           </div>
           {needsAccounts && (
             <div className="grid sm:grid-cols-2 gap-2">
               <div>
-                <Label className="text-xs">الحساب اللي هيتحول منه *</Label>
+                <Label className="text-xs">الحساب الذي سيتم تحويله منه *</Label>
                 <VesselAccountSelect sending method={method} value={fromAcc} onChange={setFromAcc} className="mt-1" />
               </div>
               <div>
-                <Label className="text-xs">الحساب اللي هيوصل عليه *</Label>
+                <Label className="text-xs">الحساب الذي هيوصل عليه *</Label>
                 <VesselAccountSelect method={method} value={toAcc} onChange={setToAcc} className="mt-1" />
               </div>
             </div>
@@ -147,9 +147,9 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
           </div>
           {amt > 0 && from && to && !problem && (
             <div className="rounded-lg border-r-4 border-primary bg-primary/5 p-2.5 leading-7">
-              هيطلع <b>{formatEGP(amt)}</b> من «{nameOf(from)}» ويدخل «{nameOf(to)}» على نفس الوعاء.
+              سيظهر <b>{formatEGP(amt)}</b> من «{nameOf(from)}» ويدخل «{nameOf(to)}» على نفس الوعاء.
               {!fromIsPartners && <> رأس مال «{nameOf(from)}» يبقى <b>{formatEGP(capital - amt)}</b>.</>}
-              <div className="text-xs text-muted-foreground">مش إيراد ولا مصروف — الربح ما بيتغيرش.</div>
+              <div className="text-xs text-muted-foreground">غير إيراد ولا مصروف — الربح ما يتم تغييره.</div>
             </div>
           )}
           {amt > 0 && problem && <div className="text-xs text-destructive font-semibold">{problem}</div>}

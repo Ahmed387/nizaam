@@ -111,7 +111,7 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
     const noImg = groups.filter((g) => g.products.every((p) => !p.image));
     return { count: files.length, total, max, noImgGroups: noImg.length, noImgProducts: noImg.reduce((s, g) => s + g.products.length, 0) };
   }, [files, groups]);
-  const nameOf = (path: string) => usedBy.get(path)?.[0]?.name ?? "مش مربوطة بمنتج";
+  const nameOf = (path: string) => usedBy.get(path)?.[0]?.name ?? "غير مربوطة بمنتج";
 
   // ---------- link ----------
   const [q, setQ] = useState("");
@@ -134,7 +134,7 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
       const small = await shrinkProductImage(f, f.name);
       if (preview) URL.revokeObjectURL(preview.url);
       setPreview({ blob: small, url: URL.createObjectURL(small), before: f.size });
-    } catch { toast.error("الملف ده مش صورة أقدر أقراها"); }
+    } catch { toast.error("هذا الملف غير صورة أقدر أقراها"); }
   };
 
   const link = async () => {
@@ -151,7 +151,7 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
       if (old && old !== path && !prods.some((p) => p.image === old && !picked.products.includes(p))) {
         await supabase.storage.from(BUCKET).remove([old]); invalidateSigned(BUCKET, old);
       }
-      toast.success(`اتربطت الصورة بـ «${picked.name}» في ${picked.products.length} فرع`);
+      toast.success(`تم ربط الصورة بـ «${picked.name}» في ${picked.products.length} فرع`);
       URL.revokeObjectURL(preview.url); setPreview(null); setPicked(null); setQ("");
       await load();
     } catch (e: any) {
@@ -182,7 +182,7 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
       } catch { failed.push(nameOf(f.path)); }
     }
     setSel(new Set());
-    if (ok) toast.success(`اتمسح ${ok} صورة`);
+    if (ok) toast.success(`تم حذف ${ok} صورة`);
     if (failed.length) toast.error(`مقدرتش أمسح: ${failed.join("، ")}`);
     await load(); setBusy(false);
   };
@@ -203,18 +203,18 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
         <StatCard label="صور مرفوعة" value={stats.count} icon={<Images className="w-5 h-5" />} accent="primary"
           metricHint={{ meaning: "عدد ملفات صور المنتجات على السيرفر", source: "مخزن الصور product-images لشركتك", formula: "عدد الملفات" }} />
         <StatCard label="حجم الصور كلها" value={kb(stats.total)} icon={<HardDrive className="w-5 h-5" />} accent="secondary"
-          metricHint={{ meaning: "المساحة اللي الصور واخداها", source: "مخزن الصور product-images", formula: "مجموع أحجام الملفات" }} />
+          metricHint={{ meaning: "المساحة التي الصور واخداها", source: "مخزن الصور product-images", formula: "مجموع أحجام الملفات" }} />
         <StatCard label="أكبر صورة" value={stats.max.size ? kb(stats.max.size) : "—"} hint={stats.max.path ? nameOf(stats.max.path) : undefined} icon={<Maximize2 className="w-5 h-5" />} accent="secondary"
           metricHint={{ meaning: "أكبر ملف صورة واسم منتجه", source: "مخزن الصور product-images", formula: "أكبر حجم ملف" }} />
         <StatCard label="منتجات من غير صورة" value={stats.noImgGroups} hint={`${stats.noImgProducts} في كل الفروع`} icon={<ImageOff className="w-5 h-5" />} accent={stats.noImgGroups ? "warning" : "success"}
-          metricHint={{ meaning: "منتجات مالهاش صورة في أي فرع — مش بتبعت أي طلب للسيرفر", source: "المنتجات (غير المؤرشفة)", formula: "منتج = كل صفوف الفروع بنفس الكود؛ يتعد لو مفيش ولا فرع ليه صورة" }} />
+          metricHint={{ meaning: "منتجات مالهاش صورة في أي فرع — غير بتبعت أي طلب للسيرفر", source: "المنتجات (غير المؤرشفة)", formula: "منتج = كل صفوف الفروع بنفس الكود؛ يتعد لو لا يوجد ولا فرع له صورة" }} />
         <StatCard label="منتجات صورتها مفقودة" value={missing.length} icon={<AlertTriangle className="w-5 h-5" />} accent={missing.length ? "destructive" : "success"}
-          metricHint={{ meaning: "منتج متسجل عليه صورة والملف مش موجود — بيبعت طلب ضايع في كل شاشة. لازم يفضل 0", source: "المنتجات + مخزن الصور", formula: "منتجات خانة صورتها مليانة والملف مش في المخزن" }} />
+          metricHint={{ meaning: "منتج متسجل عليه صورة والملف غير موجود — يرسل طلب ضايع في كل شاشة. لازم يفضل 0", source: "المنتجات + مخزن الصور", formula: "منتجات خانة صورتها مليانة والملف غير في المخزن" }} />
       </div>
       {canEdit && missing.length > 0 && (
         <div className="card-elevated p-3 flex flex-wrap items-center gap-2 border-destructive/40">
           <AlertTriangle className="w-4 h-4 text-destructive" />
-          <span className="text-sm">{missing.length} منتج متسجل عليهم صورة مش موجودة. «صلّحهم» يفضّي خانة الصورة فيهم بس.</span>
+          <span className="text-sm">{missing.length} منتج متسجل عليهم صورة غير موجودة. «صلّحهم» يفضّي خانة الصورة فيهم بس.</span>
           <Button size="sm" variant="outline" onClick={fixMissing} disabled={busy}><Wrench className="w-4 h-4 ml-1" /> صلّحهم</Button>
         </div>
       )}
@@ -243,8 +243,8 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
               <span className="text-xs text-muted-foreground">{g.products.length} فرع</span>
             </button>
           ))}
-          {!shown.length && <div className="p-4 text-sm text-muted-foreground text-center">مفيش منتج بالاسم ده</div>}
-          {shown.length > 100 && <div className="p-2 text-xs text-muted-foreground text-center">ظاهر أول 100 من {shown.length} — اكتب أكتر عشان تضيّق</div>}
+          {!shown.length && <div className="p-4 text-sm text-muted-foreground text-center">لا يوجد منتج بالاسم هذا</div>}
+          {shown.length > 100 && <div className="p-2 text-xs text-muted-foreground text-center">ظاهر أول 100 من {shown.length} — اكتب أكتر لأن تضيّق</div>}
         </div>
         {picked && (
           <div className="rounded-lg border p-3 flex flex-wrap items-center gap-3 bg-muted/20">
@@ -255,8 +255,8 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
                 <div className="text-xs text-muted-foreground">كانت {kb(preview.before)}<br />بقت <b className="text-success">{kb(preview.blob.size)}</b></div>
               </div>
             )}
-            <input ref={fileInput} type="file" accept="image/*" className="hidden" aria-label="اختار صورة المنتج" onChange={(e) => choosePhoto(e.target.files?.[0])} />
-            <Button variant="outline" onClick={() => fileInput.current?.click()} disabled={busy}><ImagePlus className="w-4 h-4 ml-1" /> {preview ? "غيّر الصورة" : "اختار صورة"}</Button>
+            <input ref={fileInput} type="file" accept="image/*" className="hidden" aria-label="اختر صورة المنتج" onChange={(e) => choosePhoto(e.target.files?.[0])} />
+            <Button variant="outline" onClick={() => fileInput.current?.click()} disabled={busy}><ImagePlus className="w-4 h-4 ml-1" /> {preview ? "غيّر الصورة" : "اختر صورة"}</Button>
             <Button onClick={link} disabled={busy || !preview}>{busy ? <Loader2 className="w-4 h-4 ml-1 animate-spin" /> : <Link2 className="w-4 h-4 ml-1" />} اربط</Button>
           </div>
         )}
@@ -275,7 +275,7 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
           <PermTable className="w-full text-sm">
             <thead className="bg-surface-2">
               <tr className="text-xs">
-                {canEdit && <th className="px-3 py-2 w-10"><Checkbox checked={allOn} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); visible.forEach((f) => (v ? n.add(f.path) : n.delete(f.path))); return n; })} aria-label="اختار الكل" /></th>}
+                {canEdit && <th className="px-3 py-2 w-10"><Checkbox checked={allOn} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); visible.forEach((f) => (v ? n.add(f.path) : n.delete(f.path))); return n; })} aria-label="اختر الكل" /></th>}
                 <th className="px-3 py-2 text-right">الصورة</th>
                 <th className="px-3 py-2 text-right">المنتج</th>
                 <th className="px-3 py-2">الحجم</th>
@@ -287,9 +287,9 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
                 const used = usedBy.get(f.path) ?? [];
                 return (
                   <tr key={f.path} className={`border-t border-border/60 ${sel.has(f.path) ? "bg-destructive/5" : ""}`}>
-                    {canEdit && <td className="px-3 py-1.5 text-center"><Checkbox checked={sel.has(f.path)} onCheckedChange={() => toggle(f.path)} aria-label={`اختار صورة ${nameOf(f.path)}`} /></td>}
+                    {canEdit && <td className="px-3 py-1.5 text-center"><Checkbox checked={sel.has(f.path)} onCheckedChange={() => toggle(f.path)} aria-label={`اختر صورة ${nameOf(f.path)}`} /></td>}
                     <td className="px-3 py-1.5"><ProductImage src={f.path} className="w-10 h-10 rounded object-cover" /></td>
-                    <td className="px-3 py-1.5 text-xs">{used.length ? used[0].name : <span className="text-muted-foreground">مش مربوطة بمنتج</span>}</td>
+                    <td className="px-3 py-1.5 text-xs">{used.length ? used[0].name : <span className="text-muted-foreground">غير مربوطة بمنتج</span>}</td>
                     <td className="px-3 py-1.5 text-center tabular-nums text-xs font-bold">{kb(f.size)}</td>
                     <td className="px-3 py-1.5 text-center text-xs">{used.length}</td>
                   </tr>
@@ -313,7 +313,7 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
             <AlertDialogTitle>تمسح {selFiles.length} صورة؟</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm">
-                <p>هتتمسح {selFiles.length} صورة ({kb(selFiles.reduce((s, f) => s + f.size, 0))}) من {selProducts.length} منتج، <b>ومش هترجع</b>. المنتجات هتفضل من غير صورة لحد ما تربطلها صورة جديدة.</p>
+                <p>سيتم حذف {selFiles.length} صورة ({kb(selFiles.reduce((s, f) => s + f.size, 0))}) من {selProducts.length} منتج، <b>ومش ستعود</b>. المنتجات ستبقى من غير صورة لحد ما تربطلها صورة جديدة.</p>
                 <ul className="max-h-40 overflow-y-auto list-disc pr-5 text-xs">
                   {selFiles.map((f) => <li key={f.path}>{nameOf(f.path)} — {kb(f.size)}</li>)}
                 </ul>

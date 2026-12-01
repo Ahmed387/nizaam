@@ -78,16 +78,16 @@ Deno.serve(async (req) => {
         method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form,
       });
     } catch {
-      throw new Error("مش قادرين نوصل لسيرفر الضرايب دلوقتي — جرّب تاني بعد شوية");
+      throw new Error("غير قادرين نوصل لسيرفر الضرائب الآن — جرّب تاني بعد قليلاً");
     }
     if (!tr.ok) {
       const t = await tr.text().catch(() => "");
       throw new Error(tr.status === 400 || tr.status === 401
-        ? `Client ID أو Client Secret غلط، أو النظام مش متسجّل في بيئة «${cred.env === "preprod" ? "التجريبية" : "الحقيقية"}» على البوابة`
-        : `سيرفر الضرايب رد بـ ${tr.status}: ${t.slice(0, 200)}`);
+        ? `Client ID أو Client Secret غلط، أو النظام غير متسجّل في بيئة «${cred.env === "preprod" ? "التجريبية" : "الحقيقية"}» على البوابة`
+        : `سيرفر الضرائب رد بـ ${tr.status}: ${t.slice(0, 200)}`);
     }
     const t = (await tr.json())?.access_token as string;
-    if (!t) throw new Error("سيرفر الضرايب مرجّعش مفتاح دخول");
+    if (!t) throw new Error("سيرفر الضرائب مرجّعش مفتاح دخول");
     return t;
   };
 
@@ -95,13 +95,13 @@ Deno.serve(async (req) => {
     const docUuid = String(body?.uuid ?? "");
     if (!/^[A-Za-z0-9]{10,40}$/.test(docUuid)) return json({ ok: false, error: "رقم الفاتورة غلط" }, 400);
     const { data: own } = await admin.from("eta_documents").select("id").eq("tenant_id", tenantId).eq("eta_uuid", docUuid).maybeSingle();
-    if (!own) return json({ ok: false, error: "الفاتورة مش موجودة" }, 404);
+    if (!own) return json({ ok: false, error: "الفاتورة غير موجودة" }, 404);
     try {
       const accessToken = await getToken();
       const r = await fetch(`${host.api}/api/v1.0/documents/${docUuid}/raw`, {
         headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
       });
-      if (!r.ok) throw new Error(`منظومة الضرايب رجّعت ${r.status} وهي بتجيب تفاصيل الفاتورة`);
+      if (!r.ok) throw new Error(`منظومة الضرائب رجّعت ${r.status} وهي بتجيب تفاصيل الفاتورة`);
       const raw = await r.json();
       let doc = raw?.document ?? raw;
       if (typeof doc === "string") { try { doc = JSON.parse(doc); } catch { /* keep the text */ } }
@@ -117,7 +117,7 @@ Deno.serve(async (req) => {
     // the official printout, exactly as the portal gives it (owner 2026-11-27 «نفس ال PDF اللي علي المنصة»)
     const uuids = (Array.isArray(body?.uuids) ? body.uuids : [body?.uuid]).map((u: unknown) => String(u ?? ""));
     if (!uuids.length || uuids.length > 5 || uuids.some((u: string) => !/^[A-Za-z0-9]{10,40}$/.test(u))) {
-      return json({ ok: false, error: "ابعت من 1 لـ 5 فواتير في المرة" }, 400);
+      return json({ ok: false, error: "أرسل من 1 لـ 5 فواتير في المرة" }, 400);
     }
     const lang = body?.lang === "en" ? "en" : "ar";
     const { data: own } = await admin.from("eta_documents").select("eta_uuid").eq("tenant_id", tenantId).in("eta_uuid", uuids);
@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
     const files: { uuid: string; ok: boolean; pdf?: string; size?: number; error?: string }[] = [];
     for (let i = 0; i < uuids.length; i++) {
       const u = uuids[i];
-      if (!mine.has(u)) { files.push({ uuid: u, ok: false, error: "الفاتورة مش موجودة عندك" }); continue; }
+      if (!mine.has(u)) { files.push({ uuid: u, ok: false, error: "الفاتورة غير موجودة عندك" }); continue; }
       if (i > 0) await sleep(1000);
       try {
         let r: Response | null = null;
@@ -145,13 +145,13 @@ Deno.serve(async (req) => {
           await sleep(wait * 1000);
         }
         if (!r!.ok) {
-          throw new Error(r!.status === 404 ? "المنظومة مش لاقية ملف الفاتورة دي"
-            : r!.status === 403 ? "النظام مالوش صلاحية يحمّل الفاتورة دي على البوابة"
+          throw new Error(r!.status === 404 ? "المنظومة غير لاقية ملف هذه الفاتورة"
+            : r!.status === 403 ? "النظام مالوش صلاحية يحمّل هذه الفاتورة على البوابة"
             : r!.status === 429 ? "المنظومة مشغولة — جرّب تاني بعد دقيقة"
-            : `منظومة الضرايب رجّعت ${r!.status} وهي بتجيب الـ PDF`);
+            : `منظومة الضرائب رجّعت ${r!.status} وهي بتجيب الـ PDF`);
         }
         const bytes = new Uint8Array(await r!.arrayBuffer());
-        if (bytes.length < 5 || String.fromCharCode(...bytes.subarray(0, 4)) !== "%PDF") throw new Error("المنظومة رجّعت حاجة مش PDF");
+        if (bytes.length < 5 || String.fromCharCode(...bytes.subarray(0, 4)) !== "%PDF") throw new Error("المنظومة رجّعت شيء غير PDF");
         files.push({ uuid: u, ok: true, pdf: toB64(bytes), size: bytes.length });
       } catch (e) {
         files.push({ uuid: u, ok: false, error: errText(e) });

@@ -103,7 +103,7 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
       if (error) throw error;
       const res = data as MergePreview;
       if (apply) {
-        toast.success(`اتدمج «${res.from.name}» و«${res.into.name}» في حساب واحد: «${res.after.name}»`);
+        toast.success(`تم دمج «${res.from.name}» و«${res.into.name}» في حساب واحد: «${res.after.name}»`);
         setOpen(false); onDone?.(intoId);
       } else setPreview(res);
     } catch (e: any) {
@@ -143,16 +143,16 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
           <DialogHeader>
             <DialogTitle>دمج حسابين</DialogTitle>
             <DialogDescription>
-              كل مستندات الحساب اللي هيتشال بتتنقل للحساب الباقي، والحساب القديم بيتأرشف (مش بيتمسح). مفيش فلوس ولا خزنة ولا بضاعة بتتحرك.
+              كل مستندات الحساب الذي سيتم إزالته يتم نقله للحساب الباقي، والحساب القديم يتم أرشفته (لا يتم حذفه). لا يوجد أموال ولا خزينة ولا بضاعة يتم تحريكه.
             </DialogDescription>
           </DialogHeader>
 
           {!other ? (
             <div className="space-y-2">
-              <Label>اختار الحساب التاني</Label>
+              <Label>اختر الحساب التاني</Label>
               <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="اكتب أي جزء من الاسم أو التليفون أو رقم الحساب — بأي ترتيب" />
               <p className="text-xs text-muted-foreground">
-                البحث مش بيفرّق بين ة وه ولا ى وي ولا أ وا. ينفع تدمج مع حساب في نفس الفرع أو في فرع تاني — كل مستند بيفضل في فرعه.
+                البحث غير بيفرّق بين ة وه ولا ى وي ولا أ وا. ينفع تدمج مع حساب في نفس الفرع أو في فرع تاني — كل مستند يبقى في فرعه.
               </p>
               <div className="max-h-80 overflow-y-auto rounded border">
                 {mode === "similar" && hits.length > 0 && <div className="px-3 py-1.5 text-xs font-semibold bg-muted/50">حسابات اسمها قريب من «{contactName}»</div>}
@@ -166,7 +166,7 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
                 )}
                 {!searching && hits.length === 0 && (
                   <div className="px-3 py-4 text-sm text-muted-foreground">
-                    {q.trim().length === 0 ? "مفيش حسابات اسمها قريب — اكتب جزء من اسم الحساب التاني" : q.trim().length === 1 ? "اكتب حرف كمان" : "مفيش حساب بالكلام ده"}
+                    {q.trim().length === 0 ? "لا توجد حسابات اسمها قريب — اكتب جزء من اسم الحساب التاني" : q.trim().length === 1 ? "اكتب حرف أيضاً" : "لا يوجد حساب بالكلام هذا"}
                   </div>
                 )}
               </div>
@@ -175,18 +175,18 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
             <div className="space-y-4">
               <div className="grid gap-2 sm:grid-cols-2 text-sm">
                 <div className="rounded border border-destructive/40 p-3">
-                  <div className="text-xs text-destructive font-semibold">هيتشال (يتأرشف)</div>
+                  <div className="text-xs text-destructive font-semibold">سيتم إزالة (يتأرشف)</div>
                   <div className="font-bold">{keepThis ? other.name : contactName}</div>
                 </div>
                 <div className="rounded border border-success/50 p-3">
-                  <div className="text-xs text-success font-semibold">هيفضل</div>
+                  <div className="text-xs text-success font-semibold">سيبقى</div>
                   <div className="font-bold">{keepThis ? contactName : other.name}</div>
                 </div>
               </div>
               {advice?.note && <p className={`text-xs ${advice.blocked ? "text-destructive font-semibold" : "text-muted-foreground"}`}>{advice.note}</p>}
               <div className="grid gap-3 sm:grid-cols-2 text-sm">
                 <div className="space-y-1.5">
-                  <Label>الاسم اللي هيظهر بيه الحساب</Label>
+                  <Label>الاسم الذي سيظهر بيه الحساب</Label>
                   {[...nameOptions, "__custom"].map((n) => (
                     <label key={n} className="flex items-center gap-2 cursor-pointer">
                       <input type="radio" name="merge-name" checked={(nameChoice || keptName) === n}
@@ -199,7 +199,7 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <Label>الفرع اللي الحساب هيبقى تابع له</Label>
+                  <Label>الفرع الذي الحساب هيبقى تابع له</Label>
                   {branchOptions.map((b) => (
                     <label key={b.id} className="flex items-center gap-2 cursor-pointer">
                       <input type="radio" name="merge-branch" checked={finalBranch === b.id}
@@ -207,22 +207,22 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
                       <span>{b.name}</span>
                     </label>
                   ))}
-                  <p className="text-xs text-muted-foreground">كل فاتورة وسند بيفضلوا في فرعهم — ده فرع الحساب بس.</p>
+                  <p className="text-xs text-muted-foreground">كل فاتورة وسند يبقون في فرعهم — هذا فرع الحساب بس.</p>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => { setKeepThis((v) => !v); resetChoices(); }}>
                   <ArrowLeftRight className="w-4 h-4 ml-1" /> اعكس (مين يفضل)
                 </Button>
-                <Button variant="outline" size="sm" disabled={busy} onClick={() => { setOther(null); setPreview(null); }}>اختار حساب تاني</Button>
+                <Button variant="outline" size="sm" disabled={busy} onClick={() => { setOther(null); setPreview(null); }}>اختر حساب تاني</Button>
                 {!preview && <Button size="sm" className="btn-gradient" disabled={busy || !finalName} onClick={() => run(false)}>{busy ? "بحسب…" : "معاينة قبل الدمج"}</Button>}
               </div>
 
               {preview && (
                 <div className="space-y-3">
                   <div className="rounded border">
-                    <div className="px-3 py-2 text-sm font-semibold bg-muted/50">اللي هيتنقل للحساب الباقي</div>
-                    {moved.length === 0 ? <div className="px-3 py-2 text-sm text-muted-foreground">مفيش مستندات على الحساب اللي هيتشال.</div> : (
+                    <div className="px-3 py-2 text-sm font-semibold bg-muted/50">الذي سيتم نقله للحساب الباقي</div>
+                    {moved.length === 0 ? <div className="px-3 py-2 text-sm text-muted-foreground">لا توجد مستندات على الحساب الذي سيتم إزالته.</div> : (
                       <PermTable noFilter className="w-full text-sm">
                         <tbody>
                           {moved.map((d) => (
@@ -249,7 +249,7 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
                   </div>
                   {(preview.branches ?? []).length > 0 && (
                     <div className="rounded border">
-                      <div className="px-3 py-2 text-sm font-semibold bg-muted/50">رصيد كل فرع (المستندات بتفضل في فرعها)</div>
+                      <div className="px-3 py-2 text-sm font-semibold bg-muted/50">رصيد كل فرع (المستندات تبقى في فرعها)</div>
                       <PermTable noFilter className="w-full text-sm">
                         <thead><tr className="text-xs text-muted-foreground"><th className="px-3 py-1 text-right">الفرع</th><th className="px-3 py-1 text-right">قبل (الحسابين)</th><th className="px-3 py-1 text-right">بعد الدمج</th></tr></thead>
                         <tbody>
@@ -269,8 +269,8 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
                     </div>
                   )}
                   {preview.balanced
-                    ? <p className="text-xs text-success">رصيد كل فرع بعد الدمج = رصيد الحسابين فيه قبله. مفيش فرق.</p>
-                    : <p className="text-sm text-destructive font-semibold">فيه فرق بعد الدمج (عميل {formatEGP(preview.difference.customer)}، مورد {formatEGP(preview.difference.supplier)}) — الدمج هيترفض.</p>}
+                    ? <p className="text-xs text-success">رصيد كل فرع بعد الدمج = رصيد الحسابين فيه قبله. لا يوجد فرق.</p>
+                    : <p className="text-sm text-destructive font-semibold">فيه فرق بعد الدمج (عميل {formatEGP(preview.difference.customer)}، مورد {formatEGP(preview.difference.supplier)}) — الدمج سيتم رفضه.</p>}
                 </div>
               )}
             </div>

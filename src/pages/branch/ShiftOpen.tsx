@@ -112,7 +112,7 @@ export default function ShiftOpen() {
     const pending = existing.opening_status && existing.opening_status !== "accepted";
     return (
       <BranchLayout>
-        <PageHeader title="وردية الكاشير" subtitle={pending ? "وردية بانتظار اعتماد الإدارة" : "لديك وردية مفتوحة بالفعل"} />
+        <PageHeader title="وردية أمين الصندوق" subtitle={pending ? "وردية بانتظار اعتماد الإدارة" : "لديك وردية مفتوحة بالفعل"} />
         <Card className="p-6 max-w-xl mx-auto space-y-4">
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div><div className="text-muted-foreground">تاريخ الفتح</div><div className="font-semibold">{new Date(existing.opened_at).toLocaleString("ar-EG")}</div></div>
@@ -196,12 +196,12 @@ export default function ShiftOpen() {
                 <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
                 <div className="text-sm">
                   <div className="font-bold text-destructive">لازم تسجل حضورك الأول قبل ما تفتح الوردية</div>
-                  <div className="text-muted-foreground">تقدر تسجل حضورك وتفتح الوردية في خطوة واحدة من الزرار ده.</div>
+                  <div className="text-muted-foreground">تقدر تسجل حضورك وتفتح الوردية في خطوة واحدة من هذا الزرار.</div>
                 </div>
               </div>
               <Button type="button" variant="secondary" className="w-full h-11" disabled={busy || blocked}
                 onClick={() => doOpen(true)}>
-                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "سجل حضوري وافتح الوردية دلوقتي"}
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "سجل حضوري وافتح الوردية الآن"}
               </Button>
             </div>
           )}
@@ -230,12 +230,12 @@ export default function ShiftOpen() {
               </div>
             </div>
             <div>
-              <Label>الفلوس الموجودة في الدرج فعليًا</Label>
+              <Label>الأموال الموجودة في الدرج فعليًا</Label>
               <Input type="number" min={0} step="0.01" className="mt-1.5 text-lg"
                 value={countedCash} onChange={(e) => setCountedCash(Number(e.target.value))} />
             </div>
             <div className="text-xs text-muted-foreground">
-              لو المبلغ مطابق هتبدأ البيع فورًا. لو مختلف، الوردية هتتسجل كرفض استلام عهدة وهيتبعت إشعار للأونر ومدير الفرع للاعتماد.
+              لو المبلغ مطابق هتبدأ البيع فورًا. لو مختلف، الوردية سيتم تسجيله كرفض استلام عهدة وهيتبعت إشعار للأونر ومدير الفرع للاعتماد.
             </div>
           </div>
           <DialogFooter className="gap-2">

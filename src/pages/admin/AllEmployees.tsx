@@ -253,14 +253,14 @@ export default function AllEmployees() {
     const empId = (data as any)?.employee_id ?? editing?.id ?? null;
     if (empId) {
       const { error: ptErr } = await supabase.from("employees").update(payTypePatch(payEdit.payType, payEdit.dailyWage) as any).eq("id", empId);
-      if (ptErr) toast.error(`الموظف اتحفظ، بس نوع القبض ماتحفظش: ${ptErr.message}`);
+      if (ptErr) toast.error(`الموظف تم حفظه، بس نوع القبض ماتحفظش: ${ptErr.message}`);
     }
 
     // company role: link him after the account exists; a ready role takes him off his company role
     const uid = (data as any)?.user_id ?? editing?.user_id ?? null;
     if (uid && (isTplRole(form.role) || companyRoleByUser[uid])) {
       const { error: crErr } = await supabase.rpc("set_user_company_role" as any, { p_user: uid, p_template: isTplRole(form.role) ? tplId(form.role) : null } as any);
-      if (crErr) toast.error(`الموظف اتحفظ، بس الدور ماتربطش: ${crErr.message}`);
+      if (crErr) toast.error(`الموظف تم حفظه، بس الدور ماتربطش: ${crErr.message}`);
     }
     toast.success(editing ? "تم التعديل" : "تمت إضافة الموظف وربط حسابه بالفروع");
     setOpen(false);
@@ -387,8 +387,8 @@ export default function AllEmployees() {
           <SelectTrigger className="w-40" data-testid="pay-filter"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">يومي وشهري</SelectItem>
-            <SelectItem value="daily">بيقبض يومي</SelectItem>
-            <SelectItem value="monthly">بيقبض شهري</SelectItem>
+            <SelectItem value="daily">يقبض يومي</SelectItem>
+            <SelectItem value="monthly">يقبض شهري</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -500,7 +500,7 @@ export default function AllEmployees() {
             <DialogTitle className="text-lg">{editing ? "تعديل موظف" : "موظف جديد"}</DialogTitle>
             {!editing && forPartner && (
               <p className="rounded-md bg-primary/10 px-3 py-2 text-xs text-primary" data-testid="for-partner-note">
-                ده موظف وشريك جديد — بعد ما تحفظه هترجع لصفحة الشركاء تكمّل بياناته كشريك.
+                هذا موظف وشريك جديد — بعد ما تحفظه ستعود لصفحة الشركاء تكمّل بياناته كشريك.
               </p>
             )}
           </DialogHeader>
@@ -641,8 +641,8 @@ export default function AllEmployees() {
                     </div>
                     <p className="text-[11px] text-muted-foreground mt-1">
                       {editing
-                        ? "كلمة المرور القديمة متشفّرة ومش ممكن تتعرض — لو الموظف نسيها اكتب كلمة جديدة هنا واضغط على العين علشان تشوفها قبل الحفظ."
-                        : "اضغط على العين علشان تشوف الكلمة اللي كتبتها قبل الحفظ."}
+                        ? "كلمة المرور القديمة متشفّرة ومش ممكن تتعرض — لو الموظف نسيها اكتب كلمة جديدة هنا واضغط على العين لأن تشوفها قبل الحفظ."
+                        : "اضغط على العين لأن تشوف الكلمة التي كتبتها قبل الحفظ."}
                     </p>
                   </div>
                 </div>

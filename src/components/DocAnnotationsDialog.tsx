@@ -54,7 +54,7 @@ export function DocAnnotationsButton({ kind, id, recipient, notes, onSaved }: Pr
               <Label>الملاحظات</Label>
               <Textarea rows={3} value={n} onChange={(e) => setN(e.target.value)} maxLength={1000} />
             </div>
-            <p className="text-xs text-muted-foreground">التعديل ده بيغيّر المستلم والملاحظات بس — المبالغ والتواريخ والقيود مش بتتأثر.</p>
+            <p className="text-xs text-muted-foreground">هذا التعديل بيغيّر المستلم والملاحظات بس — المبالغ والتواريخ والقيود غير بتتأثر.</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>

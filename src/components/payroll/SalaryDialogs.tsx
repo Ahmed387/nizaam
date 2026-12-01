@@ -78,8 +78,8 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
 
   const submit = async () => {
     if (!pv) return;
-    if (pv.paid) return toast.error("مرتب الشهر ده اتصرف بالفعل — لو فيه غلط ألغِ الصرف الأول");
-    if (n(bonus) < 0 || n(extraDed) < 0 || adv < 0) return toast.error("مفيش قيم بالسالب");
+    if (pv.paid) return toast.error("مرتب هذا الشهر تم صرفه بالفعل — لو فيه غلط ألغِ الصرف الأول");
+    if (n(bonus) < 0 || n(extraDed) < 0 || adv < 0) return toast.error("لا يوجد قيم بالسالب");
     if (gross <= 0) return toast.error("إجمالي المرتب لازم يكون أكبر من صفر");
     if (adv + 0.009 < required) return toast.error(`لازم تخصم قسط السلف المستحق: ${formatEGP(required)}`);
     if (adv > n(pv.advance_remaining) + 0.009) return toast.error("خصم السلف أكبر من رصيد السلف");
@@ -137,7 +137,7 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
           {!pv && !err && <div className="text-muted-foreground">بيحسب من الحضور...</div>}
           {pv?.paid && (
             <div className="rounded-lg border border-success/40 bg-success/10 p-3">
-              مرتب الشهر ده اتصرف بالفعل ({formatEGP(n(pv.paid.net_salary))}). لو فيه غلط: «إلغاء الصرف» من جدول المرتبات وبعدين اصرف تاني.
+              مرتب هذا الشهر تم صرفه بالفعل ({formatEGP(n(pv.paid.net_salary))}). لو فيه غلط: «إلغاء الصرف» من جدول المرتبات وبعدين اصرف تاني.
             </div>
           )}
           {pv && !pv.paid && (
@@ -148,7 +148,7 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
                   ({c!.absent} غياب{c!.half_day ? ` • ${c!.half_day} نص يوم` : ""}{c!.hourly ? ` • ${c!.hourly} بالساعة` : ""} من {pv.work_days} يوم شغل — اليوم بـ {formatEGP(pv.daily_rate)})</span></>}
                   value={pv.attendance_deduction} tone="text-destructive" sign="− " />
                 <div className="text-[11px] text-muted-foreground pb-1">
-                  حضر {c!.present} • إجازة {c!.leave} (مدفوعة) • من غير تسجيل {c!.not_recorded} (بتتحسب أيام عادية)
+                  حضر {c!.present} • إجازة {c!.leave} (مدفوعة) • من غير تسجيل {c!.not_recorded} (يتم احتساب أيام عادية)
                 </div>
                 {n(pv.extra_amount) > 0 && <Row label={<>أيام إجازة اشتغلها <span className="text-[11px] text-muted-foreground">({n(pv.extra_days)} يوم × {formatEGP(pv.daily_rate)})</span></>}
                   value={n(pv.extra_amount)} tone="text-success" sign="+ " />}
@@ -157,7 +157,7 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
 
               {(pv.adjustments?.items?.length ?? 0) > 0 && (
                 <div className="rounded-lg border border-border p-3">
-                  <div className="font-bold mb-1">بونص وجزاءات متسجلة على الشهر (هتتحسب تلقائي)</div>
+                  <div className="font-bold mb-1">بونص وجزاءات متسجلة على الشهر (سيتم احتساب تلقائي)</div>
                   {pv.adjustments!.items.map((a) => (
                     <div key={a.id} className="flex justify-between gap-3 py-0.5 text-xs">
                       <span>{a.date} — {a.kind === "bonus" ? "بونص" : "جزاء"}: {a.reason}</span>
@@ -195,10 +195,10 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
                 {n(bonus) > 0 && <Row label="بونص إضافي" value={n(bonus)} tone="text-success" sign="+ " />}
                 {n(extraDed) > 0 && <Row label="خصم إضافي" value={n(extraDed)} tone="text-destructive" sign="− " />}
                 {adv > 0 && <Row label="قسط السلف" value={adv} tone="text-warning" sign="− " />}
-                <div className="flex justify-between border-t border-border mt-1 pt-2 text-base"><span className="font-bold">الصافي اللي هيخرج من الخزنة</span><b className="tabular-nums text-primary">{formatEGP(net)}</b></div>
+                <div className="flex justify-between border-t border-border mt-1 pt-2 text-base"><span className="font-bold">الصافي الذي هيخرج من الخزينة</span><b className="tabular-nums text-primary">{formatEGP(net)}</b></div>
               </div>
               {pv.expense_date && pv.expense_date < cairoTodayDay() && <div className="text-[11px] text-muted-foreground" data-testid="salary-expense-date">
-                مصروف المرتب هيتسجل في الحسابات يوم {pv.expense_date} (آخر يوم في شهره) — والفلوس هتطلع من الخزنة النهارده.
+                مصروف المرتب سيتم تسجيله في الحسابات يوم {pv.expense_date} (آخر يوم في شهره) — والفلوس ستظهر من الخزينة اليوم.
               </div>}
               {net > 0 && <PaymentMethodPicker amount={net} value={pm} onChange={setPm} direction="out" />}
             </>
@@ -223,7 +223,7 @@ export function CancelSalaryDialog({ salary, onClose, onDone }: { salary: any; o
     const { error } = await supabase.rpc("cancel_salary_payment" as any, { p_salary_id: salary.id, p_reason: reason.trim() } as any);
     setSaving(false);
     if (error) return toast.error(error.message);
-    toast.success("اتلغى الصرف — الفلوس رجعت الخزنة وقسط السلف رجع على الموظف");
+    toast.success("تم إلغاء الصرف — الأموال رجعت الخزينة وقسط السلف رجع على الموظف");
     onDone();
   };
   return (
@@ -232,8 +232,8 @@ export function CancelSalaryDialog({ salary, onClose, onDone }: { salary: any; o
         <DialogHeader><DialogTitle>إلغاء صرف مرتب {salary.month}</DialogTitle></DialogHeader>
         <div className="space-y-3 text-sm">
           <p className="text-muted-foreground leading-6">
-            هيرجع {formatEGP(n(salary.net_salary))} للخزنة بسند عكسي{n(salary.advance_deduct) > 0 ? `، و${formatEGP(n(salary.advance_deduct))} قسط السلف هيرجع على الموظف` : ""}.
-            الصرف القديم بيفضل في السجل «ملغي» — وبعدها تقدر تصرف الشهر تاني صح.
+            سيعود {formatEGP(n(salary.net_salary))} للخزينة بسند عكسي{n(salary.advance_deduct) > 0 ? `، و${formatEGP(n(salary.advance_deduct))} قسط السلف سيعود على الموظف` : ""}.
+            الصرف القديم يبقى في السجل «ملغي» — وبعدها تقدر تصرف الشهر تاني صح.
           </p>
           <div><Label>سبب الإلغاء *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
         </div>
@@ -257,7 +257,7 @@ export function CancelAdvanceDialog({ advance, onClose, onDone }: { advance: any
     const { error } = await supabase.rpc("cancel_employee_advance" as any, { p_advance_id: advance.id, p_reason: reason.trim() } as any);
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error, "إلغاء السلفة"));
-    toast.success("اتلغت السلفة — الفلوس رجعت الخزنة في يوم الصرف");
+    toast.success("اتلغت السلفة — الأموال رجعت الخزينة في يوم الصرف");
     onDone();
   };
   return (
@@ -266,8 +266,8 @@ export function CancelAdvanceDialog({ advance, onClose, onDone }: { advance: any
         <DialogHeader><DialogTitle>إلغاء سلفة {formatEGP(n(advance.amount))}</DialogTitle></DialogHeader>
         <div className="space-y-3 text-sm">
           <p className="text-muted-foreground leading-6">
-            هيرجع {formatEGP(n(advance.amount))} للخزنة بحركة عكسية في نفس يوم الصرف، وسند الصرف هيبقى «ملغي».
-            السلفة بتفضل في السجل «ملغية». لو المبلغ غلط: الغي واعمل سلفة جديدة.
+            سيعود {formatEGP(n(advance.amount))} للخزينة بحركة عكسية في نفس يوم الصرف، وسند الصرف هيبقى «ملغي».
+            السلفة تبقى في السجل «ملغية». لو المبلغ غلط: الغي واعمل سلفة جديدة.
           </p>
           <div><Label>سبب الإلغاء *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
         </div>
@@ -298,7 +298,7 @@ export function AdjustmentDialog({ employee, kind: initialKind = "bonus", onClos
     } as any);
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error, "تسجيل البونص / الجزاء"));
-    toast.success(kind === "bonus" ? "اتسجل البونص — هيتضاف للمرتب وقت الصرف" : "اتسجل الجزاء — هيتخصم من المرتب وقت الصرف");
+    toast.success(kind === "bonus" ? "تم تسجيل البونص — سيتم إضافة للمرتب وقت الصرف" : "تم تسجيل الجزاء — سيتم خصم من المرتب وقت الصرف");
     onDone();
   };
   return (
@@ -312,11 +312,11 @@ export function AdjustmentDialog({ employee, kind: initialKind = "bonus", onClos
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div><Label>المبلغ *</Label><Input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1.5" /></div>
-            <div><Label>التاريخ (بيحدد الشهر)</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1.5" /></div>
+            <div><Label>التاريخ (يحدد الشهر)</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1.5" /></div>
           </div>
           <div><Label>السبب *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
           <p className="text-[11px] text-muted-foreground leading-5">
-            مفيش فلوس بتخرج دلوقتي. لما تصرف مرتب الشهر ده، المبلغ بيتضاف (بونص) أو بيتخصم (جزاء) جوه نفس الصرف — فبيظهر في سند الصرف والخزنة ومصروف المرتبات والتقارير.
+            لا يوجد أموال تخرج الآن. لما تصرف مرتب هذا الشهر، المبلغ يتم إضافته (بونص) أو يتم خصمه (جزاء) جوه نفس الصرف — فبيظهر في سند الصرف والخزينة ومصروف المرتبات والتقارير.
           </p>
         </div>
         <DialogFooter>

@@ -74,7 +74,7 @@ export default function PartnerTransactions({ embedded }: { embedded?: boolean }
       </thead>
       <tbody>
         {loading && <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">جاري التحميل…</td></tr>}
-        {!loading && list.length === 0 && <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">{cancelled ? "مفيش حركات ملغاة" : "مفيش حركات"}</td></tr>}
+        {!loading && list.length === 0 && <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">{cancelled ? "لا توجد حركات ملغاة" : "لا توجد حركات"}</td></tr>}
         {!loading && list.map((r) => (
           <tr key={r.id} className={`border-t ${cancelled ? "text-muted-foreground" : ""}`} data-testid={`partner-move-${r.id}`}>
             <td className="p-2 whitespace-nowrap">{r.date}</td>
@@ -99,7 +99,7 @@ export default function PartnerTransactions({ embedded }: { embedded?: boolean }
   return (
     <ConditionalLayout variant="admin" embedded={embedded}>
       <div dir="rtl" className="text-right space-y-4">
-        {!embedded && <PageHeader title="حركات الشركاء" subtitle="كل مساهمة وسحب ونصيب — بتتسجل من صفحة كل شريك" />}
+        {!embedded && <PageHeader title="حركات الشركاء" subtitle="كل مساهمة وسحب ونصيب — يتم تسجيل من صفحة كل شريك" />}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
             <CardTitle>حركات الشركاء</CardTitle>
@@ -127,8 +127,8 @@ export default function PartnerTransactions({ embedded }: { embedded?: boolean }
       {cancelling && (
         <ReasonDialog
           title={`إلغاء ${moveLabel(cancelling)} ${formatEGP(cancelling.amount)} — ${cancelling.partnerName}`}
-          description={cancelling.existing ? "الحركة بتتشال من حسابه — مفيش خزنة ولا قيد يتعكس. هتلاقيها في «الملغاة»."
-            : "الفلوس بترجع للخزنة في نفس يوم الحركة، والقيد بيتعكس. لو السحب عمل سلفة، السلفة بتتلغي معاه."}
+          description={cancelling.existing ? "الحركة يتم إزالته من حسابه — لا توجد خزينة ولا قيد يتعكس. ستجدها في «الملغاة»."
+            : "الأموال تعود للخزينة في نفس يوم الحركة، والقيد يتم عكسه. لو السحب عمل سلفة، السلفة يتم إلغاؤه معاه."}
           confirm="الغي الحركة"
           onClose={() => setCancelling(null)}
           onConfirm={async (reason) => {

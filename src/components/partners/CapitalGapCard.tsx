@@ -53,13 +53,13 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
     setBusy(true);
     try {
       await settleGap(preview.items, true);
-      toast.success(preview.leave ? "اتسجل إنك سايبه زي ما هو" : "اتسجل — رأس مال كل شريك بقى في الدفاتر");
+      toast.success(preview.leave ? "تم تسجيل إنك سايبه زي ما هو" : "تم تسجيل — رأس مال كل شريك بقى في الدفاتر");
       setPreview(null); setForm(EMPTY); await load(); onDone();
     } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
   };
   const cancel = async (reason: string) => {
     if (!cancelling) return;
-    try { await cancelGapDecision(cancelling, reason); toast.success("اتلغى القرار والقيد اتعكس في يومه"); setCancelling(null); await load(); onDone(); }
+    try { await cancelGapDecision(cancelling, reason); toast.success("تم إلغاء القرار والقيد تم عكسه في يومه"); setCancelling(null); await load(); onDone(); }
     catch (e: any) { toast.error(e.message); }
   };
   const setDrawing = (i: number, p: Partial<GapForm["drawings"][number]>) =>
@@ -69,7 +69,7 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
     <Card data-testid="capital-gap">
       <CardHeader>
         <CardTitle>الفرق بين رأس المال والدفاتر</CardTitle>
-        <p className="text-xs text-muted-foreground">رأس المال «موجود بالفعل» قصاد صافي اللي الشركة كانت تملكه في الدفاتر يوم {info.start_day}.</p>
+        <p className="text-xs text-muted-foreground">رأس المال «موجود بالفعل» قصاد صافي الذي الشركة كانت تملكه في الدفاتر يوم {info.start_day}.</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
@@ -82,20 +82,20 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
         </div>
 
         {!pending ? (
-          <div className="text-sm text-muted-foreground">مفيش رأس مال جديد محتاج قرار.{info.capital_new === 0 && active.length === 0 && " سجّل «موجود بالفعل» لكل شريك الأول."}</div>
+          <div className="text-sm text-muted-foreground">لا يوجد رأس مال جديد محتاج قرار.{info.capital_new === 0 && active.length === 0 && " سجّل «موجود بالفعل» لكل شريك الأول."}</div>
         ) : !isOwner ? (
-          <div className="text-sm text-muted-foreground">القرار ده لصاحب الشركة بس.</div>
+          <div className="text-sm text-muted-foreground">هذا القرار لصاحب الشركة بس.</div>
         ) : gap > 0 ? (
           <div className="space-y-3">
-            <div className="font-bold">الفرق ده راح فين؟ (تقدر تقسمه على أكتر من اختيار)</div>
+            <div className="font-bold">هذا الفرق راح فين؟ (تقدر تقسمه على أكتر من اختيار)</div>
             <div className="rounded-lg border p-3 text-sm">
-              <b>1) أصول مش متسجلة</b> (معرض، عربية، أجهزة): ضيف كل واحد في{" "}
-              <Link to="/admin/accounting/fixed-assets" className="text-primary underline">الأصول الثابتة</Link> واختار «كان عندنا قبل السيستم» — الفرق هنا هيقل لوحده.
+              <b>1) أصول غير متسجلة</b> (معرض، عربية، أجهزة): ضيف كل واحد في{" "}
+              <Link to="/admin/accounting/fixed-assets" className="text-primary underline">الأصول الثابتة</Link> واختار «كان عندنا قبل السيستم» — الفرق هنا سيقل لوحده.
             </div>
             <div className="rounded-lg border p-3 grid gap-2 max-w-md">
               <Label htmlFor="gap-loss"><b>2) خسارة قبل السيستم</b></Label>
               <Input id="gap-loss" type="number" min={0} value={form.loss} onChange={(e) => setForm({ ...form, loss: e.target.value })} placeholder="0" />
-              <p className="text-xs text-muted-foreground">بتتسجل «خسائر قبل السيستم» تحت الأرباح المحتجزة — ربح 2026 مش بيتأثر.</p>
+              <p className="text-xs text-muted-foreground">يتم تسجيل «خسائر قبل السيستم» تحت الأرباح المحتجزة — ربح 2026 غير بيتأثر.</p>
             </div>
             <div className="rounded-lg border p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -109,7 +109,7 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
                   <div>
                     <Label htmlFor={`gap-dp-${i}`} className="text-xs">الشريك</Label>
                     <select id={`gap-dp-${i}`} className="h-10 w-full rounded-md border bg-background px-2 text-sm" value={d.partner_id} onChange={(e) => setDrawing(i, { partner_id: e.target.value })}>
-                      <option value="">اختار…</option>
+                      <option value="">اختر…</option>
                       {info.partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                     </select>
                   </div>
@@ -126,10 +126,10 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
                   <Button type="button" size="icon" variant="ghost" aria-label="شيل السحب" onClick={() => setForm({ ...form, drawings: form.drawings.filter((_, j) => j !== i) })}><Trash2 className="w-4 h-4" /></Button>
                 </div>
               ))}
-              <p className="text-xs text-muted-foreground">«نسبته تقل» = رأس ماله ونسبته من الربح بيتحسبوا بعد السحب من أول شهر. «تفضل زي ما هي» = بيتسجل مسحوبات بس.</p>
+              <p className="text-xs text-muted-foreground">«نسبته تقل» = رأس ماله ونسبته من الربح يتم احتسابه بعد السحب من أول شهر. «تفضل زي ما هي» = يتم تسجيله مسحوبات بس.</p>
             </div>
             <div className={`text-sm font-bold ${Math.abs(left) < 0.05 ? "text-success" : "text-warning"}`} data-testid="gap-left">
-              {Math.abs(left) < 0.05 ? "✓ الفرق كله اتوزع" : `فاضل ${formatEGP(left)} من الفرق`}
+              {Math.abs(left) < 0.05 ? "✓ الفرق كله تم توزيعه" : `فاضل ${formatEGP(left)} من الفرق`}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => review(gapItems(form))} disabled={busy || Math.abs(left) >= 0.05 || form.drawings.some((d) => d.keep_share === null && Number(d.amount) > 0)}>راجع</Button>
@@ -139,8 +139,8 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
         ) : (
           <div className="space-y-2 text-sm">
             {gap < 0
-              ? <p>رأس المال أقل من الدفاتر بـ <b>{formatEGP(-gap)}</b> — الباقي هيتسجل <b>أرباح محتجزة</b> (ربح قديم لسه متوزعش، وتقدر توزعه بعدين بالنسب).</p>
-              : <p>رأس المال قد الدفاتر بالظبط — هيتسجل رأس مال كل شريك في الدفاتر.</p>}
+              ? <p>رأس المال أقل من الدفاتر بـ <b>{formatEGP(-gap)}</b> — الباقي سيتم تسجيله <b>أرباح محتجزة</b> (ربح قديم لسه متوزعش، وتقدر توزعه بعدين بالنسب).</p>
+              : <p>رأس المال قد الدفاتر بالظبط — سيتم تسجيل رأس مال كل شريك في الدفاتر.</p>}
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => review([])} disabled={busy}>راجع</Button>
               <Button variant="outline" onClick={() => review([{ kind: "leave" }])} disabled={busy}>سيبه زي ما هو</Button>
@@ -150,15 +150,15 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
 
         {preview && (
           <div className="rounded-xl border-2 border-primary/40 bg-primary/5 p-3 space-y-2" data-testid="gap-preview">
-            <div className="font-bold">قبل ما تسجّل — اللي هيحصل:</div>
+            <div className="font-bold">قبل ما تسجّل — الذي سيحدث:</div>
             {preview.leave ? (
-              <p className="text-sm">مفيش أي قيد. الميزانية تفضل فيها «رصيد افتتاحي» من غير ما يتقسم على الشركاء، والنسب شغالة على «موجود بالفعل» زي ما هي.</p>
+              <p className="text-sm">لا يوجد أي قيد. الميزانية تفضل فيها «رصيد افتتاحي» من غير ما يتقسم على الشركاء، والنسب شغالة على «موجود بالفعل» زي ما هي.</p>
             ) : (
               <ul className="text-sm space-y-1">
                 {preview.lines.map((l, i) => (
                   <li key={i} className="flex justify-between gap-3"><span>{lineText(l)}</span><b className="tabular-nums">{formatEGP(l.debit || l.credit)}</b></li>
                 ))}
-                <li className="text-xs text-muted-foreground pt-1">قيد واحد يوم {info.start_day}. الخزن والمخزون وحسابات العملاء والموردين وربح 2026 مش هيتغيروا.</li>
+                <li className="text-xs text-muted-foreground pt-1">قيد واحد يوم {info.start_day}. الخزن والمخزون وحسابات العملاء والموردين وربح 2026 غير سيتم تغييره.</li>
               </ul>
             )}
             <div className="flex gap-2">
@@ -170,11 +170,11 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
 
         {info.decisions.length > 0 && (
           <div className="space-y-1">
-            <div className="text-sm font-bold">القرارات اللي اتاخدت</div>
+            <div className="text-sm font-bold">القرارات التي اتاخدت</div>
             {info.decisions.map((d) => (
               <div key={d.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 text-sm ${d.status === "cancelled" ? "opacity-50" : ""}`}>
                 <span>
-                  {d.created_at.slice(0, 10)} — {d.kind === "leave" ? "سيبه زي ما هو" : "رأس المال اتسجل في الدفاتر"} ({formatEGP(d.capital_total)})
+                  {d.created_at.slice(0, 10)} — {d.kind === "leave" ? "سيبه زي ما هو" : "رأس المال تم تسجيله في الدفاتر"} ({formatEGP(d.capital_total)})
                   {d.items.filter((x) => x.kind === "loss").map((x, i) => <span key={`l${i}`}> • خسارة {formatEGP(x.amount)}</span>)}
                   {d.items.filter((x) => x.kind === "drawing").map((x, i) => <span key={`d${i}`}> • سحب {nameOf(x.partner_id)} {formatEGP(x.amount)} ({x.keep_share ? "نسبته زي ما هي" : "نسبته قلت"})</span>)}
                 </span>
@@ -186,7 +186,7 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
           </div>
         )}
       </CardContent>
-      {cancelling && <ReasonDialog title="إلغاء القرار" description="القيد هيتعكس في نفس يومه، والسحوبات اللي اتسجلت معاه هتتلغي، والفرق يرجع يستنى قرار." onConfirm={cancel} onClose={() => setCancelling(null)} />}
+      {cancelling && <ReasonDialog title="إلغاء القرار" description="القيد سيتم عكسه في نفس يومه، والسحوبات التي تم تسجيلها معاه سيتم إلغاؤه، والفرق يرجع يستنى قرار." onConfirm={cancel} onClose={() => setCancelling(null)} />}
     </Card>
   );
 }

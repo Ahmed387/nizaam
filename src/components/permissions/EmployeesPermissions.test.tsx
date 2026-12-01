@@ -91,7 +91,7 @@ describe("Employees permissions screen", () => {
   it("toggling a page then saving sends ALL differences in one call", async () => {
     show("/admin/settings?tab=user-permissions&user=c1");
     fireEvent.click(await screen.findByRole("switch", { name: "إخفاء الرئيسية" }));
-    expect(screen.getByText(/فيه تغييرات لسه مااتحفظتش/)).toBeInTheDocument();
+    expect(screen.getByText(/فيه تغييرات لسه لم يتم حفظها/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_user_permissions", {
       p_user: "c1",
@@ -122,7 +122,7 @@ describe("Employees permissions screen", () => {
     db.branch_users[0] = { user_id: "c1", branch_id: "b1", access_level: "read" };
     show("/admin/settings?tab=user-permissions&user=c1&branch=b1");
     fireEvent.click(await screen.findByRole("tab", { name: /^العمليات/ }));
-    const add = (await screen.findAllByRole("button", { name: /الفرع ده «عرض فقط»/ }))[0];
+    const add = (await screen.findAllByRole("button", { name: /هذا الفرع «عرض فقط»/ }))[0];
     expect(add).toBeDisabled();
     db.branch_users[0] = { user_id: "c1", branch_id: "b1", access_level: "manage" };
   });
@@ -165,10 +165,10 @@ describe("Employees permissions screen", () => {
 
   it("per branch: hides the home page in سكة تلة only", async () => {
     show("/admin/settings?tab=user-permissions&user=c1");
-    const bar = await screen.findByRole("tablist", { name: "الفرع اللي بتظبطه" });
+    const bar = await screen.findByRole("tablist", { name: "الفرع الذي بتظبطه" });
     expect(bar).toHaveTextContent("كل الفروع");
     fireEvent.click(screen.getByRole("tab", { name: /سكة تلة/ }));
-    expect(screen.getByText(/بتظبط فرع «سكة تلة» بس/)).toBeInTheDocument();
+    expect(screen.getByText(/تضبط فرع «سكة تلة» بس/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("switch", { name: "إخفاء الرئيسية" }));
     expect(screen.getByRole("tab", { name: /سكة تلة · إدارة جزئية · 1 /u })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));

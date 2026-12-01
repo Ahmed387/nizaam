@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
     const { data: emp } = await admin
       .from('employees').select('id, user_id, tenant_id, name').eq('id', employee_id).maybeSingle();
     if (!emp || emp.tenant_id !== tenantId) return json({ error: 'الموظف غير موجود' }, 404);
-    if (emp.user_id === callerId) return json({ error: 'مينفعش تحذف حسابك أنت' }, 400);
+    if (emp.user_id === callerId) return json({ error: 'لا يمكن تحذف حسابك أنت' }, 400);
 
     const userId = emp.user_id as string | null;
 
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
     if (userId) {
       const { data: pu } = await admin
         .from('partner_users').select('id').eq('user_id', userId).maybeSingle();
-      if (pu) return json({ error: 'الحساب ده مرتبط بشريك — احذفه من شاشة الشركاء الأول' }, 409);
+      if (pu) return json({ error: 'هذا الحساب مرتبط بشريك — احذفه من شاشة الشركاء الأول' }, 409);
     }
 
     const { error: delErr } = await admin.from('employees').delete().eq('id', employee_id);
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
       if (authDelErr) {
         return json({
           ok: true,
-          warning: `اتحذف الموظف بس حساب الدخول لسه موجود: ${authDelErr.message}`,
+          warning: `تم حذف الموظف بس حساب الدخول لسه موجود: ${authDelErr.message}`,
         });
       }
     }

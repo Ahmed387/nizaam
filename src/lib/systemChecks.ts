@@ -34,13 +34,13 @@ export function isFresh(c: Pick<SavedCheck<unknown>, "checked_at" | "requested_a
 
 /** «آخر فحص: النهارده 9:20 ص — من 25 دقيقة» */
 export function checkedText(iso: string | null, now = new Date()): string {
-  if (!iso || new Date(iso).getTime() < 86_400_000) return "لسه ما اتعملش فحص";
+  if (!iso || new Date(iso).getTime() < 86_400_000) return "لسه ما لم يتم إنشاؤه فحص";
   const d = new Date(iso);
   const time = d.toLocaleTimeString("ar-EG", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" });
   const day = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
-  const when = day(d) === day(now) ? `النهارده ${time}` : `${d.toLocaleDateString("en-GB", { timeZone: "Africa/Cairo" })} ${time}`;
+  const when = day(d) === day(now) ? `اليوم ${time}` : `${d.toLocaleDateString("en-GB", { timeZone: "Africa/Cairo" })} ${time}`;
   const mins = Math.max(0, Math.round((now.getTime() - d.getTime()) / 60_000));
-  const ago = mins < 1 ? "دلوقتي" : mins < 60 ? `من ${mins} دقيقة` : `من ${Math.floor(mins / 60)} ساعة`;
+  const ago = mins < 1 ? "الآن" : mins < 60 ? `من ${mins} دقيقة` : `من ${Math.floor(mins / 60)} ساعة`;
   return `آخر فحص: ${when} — ${ago}`;
 }
 
@@ -97,7 +97,7 @@ export function useSavedCheck<T>(kind: "company" | "platform") {
         if (!alive.current) return;
         const c = await load();
         if (c && isFresh(c)) { window.dispatchEvent(new CustomEvent(EVENT, { detail: kind })); break; }
-        if (Date.now() - started > MAX_WAIT_MS) { setError("الفحص لسه شغال في الخلفية — النتيجة هتظهر لوحدها لما يخلص"); break; }
+        if (Date.now() - started > MAX_WAIT_MS) { setError("الفحص لسه شغال في الخلفية — النتيجة ستظهر لوحدها لما يخلص"); break; }
       }
     } catch (e: any) {
       if (alive.current) setError(e?.message ?? "تعذر طلب الفحص");

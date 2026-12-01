@@ -186,8 +186,8 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
         <div className="mb-3 rounded-lg border border-warning/40 bg-warning/10 p-3 flex items-start gap-2">
           <CalendarOff className="w-5 h-5 text-warning shrink-0 mt-0.5" />
           <div className="text-sm">
-            <div className="font-bold">الفرع مقفول في اليوم ده</div>
-            <div className="text-muted-foreground">{branchOff} — الغياب في اليوم ده مش محسوب على الموظفين، واليوم ده مستبعد من أيام العمل.</div>
+            <div className="font-bold">الفرع مقفول في هذا اليوم</div>
+            <div className="text-muted-foreground">{branchOff} — الغياب في هذا اليوم غير محسوب على الموظفين، واليوم هذا مستبعد من أيام العمل.</div>
           </div>
         </div>
       )}
@@ -197,7 +197,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
 
       <div className="mb-3 text-xs text-muted-foreground">
         أيام العمل الفعلية من بداية الشهر حتى {formatDate(date)}: <b className="text-foreground">{monthWorkingDays}</b> يوم
-        (بعد استبعاد الإجازات الأسبوعية والإغلاق الاستثنائي) — نسبة الالتزام محسوبة على الأيام دي بس.
+        (بعد استبعاد الإجازات الأسبوعية والإغلاق الاستثنائي) — نسبة الالتزام محسوبة على هذه الأيام بس.
       </div>
 
       <DataTable
@@ -395,7 +395,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
   if (embedded) return body;
   return (
     <BranchLayout>
-      <PageHeader title="الحضور والمرتبات" subtitle="سجّل حضور كل يوم من التقويم، والمرتب بيتحسب لوحده" />
+      <PageHeader title="الحضور والمرتبات" subtitle="سجّل حضور كل يوم من التقويم، والمرتب يتم احتسابه لوحده" />
       {body}
     </BranchLayout>
   );

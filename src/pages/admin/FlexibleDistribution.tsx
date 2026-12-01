@@ -113,7 +113,7 @@ export default function FlexibleDistribution({ embedded, onDone }: { embedded?: 
     if (
       !(await confirmAlert({
         title: `هنوزّع ${fmt(preview.distributable)} ج.م على الشركاء`,
-        description: "السلف المستحقة هتتخصم تلقائي من نصيب كل شريك. متأكد؟",
+        description: "السلف المستحقة سيتم خصمه تلقائي من نصيب كل شريك. متأكد؟",
         confirmLabel: "أيوه، وزّع",
         cancelLabel: "لأ، استنى",
         tone: "warning",
@@ -139,15 +139,15 @@ export default function FlexibleDistribution({ embedded, onDone }: { embedded?: 
     // owner 2026-11-14 «ب»: after the distribution the system ASKS to lock those days (0218 — a lock, no closing entry)
     if (isOwner && toDate < cairoTodayDay()) {
       const lock = await confirmAlert({
-        title: "تقفل الفترة دي؟",
-        description: `من ${fromDate} لحد ${toDate}: بعد القفل محدش يقدر يضيف أو يعدّل أو يلغي أي مستند أو سند في الأيام دي. الأرقام والتقارير زي ما هي.`,
+        title: "تقفل هذه الفترة؟",
+        description: `من ${fromDate} لحد ${toDate}: بعد القفل محدش يقدر يضيف أو يعدّل أو يلغي أي مستند أو سند في هذه الأيام. الأرقام والتقارير زي ما هي.`,
         confirmLabel: "أيوه، اقفلها",
         cancelLabel: "لأ، سيبها مفتوحة",
         tone: "warning",
       });
       if (lock) {
         const { error: lErr } = await (supabase.rpc as any)("lock_distributed_period", { p_from: fromDate, p_to: toDate, p_reason: notes || null });
-        if (lErr) toast.error(lErr.message); else toast.success(`الفترة ${fromDate} ← ${toDate} اتقفلت`);
+        if (lErr) toast.error(lErr.message); else toast.success(`الفترة ${fromDate} ← ${toDate} تم إغلاق`);
       }
     }
     setPreview(null);
@@ -286,8 +286,8 @@ export default function FlexibleDistribution({ embedded, onDone }: { embedded?: 
               <div className="border rounded-lg p-3 bg-muted/30">
                 <div className="font-semibold mb-1">توزيع {fmt(preview.distributable)} ج.م على الشركاء</div>
                 <div className="text-xs text-muted-foreground mb-2">
-                  كل شهر بيتقسم بنسب الشركاء اللي كانت سارية فيه: أي زيادة في رأس المال خلال الشهر بتغيّر النسب من أول الشهر اللي بعده.
-                  المبلغ بيتوزع على الشهور حسب ربح كل شهر (الشهر الخسران مالوش وزن).
+                  كل شهر يتم تقسيمه بنسب الشركاء الذي كانت سارية فيه: أي زيادة في رأس المال خلال الشهر بتغيّر النسب من أول الشهر الذي بعده.
+                  المبلغ يتم توزيعه على الشهور حسب ربح كل شهر (الشهر الخسران مالوش وزن).
                 </div>
                 <Table>
                   <TableHeader>

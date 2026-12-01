@@ -54,7 +54,7 @@ describe("«شريك جديد» wizard (agreed steps)", () => {
     fireEvent.change(screen.getByLabelText("رقم الدخول"), { target: { value: "٠١٠١٢٣٤٥٦٧٨" } });
     fireEvent.change(screen.getByLabelText("الاسم في شاشة الشريك"), { target: { value: "الحاج ناصر" } });
     fireEvent.change(screen.getByLabelText("بداية الشراكة"), { target: { value: "2026-01-01" } });
-    fireEvent.change(screen.getByLabelText("يتحاسب من إمتى"), { target: { value: "2026-03-01" } });
+    fireEvent.change(screen.getByLabelText("يتحاسب من متى"), { target: { value: "2026-03-01" } });
     fireEvent.click(screen.getByRole("button", { name: "ضيف" }));
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("partner-account", { body: { partner_id: "p1", email: "naser@gmail.com", password: "abc12345", phone: "01012345678" } }));
     expect(rpc).toHaveBeenCalledWith("save_partner", expect.objectContaining({ p: expect.objectContaining({
@@ -68,11 +68,11 @@ describe("«شريك جديد» wizard (agreed steps)", () => {
     expect(screen.queryByLabelText("الإيميل")).toBeNull();
     fireEvent.change(screen.getByLabelText("الاسم في شاشة الشريك"), { target: { value: "س" } });
     fireEvent.change(screen.getByLabelText("بداية الشراكة"), { target: { value: "2026-05-01" } });
-    fireEvent.change(screen.getByLabelText("يتحاسب من إمتى"), { target: { value: "2026-04-01" } });
+    fireEvent.change(screen.getByLabelText("يتحاسب من متى"), { target: { value: "2026-04-01" } });
     fireEvent.click(screen.getByRole("button", { name: "ضيف" }));
     await new Promise((r) => setTimeout(r, 20));
     expect(rpc).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("يتحاسب من إمتى"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("يتحاسب من متى"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "ضيف" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
     expect(invoke).not.toHaveBeenCalled();
@@ -98,7 +98,7 @@ describe("«شريك جديد» wizard (agreed steps)", () => {
     pick("موظف وشريك"); pick("موظف وشريك جديد");
     expect(screen.queryByLabelText("الموظف")).toBeNull();
     fireEvent.change(screen.getByLabelText("الاسم في شاشة الشريك"), { target: { value: "كريم" } });
-    fireEvent.change(screen.getByLabelText("يتحاسب من إمتى"), { target: { value: "2099-01-01" } });
+    fireEvent.change(screen.getByLabelText("يتحاسب من متى"), { target: { value: "2099-01-01" } });
     fireEvent.click(screen.getByRole("button", { name: "ضيف — واعمله حساب موظف" }));
     expect(rpc).not.toHaveBeenCalled();
     expect(invoke).not.toHaveBeenCalled();

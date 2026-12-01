@@ -41,7 +41,7 @@ describe("e-invoice PDF: fetching from the portal", () => {
   it("asks 5 at a time, keeps the order, and a failed invoice does not stop the rest", async () => {
     const one = await pdfOf(1);
     invoke.mockImplementation(async (...a: any[]) => { const body = a[1].body; return {
-      data: { ok: true, files: body.uuids.map((u: string) => u.endsWith("0003") ? { uuid: u, ok: false, error: "المنظومة مش لاقية ملف الفاتورة دي" } : { uuid: u, ok: true, pdf: b64(one) }) },
+      data: { ok: true, files: body.uuids.map((u: string) => u.endsWith("0003") ? { uuid: u, ok: false, error: "المنظومة غير لاقية ملف هذه الفاتورة" } : { uuid: u, ok: true, pdf: b64(one) }) },
       error: null,
     }; });
     const steps: string[] = [];
@@ -52,7 +52,7 @@ describe("e-invoice PDF: fetching from the portal", () => {
     expect(invoke.mock.calls[0][1].body.uuids).toHaveLength(5);
     expect(res.map((r) => r.doc.id)).toEqual(docs.map((d) => d.id));
     expect(res.filter((r) => r.bytes).length).toBe(6);
-    expect(res[2].error).toContain("مش لاقية");
+    expect(res[2].error).toContain("غير لاقية");
     expect(steps).toEqual(["0/7", "5/7", "7/7"]);
   });
   it("a whole call that failed marks its invoices with the reason", async () => {
@@ -66,7 +66,7 @@ describe("e-invoice PDF: fetching from the portal", () => {
     invoke.mockImplementation(async (...a: any[]) => { const body = a[1].body; sig.cancelled = true; return { data: { ok: true, files: body.uuids.map((u: string) => ({ uuid: u, ok: false, error: "x" })) }, error: null }; });
     const res = await fetchEtaPdfs([1, 2, 3, 4, 5, 6].map((n) => doc(n)), "ar", undefined, sig);
     expect(invoke).toHaveBeenCalledTimes(1);
-    expect(res[5].error).toBe("اتلغى");
+    expect(res[5].error).toBe("ملغى");
   });
 });
 

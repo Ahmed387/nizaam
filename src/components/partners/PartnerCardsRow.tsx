@@ -4,7 +4,7 @@ import { formatEGP } from "@/lib/format";
 import type { CardKey, PartnerCards } from "@/lib/partners";
 import { cn } from "@/lib/utils";
 
-const SRC = "حركات الشريك (partner_cards) — كل حركة شغالة، الملغي مش محسوب";
+const SRC = "حركات الشريك (partner_cards) — كل حركة شغالة، الملغي غير محسوب";
 
 /**
  * The five partner cards (owner «صح» 2026-11-03). Clicking a card shows only its movements under it.
@@ -17,15 +17,15 @@ export function PartnerCardsRow({ cards, selected, onSelect }: {
 }) {
   const items: { key: CardKey; label: string; value: number; hint: string; meaning: string; formula: string; icon: JSX.Element; accent: any }[] = [
     { key: "contributions", label: "المساهمات", value: cards.contributions, hint: "مبيقلش أبداً",
-      meaning: "كل الفلوس اللي الشريك حطها في الشركة من أول يوم", formula: "رأس المال الأول + كل مساهمة", icon: <ArrowUpCircle className="w-5 h-5" />, accent: "success" },
-    { key: "capital_withdrawals", label: "المسحوبات من رأس المال", value: cards.capital_withdrawals, hint: "اللي سحبه من رأس ماله",
-      meaning: "اللي سحبه وقال إنه «من رأس المال»", formula: "مجموع السحب من رأس المال", icon: <ArrowDownCircle className="w-5 h-5" />, accent: "destructive" },
-    { key: "capital", label: "رأس المال لحد النهارده", value: cards.capital, hint: "بيتقسم عليه الربح",
-      meaning: "رأس ماله الحالي — نسبته في التوزيع بتتحسب منه (التغيير بيسري من أول الشهر اللي بعده)", formula: "المساهمات − المسحوبات من رأس المال", icon: <Landmark className="w-5 h-5" />, accent: "primary" },
+      meaning: "كل الأموال الذي الشريك حطها في الشركة من أول يوم", formula: "رأس المال الأول + كل مساهمة", icon: <ArrowUpCircle className="w-5 h-5" />, accent: "success" },
+    { key: "capital_withdrawals", label: "المسحوبات من رأس المال", value: cards.capital_withdrawals, hint: "الذي سحبه من رأس ماله",
+      meaning: "الذي سحبه وقال إنه «من رأس المال»", formula: "مجموع السحب من رأس المال", icon: <ArrowDownCircle className="w-5 h-5" />, accent: "destructive" },
+    { key: "capital", label: "رأس المال لحد اليوم", value: cards.capital, hint: "يتم تقسيم عليه الربح",
+      meaning: "رأس ماله الحالي — نسبته في التوزيع يتم احتسابه منه (التغيير بيسري من أول الشهر الذي بعده)", formula: "المساهمات − المسحوبات من رأس المال", icon: <Landmark className="w-5 h-5" />, accent: "primary" },
     { key: "profit", label: "صافي الربح", value: cards.profit, hint: `اتحسبله ${formatEGP(cards.profit_in)} − طلع ${formatEGP(cards.profit_out)}`,
-      meaning: "الربح اللي اتحسبله ولسه ماسحبوش", formula: "نصيبه من التوزيع + حصة التشغيل + مرتبه من الربح − السحب من الربح − سداد السلف من نصيبه", icon: <TrendingUp className="w-5 h-5" />, accent: cards.profit < 0 ? "destructive" : "success" },
-    { key: "advances", label: "السلف", value: cards.advances, hint: "بتتخصم من التوزيع الجاي",
-      meaning: "اللي سحبه أكتر من ربحه — أول ما ياخد نصيب بيتخصم منه", formula: "مجموع الباقي من كل سلفة مفتوحة", icon: <HandCoins className="w-5 h-5" />, accent: cards.advances > 0 ? "warning" : "secondary" },
+      meaning: "الربح الذي اتحسبله ولسه ماسحبوش", formula: "نصيبه من التوزيع + حصة التشغيل + مرتبه من الربح − السحب من الربح − سداد السلف من نصيبه", icon: <TrendingUp className="w-5 h-5" />, accent: cards.profit < 0 ? "destructive" : "success" },
+    { key: "advances", label: "السلف", value: cards.advances, hint: "يتم خصم من التوزيع الجاي",
+      meaning: "الذي سحبه أكتر من ربحه — أول ما ياخد نصيب يتم خصمه منه", formula: "مجموع الباقي من كل سلفة مفتوحة", icon: <HandCoins className="w-5 h-5" />, accent: cards.advances > 0 ? "warning" : "secondary" },
   ];
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">

@@ -397,12 +397,12 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
         { البند: "قطع المخزون", القيمة: k.inventoryQty },
         { البند: "تكلفة فواتير الشراء", القيمة: k.shipmentsCost },
         { البند: "مدفوع للموردين", القيمة: k.supPaid },
-        { البند: "وارد الخزنة", القيمة: k.cashIn },
-        { البند: "صادر الخزنة", القيمة: k.cashOut },
-        { البند: "رصيد الخزنة", القيمة: k.treasuryBalance },
-        { البند: "المرتجعات", القيمة: k.returnsTotal },
+        { البند: "وارد الخزينة", القيمة: k.cashIn },
+        { البند: "صادر الخزينة", القيمة: k.cashOut },
+        { البند: "رصيد الخزينة", القيمة: k.treasuryBalance },
+        { البند: "المردودات", القيمة: k.returnsTotal },
       ]},
-      { name: "أكثر_المنتجات", rows: topProductsAll.slice(0, 50).map((p) => ({ المنتج: p.name, "الكمية المباعة": p.qty, "المرتجع": p.returned, "الصافي": p.netQty, "الإيراد الصافي": p.revenue, "الربح الصافي": p.profit })) },
+      { name: "أكثر_المنتجات", rows: topProductsAll.slice(0, 50).map((p) => ({ المنتج: p.name, "الكمية المباعة": p.qty, "المردود": p.returned, "الصافي": p.netQty, "الإيراد الصافي": p.revenue, "الربح الصافي": p.profit })) },
       { name: "المصروفات_حسب_النوع", rows: expByType.map((e) => ({ النوع: e.name, المبلغ: e.value })) },
       { name: "مخزون_منخفض", rows: lowStockList.map((p) => ({ المنتج: p.name, المتوفر: p.quantity, "حد التنبيه": p.low_stock_alert })) },
     ];
@@ -411,7 +411,7 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
         الفرع: b.name, الكود: b.code, الفواتير: b.invoices,
         المبيعات: b.sales, التكلفة: b.cost, الربح: b.profit,
         المصروفات: b.expenses, الصافي: b.net,
-        قيمة_المخزون: b.inventoryValue, الموظفين: b.employees, رصيد_الخزنة: b.treasuryBalance,
+        قيمة_المخزون: b.inventoryValue, الموظفين: b.employees, رصيد_الخزينة: b.treasuryBalance,
       })) });
       sheets.push({ name: "الموردين", rows: topSuppliers.map((s) => ({
         الشركة: s.name,
@@ -445,7 +445,7 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
         <div>المصروفات<b class="neg">${formatEGP(k.exp)}</b></div>
         <div>صافي الربح<b class="${k.net >= 0 ? "pos" : "neg"}">${formatEGP(k.net)}</b></div>
         <div>قيمة المخزون<b>${formatEGP(k.inventoryValue)}</b></div>
-        <div>رصيد الخزنة<b class="${k.treasuryBalance >= 0 ? "pos" : "neg"}">${formatEGP(k.treasuryBalance)}</b></div>
+        <div>رصيد الخزينة<b class="${k.treasuryBalance >= 0 ? "pos" : "neg"}">${formatEGP(k.treasuryBalance)}</b></div>
       </div>
       ${branchTable}
       <h3>أكثر المنتجات مبيعاً</h3>
@@ -522,12 +522,12 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
       <ReportIntro
         icon="🏢"
         title="التقارير المركزية — العمليات اليومية"
-        purpose="نبض الشركة التشغيلي: مين باع، كام، إزاي اتسحبت الفلوس، وفين راحت."
+        purpose="نبض الشركة التشغيلي: مين باع، كام، كيف تم سحبها الأموال، وفين راحت."
         shows={[
-          "إجمالي المبيعات، المرتجعات، عدد ومتوسط الفواتير",
+          "إجمالي المبيعات، المردودات، عدد ومتوسط الفواتير",
           "تفصيل طرق الدفع (نقدي / محفظة / إنستاباي / تحويل)",
           "أداء كل كاشير ونسبته من إجمالي البيع",
-          "حركة الخزنة والمصروفات التشغيلية",
+          "حركة الخزينة والمصروفات التشغيلية",
         ]}
         unique="يُظهر النشاط اليومي للفروع وطرق الدفع، بدون تفاصيل ربحية أو قوائم أفضل/أسوأ."
         accent="primary"
@@ -542,11 +542,11 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
 
 
       {/* ===== Section 1: Operational KPIs (no profit — moved to Profitability tab) ===== */}
-      <Section icon={<ShoppingCart className="w-5 h-5" />} title="حركة المبيعات والمرتجعات" color="success">
+      <Section icon={<ShoppingCart className="w-5 h-5" />} title="حركة المبيعات والمردودات" color="success">
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
           <MiniKpi label="إجمالي المبيعات" value={formatEGP(k.sales)} icon={<ShoppingCart className="w-4 h-4" />} hint={`${k.invoicesCount} فاتورة`} />
           <MiniKpi label="متوسط الفاتورة" value={formatEGP(k.invoicesCount > 0 ? k.sales / k.invoicesCount : 0)} icon={<Receipt className="w-4 h-4" />} />
-          <MiniKpi label="المرتجعات" value={formatEGP(k.returnsTotal)} icon={<RotateCcw className="w-4 h-4" />} accent="warning" hint={`${scopedReturns.length} مرتجع`} />
+          <MiniKpi label="المردودات" value={formatEGP(k.returnsTotal)} icon={<RotateCcw className="w-4 h-4" />} accent="warning" hint={`${scopedReturns.length} مردود`} />
           <MiniKpi label="المصروفات التشغيلية" value={formatEGP(k.exp)} icon={<TrendingDown className="w-4 h-4" />} accent="destructive" />
         </div>
       </Section>
@@ -567,12 +567,12 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
       </Section>
 
       {/* ===== Section 3: Treasury & Operations ===== */}
-      <Section icon={<Wallet className="w-5 h-5" />} title="الخزنة والعمليات" color="warning">
+      <Section icon={<Wallet className="w-5 h-5" />} title="الخزينة والعمليات" color="warning">
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-          <MiniKpi label="وارد الخزنة" value={formatEGP(k.cashIn)} icon={<ArrowDownCircle className="w-4 h-4" />} accent="success" />
-          <MiniKpi label="صادر الخزنة" value={formatEGP(k.cashOut)} icon={<ArrowUpCircle className="w-4 h-4" />} accent="destructive" />
-          <MiniKpi label="رصيد الخزنة" value={formatEGP(k.treasuryBalance)} icon={<Wallet className="w-4 h-4" />} accent={k.treasuryBalance >= 0 ? "success" : "destructive"} />
-          <MiniKpi label="المرتجعات" value={formatEGP(k.returnsTotal)} icon={<RotateCcw className="w-4 h-4" />} accent="warning" hint={`${scopedReturns.length} مرتجع`} />
+          <MiniKpi label="وارد الخزينة" value={formatEGP(k.cashIn)} icon={<ArrowDownCircle className="w-4 h-4" />} accent="success" />
+          <MiniKpi label="صادر الخزينة" value={formatEGP(k.cashOut)} icon={<ArrowUpCircle className="w-4 h-4" />} accent="destructive" />
+          <MiniKpi label="رصيد الخزينة" value={formatEGP(k.treasuryBalance)} icon={<Wallet className="w-4 h-4" />} accent={k.treasuryBalance >= 0 ? "success" : "destructive"} />
+          <MiniKpi label="المردودات" value={formatEGP(k.returnsTotal)} icon={<RotateCcw className="w-4 h-4" />} accent="warning" hint={`${scopedReturns.length} مردود`} />
           <MiniKpi label="الموظفين / العملاء" value={`${scopedEmployees.length} / ${scopedCustomers.length}`} icon={<Users className="w-4 h-4" />} />
         </div>
       </Section>
@@ -594,7 +594,7 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
             <MiniKpi label="إجمالي المبيعات" value={formatEGP(k.sales)} icon={<ShoppingCart className="w-4 h-4" />} accent="success" />
             <MiniKpi label="عدد الفواتير" value={String(k.invoicesCount)} icon={<Receipt className="w-4 h-4" />} />
             <MiniKpi label="متوسط الفاتورة" value={formatEGP(k.invoicesCount > 0 ? k.sales / k.invoicesCount : 0)} icon={<TrendingUp className="w-4 h-4" />} accent="success" />
-            <MiniKpi label="المرتجعات" value={formatEGP(k.returnsTotal)} icon={<RotateCcw className="w-4 h-4" />} accent="warning" hint={`${scopedReturns.length} مرتجع`} />
+            <MiniKpi label="المردودات" value={formatEGP(k.returnsTotal)} icon={<RotateCcw className="w-4 h-4" />} accent="warning" hint={`${scopedReturns.length} مردود`} />
           </div>
 
           <PermCard label="المبيعات حسب طريقة الدفع"><div className="card-elevated p-4">
@@ -608,12 +608,12 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
               ]} />
           </div></PermCard>
 
-          <PermCard label="المبيعات حسب الكاشير / البائع"><div className="card-elevated p-4">
-            <h4 className="font-bold mb-1">المبيعات حسب الكاشير / البائع</h4>
-            <p className="text-[11px] text-muted-foreground mb-3">أداء تشغيلي لكل بائع — لتفاصيل الربحية والهامش لكل كاشير، فلتر "الكاشير" متاح في <Link to="/admin/reports-hub?tab=profitability" className="text-primary hover:underline">📊 الربحية</Link></p>
+          <PermCard label="المبيعات حسب أمين الصندوق / البائع"><div className="card-elevated p-4">
+            <h4 className="font-bold mb-1">المبيعات حسب أمين الصندوق / البائع</h4>
+            <p className="text-[11px] text-muted-foreground mb-3">أداء تشغيلي لكل بائع — لتفاصيل الربحية والهامش لكل كاشير، فلتر "أمين الصندوق" متاح في <Link to="/admin/reports-hub?tab=profitability" className="text-primary hover:underline">📊 الربحية</Link></p>
             <DataTable rows={salesByCashier} loading={loading} empty="لا توجد فواتير"
               columns={[
-                { key: "name", header: "الكاشير", render: (r: any) => <b>{r.name}</b> },
+                { key: "name", header: "أمين الصندوق", render: (r: any) => <b>{r.name}</b> },
                 { key: "count", header: "عدد الفواتير" },
                 { key: "total", header: "الإجمالي", render: (r: any) => <b className="text-primary">{formatEGP(r.total)}</b> },
                 { key: "avg", header: "متوسط الفاتورة", render: (r: any) => formatEGP(r.count > 0 ? r.total / r.count : 0) },
@@ -811,7 +811,7 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
                     <Row label="المبيعات" value={formatEGP(b.sales)} />
                     <Row label="المصروفات التشغيلية" value={formatEGP(b.expenses)} accent="destructive" />
                     <Row label="المخزون" value={formatEGP(b.inventoryValue)} hint={`${b.inventoryQty} قطعة`} />
-                    <Row label="الخزنة" value={formatEGP(b.treasuryBalance)} accent={b.treasuryBalance >= 0 ? "success" : "destructive"} />
+                    <Row label="الخزينة" value={formatEGP(b.treasuryBalance)} accent={b.treasuryBalance >= 0 ? "success" : "destructive"} />
                     <Row label="الموظفين" value={String(b.employees)} />
                   </div>
                   <div className="mt-3 pt-3 border-t border-border">

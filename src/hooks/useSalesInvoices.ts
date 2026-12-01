@@ -47,7 +47,7 @@ export const BUCKET_LABELS: Record<CollectionBucket, string> = {
   wallet: "محفظة",
   bank: "بنكي",
   account: "من تحت حسابه",
-  other: "من مرتجع",
+  other: "من مردود",
 };
 
 /** One row of invoice_settlement / shipment_settlement (migration 0083): how a sale / purchase invoice was settled. */

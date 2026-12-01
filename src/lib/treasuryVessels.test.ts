@@ -48,7 +48,7 @@ describe("detailFilter", () => {
     expect(detailFilter({ kind: "net" })).toMatchObject({ type: "all", allTime: false, method: null });
   });
   it("a vessel card picks the vessel", () => {
-    expect(detailFilter({ kind: "channel", method: "paymob", label: "PayMob" })).toMatchObject({ method: "paymob", label: "حركات «PayMob» في الفترة دي" });
+    expect(detailFilter({ kind: "channel", method: "paymob", label: "PayMob" })).toMatchObject({ method: "paymob", label: "حركات «PayMob» في هذه الفترة" });
   });
   it("an account row picks the vessel and the number, all time", () => {
     const f = detailFilter({ kind: "account", method: "instapay", methodLabel: "انستاباي", accountId: "a1", accountName: "محمد 0101" });

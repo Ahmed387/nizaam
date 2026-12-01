@@ -77,10 +77,10 @@ function returnCols(k: "sale_return" | "purchase_return"): Col[] {
   const split = (r: any) => (live(r) ? returnSplit(r) : null);
   return [
     text("__class", "التصنيف", (r) => (live(r) ? returnClass(r) : null)),
-    money("__refund_split", k === "sale_return" ? "اترد له" : "رجعلنا", (r) => split(r)?.out ?? null, {
+    money("__refund_split", k === "sale_return" ? "تم رد له" : "رجعلنا", (r) => split(r)?.out ?? null, {
       total: (rows) => {
         const act = rows.filter(live).map(returnSplit);
-        return `${k === "sale_return" ? "اترد" : "رجع"} ${fmt(act.reduce((s, x) => s + x.out, 0))} · حساب ${fmt(act.reduce((s, x) => s + x.account, 0))}`;
+        return `${k === "sale_return" ? "تم رد" : "رجع"} ${fmt(act.reduce((s, x) => s + x.out, 0))} · حساب ${fmt(act.reduce((s, x) => s + x.account, 0))}`;
       },
     }),
     money("__m_cash", "كاش", (r) => pos(split(r)?.buckets.cash)),
@@ -103,8 +103,8 @@ export function documentListColumns(tab: DocTab, view: "active" | "cancelled", c
         money("total", "المبلغ", (r) => n(r.total)),
         ...(ctx.profit ? [
           money("__gross", "ربح الفاتورة", (r) => (live(r) && r.__gross != null ? n(r.__gross) : null)),
-          money("__returned", "المرتجع", (r) => (live(r) && n(r.__returned) > 0 ? n(r.__returned) : null)),
-          money("__profit", "صافي الربح بعد المرتجع", (r) => (live(r) && r.__profit != null ? n(r.__profit) : null)),
+          money("__returned", "المردود", (r) => (live(r) && n(r.__returned) > 0 ? n(r.__returned) : null)),
+          money("__profit", "صافي الربح بعد المردود", (r) => (live(r) && r.__profit != null ? n(r.__profit) : null)),
         ] : []),
         ...settleCols("sale"),
         text("status", "الحالة", (r) => (r.status === "active" ? "نشطة" : "ملغاة")),
@@ -133,7 +133,7 @@ export function documentListColumns(tab: DocTab, view: "active" | "cancelled", c
         text("status", "الحالة", DOC_STATUS),
         text("__recipient", "المستلم", (r) => r.recipient_name),
         text("__notes", "الملاحظات", (r) => r.notes),
-        date("invoice_date", "تاريخ المرتجع", (r) => r.invoice_date ?? r.created_at),
+        date("invoice_date", "تاريخ المردود", (r) => r.invoice_date ?? r.created_at),
       ];
       case "purchase_return": return [
         text("return_number", "رقم", (r) => r.return_number),
@@ -145,7 +145,7 @@ export function documentListColumns(tab: DocTab, view: "active" | "cancelled", c
         text("status", "الحالة", DOC_STATUS),
         text("__recipient", "المستلم", (r) => r.recipient_name),
         text("__notes", "الملاحظات", (r) => r.notes),
-        date("invoice_date", "تاريخ المرتجع", (r) => r.invoice_date ?? r.created_at),
+        date("invoice_date", "تاريخ المردود", (r) => r.invoice_date ?? r.created_at),
       ];
       case "income":
       case "expense": return [

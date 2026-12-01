@@ -51,17 +51,17 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
   const refresh = () => { load(); loadMoves(); };
   const split = splitMoves(moves);
   const movesTable = (rows: CapMove[], cancelled: boolean) => rows.length === 0
-    ? <div className="text-sm text-muted-foreground py-4">{cancelled ? "مفيش حركات ملغاة." : "مفيش حركات لسه."}</div>
+    ? <div className="text-sm text-muted-foreground py-4">{cancelled ? "لا توجد حركات ملغاة." : "لا توجد حركات لسه."}</div>
     : (
       <div className="overflow-x-auto"><PermTable className="w-full text-sm" permTable={cancelled ? "capital_moves_cancelled" : "capital_moves"} data-testid={cancelled ? "cap-moves-cancelled" : "cap-moves-live"}>
         <thead className="bg-muted/40">
-          <tr className="text-right"><th className="p-2">التاريخ / بيتحسب من</th><th className="p-2">اتدفعت / اتسحبت إمتى</th><th className="p-2">الشريك</th><th className="p-2">الحركة</th><th className="p-2">المبلغ</th><th className="p-2">{cancelled ? "اتلغت إزاي" : "الحالة"}</th><th className="p-2">إجراءات</th></tr>
+          <tr className="text-right"><th className="p-2">التاريخ / يتم احتسابه من</th><th className="p-2">تم دفع / تم سحبها متى</th><th className="p-2">الشريك</th><th className="p-2">الحركة</th><th className="p-2">المبلغ</th><th className="p-2">{cancelled ? "اتلغت كيف" : "الحالة"}</th><th className="p-2">إجراءات</th></tr>
         </thead>
         <tbody>
           {rows.map((m) => (
             <tr key={m.id} data-testid={`cap-move-${m.id}`} className={`border-t ${cancelled ? "text-muted-foreground" : ""}`}>
               <td className="p-2 tabular-nums">{m.date}</td>
-              <td className="p-2 tabular-nums" title={m.deposited_on ? "اليوم اللي الفلوس اتحركت فيه فعلاً" : "مش متسجل — عدّل الحركة وحطه"}>{m.deposited_on ?? "—"}</td>
+              <td className="p-2 tabular-nums" title={m.deposited_on ? "اليوم الذي الأموال تم تحريكها فيه فعلاً" : "غير متسجل — عدّل الحركة وحطه"}>{m.deposited_on ?? "—"}</td>
               <td className="p-2">{m.partner}</td>
               <td className="p-2">{moveLabel(m)}</td>
               <td className={`p-2 tabular-nums font-bold ${cancelled ? "line-through" : m.type === "contribution" || m.type === "capital_adjustment" ? "text-success" : "text-destructive"}`}>{formatEGP(m.amount)}</td>
@@ -84,8 +84,8 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
     <div className="space-y-5">
       {totalCapital <= 0 && (
         <div className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm" role="alert">
-          لسه مفيش رأس مال متسجل لأي شريك — التوزيع بيتقسم على رأس المال، فمحدش هياخد حاجة لحد ما تسجّل رأس مال كل شريك.
-          لو الفلوس اتدفعت قبل كده دوس «موجود بالفعل».
+          لسه لا يوجد رأس مال متسجل لأي شريك — التوزيع يتم تقسيمه على رأس المال، فمحدش سيأخذ شيء لحد ما تسجّل رأس مال كل شريك.
+          لو الأموال تم دفعها قبل هكذا اضغط «موجود بالفعل».
         </div>
       )}
       <Card>
@@ -113,13 +113,13 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
                   <div className="grid grid-cols-5 gap-1 pt-2 border-t">
                     {canWrite && <>
                       <CapAction testId={`cap-act-existing-${r.partner.id}`} icon={<Archive className="w-5 h-5" />} label="موجود بالفعل" tone="success"
-                        hint="فلوس دفعها قبل السيستم — بتزوّد رأس ماله ونسبته، من غير خزنة ولا قيد" onClick={() => setOldMoney({ kind: "in", cards: r })} />
+                        hint="أموال دفعها قبل السيستم — بتزوّد رأس ماله ونسبته، من غير خزينة ولا قيد" onClick={() => setOldMoney({ kind: "in", cards: r })} />
                       <CapAction testId={`cap-act-presys-${r.partner.id}`} icon={<History className="w-5 h-5" />} label="سحب قبل السيستم" tone="warning"
-                        hint="فلوس سحبها قبل السيستم — من رأس ماله ولا من الربح، من غير خزنة ولا قيد" onClick={() => setOldMoney({ kind: "out", cards: r })} />
+                        hint="أموال سحبها قبل السيستم — من رأس ماله ولا من الربح، من غير خزينة ولا قيد" onClick={() => setOldMoney({ kind: "out", cards: r })} />
                       <CapAction testId={`cap-act-in-${r.partner.id}`} icon={<ArrowUpCircle className="w-5 h-5" />} label="مساهمة" tone="primary"
-                        hint="مساهمة دلوقتي — بتدخل خزنة فرع ووعاء تختارهم" onClick={() => setMoney({ kind: "contribution", cards: r })} />
+                        hint="مساهمة الآن — تدخل خزينة فرع ووعاء تختارهم" onClick={() => setMoney({ kind: "contribution", cards: r })} />
                       <CapAction testId={`cap-act-out-${r.partner.id}`} icon={<ArrowDownCircle className="w-5 h-5" />} label="سحب" tone="destructive"
-                        hint="سحب دلوقتي — بيطلع من خزنة فرع، من رأس المال أو الربح" onClick={() => setMoney({ kind: "withdrawal", cards: r })} />
+                        hint="سحب الآن — يظهر من خزينة فرع، من رأس المال أو الربح" onClick={() => setMoney({ kind: "withdrawal", cards: r })} />
                     </>}
                     <CapAction testId={`cap-act-page-${r.partner.id}`} icon={<UserRound className="w-5 h-5" />} label="صفحته" tone="muted"
                       hint="كروته وكل حركاته وكشف حسابه" to={`/admin/financial-position/partner/${r.partner.id}`} />
@@ -134,7 +134,7 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
             </div>
           </div>
           <p className="text-xs text-muted-foreground mt-3">
-            «موجود بالفعل» و«سحب قبل السيستم» بيتحسبوا من أول الشهر اللي تختاره. المساهمة والسحب من الخزنة بيتحسبوا من أول الشهر اللي بعدهم.
+            «موجود بالفعل» و«سحب قبل السيستم» يتم احتسابه من أول الشهر الذي تختاره. المساهمة والسحب من الخزينة يتم احتسابه من أول الشهر الذي بعدهم.
           </p>
         </CardContent>
       </Card>
@@ -158,7 +158,7 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
       {oldMoney && <OldMoneyDialog kind={oldMoney.kind} cards={oldMoney.cards} active={active} onClose={() => setOldMoney(null)} onDone={refresh} />}
       {money && <PartnerMoneyDialog kind={money.kind} cards={money.cards} active={active} onClose={() => setMoney(null)} onDone={refresh} />}
       {cancelling && <ReasonDialog title={`إلغاء ${moveLabel(cancelling)} — ${formatEGP(cancelling.amount)}`}
-        description={cancelling.existing ? "الحركة بتتشال من حسابه — مفيش خزنة ولا قيد يتعكس. هتلاقيها في «الملغاة»." : "الفلوس هترجع / تطلع من نفس الخزنة في نفس اليوم. هتلاقيها في «الملغاة»."}
+        description={cancelling.existing ? "الحركة يتم إزالته من حسابه — لا توجد خزينة ولا قيد يتعكس. ستجدها في «الملغاة»." : "الأموال ستعود / تطلع من نفس الخزينة في نفس اليوم. ستجدها في «الملغاة»."}
         onConfirm={cancel} onClose={() => setCancelling(null)} />}
     </div>
   );

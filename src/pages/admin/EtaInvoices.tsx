@@ -127,7 +127,7 @@ export default function EtaInvoices() {
     setSyncing(true);
     const { error } = await supabase.rpc("eta_sync_now" as any);
     if (error) { setSyncing(false); toast.error(rpcErrorText(error)); load(); return; }
-    toast.message("بيسحب من المنظومة… بياخد من ثواني لدقيقتين");
+    toast.message("يسحب من المنظومة… يأخذ من ثواني لدقيقتين");
     const started = Date.now();
     for (;;) {
       await new Promise((r) => setTimeout(r, 5000));
@@ -139,14 +139,14 @@ export default function EtaInvoices() {
         if (s2.last_error) toast.error("السحب ماكملش — شوف السبب فوق الجدول");
         else {
           const added = Math.max(0, (s2.documents ?? 0) - docsBefore);
-          toast.success(added ? `اتسحب — ${added} فاتورة جديدة` : "اتسحب — مفيش فواتير جديدة");
+          toast.success(added ? `تم سحب — ${added} فاتورة جديدة` : "تم سحب — لا توجد فواتير جديدة");
         }
         return;
       }
       if (Date.now() - started > 150_000) {
         setSyncing(false);
         await load();
-        toast.error("السحب أخد وقت أطول من العادي — هيظهر لوحده أول ما يخلص، أو جرّب تاني بعد دقيقتين");
+        toast.error("السحب أخد وقت أطول من العادي — سيظهر لوحده أول ما يخلص، أو جرّب تاني بعد دقيقتين");
         return;
       }
     }
@@ -159,7 +159,7 @@ export default function EtaInvoices() {
   const setMatch = async (doc: EtaDoc, action: "link" | "ignore" | "clear", shipment?: string, note?: string) => {
     const { error } = await supabase.rpc("eta_set_match" as any, { p_doc: doc.id, p_action: action, p_shipment: shipment ?? null, p_note: note ?? null });
     if (error) { toast.error(rpcErrorText(error)); return false; }
-    toast.success(action === "link" ? "اتربطت بفاتورة الشراء" : action === "ignore" ? "اتعلّمت إنها مش فاتورة شراء" : "اتفكّ الربط");
+    toast.success(action === "link" ? "تم ربط بفاتورة الشراء" : action === "ignore" ? "اتعلّمت إنها غير فاتورة شراء" : "اتفكّ الربط");
     load();
     return true;
   };
@@ -174,9 +174,9 @@ export default function EtaInvoices() {
     return (
       <AdminLayout>
         <div dir="rtl" className="text-right space-y-6">
-          <PageHeader title="الفواتير الإلكترونية الواردة" subtitle="فواتير الموردين اللي اتسجلت على منظومة الضرايب باسم شركتك" />
+          <PageHeader title="الفواتير الإلكترونية الواردة" subtitle="فواتير الموردين الذين تم تسجيلها على منظومة الضرائب باسم شركتك" />
           <Card className="border-primary/40"><CardContent className="py-6 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-sm">الربط مع منظومة الضرايب لسه مش شغّال. {settings.is_owner ? "خطوات الربط كلها في الإعدادات، وكل خطوة معاها شرح." : "مالك الشركة هو اللي يعمل الربط من الإعدادات."}</div>
+            <div className="text-sm">الربط مع منظومة الضرائب لسه غير شغّال. {settings.is_owner ? "خطوات الربط كلها في الإعدادات، وكل خطوة معاها شرح." : "مالك الشركة هو الذي يعمل الربط من الإعدادات."}</div>
             {settings.is_owner && <Button asChild><Link to="/admin/settings?tab=eta">ابدأ الربط</Link></Button>}
           </CardContent></Card>
         </div>
@@ -189,7 +189,7 @@ export default function EtaInvoices() {
       <div dir="rtl" className="text-right space-y-5">
         <PageHeader
           title="الفواتير الإلكترونية الواردة"
-          subtitle="فواتير الموردين على منظومة الضرايب باسم شركتك، ومقارنتها بفواتير الشراء اللي عندنا — استقبال بس، مفيش حاجة بتتبعت للضرايب"
+          subtitle="فواتير الموردين على منظومة الضرائب باسم شركتك، ومقارنتها بفواتير الشراء الذي عندنا — استقبال بس، لا شيء بتتبعت للضرائب"
           actions={
             <div className="flex flex-wrap gap-2">
               {settings?.unseen ? <Button variant="outline" onClick={markAllSeen}><CheckCheck className="w-4 h-4 ml-2" />علّم الكل اتشاف ({settings.unseen})</Button> : null}
@@ -210,13 +210,13 @@ export default function EtaInvoices() {
                     <span className={`inline-block w-2 h-2 rounded-full ${v.tone === "ok" ? "bg-success" : v.tone === "error" ? "bg-destructive" : v.tone === "warn" ? "bg-warning" : "bg-muted-foreground"}`} />
                     <span>آخر سحب من المنظومة: <b className="tabular-nums">{v.last}</b></span>
                     {v.next && <span className="text-muted-foreground">— السحب الجاي <b className="tabular-nums">{v.next}</b> (كل ساعة لوحده)</span>}
-                    {syncing && <span className="text-primary">— بيسحب دلوقتي…</span>}
+                    {syncing && <span className="text-primary">— يسحب الآن…</span>}
                   </div>
                   {settings.enabled && (
                     <Button size="sm" variant="outline" onClick={syncNow} disabled={syncing || wait > 0}
-                      title={wait > 0 ? "المنظومة بتقفل الطلبات الكتير ورا بعض — مرة كل دقيقتين" : "اسحب الفواتير الجديدة من المنظومة دلوقتي"}>
+                      title={wait > 0 ? "المنظومة بتقفل الطلبات الكتير ورا بعض — مرة كل دقيقتين" : "اسحب الفواتير الجديدة من المنظومة الآن"}>
                       {syncing ? <Loader2 className="w-4 h-4 ml-2 animate-spin" /> : <RefreshCw className="w-4 h-4 ml-2" />}
-                      {syncing ? "بيسحب…" : wait > 0 ? `اسحب دلوقتي (استنى ${mmss(wait)})` : "اسحب دلوقتي"}
+                      {syncing ? "يسحب…" : wait > 0 ? `اسحب الآن (استنى ${mmss(wait)})` : "اسحب الآن"}
                     </Button>
                   )}
                 </div>
@@ -237,20 +237,20 @@ export default function EtaInvoices() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <MetricCardWithHint label="الفواتير الصحيحة" value={t.count} currency={false} icon={<FileText />}
             active={stateFilter === "valid"} onClick={() => filterBy("valid")}
-            metricHint={{ meaning: "عدد الفواتير والإشعارات الصحيحة اللي وصلت باسم الشركة في الفترة.", source: "منظومة الفاتورة الإلكترونية.", formula: "عدد المستندات بحالة «صحيحة»" }} />
+            metricHint={{ meaning: "عدد الفواتير والإشعارات الصحيحة التي وصلت باسم الشركة في الفترة.", source: "منظومة الفاتورة الإلكترونية.", formula: "عدد المستندات بحالة «صحيحة»" }} />
           <MetricCardWithHint label="الإجمالي شامل الضريبة" value={t.total} currency icon={<Receipt />}
             active={stateFilter === "valid"} onClick={() => filterBy("valid")} footer={<span>{t.count} فاتورة صحيحة</span>}
             metricHint={{ meaning: "قيمة الفواتير بالضريبة، والإشعارات الدائنة بتتطرح.", source: "منظومة الفاتورة الإلكترونية.", formula: "Σ الفواتير − Σ الإشعارات الدائنة (الصحيحة بس)" }} />
           <MetricCardWithHint label="ضريبة القيمة المضافة عليها" value={t.vat} currency icon={<Percent />}
             active={stateFilter === "valid"} onClick={() => filterBy("valid")} footer={<span>{t.count} فاتورة صحيحة</span>}
-            metricHint={{ meaning: "الضريبة اللي الموردين حطوها على الفواتير دي (ضريبة مدخلات).", source: "منظومة الفاتورة الإلكترونية.", formula: "Σ (الإجمالي − الصافي) للفواتير − نفس الحساب للإشعارات الدائنة" }} />
+            metricHint={{ meaning: "الضريبة التي الموردين حطوها على هذه الفواتير (ضريبة مدخلات).", source: "منظومة الفاتورة الإلكترونية.", formula: "Σ (الإجمالي − الصافي) للفواتير − نفس الحساب للإشعارات الدائنة" }} />
           <MetricCardWithHint label="متسجلة عندنا" value={t.recorded.total} currency tone="success" icon={<FileCheck2 />}
             footer={<span>{t.recorded.count} فاتورة</span>} active={stateFilter === "recorded"} onClick={() => filterBy("recorded")}
             metricHint={{ meaning: "فواتير لقينا لها فاتورة شراء عندنا بنفس المبلغ.", source: "الربط بين المنظومة وفواتير الشراء.", formula: "مجموع الفواتير المربوطة بفاتورة شراء" }} />
-          <MetricCardWithHint label="مش متسجلة عندنا" value={t.notRecorded.total} currency tone="destructive" icon={<FileWarning />}
+          <MetricCardWithHint label="غير متسجلة عندنا" value={t.notRecorded.total} currency tone="destructive" icon={<FileWarning />}
             footer={<span>{t.notRecorded.count} فاتورة</span>} active={stateFilter === "not_recorded"} onClick={() => filterBy("not_recorded")}
-            metricHint={{ meaning: "فواتير على المنظومة ملقيناش لها فاتورة شراء عندنا، أو المورد لسه مش مربوط بحساب عندنا.", source: "الربط بين المنظومة وفواتير الشراء.", formula: "الفواتير الصحيحة اللي مش مربوطة ومش متعلّمة «مش فاتورة شراء»" }} />
-          <MetricCardWithHint label="موردين مش مربوطين" value={t.unlinkedSuppliers} currency={false} tone="warning" icon={<Users />}
+            metricHint={{ meaning: "فواتير على المنظومة ملقيناش لها فاتورة شراء عندنا، أو المورد لسه غير مربوط بحساب عندنا.", source: "الربط بين المنظومة وفواتير الشراء.", formula: "الفواتير الصحيحة التي غير مربوطة ومش متعلّمة «غير فاتورة شراء»" }} />
+          <MetricCardWithHint label="موردين غير مربوطين" value={t.unlinkedSuppliers} currency={false} tone="warning" icon={<Users />}
             footer={<span>{t.unlinked.count} فاتورة بتاعتهم</span>}
             active={stateFilter === "unlinked"} onClick={() => filterBy("unlinked")}
             metricHint={{ meaning: "موردين على المنظومة لسه ماقلتلناش هما أنهي حساب عندنا.", source: "تبويب «الموردين».", formula: "عدد الأرقام الضريبية من غير حساب مورد مربوط" }} />
@@ -289,7 +289,7 @@ export default function EtaInvoices() {
             <div ref={tableRef} className="scroll-mt-4" />
             {stateFilter !== "all" && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm">
-                <span>بتعرض: <b>{stateFilter === "valid" || stateFilter === "not_recorded" ? ETA_VIEW_LABEL[stateFilter] : ETA_STATE[stateFilter].label}</b> — {shown.length} فاتورة</span>
+                <span>تعرض: <b>{stateFilter === "valid" || stateFilter === "not_recorded" ? ETA_VIEW_LABEL[stateFilter] : ETA_STATE[stateFilter].label}</b> — {shown.length} فاتورة</span>
                 <Button size="sm" variant="ghost" onClick={() => setStateFilter("all")}><X className="w-4 h-4 ml-1" />اعرض الكل</Button>
               </div>
             )}
@@ -314,7 +314,7 @@ export default function EtaInvoices() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-10 text-center">
-                      <Checkbox aria-label="حدد كل اللي معروض" data-testid="eta-pick-all" checked={allPicked}
+                      <Checkbox aria-label="حدد كل الذي معروض" data-testid="eta-pick-all" checked={allPicked}
                         onCheckedChange={(v) => setPicked(v ? new Set(shown.map((d) => d.id)) : new Set())} />
                     </TableHead>
                     <TableHead className="text-right whitespace-nowrap w-[150px]">الفاتورة</TableHead>
@@ -330,7 +330,7 @@ export default function EtaInvoices() {
                 </TableHeader>
                 <TableBody>
                   {loading && <TableRow><TableCell colSpan={10} className="text-center py-6"><Loader2 className="w-5 h-5 animate-spin inline" /></TableCell></TableRow>}
-                  {!loading && shown.length === 0 && <TableRow><TableCell colSpan={10} className="text-center text-muted-foreground py-6">مفيش فواتير بالشروط دي</TableCell></TableRow>}
+                  {!loading && shown.length === 0 && <TableRow><TableCell colSpan={10} className="text-center text-muted-foreground py-6">لا توجد فواتير بالشروط هذه</TableCell></TableRow>}
                   {!loading && shown.map(d => {
                     const s = STATUS[d.status ?? ""] ?? { label: d.status ?? "—", cls: "bg-muted" };
                     const es = etaState(d);
@@ -363,7 +363,7 @@ export default function EtaInvoices() {
                         </TableCell>
                         <TableCell className="text-center align-middle">
                           <span className={`px-2 py-0.5 rounded text-xs whitespace-nowrap ${s.cls}`} title={d.status_reason ?? ""}>{s.label}</span>
-                          {(d.cancel_requested || d.reject_requested) && d.status === "Valid" && <div className="text-xs text-warning mt-1">{d.cancel_requested ? "المورد طلب إلغاءها" : "مطلوب رفضها"}</div>}
+                          {(d.cancel_requested || d.reject_requested) && d.status === "Valid" && <div className="text-xs text-warning mt-1">{d.cancel_requested ? "المورد طلب إلغاؤها" : "مطلوب رفضها"}</div>}
                         </TableCell>
                         <TableCell className="text-center align-middle tabular-nums whitespace-nowrap">{day(d.date_issued)}</TableCell>
                         <TableCell className="text-center align-middle">
@@ -374,7 +374,7 @@ export default function EtaInvoices() {
                             {canWrite && d.status === "Valid" && !d.match && d.match_mode !== "ignored" && (
                               <>
                                 <Button size="sm" variant="ghost" title="اربطها بفاتورة شراء" onClick={() => setLinkDoc(d)}><Link2 className="w-4 h-4" /></Button>
-                                <Button size="sm" variant="ghost" title="مش فاتورة شراء (مصروف)" onClick={() => setMatch(d, "ignore", undefined, "مش فاتورة شراء")}><EyeOff className="w-4 h-4" /></Button>
+                                <Button size="sm" variant="ghost" title="غير فاتورة شراء (مصروف)" onClick={() => setMatch(d, "ignore", undefined, "غير فاتورة شراء")}><EyeOff className="w-4 h-4" /></Button>
                               </>
                             )}
                             {canWrite && (d.match || d.match_mode === "ignored") && (
@@ -423,7 +423,7 @@ function IssuersTab({ issuers, branchId, canWrite, onChanged }: { issuers: EtaIs
     setBusy("");
     if (error) { toast.error(rpcErrorText(error)); return; }
     const n = Number((data as any)?.matched ?? 0);
-    toast.success(n > 0 ? `اتربط — ولقينا ${n} فاتورة شراء متطابقة` : "اتربط");
+    toast.success(n > 0 ? `تم ربط — ولقينا ${n} فاتورة شراء متطابقة` : "تم ربط");
     setAdding("");
     onChanged();
   };
@@ -431,7 +431,7 @@ function IssuersTab({ issuers, branchId, canWrite, onChanged }: { issuers: EtaIs
     <Card><CardContent className="p-0">
       <div className="p-3 text-sm text-muted-foreground leading-6">
         قولنا كل مورد على المنظومة هو أنهي حساب مورد عندنا (ممكن أكتر من حساب، مثلًا «شركة فريش (تكييف)» و«شركة فريش (بوتاجاز…)»،
-        أو اسم مختلف خالص — زي «صادكو» اللي بتبعت فواتير «كريازي»). أول ما تربط، السيستم بيدوّر لوحده على فاتورة الشراء اللي بنفس المبلغ
+        أو اسم مختلف خالص — زي «صادكو» الذي بتبعت فواتير «كريازي»). أول ما تربط، السيستم بيدوّر لوحده على فاتورة الشراء الذي بنفس المبلغ
         (فرق جنيه بالكتير) من 10 أيام قبل تاريخ الفاتورة لحد 30 يوم بعده.
       </div>
       <Table permTable="eta_issuers">
@@ -446,7 +446,7 @@ function IssuersTab({ issuers, branchId, canWrite, onChanged }: { issuers: EtaIs
           </TableRow>
         </TableHeader>
         <TableBody>
-          {issuers.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-6">مفيش موردين لسه</TableCell></TableRow>}
+          {issuers.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-6">لا يوجد موردين لسه</TableCell></TableRow>}
           {issuers.map(i => {
             const ids = i.links.map(l => l.id);
             return (
@@ -457,7 +457,7 @@ function IssuersTab({ issuers, branchId, canWrite, onChanged }: { issuers: EtaIs
                 <TableCell className="text-center font-mono tabular-nums whitespace-nowrap">{fmt(i.total)}</TableCell>
                 <TableCell className="whitespace-nowrap">
                   <span className="text-success">{i.matched}</span> / <span className={i.open ? "text-destructive" : ""}>{i.open}</span>
-                  {i.ignored ? <span className="text-muted-foreground"> · {i.ignored} مش مشتريات</span> : null}
+                  {i.ignored ? <span className="text-muted-foreground"> · {i.ignored} غير مشتريات</span> : null}
                 </TableCell>
                 <TableCell className="min-w-[300px] space-y-2">
                   <div className="flex flex-wrap gap-1">
@@ -466,7 +466,7 @@ function IssuersTab({ issuers, branchId, canWrite, onChanged }: { issuers: EtaIs
                         {canWrite && <button disabled={!!busy} onClick={() => save(i, ids.filter(x => x !== l.id))} title="شيل الربط"><X className="w-3 h-3" /></button>}
                       </Badge>
                     ))}
-                    {i.links.length === 0 && <span className="text-xs text-warning">مش مربوط</span>}
+                    {i.links.length === 0 && <span className="text-xs text-warning">غير مربوط</span>}
                   </div>
                   {canWrite && i.suggest.length > 0 && (
                     <div className="flex flex-wrap gap-1 items-center">
@@ -479,7 +479,7 @@ function IssuersTab({ issuers, branchId, canWrite, onChanged }: { issuers: EtaIs
                     </div>
                   )}
                   {canWrite && (adding === i.issuer_id ? (
-                    <ContactLookup branchId={branchId} kind="supplier" value={null} placeholder="اختار حساب مورد…"
+                    <ContactLookup branchId={branchId} kind="supplier" value={null} placeholder="اختر حساب مورد…"
                       onChange={(id) => { if (id) save(i, [...ids, id]); }} />
                   ) : (
                     <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => setAdding(i.issuer_id)}><Link2 className="w-3 h-3 ml-1" />اربط بحساب مورد</Button>
@@ -510,8 +510,8 @@ function BackfillDialog({ open, onClose, onDone }: { open: boolean; onClose: () 
       <DialogContent dir="rtl">
         <DialogHeader><DialogTitle>هات الفواتير الواردة من تاريخ أقدم</DialogTitle></DialogHeader>
         <div className="space-y-3 text-sm leading-6">
-          <p>أول ربط بيجيب آخر 30 يوم بس. اختار من إمتى عاوز الفواتير، والسيستم هيجيبها على دفعات كل ساعة لحد ما يوصل للنهارده.</p>
-          <p className="text-muted-foreground">الفواتير القديمة مش هيجيلك عنها إشعار — هتلاقيها في الصفحة بس، واللي ليها فاتورة شراء عندنا هتتربط لوحدها.</p>
+          <p>أول ربط بيجيب آخر 30 يوم بس. اختر من متى تريد الفواتير، والسيستم هيجيبها على دفعات كل ساعة لحد ما يوصل للنهارده.</p>
+          <p className="text-muted-foreground">الفواتير القديمة غير هيجيلك عنها إشعار — ستجدها في الصفحة بس، واللي لها فاتورة شراء عندنا سيتم ربطه لوحدها.</p>
           <div><Label>من تاريخ</Label><Input type="date" value={from} max={cairoTodayDay()} onChange={e => setFrom(e.target.value)} /></div>
         </div>
         <DialogFooter><Button onClick={run} disabled={busy || !from}>{busy && <Loader2 className="w-4 h-4 ml-2 animate-spin" />}ابدأ</Button></DialogFooter>

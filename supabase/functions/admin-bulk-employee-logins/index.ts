@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
     const { data: roles } = await admin.from('user_roles').select('role').eq('user_id', callerId);
     const rolesList = (roles ?? []).map((r: any) => r.role);
     if (!rolesList.some((r: string) => ['admin', 'owner', 'super_admin'].includes(r))) {
-      return json({ error: 'الصلاحية دي للأونر / المدير بس' }, 403);
+      return json({ error: 'هذه الصلاحية للأونر / المدير بس' }, 403);
     }
 
     const { data: callerProfile } = await admin
@@ -98,11 +98,11 @@ Deno.serve(async (req) => {
       const email = String(e.email ?? '').trim().toLowerCase();
 
       if (e.has_system_access === false) {
-        results.push({ id: e.id, name, email, status: 'skipped', reason: 'الموظف ده مش بيدخل النظام' });
+        results.push({ id: e.id, name, email, status: 'skipped', reason: 'هذا الموظف لا يدخل النظام' });
         continue;
       }
       if (!email) {
-        results.push({ id: e.id, name, email: '', status: 'skipped', reason: 'مفيش إيميل — ضيفه الأول' });
+        results.push({ id: e.id, name, email: '', status: 'skipped', reason: 'لا يوجد إيميل — ضيفه الأول' });
         continue;
       }
       if (e.user_id) {
@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
         continue;
       }
       if (await accountExists(email)) {
-        results.push({ id: e.id, name, email, status: 'failed', reason: 'الإيميل ده عنده حساب دخول بالفعل — استخدم إيميل تاني' });
+        results.push({ id: e.id, name, email, status: 'failed', reason: 'هذا الإيميل عنده حساب دخول بالفعل — استخدم إيميل تاني' });
         continue;
       }
 
@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
         const exists = await accountExists(email);
         results.push({
           id: e.id, name, email, status: 'failed',
-          reason: exists ? 'الإيميل ده عنده حساب دخول بالفعل — استخدم إيميل تاني' : (created.error?.message ?? 'فشل إنشاء الحساب'),
+          reason: exists ? 'هذا الإيميل عنده حساب دخول بالفعل — استخدم إيميل تاني' : (created.error?.message ?? 'فشل إنشاء الحساب'),
         });
         continue;
       }

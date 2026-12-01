@@ -129,7 +129,7 @@ export function UnifiedDocumentFilters(p: Props) {
             )}
             <span className="hidden md:inline shrink-0 text-xs text-muted-foreground tabular-nums">{p.shown.total.toLocaleString("en-US")} {noun}</span>
             <Button type="submit" size="sm" className={cn("h-8 shrink-0 gap-1 rounded-full px-3", dirty && "ring-2 ring-primary/40 animate-pulse")}
-              title={dirty ? "فيه تغييرات لسه ما اتطبقتش — دوس بحث" : "بحث"} aria-label="بحث"><Search className="w-3.5 h-3.5" /> بحث</Button>
+              title={dirty ? "فيه تغييرات لسه لم يتم تطبيقها — اضغط بحث" : "بحث"} aria-label="بحث"><Search className="w-3.5 h-3.5" /> بحث</Button>
           </div>
           {!open && p.searchAddon}
         </div>
@@ -154,16 +154,16 @@ export function UnifiedDocumentFilters(p: Props) {
             <Select value={preset ?? "__custom__"} onValueChange={(k) => { if (k !== "__custom__") set(periodRange(k as PeriodKey)); }}>
               <SelectTrigger className="h-9 w-44 rounded-full bg-background" aria-label="الفترة">
                 <CalendarIcon className="w-3.5 h-3.5 text-muted-foreground" />
-                <SelectValue placeholder="اختار الفترة" />
+                <SelectValue placeholder="اختر الفترة" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__custom__" disabled>{draft.from || draft.to ? "فترة مخصوصة" : "اختار الفترة"}</SelectItem>
+                <SelectItem value="__custom__" disabled>{draft.from || draft.to ? "فترة مخصوصة" : "اختر الفترة"}</SelectItem>
                 {PERIOD_PRESETS.map((x) => <SelectItem key={x.key} value={x.key}>{x.label}</SelectItem>)}
               </SelectContent>
             </Select>
           )}
           <Button type="submit" size="sm" className={cn("h-9 gap-1.5 rounded-full px-4", dirty && "ring-2 ring-primary/40 animate-pulse")}
-            title={dirty ? "فيه تغييرات لسه ما اتطبقتش — دوس بحث" : "بحث"}>
+            title={dirty ? "فيه تغييرات لسه لم يتم تطبيقها — اضغط بحث" : "بحث"}>
             <Search className="w-4 h-4" /> بحث
           </Button>
           <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5 rounded-full px-4"

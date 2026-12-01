@@ -268,14 +268,14 @@ export function MultiMethodPaymentDialog({
             <div className="card-elevated p-3 bg-warning/10 border-warning border-2 text-sm space-y-1">
               <div className="font-bold text-warning flex items-center gap-2">⚠️ تنبيه: دفعة زائدة</div>
               <div className="text-xs">
-                هتدفع <b>{formatEGP(overpayAmount)}</b> أكتر من المطلوب على جانب المورد. الزيادة بتتسجل في حسابه وبتبان في «الرصيد بعد السند».
+                هتدفع <b>{formatEGP(overpayAmount)}</b> أكتر من المطلوب على جانب المورد. الزيادة يتم تسجيله في حسابه وبتبان في «الرصيد بعد السند».
               </div>
             </div>
           )}
           {/* Fully paid notice */}
           {isContactOut && effectiveRequired <= 0.01 && supplierCredit === 0 && (
             <div className="card-elevated p-3 bg-success/10 border-success/30 text-sm text-center text-success font-semibold">
-              ✓ جانب المورد مسدد — مفيش مبلغ مطلوب
+              ✓ جانب المورد مسدد — لا يوجد مبلغ مطلوب
             </div>
           )}
 
@@ -337,7 +337,7 @@ export function MultiMethodPaymentDialog({
                         {direction === "out" ? (
                           <VesselAccountSelect sending method={l.method} className="mt-1 h-9" value={l.transfer_from_account}
                                                onChange={(v) => updateLine(l.id, { transfer_from_account: v })}
-                                               placeholder="حسابنا اللي اتحول منه" />
+                                               placeholder="حسابنا الذي تم تحويله منه" />
                         ) : (
                         <Input
                           dir="ltr" className="text-right mt-1 h-9"
@@ -354,7 +354,7 @@ export function MultiMethodPaymentDialog({
                         {direction === "in" ? (
                           <VesselAccountSelect method={l.method} className="mt-1 h-9" value={l.transfer_to_account}
                                                onChange={(v) => updateLine(l.id, { transfer_to_account: v })}
-                                               placeholder="حسابنا اللي وصل عليه" />
+                                               placeholder="حسابنا الذي وصل عليه" />
                         ) : (
                         <Input
                           dir="ltr" className="text-right mt-1 h-9"

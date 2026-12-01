@@ -361,7 +361,7 @@ export default function Inventory() {
     setDeleteBusy(false);
     if (error) return toast.error(error.message);
     await logAudit({ userId: user!.id, userName: profile!.name, branchId, action: "UPDATE", entity: "Product", entityId: deleteTarget.id, details: { action: "archive", name: deleteTarget.name } });
-    toast.success("تم أرشفة المنتج. الفواتير القديمة سليمة 100%.");
+    toast.success("تمت أرشفة المنتج. الفواتير القديمة سليمة 100%.");
     setDeleteTarget(null); setEditAll(null); load();
   };
 
@@ -455,7 +455,7 @@ export default function Inventory() {
           rows = itemRows;
         }
       } else if (type === "sale_returns") {
-        title = "مرتجعات البيع";
+        title = "مردودات البيع";
         const { data, error } = await supabase
           .from("return_items" as any)
           .select("*, return:returns(id, return_number, contact:contacts(name), created_at, total)")
@@ -463,7 +463,7 @@ export default function Inventory() {
         if (error) throw error;
         rows = data ?? [];
       } else if (type === "purchase_returns") {
-        title = "مرتجعات الشراء";
+        title = "مردودات الشراء";
         const { data, error } = await supabase
           .from("purchase_return_items" as any)
           .select("*, return:purchase_returns(id, return_number, contact:contacts(name), created_at, total)")
@@ -764,7 +764,7 @@ export default function Inventory() {
                 <span className="text-muted-foreground">المخزن</span>
                 <select className="h-9 rounded-md border bg-background px-2 text-sm min-w-[12rem]" value={viewBranch ?? ""} data-testid="inventory-store"
                   onChange={(e) => { setPicked(new Set()); setViewBranch(e.target.value); }}>
-                  {storeChoices.map((b) => <option key={b.id} value={b.id}>{b.name}{b.id === branchId ? " (الفرع ده)" : ""}</option>)}
+                  {storeChoices.map((b) => <option key={b.id} value={b.id}>{b.name}{b.id === branchId ? " (هذا الفرع)" : ""}</option>)}
                 </select>
               </label>
             )}
@@ -782,8 +782,8 @@ export default function Inventory() {
 
         {initialTab === "products" && otherView && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="inventory-other-store">
-            <span>بتعرض مخزن <b>{viewName}</b> — <b>للعرض بس</b>. الإضافة والتعديل والأرشفة من الفرع نفسه.</span>
-            <Button size="sm" variant="outline" className="ms-auto" onClick={() => { setPicked(new Set()); setViewBranch(branchId); }}>ارجع لمخزن الفرع ده</Button>
+            <span>تعرض مخزن <b>{viewName}</b> — <b>للعرض بس</b>. الإضافة والتعديل والأرشفة من الفرع نفسه.</span>
+            <Button size="sm" variant="outline" className="ms-auto" onClick={() => { setPicked(new Set()); setViewBranch(branchId); }}>ارجع لمخزن هذا الفرع</Button>
           </div>
         )}
 
@@ -1054,8 +1054,8 @@ export default function Inventory() {
         if (!o) {
           const dirty = !!(form.name || form.cost_price || form.selling_price || form.market_price || form.image || (form.quantity && form.quantity !== "0") || form.category_id);
           if (dirty && !(await confirmAlert({
-            title: "لسه فيه بيانات منتج مش متسجلة",
-            description: "لو قفلت دلوقتي هتضيع كل اللي كتبته.",
+            title: "لسه فيه بيانات منتج غير متسجلة",
+            description: "لو قفلت الآن هتضيع كل الذي كتبته.",
             confirmLabel: "أيوه، اقفل",
             cancelLabel: "لأ، كمّل",
             tone: "warning",
@@ -1447,8 +1447,8 @@ export default function Inventory() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                           {deleteRefs.sales > 0 && <button type="button" onClick={() => loadRefDetails("sales", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.sales} فاتورة بيع</button>}
                           {deleteRefs.purchases > 0 && <button type="button" onClick={() => loadRefDetails("purchases", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.purchases} فاتورة شراء</button>}
-                          {deleteRefs.sale_returns > 0 && <button type="button" onClick={() => loadRefDetails("sale_returns", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.sale_returns} مرتجع بيع</button>}
-                          {deleteRefs.purchase_returns > 0 && <button type="button" onClick={() => loadRefDetails("purchase_returns", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.purchase_returns} مرتجع شراء</button>}
+                          {deleteRefs.sale_returns > 0 && <button type="button" onClick={() => loadRefDetails("sale_returns", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.sale_returns} مردود بيع</button>}
+                          {deleteRefs.purchase_returns > 0 && <button type="button" onClick={() => loadRefDetails("purchase_returns", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.purchase_returns} مردود شراء</button>}
                           {deleteRefs.shipments > 0 && <button type="button" onClick={() => loadRefDetails("shipments", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.shipments} فاتورة شراء / تحويل</button>}
                           {deleteRefs.adjustments > 0 && <button type="button" onClick={() => loadRefDetails("adjustments", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.adjustments} تسوية مخزون</button>}
                           {deleteRefs.count_sessions > 0 && <button type="button" onClick={() => loadRefDetails("count_sessions", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.count_sessions} جلسة جرد</button>}
@@ -1463,7 +1463,7 @@ export default function Inventory() {
                       </div>
 
                       <div className="rounded-lg border border-success/30 bg-success/5 p-4 text-sm leading-relaxed text-foreground">
-                        <span className="font-extrabold text-success">الحل الآمن: أرشفة المنتج</span> — هيختفي من المخزون ومن شاشة البيع (الشاشة اللي الكاشير بيعمل منها فواتير البيع للعملاء)، والفواتير القديمة هتفضل سليمة ويمكن استرجاعه من تبويب المؤرشفة.
+                        <span className="font-extrabold text-success">الحل الآمن: أرشفة المنتج</span> — هيختفي من المخزون ومن شاشة البيع (الشاشة التي أمين الصندوق بيعمل منها فواتير البيع للعملاء)، والفواتير القديمة ستبقى سليمة ويمكن استرجاعه من تبويب المؤرشفة.
                       </div>
 
                       {hasActiveReservations && (
@@ -1479,7 +1479,7 @@ export default function Inventory() {
                       </div>
                       {hasInternalSetupOnly && (
                         <div className="rounded-lg border border-primary/25 bg-primary/5 p-4 text-sm leading-relaxed text-foreground">
-                          يوجد رصيد/تسوية داخلية فقط للمنتج. ده لا يُعتبر فاتورة بيع أو شراء أو فاتورة شراء، والحذف النهائي مسموح وهيحذف السجلات الداخلية مع المنتج.
+                          يوجد رصيد/تسوية داخلية فقط للمنتج. هذا لا يُعتبر فاتورة بيع أو شراء أو فاتورة شراء، والحذف النهائي مسموح وهيحذف السجلات الداخلية مع المنتج.
                         </div>
                       )}
                       {!canHardDelete && (
@@ -1498,7 +1498,7 @@ export default function Inventory() {
                               تأكيد الاسم
                             </Button>
                           </div>
-                          <p className="mt-2 text-xs text-muted-foreground">لو الاسم اتكتب بشكل مختلف، اضغط حذف نهائي مرة واحدة وهيجهّز الاسم، واضغطه مرة تانية للتأكيد.</p>
+                          <p className="mt-2 text-xs text-muted-foreground">لو الاسم تمت كتابته بشكل مختلف، اضغط حذف نهائي مرة واحدة وهيجهّز الاسم، واضغطه مرة تانية للتأكيد.</p>
                         </div>
                       )}
                     </>
@@ -1617,14 +1617,14 @@ export default function Inventory() {
                   if (type === "sale_returns" || type === "purchase_returns") {
                     const path = type === "sale_returns" ? "sale-returns" : "purchase-returns";
                     return [
-                      { key: "return.return_number", header: "رقم المرتجع", render: (r: any) => r.return?.id ? (
+                      { key: "return.return_number", header: "رقم المردود", render: (r: any) => r.return?.id ? (
                         <a href={`/branch/${branchId}/${path}/${r.return.id}`} target="_blank" rel="noopener noreferrer" className="font-mono text-primary underline hover:opacity-80">{r.return?.return_number}</a>
                       ) : <span className="font-mono text-primary">{r.return?.return_number}</span> },
                       { key: "return.contact.name", header: "الطرف", render: (r: any) => r.return?.contact?.name ?? "—" },
-                      { key: "quantity", header: "الكمية المرتجعة", render: (r: any) => Number(r.quantity).toLocaleString() },
+                      { key: "quantity", header: "الكمية المردودة", render: (r: any) => Number(r.quantity).toLocaleString() },
                       { key: "unit_price", header: "سعر الوحدة", render: (r: any) => formatEGP(Number(r.unit_price)) },
                       { key: "return.created_at", header: "التاريخ", render: (r: any) => formatDateTime(r.return?.created_at) },
-                      { key: "return.total", header: "إجمالي المرتجع", render: (r: any) => formatEGP(Number(r.return?.total ?? 0)) },
+                      { key: "return.total", header: "إجمالي المردود", render: (r: any) => formatEGP(Number(r.return?.total ?? 0)) },
                     ];
                   }
                   if (type === "count_sessions") {
@@ -1703,11 +1703,11 @@ function AdjustmentsList({ branchId }: { branchId: string }) {
         title="التسويات" noun="تسوية" shown={{ from: shown.length ? 1 : 0, to: shown.length, total: shown.length }}
         value={af} onChange={setAf} onReset={() => setAf(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(af)}
         searchLabel="بحث (رقم التسوية، السبب، اسم صنف جوه التسوية)" searchPlaceholder="رقم التسوية أو السبب أو اسم الصنف..."
-        showNotes recipientOptions={userOpts} recipientLabel="اللي عمل التسوية" />
+        showNotes recipientOptions={userOpts} recipientLabel="الذي عمل التسوية" />
       <DataTable
         loading={loading}
         rows={shown}
-        empty={hasAny(af) ? "مفيش تسويات بالفلتر ده" : "لا توجد تسويات"}
+        empty={hasAny(af) ? "لا توجد تسويات بالفلتر هذا" : "لا توجد تسويات"}
         columns={[
           { key: "adjustment_number", header: "رقم", render: (r: any) => <span className="font-mono text-primary">{r.adjustment_number}</span> },
           { key: "reason", header: "السبب" },

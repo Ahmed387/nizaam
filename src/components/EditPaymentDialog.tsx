@@ -116,9 +116,9 @@ export function EditPaymentDialog({ open, onOpenChange, target, maxAllowed, invo
       if ((before.received_by_name ?? "") !== (receivedBy ?? ""))
         changes.push(`المستلم: ${before.received_by_name || "—"} ← ${receivedBy || "—"}`);
 
-      toast.success(changes.length ? "تم تعديل الدفعة ✅" : "تم الحفظ (مفيش تغيير يُذكر)", {
+      toast.success(changes.length ? "تم تعديل الدفعة ✅" : "تم الحفظ (لا يوجد تغيير يُذكر)", {
         description: changes.length
-          ? `${changes.join(" • ")} — الخزنة وحساب الطرف اتظبطوا تلقائي`
+          ? `${changes.join(" • ")} — الخزينة وحساب الطرف تم ضبطه تلقائي`
           : "الحسابات زي ما هي",
         duration: 8000,
       });
@@ -168,7 +168,7 @@ export function EditPaymentDialog({ open, onOpenChange, target, maxAllowed, invo
             <Textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="مثال: طريقة الدفع كانت غلط، كانت instapay مش cash..."
+              placeholder="مثال: طريقة الدفع كانت غلط، كانت instapay غير cash..."
               className="min-h-[70px]"
             />
           </div>

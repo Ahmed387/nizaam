@@ -149,7 +149,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         ...(allow("admin_finance.view") ? [{ to: "/admin/finance?tab=vouchers", label: "السندات المالية", icon: <Receipt className="w-4 h-4" /> }] : []),
         ...(allow("admin_finance.view") ? [{ to: "/admin/finance?tab=receivables", label: "أرصدة المدين والدائن", icon: <Coins className="w-4 h-4" /> }] : []),
         ...(allow("admin_eta.view", { adminOnly: true }) ? [{ to: "/admin/eta-invoices", label: "الفواتير الإلكترونية الواردة", icon: <Receipt className="w-4 h-4" /> }] : []),
-        ...(allow("admin_finance.view", { adminOnly: true }) ? [{ to: "/admin/accounting/branch-capital", label: "تحويل فلوس للفروع", icon: <Building2 className="w-4 h-4" /> }] : []),
+        ...(allow("admin_finance.view", { adminOnly: true }) ? [{ to: "/admin/accounting/branch-capital", label: "تحويل أموال للفروع", icon: <Building2 className="w-4 h-4" /> }] : []),
       ],
     ),
     // «القوائم المالية» — every statement + the analysis in one page (migration 0227)
@@ -202,7 +202,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           ...(can("inventory.view") ? [{ to: `/branch/${br.id}/inventory`, label: `المخزون${tag}`, icon: <Boxes className="w-4 h-4" />, group: "العمليـات" }] : []),
           ...(can("customers.view") || can("suppliers.view") ? [{ to: `/branch/${br.id}/contacts`, label: `العملاء والموردين${tag}`, icon: <UserCircle className="w-4 h-4" />, group: "العمليـات" }] : []),
           ...(can("employees.view") ? [{ to: `/branch/${br.id}/employees`, label: `الموظفين${tag}`, icon: <BadgeDollarSign className="w-4 h-4" />, group: "العمليـات" }] : []),
-          ...(can("treasury.view") ? [{ to: `/branch/${br.id}/treasury`, label: `خزنة ${br.name}`, icon: <Wallet className="w-4 h-4" />, group: "الماليـة" }] : []),
+          ...(can("treasury.view") ? [{ to: `/branch/${br.id}/treasury`, label: `خزينة ${br.name}`, icon: <Wallet className="w-4 h-4" />, group: "الماليـة" }] : []),
           ...(can("reports.view") ? [{ to: `/branch/${br.id}/reports`, label: `تقارير الفرع${tag}`, icon: <BarChart3 className="w-4 h-4" />, group: "الماليـة" }] : []),
         ] as NavItem[];
       })
@@ -359,7 +359,7 @@ export function BranchLayout({ children, backTo, backLabel }: { children: ReactN
     
     { to: `/branch/${id}/inventory`, label: "المخزون", icon: <Boxes className="w-4 h-4" />, badge: lowStockCount, perm: "inventory.view", newTab: true, group: "العمليـات" },
     { to: `/branch/${id}/contacts`, label: "العملاء والموردين", icon: <UserCircle className="w-4 h-4" />, perm: "customers.view", newTab: true, group: "العمليـات" },
-    { to: `/branch/${id}/treasury`, label: "الخزنة", icon: <Wallet className="w-4 h-4" />, perm: "treasury.view", newTab: true, group: "الماليـة" },
+    { to: `/branch/${id}/treasury`, label: "الخزينة", icon: <Wallet className="w-4 h-4" />, perm: "treasury.view", newTab: true, group: "الماليـة" },
     { to: `/branch/${id}/employees`, label: "الموظفين", icon: <BadgeDollarSign className="w-4 h-4" />, badge: pendingAdvCount, perm: "employees.view", newTab: true, group: "العمليـات" },
     { to: `/branch/${id}/reports`, label: "التقارير", icon: <BarChart3 className="w-4 h-4" />, perm: "reports.view", newTab: true, group: "الماليـة" },
   ];

@@ -40,7 +40,7 @@ export function TenantTelegramSetup({ tenantId, onChange }: { tenantId: string; 
   useEffect(() => { if (!invite) return; const t = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(t); }, [invite]);
 
   const copy = async (text: string, what: string) => {
-    try { await navigator.clipboard.writeText(text); toast.success(`اتنسخ ${what}`); } catch { toast.error("مقدرتش أنسخ — علّم على النص وانسخه بإيدك"); }
+    try { await navigator.clipboard.writeText(text); toast.success(`تم نسخ ${what}`); } catch { toast.error("مقدرتش أنسخ — علّم على النص وانسخه بإيدك"); }
   };
 
   const makeInvite = async (purpose: Purpose) => {
@@ -62,7 +62,7 @@ export function TenantTelegramSetup({ tenantId, onChange }: { tenantId: string; 
       setInvite(null);
       setOps(d as Ops);
       onChange?.(d);
-      toast.success(purpose === "group" ? "✓ الجروب اتربط" : "✓ تليجرام صاحب الشركة اتربط");
+      toast.success(purpose === "group" ? "✓ الجروب تم ربطه" : "✓ تليجرام صاحب الشركة تم ربطه");
     }, 3000);
   };
 
@@ -73,7 +73,7 @@ export function TenantTelegramSetup({ tenantId, onChange }: { tenantId: string; 
     if (error) return toast.error(rpcErrorText(error));
     setOps(data as Ops);
     onChange?.(data);
-    toast.success(on ? "اتفتح" : "اتقفل");
+    toast.success(on ? "تم فتح" : "تم إغلاق");
   };
 
   if (!ops) return <div className="flex justify-center p-4"><Loader2 className="w-5 h-5 animate-spin" /></div>;
@@ -88,7 +88,7 @@ export function TenantTelegramSetup({ tenantId, onChange }: { tenantId: string; 
       </div>
       {!ops.bot_ready && (
         <div className="flex items-center gap-2 rounded-md bg-warning/10 p-2 text-warning text-sm">
-          <AlertTriangle className="w-4 h-4" /> بوت التليجرام لسه مش متجهز — جهّزه من «نظرة عامة على المنصة».
+          <AlertTriangle className="w-4 h-4" /> بوت التليجرام لسه غير متجهز — جهّزه من «نظرة عامة على المنصة».
         </div>
       )}
       <ol className="space-y-2">
@@ -103,7 +103,7 @@ export function TenantTelegramSetup({ tenantId, onChange }: { tenantId: string; 
                   <div className="font-bold">{i + 1}. {st.title} — <span className={st.done ? "text-success" : "text-muted-foreground"}>{st.detail}</span></div>
                   <div className="text-xs text-muted-foreground">{st.blocked ?? st.hint}</div>
                   {st.key === "docs" && ops.docs_enabled && (
-                    <div className="text-xs">اتبعت النهارده: <b className="tabular-nums">{ops.docs_sent_today ?? 0}</b>
+                    <div className="text-xs">اتبعت اليوم: <b className="tabular-nums">{ops.docs_sent_today ?? 0}</b>
                       {(ops.docs_failed ?? 0) > 0 && <span className="text-destructive"> — {ops.docs_failed} ما اتبعتوش بعد 5 محاولات</span>}</div>
                   )}
                 </div>
@@ -112,7 +112,7 @@ export function TenantTelegramSetup({ tenantId, onChange }: { tenantId: string; 
                 <Button size="sm" variant={st.key === "group" ? "default" : "outline"} disabled={!!st.blocked || busy !== ""}
                   onClick={() => makeInvite(st.key as Purpose)}>
                   {busy === st.key ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
-                  {invite?.purpose === st.key ? "اعمل كود جديد" : st.key === "group" ? "اعمل كود الجروب" : "اعمل لينك صاحب الشركة"}
+                  {invite?.purpose === st.key ? "أنشئ كود جديد" : st.key === "group" ? "أنشئ كود الجروب" : "أنشئ رابط صاحب الشركة"}
                 </Button>
               )}
               {(st.key === "docs" || st.key === "daily") && (
@@ -122,17 +122,17 @@ export function TenantTelegramSetup({ tenantId, onChange }: { tenantId: string; 
             </div>
             {st.key === "group" && !st.done && invite?.purpose === "group" && (
               <InviteBox invite={invite} now={now} onCopy={copy} fallback={`/link ${invite.code}`}
-                fallbackText={`لو ${bot} اتضاف ومكتبش «اتربط»، اكتب جوه الجروب:`} />
+                fallbackText={`لو ${bot} تمت إضافة ومكتبش «تم ربط»، اكتب جوه الجروب:`} />
             )}
             {st.key === "owner" && !st.done && invite?.purpose === "owner" && (
               <InviteBox invite={invite} now={now} onCopy={copy} whatsapp={tgWhatsappHref(invite.url, ops.owner_phone)}
-                fallback={invite.code} fallbackText={`لو مفيش Start، يبعت الرقم ده لـ ${bot}:`} />
+                fallback={invite.code} fallbackText={`لو لا يوجد Start، يبعت هذا الرقم لـ ${bot}:`} />
             )}
           </li>
         ))}
       </ol>
       <p className="text-xs text-muted-foreground">
-        كود واحد شغال للشركة في نفس الوقت (15 دقيقة): لو عملت كود الجروب وبعده لينك صاحب الشركة، الأول بيبطل — خلّص خطوة خطوة.
+        كود واحد شغال للشركة في نفس الوقت (15 دقيقة): لو عملت كود الجروب وبعده رابط صاحب الشركة، الأول بيبطل — خلّص خطوة خطوة.
       </p>
     </div>
   );

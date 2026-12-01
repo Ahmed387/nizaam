@@ -119,7 +119,7 @@ Deno.serve(async (req) => {
     const { data: existingUser } = await admin
       .from('profiles').select('id').eq('tenant_id', tenant_id).eq('username', username).maybeSingle();
     if (existingUser) {
-      return fail('اسم المستخدم مستخدم بالفعل — اختار اسم تاني');
+      return fail('اسم المستخدم مستخدم بالفعل — اختر اسم تاني');
     }
 
     if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -150,11 +150,11 @@ Deno.serve(async (req) => {
       const { data: prof } = await admin
         .from('profiles').select('tenant_id').eq('id', existingId).maybeSingle();
       if (prof?.tenant_id && prof.tenant_id !== tenant_id) {
-        return fail('الإيميل ده مستخدم في شركة تانية — استخدم إيميل مختلف');
+        return fail('هذا الإيميل مستخدم في شركة تانية — استخدم إيميل مختلف');
       }
       const { data: alreadyPartner } = await admin
         .from('partner_users').select('id').eq('user_id', existingId).maybeSingle();
-      if (alreadyPartner) return fail('الحساب ده مربوط بشريك موجود بالفعل');
+      if (alreadyPartner) return fail('هذا الحساب مربوط بشريك موجود بالفعل');
 
       const { error: updErr } = await admin.auth.admin.updateUserById(existingId, {
         password,

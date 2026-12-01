@@ -124,7 +124,7 @@ export default function Employees() {
     const newId = (data as any)?.employee_id;
     if (newId) {
       const { error: ptErr } = await supabase.from("employees").update(payTypePatch(payEdit.payType, payEdit.dailyWage) as any).eq("id", newId);
-      if (ptErr) toast.error(`الموظف اتضاف، بس نوع القبض ماتحفظش: ${ptErr.message}`);
+      if (ptErr) toast.error(`الموظف تمت إضافته، بس نوع القبض ماتحفظش: ${ptErr.message}`);
     }
     setPayEdit({ payType: "monthly", dailyWage: "" });
     toast.success(isSimpleRole ? "تمت الإضافة" : "تمت إضافة الموظف — يستطيع الآن تسجيل الدخول");
@@ -167,8 +167,8 @@ export default function Employees() {
               <SelectTrigger className="w-40" data-testid="pay-filter"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">يومي وشهري</SelectItem>
-                <SelectItem value="daily">بيقبض يومي</SelectItem>
-                <SelectItem value="monthly">بيقبض شهري</SelectItem>
+                <SelectItem value="daily">يقبض يومي</SelectItem>
+                <SelectItem value="monthly">يقبض شهري</SelectItem>
               </SelectContent>
             </Select>
           </div>

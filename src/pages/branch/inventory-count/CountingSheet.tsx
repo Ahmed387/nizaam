@@ -156,14 +156,14 @@ export default function CountingSheet() {
   if (!allowed) {
     return (
       <ConditionalLayout title="جرد الفرع">
-        <div className="card-elevated p-8 text-center text-muted-foreground">إدخال العد محتاج صلاحية «جرد المخزن ← يضيف» في الفرع ده (من الإعدادات ← الموظفين).</div>
+        <div className="card-elevated p-8 text-center text-muted-foreground">إدخال العد محتاج صلاحية «جرد المخزن ← يضيف» في هذا الفرع (من الإعدادات ← الموظفين).</div>
       </ConditionalLayout>
     );
   }
   if (sess && sess.status !== "counting") {
     return (
       <ConditionalLayout title="جرد الفرع">
-        <div className="card-elevated p-8 text-center text-muted-foreground">الجرد ده اتسلّم خلاص — مينفعش تغيّر العد. لو محتاج تعدّل، المدير يرجّعهولك من «مراجعة».</div>
+        <div className="card-elevated p-8 text-center text-muted-foreground">هذا الجرد اتسلّم خلاص — لا يمكن تغيّر العد. لو محتاج تعدّل، المدير يرجّعهولك من «مراجعة».</div>
       </ConditionalLayout>
     );
   }

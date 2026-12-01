@@ -174,7 +174,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
   };
 
   const deleteItem = async (id: string) => {
-    if (!(await confirmAlert({ title: "حذف هذا الصنف؟", description: "الخطوة دي مش هتترجع تاني — متأكد؟", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if (!(await confirmAlert({ title: "حذف هذا الصنف؟", description: "هذه الخطوة غير هتترجع تاني — متأكد؟", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
     const { error } = await supabase.from("price_list_items").delete().eq("id", id);
     if (error) return toast.error(error.message);
     setItems((prev) => prev.filter((i) => i.id !== id));
@@ -374,7 +374,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
       const noSell = parsed.filter((p) => !(Number(p.suggested_sell_price) > 0)).length;
       if (noSell > 0) {
         toast.warning(
-          `${noSell} صنف بدون سعر بيع في الملف — استخدم "تعديل جماعي للأسعار %" بعد الحفظ لإضافة هامش الربح واحتساب سعر الكاشير.`
+          `${noSell} صنف بدون سعر بيع في الملف — استخدم "تعديل جماعي للأسعار %" بعد الحفظ لإضافة هامش الربح واحتساب سعر أمين الصندوق.`
         );
       }
     } catch (e: any) {
@@ -583,7 +583,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>تعديل اسم المورد</DialogTitle>
-            <DialogDescription>الاسم الجديد هيظهر في كل الأماكن المرتبطة بالقائمة</DialogDescription>
+            <DialogDescription>الاسم الجديد سيظهر في كل الأماكن المرتبطة بالقائمة</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label>اسم المورد</Label>

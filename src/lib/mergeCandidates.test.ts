@@ -46,7 +46,7 @@ describe("keepAdvice", () => {
   it("both with an opening → allowed since 0230 (each on its branch, same branch added)", () => {
     const r = keepAdvice(10, { opening_balance: -3, name: "ب" }, "أ");
     expect(r.blocked).toBe(false);
-    expect(r.note).toMatch(/بيتجمعوا في افتتاحي واحد/);
+    expect(r.note).toMatch(/يتم جمعه في افتتاحي واحد/);
   });
   it("none → keep this one, no note", () => expect(keepAdvice(0, { opening_balance: 0, name: "ب" }, "أ")).toEqual({ keepThis: true, blocked: false, note: null }));
 });

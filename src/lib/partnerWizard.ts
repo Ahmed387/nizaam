@@ -12,14 +12,14 @@ export type WizardGroup = "employee" | "partner_only";
 
 export const WIZARD_GROUPS: { key: WizardGroup; title: string; hint: string }[] = [
   { key: "employee", title: "موظف وشريك", hint: "شغال في الشركة وكمان شريك" },
-  { key: "partner_only", title: "شريك بس", hint: "مش موظف عندنا" },
+  { key: "partner_only", title: "شريك بس", hint: "غير موظف عندنا" },
 ];
 
 export const WIZARD_CASES: { key: WizardCase; group: WizardGroup; title: string; hint: string }[] = [
   { key: "existing_employee", group: "employee", title: "موظف موجود بالفعل", hint: "تختاره من قايمة الموظفين" },
   { key: "new_employee", group: "employee", title: "موظف وشريك جديد", hint: "تكتب بياناته هنا، وبعدين تعمله حساب في صفحة الموظفين وترجع تكمّل" },
   { key: "with_account", group: "partner_only", title: "بحساب إلكتروني", hint: "يدخل يتابع بوابة الشريك" },
-  { key: "no_account", group: "partner_only", title: "بدون حساب", hint: "شريك بفلوسه بس ومش هيدخل السيستم" },
+  { key: "no_account", group: "partner_only", title: "بدون حساب", hint: "شريك بفلوسه بس ومش سيدخل السيستم" },
 ];
 export const casesOf = (g: WizardGroup) => WIZARD_CASES.filter((c) => c.group === g);
 
@@ -51,10 +51,10 @@ export interface WizardInput {
 
 /** The wizard's check for its case — null when it can go on. */
 export function wizardProblem(w: WizardInput): string | null {
-  if (w.kind === "existing_employee" && !w.employee_id) return "اختار الموظف";
-  if (!w.name.trim()) return "اكتب الاسم اللي يظهر بيه في شاشة الشريك";
-  if (!w.start_date) return "اختار بداية الشراكة";
-  if (w.accounting_from && w.accounting_from < w.start_date) return "«يتحاسب من» مينفعش يبقى قبل بداية الشراكة";
+  if (w.kind === "existing_employee" && !w.employee_id) return "اختر الموظف";
+  if (!w.name.trim()) return "اكتب الاسم الذي يظهر بيه في شاشة الشريك";
+  if (!w.start_date) return "اختر بداية الشراكة";
+  if (w.accounting_from && w.accounting_from < w.start_date) return "«يتحاسب من» لا يمكن يبقى قبل بداية الشراكة";
   if (w.kind === "with_account") return accountProblem(w.account);
   return null;
 }

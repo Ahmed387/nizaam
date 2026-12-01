@@ -64,7 +64,7 @@ export default function Review() {
   };
 
   const backToCount = async () => {
-    const why = window.prompt("ليه بترجّعه للعد؟ (هيظهر في ملاحظات الجرد)") ?? "";
+    const why = window.prompt("له بترجّعه للعد؟ (سيظهر في ملاحظات الجرد)") ?? "";
     setSaving(true);
     const { error } = await (supabase.rpc as any)("return_inventory_session", { p_session: sessionId, p_reason: why });
     setSaving(false);
@@ -76,7 +76,7 @@ export default function Review() {
   if (!allowed) {
     return (
       <ConditionalLayout title="جرد الفرع">
-        <div className="card-elevated p-8 text-center text-muted-foreground">المراجعة محتاجة صلاحية «جرد المخزن ← يعدل» في الفرع ده (من الإعدادات ← الموظفين).</div>
+        <div className="card-elevated p-8 text-center text-muted-foreground">المراجعة محتاجة صلاحية «جرد المخزن ← يعدل» في هذا الفرع (من الإعدادات ← الموظفين).</div>
       </ConditionalLayout>
     );
   }

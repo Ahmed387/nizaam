@@ -1062,8 +1062,8 @@ export default function EditSaleInvoice() {
         <div className="text-xs text-foreground bg-warning/10 border-2 border-warning/40 rounded-lg p-3 flex gap-2 font-semibold leading-relaxed">
           <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
           <div>
-            التعديل بيرجّع البضاعة القديمة للمخزن ويخصم البضاعة الجديدة تلقائياً. الخزنة هتتحدث على الإجمالي الجديد. المدفوعات
-            والأقساط مش بتتغير — لو الإجمالي قلّ هيظهر فائض، ولو زاد هيبقى فيه متبقي إضافي.
+            التعديل بيرجّع البضاعة القديمة للمخزن ويخصم البضاعة الجديدة تلقائياً. الخزينة سيتم تحديثه على الإجمالي الجديد. المدفوعات
+            والأقساط لا يتم تغييره — لو الإجمالي قلّ سيظهر فائض، ولو زاد هيبقى فيه متبقي إضافي.
           </div>
         </div>
 
@@ -1074,8 +1074,8 @@ export default function EditSaleInvoice() {
               if (
                 stagedOps.length > 0 &&
                 !(await confirmAlert({
-                  title: "لسه فيه تعديلات مش متسجلة",
-                  description: `عندك ${stagedOps.length} تعديل على الدفعات لسه ما اتحفظش — لو خرجت دلوقتي هيتلغوا كلهم.`,
+                  title: "لسه فيه تعديلات غير متسجلة",
+                  description: `عندك ${stagedOps.length} تعديل على الدفعات لسه ما لم يتم حفظه — لو خرجت الآن هيتلغوا كلهم.`,
                   confirmLabel: "أيوه، اخرج",
                   cancelLabel: "لأ، كمّل",
                   tone: "warning",

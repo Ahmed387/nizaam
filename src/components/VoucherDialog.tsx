@@ -250,8 +250,8 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     if (!amt || amt <= 0) return toast.error("أدخل مبلغ صحيح");
     const vErr = validateTransferPayment(pm);
     if (!isEdit && type === "payment" && availableForMethod !== null && amt + Number(pm.fee_amount || 0) > availableForMethod) {
-      return toast.error("الفلوس اللي في الخزنة مش مكفية", {
-        description: `بتصرف من خزنة ${branchName} — وعاء ${PAYMENT_METHOD_LABELS[pm.method]} فيه ${formatEGP(availableForMethod)} بس، وإنت طالب ${formatEGP(amt + Number(pm.fee_amount || 0))} (بالعمولة).`,
+      return toast.error("الأموال الذي في الخزينة غير مكفية", {
+        description: `بتصرف من خزينة ${branchName} — وعاء ${PAYMENT_METHOD_LABELS[pm.method]} فيه ${formatEGP(availableForMethod)} بس، وإنت طالب ${formatEGP(amt + Number(pm.fee_amount || 0))} (بالعمولة).`,
         duration: 8000,
       });
     }
@@ -260,12 +260,12 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     const ruleErr = partyRuleProblem(partyRule, categoryName, form.party_type, form.party_id);
     if (ruleErr) return toast.error(ruleErr);
     if (type === "receipt" && form.party_type === "supplier" && partyRule !== "supplier") {
-      return toast.error("مينفعش سند قبض من مورد", {
-        description: "سند القبض من مورد على تصنيف «مقبوضات من موردين» بس. فلوس جاية من فرع تاني → «التحويلات بين الفروع». بضاعة رجعت للمورد → «مرتجع شراء».",
+      return toast.error("لا يمكن سند قبض من مورد", {
+        description: "سند القبض من مورد على تصنيف «مقبوضات من موردين» بس. أموال جاية من فرع تاني → «التحويلات بين الفروع». بضاعة رجعت للمورد → «مردود شراء».",
         duration: 8000,
       });
     }
-    if (salaryWarn && !salaryOk) return toast.error("المرتب ده اتصرف قبل كده", { description: "علّم «متأكد» تحت اسم الموظف لو السند ده مش نفس المرتب." });
+    if (salaryWarn && !salaryOk) return toast.error("هذا المرتب تم صرفه قبل هكذا", { description: "علّم «متأكد» تحت اسم الموظف لو هذا السند غير نفس المرتب." });
     if (isEdit && !editReason.trim()) return toast.error("سبب التعديل مطلوب");
     setBusy(true);
     try {
@@ -465,11 +465,11 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
             </h3>
             {type === "payment" && !isEdit && (
               <div className="rounded-lg border-r-4 border-primary bg-primary/5 p-3 text-sm leading-7">
-                بتصرف من <b>خزنة {branchName}</b> — وعاء <b>{PAYMENT_METHOD_LABELS[pm.method]}</b> المتاح فيه:{" "}
+                بتصرف من <b>خزينة {branchName}</b> — وعاء <b>{PAYMENT_METHOD_LABELS[pm.method]}</b> المتاح فيه:{" "}
                 <b className="tabular-nums">{availableForMethod === null ? "..." : formatEGP(availableForMethod)}</b>
                 {availableForMethod !== null && Number(form.amount) + Number(pm.fee_amount || 0) > availableForMethod && (
                   <div className="text-xs text-destructive font-semibold mt-1">
-                    المبلغ أكبر من المتاح في الوعاء ده — قلّل المبلغ أو غيّر طريقة الدفع.
+                    المبلغ أكبر من المتاح في هذا الوعاء — قلّل المبلغ أو غيّر طريقة الدفع.
                   </div>
                 )}
               </div>
@@ -484,7 +484,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
               <UserIcon className="w-4 h-4 text-primary" />
               {isReceipt ? "الجهة المُستلَم منها" : "الجهة المصروف إليها"}
               {partyRule
-                ? <span className="text-xs font-semibold text-destructive" data-testid="party-required">* إجباري مع التصنيف ده</span>
+                ? <span className="text-xs font-semibold text-destructive" data-testid="party-required">* إجباري مع هذا التصنيف</span>
                 : <span className="text-xs font-normal text-muted-foreground">(اختياري)</span>}
             </h3>
             <div className="grid sm:grid-cols-2 gap-3">
@@ -516,7 +516,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                   <Popover open={partyOpen} onOpenChange={setPartyOpen}>
                     <PopoverTrigger asChild>
                       <Button variant="outline" role="combobox" className="mt-1.5 w-full justify-between font-normal h-10" data-testid="party-pick">
-                        {selectedParty?.name ?? (form.party_type === "employee" ? "اختار الموظف..." : "اختر...")}
+                        {selectedParty?.name ?? (form.party_type === "employee" ? "اختر الموظف..." : "اختر...")}
                         <ChevronsUpDown className="ms-2 h-4 w-4 opacity-50" />
                       </Button>
                     </PopoverTrigger>
@@ -551,7 +551,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
             {salaryWarn && (
               <label className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm leading-6" data-testid="salary-dup">
                 <input type="checkbox" className="mt-1.5" checked={salaryOk} onChange={(e) => setSalaryOk(e.target.checked)} data-testid="salary-dup-ok" />
-                <span><b className="text-warning">تنبيه: </b>{salaryWarn}<br />متأكد — السند ده حاجة تانية غير المرتب (حافز / فرق / مكافأة).</span>
+                <span><b className="text-warning">تنبيه: </b>{salaryWarn}<br />متأكد — هذا السند شيء تانية غير المرتب (حافز / فرق / مكافأة).</span>
               </label>
             )}
 

@@ -139,12 +139,12 @@ export default function BranchProfile() {
       { البيان: "منتجات تحت الحد", القيمة: stats.lowStock },
       { البيان: "عدد الفواتير", القيمة: stats.invoicesCount },
       { البيان: "إجمالي المبيعات", القيمة: stats.totalSales },
-      { البيان: "إجمالي المرتجعات", القيمة: stats.totalRefunds },
+      { البيان: "إجمالي المردودات", القيمة: stats.totalRefunds },
       { البيان: "إجمالي فواتير الشراء", القيمة: stats.totalShipments },
       { البيان: "إجمالي المصاريف", القيمة: stats.totalExpenses },
-      { البيان: "الإيداعات في الخزنة", القيمة: stats.cashIn },
-      { البيان: "السحوبات من الخزنة", القيمة: stats.cashOut },
-      { البيان: "رصيد الخزنة الحالي", القيمة: stats.safeBalance },
+      { البيان: "الإيداعات في الخزينة", القيمة: stats.cashIn },
+      { البيان: "السحوبات من الخزينة", القيمة: stats.cashOut },
+      { البيان: "رصيد الخزينة الحالي", القيمة: stats.safeBalance },
       { البيان: "إجمالي المدين — لنا (الفرع)", القيمة: position?.debit ?? 0 },
       { البيان: "إجمالي الدائن — علينا (الفرع)", القيمة: position?.credit ?? 0 },
     ];
@@ -162,7 +162,7 @@ export default function BranchProfile() {
       })) },
       { name: "المبيعات", rows: (views.invoices ?? invoices).map((i: any) => ({
         "رقم الفاتورة": i.invoice_number, التاريخ: formatDateTime(i.created_at),
-        الكاشير: i.profiles?.name ?? "—", الإجمالي: Number(i.total),
+        "أمين الصندوق": i.profiles?.name ?? "—", الإجمالي: Number(i.total),
         "طريقة الدفع": i.payment_method, الحالة: i.status,
       })) },
       { name: "فواتير الشراء", rows: (views.shipments ?? shipments).map((s: any) => ({
@@ -172,7 +172,7 @@ export default function BranchProfile() {
       { name: "المصاريف", rows: (views.expenses ?? expenses).map((x: any) => ({
         التاريخ: x.date, النوع: x.type, الوصف: x.description ?? "—", المبلغ: Number(x.amount),
       })) },
-      { name: "الخزنة", rows: (views.treasury ?? treasury).map((t: any) => ({
+      { name: "الخزينة", rows: (views.treasury ?? treasury).map((t: any) => ({
         التاريخ: formatDateTime(t.created_at), النوع: t.type === "income" ? "إيداع" : "سحب",
         التصنيف: t.category, الوصف: t.description ?? "—", المبلغ: Number(t.amount),
       })) },
@@ -222,10 +222,10 @@ export default function BranchProfile() {
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
         <StatCard label="المبيعات" value={formatEGP(stats.totalSales)} icon={<ShoppingCart className="w-5 h-5" />} accent="primary" />
-        <StatCard label="المرتجعات" value={formatEGP(stats.totalRefunds)} icon={<Receipt className="w-5 h-5" />} accent="warning" />
+        <StatCard label="المردودات" value={formatEGP(stats.totalRefunds)} icon={<Receipt className="w-5 h-5" />} accent="warning" />
         <StatCard label="المصاريف التشغيلية" value={formatEGP(stats.totalExpenses)} icon={<DollarSign className="w-5 h-5" />} accent="warning" />
         <StatCard label="فواتير الشراء" value={formatEGP(stats.totalShipments)} icon={<Truck className="w-5 h-5" />} accent="secondary" />
-        <StatCard label="رصيد الخزنة" value={formatEGP(stats.safeBalance)} icon={<Wallet className="w-5 h-5" />} accent={stats.safeBalance >= 0 ? "success" : "warning"} />
+        <StatCard label="رصيد الخزينة" value={formatEGP(stats.safeBalance)} icon={<Wallet className="w-5 h-5" />} accent={stats.safeBalance >= 0 ? "success" : "warning"} />
         <StatCard label="إجمالي المدين (لنا)" value={formatEGP(position?.debit ?? 0)} hint={`إجمالي الدائن (علينا) ${formatEGP(position?.credit ?? 0)}`} icon={<TrendingUp className="w-5 h-5" />} accent="success" />
       </div>
 
@@ -243,7 +243,7 @@ export default function BranchProfile() {
           <TabsTrigger value="sales">المبيعات ({invoices.length})</TabsTrigger>
           <TabsTrigger value="shipments">فواتير الشراء ({shipments.length})</TabsTrigger>
           <TabsTrigger value="expenses">المصاريف ({expenses.length})</TabsTrigger>
-          <TabsTrigger value="treasury">الخزنة ({treasury.length})</TabsTrigger>
+          <TabsTrigger value="treasury">الخزينة ({treasury.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="employees" className="mt-4">
@@ -292,11 +292,11 @@ export default function BranchProfile() {
             columns={[
               { key: "invoice_number", header: "رقم الفاتورة", render: (r: any) => <span className="font-mono">{r.invoice_number}</span> },
               { key: "created_at", header: "التاريخ", render: (r: any) => formatDateTime(r.created_at) },
-              { key: "cashier", header: "الكاشير", render: (r: any) => r.cashier_name ?? "—" },
+              { key: "cashier", header: "أمين الصندوق", render: (r: any) => r.cashier_name ?? "—" },
               { key: "payment_method", header: "الدفع" },
               { key: "status", header: "الحالة", render: (r: any) => (
                 <Badge variant={r.status === "active" ? "default" : "secondary"}>
-                  {r.status === "active" ? "سارية" : r.status === "cancelled" ? "ملغاة" : "مرتجعة"}
+                  {r.status === "active" ? "سارية" : r.status === "cancelled" ? "ملغاة" : "مردودة"}
                 </Badge>
               )},
               { key: "total", header: "الإجمالي", render: (r: any) => <span className="font-bold text-success">{formatEGP(r.total)}</span> },

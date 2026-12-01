@@ -32,7 +32,7 @@ export function useEtaPdfDownload() {
     try {
       const res = await fetchEtaPdfs(docs, lang, (done, total) => setRun((r) => r && { ...r, done, total }), signal.current);
       const ok = res.filter((r): r is EtaPdfResult & { bytes: Uint8Array } => !!r.bytes);
-      const failed = res.filter((r) => !r.bytes && r.error !== "اتلغى");
+      const failed = res.filter((r) => !r.bytes && r.error !== "ملغى");
       setRun((r) => r && { ...r, phase: "build", failed });
       let file: string | null = null;
       if (ok.length === 1) {
@@ -57,7 +57,7 @@ export function useEtaPdfDownload() {
   const dialog = (
     <Dialog open={!!run} onOpenChange={(o) => { if (!o && !busy) setRun(null); }}>
       <DialogContent className="max-w-md" data-testid="eta-pdf-progress">
-        <DialogHeader><DialogTitle>تحميل الفواتير من منظومة الضرايب</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>تحميل الفواتير من منظومة الضرائب</DialogTitle></DialogHeader>
         {run && (
           <div className="space-y-3 text-sm">
             {run.phase === "fetch" && (
@@ -74,9 +74,9 @@ export function useEtaPdfDownload() {
                 {run.saved > 0
                   ? <div className="rounded-md border border-success/40 bg-success/10 p-2.5">
                       اتحمّل <b>{run.saved}</b> فاتورة {run.file?.endsWith(".zip") ? "— ملف مضغوط (ZIP) جواه ملف لكل فاتورة" : run.saved > 1 ? "— في ملف PDF واحد" : ""}.
-                      <div className="text-xs text-muted-foreground mt-1">هتلاقيه في التنزيلات.</div>
+                      <div className="text-xs text-muted-foreground mt-1">ستجده في التنزيلات.</div>
                     </div>
-                  : <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2.5">مفيش ولا فاتورة اتحمّلت.</div>}
+                  : <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2.5">لا يوجد ولا فاتورة اتحمّلت.</div>}
                 {run.failed.length > 0 && (
                   <div className="rounded-md border border-warning/40 bg-warning/10 p-2.5">
                     <div className="font-semibold mb-1">{run.failed.length} فاتورة المنظومة مدّتهاش:</div>
@@ -107,8 +107,8 @@ export function EtaPdfBar({ count, lang, setLang, busy, onMerged, onZip, onClear
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm" data-testid="eta-pdf-bar">
-      <span>اتحدد <b className="tabular-nums">{count}</b> فاتورة</span>
-      <span className="text-muted-foreground">— نفس الـ PDF اللي على المنظومة</span>
+      <span>تم تحديد <b className="tabular-nums">{count}</b> فاتورة</span>
+      <span className="text-muted-foreground">— نفس الـ PDF الذي على المنظومة</span>
       <div className="flex-1" />
       <Select value={lang} onValueChange={(v) => setLang(v as EtaPdfLang)}>
         <SelectTrigger className="h-8 w-28" data-testid="eta-pdf-lang"><SelectValue /></SelectTrigger>

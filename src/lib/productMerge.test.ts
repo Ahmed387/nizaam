@@ -38,6 +38,6 @@ describe("«دمج صنف تاني» helpers (0298)", () => {
     expect(oldCodeNote({ ...base, after: { sku: "1412", name: "x", min_stock_level: 0, low_stock_alert: 0, old_code_in_legacy: true, legacy_rows: 3, legacy_full: 0 } }))
       .toMatch(/273 هيتحط في خانة «الكود القديم»/);
     expect(oldCodeNote({ ...base, after: { sku: "1412", name: "x", min_stock_level: 0, low_stock_alert: 0, old_code_in_legacy: false, legacy_rows: 1, legacy_full: 2 } }))
-      .toMatch(/مليانة في 2 فرع — الكود 273 هيتسجل في سجل الدمج بس/);
+      .toMatch(/مليانة في 2 فرع — الكود 273 سيتم تسجيله في سجل الدمج بس/);
   });
 });

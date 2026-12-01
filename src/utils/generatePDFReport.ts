@@ -785,9 +785,9 @@ function saleReturnCardHtml(r: { ret: any; items: any[] }) {
   return `
     <div style="border:1px solid ${C.border};border-radius:10px;overflow:hidden;margin-bottom:18px;background:${C.cardBg};${cancelled ? "opacity:0.75;" : ""}page-break-inside:avoid;">
       <div style="padding:14px 18px;background:${C.softBg};border-bottom:1px solid ${C.border};display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 20px;">
-        ${kv("رقم المرتجع", r.ret.return_number ?? "—", C.ink)}
+        ${kv("رقم المردود", r.ret.return_number ?? "—", C.ink)}
         ${kv("الفاتورة الأصلية", invNo)}
-        ${kv("تاريخ المرتجع", fmtDate(r.ret.invoice_date || r.ret.created_at))}
+        ${kv("تاريخ المردود", fmtDate(r.ret.invoice_date || r.ret.created_at))}
         ${kv("العميل", customer)}
         ${kv("تليفون", phone || "—")}
         <div style="display:flex;gap:6px;align-items:center;">
@@ -809,7 +809,7 @@ function saleReturnCardHtml(r: { ret: any; items: any[] }) {
         <tbody>
           ${rows || `<tr><td colspan="5" style="padding:16px;text-align:center;color:${C.muted};font-size:11px;">لا توجد أصناف</td></tr>`}
           <tr style="background:${C.accentSoft};">
-            <td colspan="2" style="padding:11px 12px;border-top:2px solid ${C.ink};text-align:right;font-size:12px;font-weight:800;color:${C.ink};">إجمالي المرتجع</td>
+            <td colspan="2" style="padding:11px 12px;border-top:2px solid ${C.ink};text-align:right;font-size:12px;font-weight:800;color:${C.ink};">إجمالي المردود</td>
             <td style="padding:11px 8px;border-top:2px solid ${C.ink};text-align:center;font-size:12px;font-weight:800;color:${C.ink};">${fmtNum(totalQty)}</td>
             <td style="padding:11px 8px;border-top:2px solid ${C.ink};text-align:center;font-size:12px;color:${C.muted};">—</td>
             <td style="padding:11px 8px;border-top:2px solid ${C.ink};text-align:center;font-size:12px;font-weight:800;color:${C.warn};white-space:nowrap;">${fmtNum(total)}</td>
@@ -850,17 +850,17 @@ export async function generateSaleReturnsReport(input: SaleReturnsReportInput): 
       return { ret, items };
     });
 
-    const header = headerHtml({ title: "تقرير تفصيلي بمرتجعات البيع", branchName: input.branchName, userName: input.userName, fromDate: input.filters.from, toDate: input.filters.to });
-    const summary = sectionTitle("ملخص مرتجعات البيع") + kpiCardsHtml([
-      { label: "عدد المرتجعات", value: fmtNum(input.returns.length) },
+    const header = headerHtml({ title: "تقرير تفصيلي بمردودات البيع", branchName: input.branchName, userName: input.userName, fromDate: input.filters.from, toDate: input.filters.to });
+    const summary = sectionTitle("ملخص مردودات البيع") + kpiCardsHtml([
+      { label: "عدد المردودات", value: fmtNum(input.returns.length) },
       { label: "إجمالي قيمة الاسترداد", value: fmtEGP(totalRefund), highlight: true, color: C.warn },
-      { label: "إجمالي الأصناف المرتجعة", value: fmtNum(totalQty) },
-      { label: "متوسط قيمة المرتجع", value: input.returns.length ? fmtEGP(totalRefund / Math.max(1, input.returns.length - cancelledCount)) : fmtEGP(0) },
-      { label: "مرتجعات نشطة", value: fmtNum(input.returns.length - cancelledCount), color: C.good },
-      { label: "مرتجعات ملغاة", value: fmtNum(cancelledCount), color: cancelledCount > 0 ? C.bad : C.muted },
+      { label: "إجمالي الأصناف المردودة", value: fmtNum(totalQty) },
+      { label: "متوسط قيمة المردود", value: input.returns.length ? fmtEGP(totalRefund / Math.max(1, input.returns.length - cancelledCount)) : fmtEGP(0) },
+      { label: "مردودات نشطة", value: fmtNum(input.returns.length - cancelledCount), color: C.good },
+      { label: "مردودات ملغاة", value: fmtNum(cancelledCount), color: cancelledCount > 0 ? C.bad : C.muted },
     ]);
-    const details = sectionTitle("تفاصيل المرتجعات");
-    const empty = `<div style="text-align:center;padding:40px;color:${C.muted};font-size:12px;border:1px dashed ${C.border};border-radius:10px;">لا توجد مرتجعات في الفترة المحددة</div>`;
+    const details = sectionTitle("تفاصيل المردودات");
+    const empty = `<div style="text-align:center;padding:40px;color:${C.muted};font-size:12px;border:1px dashed ${C.border};border-radius:10px;">لا توجد مردودات في الفترة المحددة</div>`;
     const html = [
       `<div data-pdf-section="header">${header}</div>`,
       `<div data-pdf-section="summary">${summary}</div>`,
@@ -868,7 +868,7 @@ export async function generateSaleReturnsReport(input: SaleReturnsReportInput): 
       ...(rows.length ? rows.map((r) => `<div data-pdf-section="return" style="margin-bottom:14px;">${saleReturnCardHtml(r)}</div>`) : [`<div data-pdf-section="empty">${empty}</div>`]),
     ].join("");
 
-    await renderSectionsToPdf({ sectionsHtml: html, branchName: input.branchName, fileName: `تقرير-مرتجعات-البيع-${input.branchName}-${input.filters.from || "الكل"}-${input.filters.to || "الكل"}.pdf` });
+    await renderSectionsToPdf({ sectionsHtml: html, branchName: input.branchName, fileName: `تقرير-مردودات-البيع-${input.branchName}-${input.filters.from || "الكل"}-${input.filters.to || "الكل"}.pdf` });
     toast.dismiss(t2);
     toast.success("✅ تم إنشاء التقرير بنجاح");
   } catch (e: any) {
@@ -904,9 +904,9 @@ function purchaseReturnCardHtml(r: { ret: any; items: any[] }) {
   return `
     <div style="border:1px solid ${C.border};border-radius:10px;overflow:hidden;margin-bottom:18px;background:${C.cardBg};${cancelled ? "opacity:0.75;" : ""}page-break-inside:avoid;">
       <div style="padding:14px 18px;background:${C.softBg};border-bottom:1px solid ${C.border};display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 20px;">
-        ${kv("رقم المرتجع", r.ret.return_number ?? "—", C.ink)}
+        ${kv("رقم المردود", r.ret.return_number ?? "—", C.ink)}
         ${kv("المورد", r.ret.contacts?.name ?? "—")}
-        ${kv("تاريخ المرتجع", fmtDate(r.ret.invoice_date || r.ret.created_at))}
+        ${kv("تاريخ المردود", fmtDate(r.ret.invoice_date || r.ret.created_at))}
         ${kv("فاتورة الشراء الأصلية", r.ret.shipments?.shipment_number ?? "—")}
         ${kv("تليفون المورد", r.ret.contacts?.phone ?? "—")}
         <div style="display:flex;gap:6px;align-items:center;">
@@ -928,7 +928,7 @@ function purchaseReturnCardHtml(r: { ret: any; items: any[] }) {
         <tbody>
           ${rows || `<tr><td colspan="5" style="padding:16px;text-align:center;color:${C.muted};font-size:11px;">لا توجد أصناف</td></tr>`}
           <tr style="background:${C.accentSoft};">
-            <td colspan="2" style="padding:11px 12px;border-top:2px solid ${C.ink};text-align:right;font-size:12px;font-weight:800;color:${C.ink};">إجمالي المرتجع</td>
+            <td colspan="2" style="padding:11px 12px;border-top:2px solid ${C.ink};text-align:right;font-size:12px;font-weight:800;color:${C.ink};">إجمالي المردود</td>
             <td style="padding:11px 8px;border-top:2px solid ${C.ink};text-align:center;font-size:12px;font-weight:800;color:${C.ink};">${fmtNum(totalQty)}</td>
             <td style="padding:11px 8px;border-top:2px solid ${C.ink};text-align:center;font-size:12px;color:${C.muted};">—</td>
             <td style="padding:11px 8px;border-top:2px solid ${C.ink};text-align:center;font-size:12px;font-weight:800;color:${C.warn};white-space:nowrap;">${fmtNum(total)}</td>
@@ -975,17 +975,17 @@ export async function generatePurchaseReturnsReport(input: PurchaseReturnsReport
       return { ret: enriched, items };
     });
 
-    const header = headerHtml({ title: "تقرير تفصيلي بمرتجعات الشراء", branchName: input.branchName, userName: input.userName, fromDate: input.filters.from, toDate: input.filters.to });
-    const summary = sectionTitle("ملخص مرتجعات الشراء") + kpiCardsHtml([
-      { label: "عدد المرتجعات", value: fmtNum(input.returns.length) },
+    const header = headerHtml({ title: "تقرير تفصيلي بمردودات الشراء", branchName: input.branchName, userName: input.userName, fromDate: input.filters.from, toDate: input.filters.to });
+    const summary = sectionTitle("ملخص مردودات الشراء") + kpiCardsHtml([
+      { label: "عدد المردودات", value: fmtNum(input.returns.length) },
       { label: "إجمالي قيمة الاسترداد", value: fmtEGP(totalAmount), highlight: true, color: C.warn },
-      { label: "إجمالي الأصناف المرتجعة", value: fmtNum(totalQty) },
-      { label: "متوسط قيمة المرتجع", value: (input.returns.length - cancelledCount) > 0 ? fmtEGP(totalAmount / (input.returns.length - cancelledCount)) : fmtEGP(0) },
-      { label: "مرتجعات نشطة", value: fmtNum(input.returns.length - cancelledCount), color: C.good },
-      { label: "مرتجعات ملغاة", value: fmtNum(cancelledCount), color: cancelledCount > 0 ? C.bad : C.muted },
+      { label: "إجمالي الأصناف المردودة", value: fmtNum(totalQty) },
+      { label: "متوسط قيمة المردود", value: (input.returns.length - cancelledCount) > 0 ? fmtEGP(totalAmount / (input.returns.length - cancelledCount)) : fmtEGP(0) },
+      { label: "مردودات نشطة", value: fmtNum(input.returns.length - cancelledCount), color: C.good },
+      { label: "مردودات ملغاة", value: fmtNum(cancelledCount), color: cancelledCount > 0 ? C.bad : C.muted },
     ]);
-    const details = sectionTitle("تفاصيل المرتجعات");
-    const empty = `<div style="text-align:center;padding:40px;color:${C.muted};font-size:12px;border:1px dashed ${C.border};border-radius:10px;">لا توجد مرتجعات في الفترة المحددة</div>`;
+    const details = sectionTitle("تفاصيل المردودات");
+    const empty = `<div style="text-align:center;padding:40px;color:${C.muted};font-size:12px;border:1px dashed ${C.border};border-radius:10px;">لا توجد مردودات في الفترة المحددة</div>`;
     const html = [
       `<div data-pdf-section="header">${header}</div>`,
       `<div data-pdf-section="summary">${summary}</div>`,
@@ -993,7 +993,7 @@ export async function generatePurchaseReturnsReport(input: PurchaseReturnsReport
       ...(rows.length ? rows.map((r) => `<div data-pdf-section="return" style="margin-bottom:14px;">${purchaseReturnCardHtml(r)}</div>`) : [`<div data-pdf-section="empty">${empty}</div>`]),
     ].join("");
 
-    await renderSectionsToPdf({ sectionsHtml: html, branchName: input.branchName, fileName: `تقرير-مرتجعات-الشراء-${input.branchName}-${input.filters.from || "الكل"}-${input.filters.to || "الكل"}.pdf` });
+    await renderSectionsToPdf({ sectionsHtml: html, branchName: input.branchName, fileName: `تقرير-مردودات-الشراء-${input.branchName}-${input.filters.from || "الكل"}-${input.filters.to || "الكل"}.pdf` });
     toast.dismiss(t2);
     toast.success("✅ تم إنشاء التقرير بنجاح");
   } catch (e: any) {
@@ -1577,9 +1577,9 @@ export async function generateBranchTabReport(input: BranchTabReportInput): Prom
         { label: "إجمالي الربح", value: fmtEGP(T.grossProfit), color: C.good },
         { label: "المصروفات", value: fmtEGP(T.totalExpenses), color: C.warn },
         { label: "صافي الربح", value: fmtEGP(T.netProfit), color: T.netProfit >= 0 ? C.good : C.bad },
-        { label: "المرتجعات", value: fmtEGP(T.totalReturns), color: C.warn },
-        { label: "وارد الخزنة", value: fmtEGP(T.cashIn), color: C.good },
-        { label: "صادر الخزنة", value: fmtEGP(T.cashOut), color: C.bad },
+        { label: "المردودات", value: fmtEGP(T.totalReturns), color: C.warn },
+        { label: "وارد الخزينة", value: fmtEGP(T.cashIn), color: C.good },
+        { label: "صادر الخزينة", value: fmtEGP(T.cashOut), color: C.bad },
         { label: "عدد الفواتير", value: fmtNum(T.invoicesCount) },
       ]);
       sections.push(`<div data-pdf-section="kpi">${kpi}</div>`);
@@ -1813,7 +1813,7 @@ export async function generatePartnerStatementReport(input: PartnerStatementInpu
         <tr>
           <td style="padding:9px 8px;border-top:1px solid ${C.border};text-align:center;font-size:11px;color:${C.text};white-space:nowrap;">${fmtDate(t.created_at)}</td>
           <td style="padding:9px 8px;border-top:1px solid ${C.border};text-align:center;font-size:11px;color:${C.text};">${esc(TX_LABEL[t.transaction_type] ?? t.transaction_type)}</td>
-          <td style="padding:9px 10px;border-top:1px solid ${C.border};text-align:right;font-size:11px;color:${C.text};">${esc(t.description || "-")}${t.month_year ? ` <span style="color:${C.muted};">(${esc(t.month_year)})</span>` : ""}${(t as any).deposited_on ? ` <span style="color:${C.muted};">— اتدفعت يوم ${fmtDate((t as any).deposited_on)}</span>` : ""}${(t as any).is_void ? ` <span style="color:${C.bad};">(ملغية${(t as any).cancel_reason ? ": " + esc((t as any).cancel_reason) : ""})</span>` : (t as any).edit_reason ? ` <span style="color:${C.muted};">(معدلة: ${esc((t as any).edit_reason)})</span>` : ""}</td>
+          <td style="padding:9px 10px;border-top:1px solid ${C.border};text-align:right;font-size:11px;color:${C.text};">${esc(t.description || "-")}${t.month_year ? ` <span style="color:${C.muted};">(${esc(t.month_year)})</span>` : ""}${(t as any).deposited_on ? ` <span style="color:${C.muted};">— تم دفع يوم ${fmtDate((t as any).deposited_on)}</span>` : ""}${(t as any).is_void ? ` <span style="color:${C.bad};">(ملغية${(t as any).cancel_reason ? ": " + esc((t as any).cancel_reason) : ""})</span>` : (t as any).edit_reason ? ` <span style="color:${C.muted};">(معدلة: ${esc((t as any).edit_reason)})</span>` : ""}</td>
           <td style="padding:9px 8px;border-top:1px solid ${C.border};text-align:center;font-size:11px;color:${debit > 0 ? C.bad : C.muted};font-weight:${debit > 0 ? 700 : 400};white-space:nowrap;">${debit > 0 ? fmtNum(debit) : "-"}</td>
           <td style="padding:9px 8px;border-top:1px solid ${C.border};text-align:center;font-size:11px;color:${credit > 0 ? C.good : C.muted};font-weight:${credit > 0 ? 700 : 400};white-space:nowrap;">${credit > 0 ? fmtNum(credit) : "-"}</td>
           <td style="padding:9px 8px;border-top:1px solid ${C.border};text-align:center;font-size:11px;color:${C.ink};font-weight:700;white-space:nowrap;">${fmtNum(running)}</td>

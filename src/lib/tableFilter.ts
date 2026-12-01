@@ -342,7 +342,7 @@ export function sumColumn(rows: Cell[][], ci: number, visible: boolean[]): numbe
 export function describeFilter(label: string, f: ColumnFilter): string {
   if (f.kind === "values") {
     const names = f.values.map((v) => (v === BLANK ? BLANK_LABEL : v));
-    return `${label}: ${names.length <= 2 ? names.join("، ") : `${names.slice(0, 2).join("، ")} و${names.length - 2} كمان`}`;
+    return `${label}: ${names.length <= 2 ? names.join("، ") : `${names.slice(0, 2).join("، ")} و${names.length - 2} أيضاً`}`;
   }
   if (f.kind === "number") {
     if (f.op === "eq") return `${label} = ${fmtNum(f.a)}`;

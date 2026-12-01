@@ -19,7 +19,7 @@ export function DayField({ id, label, value, max, min, onChange, hint }: {
       <Label htmlFor={id} className="text-sm font-semibold">{label}</Label>
       <Input id={id} type="date" lang="ar-EG" value={value} min={min} max={max} onChange={(e) => onChange(e.target.value)} className="h-11 tabular-nums mt-1.5" />
       <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-foreground/80 min-h-4">
-        {value ? <><CalendarDays className="w-3.5 h-3.5" /><span>{formatDate(value)}</span></> : <span className="font-normal text-muted-foreground">مش متحدد</span>}
+        {value ? <><CalendarDays className="w-3.5 h-3.5" /><span>{formatDate(value)}</span></> : <span className="font-normal text-muted-foreground">غير متحدد</span>}
       </div>
       {hint && <div className="text-[11px] leading-4 text-muted-foreground mt-0.5">{hint}</div>}
     </div>
@@ -47,18 +47,18 @@ export function CountsFromFields({ dir, day, onDay, month, onMonth, touched, onT
   return (
     <section className="space-y-2">
       <div className="grid gap-4 sm:grid-cols-2">
-        <DayField id={`${prefix}-day`} label={dayLabel ?? (dir === "in" ? "اتدفعت إمتى" : "اتسحبت إمتى")} value={day} min={minDay} max={today} onChange={setDay}
-          hint={`اليوم اللي الفلوس ${dir === "in" ? "دخلت" : "طلعت"} فيه فعلاً`} />
+        <DayField id={`${prefix}-day`} label={dayLabel ?? (dir === "in" ? "تم دفع متى" : "تم سحب متى")} value={day} min={minDay} max={today} onChange={setDay}
+          hint={`اليوم الذي الأموال ${dir === "in" ? "دخلت" : "طلعت"} فيه فعلاً`} />
         <div>
           <Label htmlFor={`${prefix}-month`} className="text-sm font-semibold">يتحسب من بداية شهر</Label>
           <Select value={month} onValueChange={(v) => { onTouched(); onMonth(v); }}>
-            <SelectTrigger id={`${prefix}-month`} className="h-11 mt-1.5" data-testid={`${prefix}-month`}><SelectValue placeholder="اختار الشهر" /></SelectTrigger>
+            <SelectTrigger id={`${prefix}-month`} className="h-11 mt-1.5" data-testid={`${prefix}-month`}><SelectValue placeholder="اختر الشهر" /></SelectTrigger>
             <SelectContent>
               {choices.map((m) => <SelectItem key={m} value={m}>{monthLabel(m)}{m === suggested ? " (القاعدة)" : ""}</SelectItem>)}
             </SelectContent>
           </Select>
           <div className="text-[11px] leading-4 text-muted-foreground mt-1.5">
-            {dir === "in" ? "من الشهر ده رأس ماله ونسبته يزيدوا" : "من الشهر ده رأس ماله ونسبته يقلوا"}
+            {dir === "in" ? "من هذا الشهر رأس ماله ونسبته يزيدوا" : "من هذا الشهر رأس ماله ونسبته يقلوا"}
             {suggested && <> — القاعدة: <b data-testid={`${prefix}-rule`}>{monthLabel(suggested)}</b></>}
           </div>
         </div>
@@ -96,14 +96,14 @@ export function ProofPicker({ files, setFiles, oldCount, testId }: { files: File
       <input ref={ref} type="file" accept="image/*,application/pdf" multiple className="hidden" data-testid={testId}
         onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => ref.current?.click()}><Paperclip className="w-4 h-4" /> اختار ملف</Button>
+        <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => ref.current?.click()}><Paperclip className="w-4 h-4" /> اختر ملف</Button>
         {files.map((f, i) => (
           <span key={i} className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs max-w-[220px]">
             <span className="truncate">{f.name}</span>
             <button type="button" aria-label={`شيل ${f.name}`} onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}><X className="w-3.5 h-3.5" /></button>
           </span>
         ))}
-        {!!oldCount && <span className="text-[11px] text-muted-foreground">+ {oldCount} مرفق قديم بيتنقل مع التعديل</span>}
+        {!!oldCount && <span className="text-[11px] text-muted-foreground">+ {oldCount} مرفق قديم يتم نقله مع التعديل</span>}
       </div>
     </section>
   );

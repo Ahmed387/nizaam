@@ -21,7 +21,7 @@ import {
 } from "@/lib/partners";
 import { DayField } from "@/components/partners/PartnerFormParts";
 
-const ADV_STATUS: Record<string, string> = { active: "مفتوحة", partially_paid: "اتسدد جزء", fully_paid: "اتسددت", cancelled: "ملغية" };
+const ADV_STATUS: Record<string, string> = { active: "مفتوحة", partially_paid: "تم سداد جزء", fully_paid: "تم سداد", cancelled: "ملغية" };
 
 /**
  * «السلف» on the partner page (0296, owner «نفذ» 2026-11-27): his open advances, how each is paid back (من الربح / من المرتب /
@@ -40,8 +40,8 @@ export function PartnerAdvancesPanel({ cards, canWrite, onChanged }: { cards: Pa
         <div>
           <CardTitle>السلف</CardTitle>
           <div className="text-xs text-muted-foreground mt-1">
-            عليه دلوقتي <b className="tabular-nums text-warning">{formatEGP(open)}</b>
-            {" — "}الحد الأقصى: <b data-testid="advance-limit">{p.max_advance == null ? "مفيش حد" : formatEGP(Number(p.max_advance))}</b>
+            عليه الآن <b className="tabular-nums text-warning">{formatEGP(open)}</b>
+            {" — "}الحد الأقصى: <b data-testid="advance-limit">{p.max_advance == null ? "لا يوجد حد" : formatEGP(Number(p.max_advance))}</b>
           </div>
         </div>
         {canWrite && (
@@ -54,12 +54,12 @@ export function PartnerAdvancesPanel({ cards, canWrite, onChanged }: { cards: Pa
       </CardHeader>
       <CardContent className="p-0 overflow-x-auto">
         {list.length === 0 ? (
-          <div className="p-6 text-center text-sm text-muted-foreground">مفيش سلف على {p.name}.</div>
+          <div className="p-6 text-center text-sm text-muted-foreground">لا يوجد سلف على {p.name}.</div>
         ) : (
           <PermTable className="w-full text-sm" permTable="partner_advances">
             <thead className="bg-muted/40"><tr className="text-right">
-              <th className="p-2">التاريخ</th><th className="p-2 text-center">السلفة</th><th className="p-2 text-center">اتسدد</th><th className="p-2 text-center">الباقي</th>
-              <th className="p-2 text-center">بتتسد إزاي</th><th className="p-2 text-center">الحالة</th><th className="p-2">الدفعات</th>
+              <th className="p-2">التاريخ</th><th className="p-2 text-center">السلفة</th><th className="p-2 text-center">تم سداد</th><th className="p-2 text-center">الباقي</th>
+              <th className="p-2 text-center">بتتسد كيف</th><th className="p-2 text-center">الحالة</th><th className="p-2">الدفعات</th>
             </tr></thead>
             <tbody>
               {list.map((a) => {
@@ -155,26 +155,26 @@ function RepayCashDialog({ cards, onClose, onDone }: { cards: PartnerCards; onCl
     loadAllPaymentMethods().then((m) => setMethods(m.filter(choosable))).catch(() => setMethods([]));
   }, []);
   const amt = Number(amount || 0);
-  const problem = !(amt > 0) ? "اكتب المبلغ" : amt > open + 0.005 ? `عليه ${formatEGP(open)} بس` : !day || day > today ? "اختار اليوم"
-    : !branchId ? "اختار الخزنة" : hasAccounts && !account ? "اختار الحساب اللي الفلوس وصلت عليه" : null;
+  const problem = !(amt > 0) ? "اكتب المبلغ" : amt > open + 0.005 ? `عليه ${formatEGP(open)} بس` : !day || day > today ? "اختر اليوم"
+    : !branchId ? "اختر الخزينة" : hasAccounts && !account ? "اختر الحساب الذي الأموال وصلت عليه" : null;
   const save = async () => {
     setBusy(true);
     try {
       const r = await repayAdvanceCash({ partnerId: cards.partner.id, amount: amt, branchId, method, date: day, notes, account: hasAccounts ? account : null });
-      toast.success(`اتسجل رد سلفة ${formatEGP(r.paid)} — فاضل عليه ${formatEGP(r.left)}`);
+      toast.success(`تم تسجيل رد سلفة ${formatEGP(r.paid)} — فاضل عليه ${formatEGP(r.left)}`);
       onDone(); onClose();
     } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
   };
   return (
-    <Shell title={`رد سلفة — ${cards.partner.name}`} desc={`الفلوس بتدخل خزنة الفرع والوعاء اللي تختارهم، والسلف بتقل (الأقدم الأول). عليه دلوقتي ${formatEGP(open)}.`}
+    <Shell title={`رد سلفة — ${cards.partner.name}`} desc={`الأموال تدخل خزينة الفرع والوعاء الذي تختارهم، والسلف بتقل (الأقدم الأول). عليه الآن ${formatEGP(open)}.`}
       onClose={onClose} onSave={save} busy={busy} problem={problem} testId="adv-cash-dialog">
       <Amount value={amount} onChange={setAmount} max={open} />
-      <DayField id="adv-day" label="اتدفعت إمتى" value={day} min="2026-01-01" max={today} onChange={setDay} />
+      <DayField id="adv-day" label="تم دفع متى" value={day} min="2026-01-01" max={today} onChange={setDay} />
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <Label className="text-sm font-semibold">تدخل خزنة فرع</Label>
+          <Label className="text-sm font-semibold">تدخل خزينة فرع</Label>
           <Select value={branchId} onValueChange={setBranchId}>
-            <SelectTrigger className="h-11 mt-1.5" data-testid="adv-branch"><SelectValue placeholder="اختار الفرع" /></SelectTrigger>
+            <SelectTrigger className="h-11 mt-1.5" data-testid="adv-branch"><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
             <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
           </Select>
         </div>
@@ -188,7 +188,7 @@ function RepayCashDialog({ cards, onClose, onDone }: { cards: PartnerCards; onCl
         </div>
       </div>
       <div><Label htmlFor="adv-notes" className="text-sm font-semibold">ملاحظات</Label><Textarea id="adv-notes" rows={2} className="mt-1.5" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
-      {amt > 0 && !problem && <div className="rounded-lg bg-muted/50 p-3 text-xs" data-testid="adv-cash-effect">الخزنة +{formatEGP(amt)} — السلف {formatEGP(open)} ← {formatEGP(open - amt)}</div>}
+      {amt > 0 && !problem && <div className="rounded-lg bg-muted/50 p-3 text-xs" data-testid="adv-cash-effect">الخزينة +{formatEGP(amt)} — السلف {formatEGP(open)} ← {formatEGP(open - amt)}</div>}
     </Shell>
   );
 }
@@ -204,20 +204,20 @@ function RepayCapitalDialog({ cards, onClose, onDone }: { cards: PartnerCards; o
   const amt = Number(amount || 0);
   const max = Math.min(open, cap);
   const problem = !(amt > 0) ? "اكتب المبلغ" : amt > open + 0.005 ? `عليه ${formatEGP(open)} بس` : amt > cap + 0.005 ? `رأس ماله ${formatEGP(cap)} بس`
-    : !day || day > today ? "اختار اليوم" : null;
+    : !day || day > today ? "اختر اليوم" : null;
   const save = async () => {
     setBusy(true);
     try {
       const r = await repayAdvanceFromCapital(cards.partner.id, amt, day, reason);
-      toast.success(`اتسدد ${formatEGP(r.paid)} من رأس ماله — فاضل عليه ${formatEGP(r.left)}`);
+      toast.success(`تم سداد ${formatEGP(r.paid)} من رأس ماله — فاضل عليه ${formatEGP(r.left)}`);
       onDone(); onClose();
     } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
   };
   return (
-    <Shell title={`سداد سلفة من رأس ماله — ${cards.partner.name}`} desc="من غير فلوس: رأس ماله ونسبته من الربح يقلوا من الشهر ده، والسلف تقل بنفس المبلغ. الخزن مش بتتحرك."
+    <Shell title={`سداد سلفة من رأس ماله — ${cards.partner.name}`} desc="من غير أموال: رأس ماله ونسبته من الربح يقلوا من هذا الشهر، والسلف تقل بنفس المبلغ. الخزن لا يتم تحريكه."
       onClose={onClose} onSave={save} busy={busy} problem={problem} testId="adv-capital-dialog">
       <Amount value={amount} onChange={setAmount} max={max} />
-      <DayField id="adv-cap-day" label="اليوم" value={day} min="2026-01-01" max={today} onChange={setDay} hint="رأس ماله يقل من أول الشهر ده" />
+      <DayField id="adv-cap-day" label="اليوم" value={day} min="2026-01-01" max={today} onChange={setDay} hint="رأس ماله يقل من أول هذا الشهر" />
       <div><Label htmlFor="adv-reason" className="text-sm font-semibold">السبب</Label><Input id="adv-reason" className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: اتفقنا تتخصم من رأس ماله" /></div>
       {amt > 0 && !problem && <div className="rounded-lg bg-muted/50 p-3 text-xs" data-testid="adv-capital-effect">رأس ماله {formatEGP(cap)} ← {formatEGP(cap - amt)} — السلف {formatEGP(open)} ← {formatEGP(open - amt)}</div>}
     </Shell>
@@ -231,16 +231,16 @@ function LimitDialog({ cards, onClose, onDone }: { cards: PartnerCards; onClose:
   const problem = n != null && (!(n >= 0) || Number.isNaN(n)) ? "اكتب رقم صح" : null;
   const save = async () => {
     setBusy(true);
-    try { await setPartnerAdvanceLimit(cards.partner.id, n); toast.success(n == null ? "اتشال الحد" : `الحد بقى ${formatEGP(n)}`); onDone(); onClose(); }
+    try { await setPartnerAdvanceLimit(cards.partner.id, n); toast.success(n == null ? "تمت إزالة الحد" : `الحد بقى ${formatEGP(n)}`); onDone(); onClose(); }
     catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
   };
   return (
-    <Shell title={`الحد الأقصى للسلفة — ${cards.partner.name}`} desc="أي سحب «من الربح» يخلّي السلف المفتوحة عليه أكتر من الحد ده بيترفض. فاضي = مفيش حد."
+    <Shell title={`الحد الأقصى للسلفة — ${cards.partner.name}`} desc="أي سحب «من الربح» يخلّي السلف المفتوحة عليه أكتر من هذا الحد يتم رفضه. فاضي = لا يوجد حد."
       onClose={onClose} onSave={save} busy={busy} problem={problem} testId="adv-limit-dialog" saveText="احفظ">
       <div>
         <Label htmlFor="adv-limit-input" className="text-sm font-semibold">الحد</Label>
-        <Input id="adv-limit-input" type="number" min={0} value={v} onChange={(e) => setV(e.target.value)} className="mt-1.5 h-11 tabular-nums" placeholder="مفيش حد" autoFocus />
-        <div className="text-xs text-muted-foreground mt-1">عليه دلوقتي {formatEGP(Number(cards.advances) || 0)}</div>
+        <Input id="adv-limit-input" type="number" min={0} value={v} onChange={(e) => setV(e.target.value)} className="mt-1.5 h-11 tabular-nums" placeholder="لا يوجد حد" autoFocus />
+        <div className="text-xs text-muted-foreground mt-1">عليه الآن {formatEGP(Number(cards.advances) || 0)}</div>
       </div>
     </Shell>
   );
@@ -251,21 +251,21 @@ export function RepayModeFields({ mode, setMode, monthly, setMonthly, remaining,
   mode: RepayMode; setMode: (m: RepayMode) => void; monthly: string; setMonthly: (v: string) => void; remaining: number; isEmployee: boolean;
 }) {
   const opts: { v: RepayMode; d: string }[] = [
-    { v: "profit", d: "بتتخصم من نصيبه في توزيع الأرباح الجاي" },
-    { v: "salary", d: "قسط كل شهر بيتخصم من مرتبه (زي سلف الموظفين)" },
+    { v: "profit", d: "يتم خصم من نصيبه في توزيع الأرباح الجاي" },
+    { v: "salary", d: "قسط كل شهر يتم خصمه من مرتبه (زي سلف الموظفين)" },
     { v: "both", d: "القسط من المرتب + أي نصيب في التوزيع" },
   ];
   const m = Number(monthly || 0);
   return (
     <div className="space-y-2">
-      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="تتسد إزاي">
+      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="تتسد كيف">
         {opts.map((o) => {
           const off = o.v !== "profit" && !isEmployee;
           return (
             <button key={o.v} type="button" role="radio" aria-checked={mode === o.v} disabled={off} data-testid={`repay-${o.v}`} onClick={() => setMode(o.v)}
               className={`rounded-xl border-2 p-3 text-right transition ${mode === o.v ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"} disabled:opacity-40`}>
               <div className="font-semibold text-sm">{REPAY_MODE_LABEL[o.v]}</div>
-              <div className="text-[11px] text-muted-foreground mt-1 leading-5">{off ? "مش موظف — مالوش مرتب" : o.d}</div>
+              <div className="text-[11px] text-muted-foreground mt-1 leading-5">{off ? "غير موظف — مالوش مرتب" : o.d}</div>
             </button>
           );
         })}
@@ -292,7 +292,7 @@ function RepayModeDialog({ advance, isEmployee, name, onClose, onDone }: { advan
     catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
   };
   return (
-    <Shell title={`السلفة دي تتسد إزاي؟ — ${name}`} desc={`فاضل منها ${formatEGP(advance.remaining)}. تقدر تغيّرها بعدين.`}
+    <Shell title={`هذه السلفة تتسد كيف؟ — ${name}`} desc={`فاضل منها ${formatEGP(advance.remaining)}. تقدر تغيّرها بعدين.`}
       onClose={onClose} onSave={save} busy={busy} problem={problem} testId="adv-mode-dialog" saveText="احفظ">
       <RepayModeFields mode={mode} setMode={setMode} monthly={monthly} setMonthly={setMonthly} remaining={advance.remaining} isEmployee={isEmployee} />
     </Shell>
@@ -304,11 +304,11 @@ function CancelRepayDialog({ refId, amount, label, onClose, onDone }: { refId: s
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
-    try { await cancelAdvanceRepay(refId, reason.trim()); toast.success("اتلغى — السلفة رجعت زي ما كانت"); onDone(); onClose(); }
+    try { await cancelAdvanceRepay(refId, reason.trim()); toast.success("تم إلغاء — السلفة رجعت زي ما كانت"); onDone(); onClose(); }
     catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
   };
   return (
-    <Shell title={`إلغاء ${label} ${formatEGP(amount)}`} desc="بيتلغي في يومه: الخزنة / رأس المال والقيد بيرجعوا، والسلف بتزيد تاني بنفس المبلغ."
+    <Shell title={`إلغاء ${label} ${formatEGP(amount)}`} desc="يتم إلغاء في يومه: الخزينة / رأس المال والقيد يعودون، والسلف بتزيد تاني بنفس المبلغ."
       onClose={onClose} onSave={save} busy={busy} problem={!reason.trim() ? "اكتب السبب" : null} testId="adv-cancel-dialog" saveText="الغي">
       <div><Label htmlFor="adv-cancel-reason" className="text-sm font-semibold">السبب</Label><Input id="adv-cancel-reason" className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} autoFocus /></div>
     </Shell>

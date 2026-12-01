@@ -44,7 +44,7 @@ export function PartnerHireDialog({ partnerId, partnerName, onClose, onDone }: {
       <DialogContent dir="rtl" className="text-right" data-testid="partner-hire-dialog">
         <DialogHeader>
           <DialogTitle>توظيف {partnerName}</DialogTitle>
-          <DialogDescription>هيبقى «موظف وشريك». لو عنده حساب دخول كشريك، الوظيفة هتستخدم نفس الحساب — مفيش حساب جديد.</DialogDescription>
+          <DialogDescription>هيبقى «موظف وشريك». لو عنده حساب دخول كشريك، الوظيفة هتستخدم نفس الحساب — لا يوجد حساب جديد.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="flex gap-2" role="radiogroup">
@@ -57,7 +57,7 @@ export function PartnerHireDialog({ partnerId, partnerName, onClose, onDone }: {
             <div>
               <Label>الموظف</Label>
               <select className={field} value={f.employee_id} onChange={(e) => setF({ ...f, employee_id: e.target.value })}>
-                <option value="">اختار…</option>
+                <option value="">اختر…</option>
                 {emps.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
               </select>
             </div>
@@ -68,7 +68,7 @@ export function PartnerHireDialog({ partnerId, partnerName, onClose, onDone }: {
                 <div>
                   <Label>الفرع</Label>
                   <select className={field} value={f.branch_id} onChange={(e) => setF({ ...f, branch_id: e.target.value })}>
-                    <option value="">اختار…</option>
+                    <option value="">اختر…</option>
                     {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                   </select>
                 </div>

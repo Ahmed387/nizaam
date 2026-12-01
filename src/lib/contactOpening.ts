@@ -48,7 +48,7 @@ export function openingEffect(form: OpeningForm, current: number | null | undefi
   if (openingProblem(form) || !openingChanged(form, current)) return null;
   const now = Number(current ?? 0) || 0;
   const next = openingValueOf(form);
-  return `${sideText(now, fmt)} ← ${sideText(next, fmt)} — هيتسجل الفرق بس: ${fmt(Math.abs(next - now))}`;
+  return `${sideText(now, fmt)} ← ${sideText(next, fmt)} — سيتم تسجيل الفرق بس: ${fmt(Math.abs(next - now))}`;
 }
 
 export async function saveContactOpening(contactId: string, form: OpeningForm): Promise<{ error: string | null }> {

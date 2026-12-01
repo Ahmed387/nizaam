@@ -11,7 +11,7 @@ const day = (v?: string | null) => (v ? new Intl.DateTimeFormat("en-GB", { timeZ
 const money = (v: unknown) => esc(formatEGP(Number(v) || 0));
 
 const TITLE: Record<BulkKind, string> = {
-  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مرتجع بيع", purchase_return: "مرتجع شراء", income: "سند قبض", expense: "سند صرف",
+  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مردود بيع", purchase_return: "مردود شراء", income: "سند قبض", expense: "سند صرف",
 };
 
 type Line = { name: string; qty: number; price: number; total: number };
@@ -36,8 +36,8 @@ function toDoc(k: BulkKind, r: any): Doc {
   const branch = r.branches?.name ?? null;
   const status = r.status === "cancelled" ? "ملغي" : null;
   const refundRows = (): [string, string][] => [
-    ...(Number(r.refund_cash_amount) > 0 ? [["اترد كاش", money(r.refund_cash_amount)] as [string, string]] : []),
-    ...(Number(r.refund_transfer_amount) > 0 ? [["اترد تحويل", money(r.refund_transfer_amount)] as [string, string]] : []),
+    ...(Number(r.refund_cash_amount) > 0 ? [["تم رد كاش", money(r.refund_cash_amount)] as [string, string]] : []),
+    ...(Number(r.refund_transfer_amount) > 0 ? [["تم رد تحويل", money(r.refund_transfer_amount)] as [string, string]] : []),
     ...(Number(r.refund_balance_amount) > 0 ? [["على الحساب", money(r.refund_balance_amount)] as [string, string]] : []),
   ];
   switch (k) {

@@ -18,7 +18,7 @@ describe("row «⋮» menu items (owner 2026-11-28)", () => {
     const items = rowItems(cell(`<button title="طباعة"><span role="button">x</span></button><span data-ra-holder><button>⋮</button></span>`));
     expect(items.map((i) => i.label)).toEqual(["طباعة"]);
   });
-  it("the menu is placed inside the screen before it is drawn (owner 2026-11-28 «القائمة مش باينة كلها»)", () => {
+  it("the menu is placed inside the screen before it is drawn (owner 2026-11-28 «القائمة غير باينة كلها»)", () => {
     // a ⋮ at the LEFT edge (RTL actions column): no room on its left → it opens to the right of the ⋮
     const leftEdge = placeMenu({ left: 20, right: 52, top: 300, bottom: 332 }, 6, 1440, 900);
     expect(1440 - leftEdge.right - MENU_W).toBeGreaterThanOrEqual(4);

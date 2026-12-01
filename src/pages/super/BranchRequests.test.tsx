@@ -43,7 +43,7 @@ describe("Platform owner — branch requests", () => {
     expect(screen.getByText("1 مستني ردّك")).toBeInTheDocument();
     expect(screen.getByText("3 من 3")).toBeInTheDocument();
     expect(screen.getByText("فرع المعادي")).toBeInTheDocument();
-    expect(screen.getByText("اتوافق (الحد 3)")).toBeInTheDocument();
+    expect(screen.getByText("تمت موافقة (الحد 3)")).toBeInTheDocument();
   });
 
   it("approve button adds one branch (no number sent)", async () => {
@@ -51,7 +51,7 @@ describe("Platform owner — branch requests", () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: /موافقة — يبقى 4 فروع/ }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("super_decide_branch_request", { p_request: "r1", p_approve: true, p_new_limit: null }));
-    expect(toastSuccess).toHaveBeenCalledWith("اتوافق — الحد بقى 4 فروع");
+    expect(toastSuccess).toHaveBeenCalledWith("تمت موافقة — الحد بقى 4 فروع");
   });
 
   it("custom number is sent as the new limit", async () => {
@@ -59,7 +59,7 @@ describe("Platform owner — branch requests", () => {
     show();
     const input = await screen.findByLabelText("أو حدد العدد بنفسك");
     fireEvent.change(input, { target: { value: "6" } });
-    fireEvent.click(screen.getByRole("button", { name: "موافقة بالعدد ده" }));
+    fireEvent.click(screen.getByRole("button", { name: "موافقة بالعدد هذا" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("super_decide_branch_request", { p_request: "r1", p_approve: true, p_new_limit: 6 }));
   });
 
@@ -67,7 +67,7 @@ describe("Platform owner — branch requests", () => {
     show();
     const input = await screen.findByLabelText("أو حدد العدد بنفسك");
     fireEvent.change(input, { target: { value: "3" } });
-    fireEvent.click(screen.getByRole("button", { name: "موافقة بالعدد ده" }));
+    fireEvent.click(screen.getByRole("button", { name: "موافقة بالعدد هذا" }));
     expect(toastError).toHaveBeenCalledWith("العدد لازم يكون أكبر من 3");
     expect(rpc).not.toHaveBeenCalled();
   });
@@ -77,6 +77,6 @@ describe("Platform owner — branch requests", () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: /رفض/ }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("super_decide_branch_request", { p_request: "r1", p_approve: false, p_new_limit: null }));
-    expect(toastSuccess).toHaveBeenCalledWith("اترفض الطلب");
+    expect(toastSuccess).toHaveBeenCalledWith("تم رفض الطلب");
   });
 });

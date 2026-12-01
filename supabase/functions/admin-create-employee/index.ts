@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
       const key = employee_id ? 'employees.update' : 'employees.create';
       const label = employee_id ? 'يعدل' : 'يضيف';
       if (!LIMITED_ROLES.includes(String(role))) {
-        return json({ error: 'الدور ده (مدير / محاسب / مراقب / شريك) بيديه المالك أو المدير العام بس' }, 403);
+        return json({ error: 'هذا الدور (مدير / محاسب / مراقب / شريك) بيديه المالك أو المدير العام بس' }, 403);
       }
       const check = new Set<string>(finalBranchIds);
       if (employee_id) {
@@ -105,7 +105,7 @@ Deno.serve(async (req) => {
       for (const b of check) {
         const { data: allowed, error: permErr } = await admin.rpc('perm_resolve', { _uid: callerId, _key: key, _branch: b });
         if (permErr || allowed !== true) {
-          return json({ error: `مش مسموحلك — الصلاحية «الموظفين ← ${label}» مقفولة عليك في فرع من الفروع دي (بتتفتح من الإعدادات ← الموظفين)` }, 403);
+          return json({ error: `غير مسموحلك — الصلاحية «الموظفين ← ${label}» مقفولة عليك في فرع من هذه الفروع (يتم فتح من الإعدادات ← الموظفين)` }, 403);
         }
       }
     }
@@ -272,7 +272,7 @@ async function createAccount(
     // S1 (owner 2026-11-29): an email that already has an account is refused — never reuse it or reset its password
     // (that let the employees screen take over any account of the company, the owner's included).
     const existingId = await findUserIdByEmail(opts.email);
-    if (existingId) return { error: 'الإيميل ده عنده حساب دخول بالفعل — استخدم إيميل تاني' };
+    if (existingId) return { error: 'هذا الإيميل عنده حساب دخول بالفعل — استخدم إيميل تاني' };
     return { error: friendlyAuthError(authErr?.message ?? 'فشل إنشاء حساب الدخول') };
   } else {
     userId = authUser.user.id as string;
@@ -288,7 +288,7 @@ async function createAccount(
 function friendlyAuthError(message: string): string {
   const value = String(message ?? '').toLowerCase();
   if (value.includes('weak') || value.includes('guess') || value.includes('pwned')) {
-    return 'كلمة المرور ضعيفة أو مستخدمة بكثرة. اختار كلمة أقوى فيها حروف كبيرة وصغيرة وأرقام ورمز.';
+    return 'كلمة المرور ضعيفة أو مستخدمة بكثرة. اختر كلمة أقوى فيها حروف كبيرة وصغيرة وأرقام ورمز.';
   }
   return message || 'فشل تحديث كلمة المرور في حساب الدخول';
 }

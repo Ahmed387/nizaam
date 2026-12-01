@@ -17,12 +17,12 @@ const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, head
 
 const BAD = "الإيميل أو الرقم أو كلمة السر غلط";
 const STATE_TEXT: Record<string, string> = {
-  suspended: "حسابك موقوف — كلّم الإدارة",
-  company_suspended: "حساب الشركة موقوف — كلّم مسؤول النظام",
+  suspended: "حسابك موقوف — تواصل مع الإدارة",
+  company_suspended: "حساب الشركة موقوف — تواصل مع مسؤول النظام",
 };
 const minutesLeft = (until: string) => Math.max(1, Math.ceil((new Date(until).getTime() - Date.now()) / 60000));
 const lockedAnswer = (until: string) => json({ ok: false, locked: true, retry_after_min: minutesLeft(until),
-  error: `دخلت كلمة سر غلط كذا مرة — جرّب بعد ${minutesLeft(until)} دقيقة، أو كلّم مدير الشركة` });
+  error: `دخلت كلمة سر غلط كذا مرة — جرّب بعد ${minutesLeft(until)} دقيقة، أو تواصل مع مدير الشركة` });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });

@@ -23,7 +23,7 @@ export async function readZip(file: Blob): Promise<ZipEntry[]> {
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
     if (u32(view, i) === 0x06054b50) { eocd = i; break; }
   }
-  if (eocd < 0) throw new Error("الملف ده مش zip سليم");
+  if (eocd < 0) throw new Error("هذا الملف غير zip سليم");
   const count = u16(view, eocd + 10);
   let p = u32(view, eocd + 16);
   const dec = new TextDecoder();
@@ -43,7 +43,7 @@ export async function readZip(file: Blob): Promise<ZipEntry[]> {
     const raw = buf.subarray(start, start + csize);
     out.push({
       name, size,
-      read: async () => (method === 0 ? raw.slice() : method === 8 ? inflateRaw(raw) : Promise.reject(new Error(`ضغط مش مدعوم (${method})`))),
+      read: async () => (method === 0 ? raw.slice() : method === 8 ? inflateRaw(raw) : Promise.reject(new Error(`ضغط غير مدعوم (${method})`))),
     });
   }
   return out;

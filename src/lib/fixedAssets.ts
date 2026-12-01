@@ -67,15 +67,15 @@ const fmt = (v: number) => Number(v || 0).toLocaleString("en-EG", { maximumFract
 /** What cancelling does, in words, before the owner confirms. */
 export function cancelEffect(a: AssetLike, accum: number, methodLabel = (m: string) => m): string[] {
   const out: string[] = [];
-  if (a.status === "disposed") out.push("التخلص منه هيتلغي في يومه (لو دخلت فلوس من بيعه هتطلع من نفس الخزنة في نفس اليوم).");
+  if (a.status === "disposed") out.push("التخلص منه سيتم إلغاؤه في يومه (لو دخلت أموال من بيعه ستظهر من نفس الخزينة في نفس اليوم).");
   if (a.funding === "paid") {
-    out.push(`الـ ${fmt(a.cost)} اللي اتدفعت من ${methodLabel(a.payment_method || "cash")} هترجع الخزنة يوم ${a.acquisition_date}.`);
+    out.push(`الـ ${fmt(a.cost)} الذي تم دفعها من ${methodLabel(a.payment_method || "cash")} ستعود الخزينة يوم ${a.acquisition_date}.`);
   } else {
-    out.push(`الأصل يخرج من الدفاتر بـ ${fmt(a.cost)} — الخزنة مش بتتأثر (كان رصيد افتتاحي).`);
-    out.push("لو كنت حاطه في «الفرق بين رأس المال والدفاتر»، الفرق هيرجع يظهر هناك.");
+    out.push(`الأصل يخرج من الدفاتر بـ ${fmt(a.cost)} — الخزينة غير بتتأثر (كان رصيد افتتاحي).`);
+    out.push("لو كنت حاطه في «الفرق بين رأس المال والدفاتر»، الفرق سيعود يظهر هناك.");
   }
-  if (accum > 0) out.push(`الإهلاك اللي اتحسب (${fmt(accum)}) هيتلغي كل شهر في شهره — الربح بتاع الشهور دي هيزيد بنفس المبلغ.`);
-  out.push("الأصل يفضل في السجل «ملغي» بالسبب، ومفيش حاجة بتتمسح.");
+  if (accum > 0) out.push(`الإهلاك الذي تم احتسابه (${fmt(accum)}) سيتم إلغاؤه كل شهر في شهره — الربح الخاص هذه الشهور سيزيد بنفس المبلغ.`);
+  out.push("الأصل يفضل في السجل «ملغي» بالسبب، ولا شيء يتم حذفه.");
   return out;
 }
 

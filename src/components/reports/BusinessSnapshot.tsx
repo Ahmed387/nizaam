@@ -70,7 +70,7 @@ export function BusinessSnapshot({ compact = false, defaultFrom }: { compact?: b
         <div className="flex flex-wrap items-end gap-3">
           <div><Label className="text-xs">من</Label><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="h-9 w-40" /></div>
           <div><Label className="text-xs">إلى</Label><Input type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} className="h-9 w-40" /></div>
-          <span className="text-xs text-muted-foreground">الأرقام بتاريخ المستند ومن الدفاتر (نفس قائمة الدخل والتوزيع). المبيعات بدون الضريبة والملغاة مش داخلة.</span>
+          <span className="text-xs text-muted-foreground">الأرقام بتاريخ المستند ومن الدفاتر (نفس قائمة الدخل والتوزيع). المبيعات بدون الضريبة والملغاة غير داخلة.</span>
         </div>
       )}
       {err && <div className="text-sm text-destructive">{err}</div>}
@@ -80,7 +80,7 @@ export function BusinessSnapshot({ compact = false, defaultFrom }: { compact?: b
         <div className="flex items-center gap-3">
           {winning ? <TrendingUp className="w-9 h-9 text-success" /> : <TrendingDown className="w-9 h-9 text-destructive" />}
           <div>
-            <div className="text-sm text-muted-foreground">{compact ? "الشهر ده لحد النهارده" : `من ${from} إلى ${to}`}</div>
+            <div className="text-sm text-muted-foreground">{compact ? "هذا الشهر لحد اليوم" : `من ${from} إلى ${to}`}</div>
             <div className={`text-2xl font-extrabold ${winning ? "text-success" : "text-destructive"}`}>
               {npHidden ? <>صافي الربح: {NET_PROFIT_MASK}</> : <>{winning ? "الشركة كسبانة" : "الشركة خسرانة"} {formatEGP(Math.abs(t?.net_profit ?? 0))}</>}
             </div>
@@ -95,20 +95,20 @@ export function BusinessSnapshot({ compact = false, defaultFrom }: { compact?: b
 
       {/* Money: sold vs really received vs still owed */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Kpi icon={<Receipt />} label="المبيعات (صافي)" value={t?.net_sales} hint={`${t?.invoices ?? 0} فاتورة − مرتجعات ${formatEGP(t?.returns ?? 0)}${(t?.internal_sales ?? 0) > 0.005 ? ` • منها بين الفروع ${formatEGP(t?.internal_sales ?? 0)}` : ""}`} />
-        <Kpi icon={<HandCoins />} label="المحصّل فعلاً في الإيد" value={t?.collected} hint="كاش + بنك + محفظة دخلت من العملاء في الفترة، ناقص اللي اترد لهم" />
-        <Kpi icon={<Clock />} label="إجمالي المدين (لنا)" value={debit.all ?? undefined} hint="مجموع أرصدة الحسابات المدينة النهارده (حساب جاري) — نفس كارت صفحة العملاء والموردين" />
+        <Kpi icon={<Receipt />} label="المبيعات (صافي)" value={t?.net_sales} hint={`${t?.invoices ?? 0} فاتورة − مردودات ${formatEGP(t?.returns ?? 0)}${(t?.internal_sales ?? 0) > 0.005 ? ` • منها بين الفروع ${formatEGP(t?.internal_sales ?? 0)}` : ""}`} />
+        <Kpi icon={<HandCoins />} label="المحصّل فعلاً في الإيد" value={t?.collected} hint="كاش + بنك + محفظة دخلت من العملاء في الفترة، ناقص الذي تم رده لهم" />
+        <Kpi icon={<Clock />} label="إجمالي المدين (لنا)" value={debit.all ?? undefined} hint="مجموع أرصدة الحسابات المدينة اليوم (حساب جاري) — نفس كارت صفحة العملاء والموردين" />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Kpi icon={<Scale />} label="مجمل الربح" value={t?.gross_profit} hint={t?.net_sales ? `هامش ${(((t.gross_profit || 0) / t.net_sales) * 100).toFixed(1)}%` : undefined} />
         <Kpi icon={<Wallet />} label="مصروفات التشغيل" value={t?.expenses} hint="سندات صرف من تصنيفات «تُخصم من الربح»" />
-        <Kpi icon={<Boxes />} label="قيمة البضاعة دلوقتي (بالتكلفة)" value={t?.stock_value} hint={`${(t?.stock_qty ?? 0).toLocaleString("en-US")} قطعة في كل الفروع`} />
+        <Kpi icon={<Boxes />} label="قيمة البضاعة الآن (بالتكلفة)" value={t?.stock_value} hint={`${(t?.stock_qty ?? 0).toLocaleString("en-US")} قطعة في كل الفروع`} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Kpi icon={<Scale />} label="ربح التشغيل" value={t?.operating_profit ?? undefined} masked={npHidden} hint="مجمل الربح − المصروفات" />
-        <Kpi icon={<HandCoins />} label="إيرادات أخرى" value={t?.other_income} hint="سندات قبض إيرادات وعمولة التحويل اللي دفعها العميل" />
+        <Kpi icon={<HandCoins />} label="إيرادات أخرى" value={t?.other_income} hint="سندات قبض إيرادات وعمولة التحويل الذي دفعها العميل" />
         <Kpi icon={<Boxes />} label="فروقات الجرد" value={t?.count_diff} hint="زيادة الجرد − العجز (سطر لوحده تحت الربح)" />
       </div>
 
@@ -145,8 +145,8 @@ export function BusinessSnapshot({ compact = false, defaultFrom }: { compact?: b
       </div></PermCard>
       {!compact && (
         <p className="text-xs text-muted-foreground">
-          الربح هنا من الدفاتر: نفس رقم قائمة الدخل وتوزيع الأرباح بالظبط. تكلفة المباع = متوسط تكلفة الصنف في الفرع وقت بيعه، والمرتجع بيرجّع تكلفته في شهره.
-          قيمة البضاعة = الكمية الموجودة × متوسط التكلفة. سداد الموردين وتحويلات الفروع وسلف الموظفين مش مصروفات ومش محسوبة هنا.
+          الربح هنا من الدفاتر: نفس رقم قائمة الدخل وتوزيع الأرباح بالظبط. تكلفة المباع = متوسط تكلفة الصنف في الفرع وقت بيعه، والمردود بيرجّع تكلفته في شهره.
+          قيمة البضاعة = الكمية الموجودة × متوسط التكلفة. سداد الموردين وتحويلات الفروع وسلف الموظفين غير مصروفات ومش محسوبة هنا.
         </p>
       )}
       {!compact && <div className="pt-4 border-t border-border/60"><StockMovementReport from={from} to={to} /></div>}

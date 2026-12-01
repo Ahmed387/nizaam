@@ -58,7 +58,7 @@ export default function ShiftClose() {
 
   const submitHandover = async () => {
     if (!shift) return;
-    if (!hoManagerId) { toast.error("اختار مدير الفرع المستلم للعهدة"); return; }
+    if (!hoManagerId) { toast.error("اختر مدير الفرع المستلم للعهدة"); return; }
     setHoBusy(true);
     try {
       await recordMidShiftHandover(shift.id, Number(hoAmount) || 0, hoNotes || undefined, hoManagerId);
@@ -84,7 +84,7 @@ export default function ShiftClose() {
           if (error) throw error;
           const row = data as any;
           if (!row || row.status !== "open" || row.branch_id !== branchId) {
-            toast.error("الوردية دي مش مفتوحة");
+            toast.error("هذه الوردية غير مفتوحة");
             nav("/admin/shifts", { replace: true });
             return;
           }
@@ -95,7 +95,7 @@ export default function ShiftClose() {
           s = await getOpenShift(branchId);
         }
         if (!s) {
-          toast.error("مفيش وردية مفتوحة لك في هذا الفرع");
+          toast.error("لا توجد وردية مفتوحة لك في هذا الفرع");
           nav(`/branch/${branchId}/shifts/open`, { replace: true });
           return;
         }
@@ -145,8 +145,8 @@ export default function ShiftClose() {
 
   return (
     <BranchLayout>
-      <PageHeader title={otherShiftId ? `قفل وردية ${cashierName ?? "الكاشير"}` : "قفل الوردية"}
-        subtitle={otherShiftId ? "بتقفل وردية كاشير تاني — اكتب الكاش الفعلي اللي في الدرج" : "عدّ الكاش الفعلي في الدرج قبل القفل"} />
+      <PageHeader title={otherShiftId ? `قفل وردية ${cashierName ?? "أمين الصندوق"}` : "قفل الوردية"}
+        subtitle={otherShiftId ? "بتقفل وردية كاشير تاني — اكتب الكاش الفعلي الذي في الدرج" : "عدّ الكاش الفعلي في الدرج قبل القفل"} />
       <Card className="p-6 max-w-2xl mx-auto space-y-5">
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div><div className="text-muted-foreground">فُتحت في</div><div className="font-semibold">{new Date(shift.opened_at).toLocaleString("ar-EG")}</div></div>
@@ -158,7 +158,7 @@ export default function ShiftClose() {
         <div className="rounded-lg border border-border p-3">
           <div className="font-bold text-sm mb-2">تحصيل الوردية حسب وسيلة الدفع</div>
           {breakdown.length === 0 ? (
-            <div className="text-xs text-muted-foreground">مفيش تحصيلات في الوردية دي لحد دلوقتي</div>
+            <div className="text-xs text-muted-foreground">لا توجد تحصيلات في هذه الوردية حتى الآن</div>
           ) : (
             <div className="space-y-1.5">
               {breakdown.filter((b) => !PREPAID_METHODS.includes(b.payment_method)).map((b) => (
@@ -177,14 +177,14 @@ export default function ShiftClose() {
               {(() => {
                 const onAccount = breakdown.filter((b) => PREPAID_METHODS.includes(b.payment_method)).reduce((s, b) => s + b.total, 0);
                 return onAccount > 0 ? (
-                  <div className="flex items-center justify-between text-sm rounded bg-muted/60 px-2 py-1" title="مبالغ خُصمت من الرصيد المسبق للعميل المودع لدى الإدارة، ولا تمثل نقدية داخل درج الكاشير ولا تدخل في التقفيل">
+                  <div className="flex items-center justify-between text-sm rounded bg-muted/60 px-2 py-1" title="مبالغ خُصمت من الرصيد المسبق للعميل المودع لدى الإدارة، ولا تمثل نقدية داخل درج أمين الصندوق ولا تدخل في التقفيل">
                     <span>للعلم: من تحت حساب العميل <span className="text-[11px] text-muted-foreground">(ليست نقدية في الدرج)</span></span>
                     <span className="font-semibold">{formatEGP(onAccount)}</span>
                   </div>
                 ) : null;
               })()}
               <div className="text-[11px] text-muted-foreground pt-1">
-                الكاش بس هو اللي بيتحسب في الدرج — باقي الوسائل بتروح للمحفظة بتاعتها.
+                الكاش بس هو الذي يتم احتسابه في الدرج — باقي الوسائل بتروح للمحفظة بتاعتها.
               </div>
             </div>
           )}
@@ -200,7 +200,7 @@ export default function ShiftClose() {
               {handovers.map((h) => (
                 <div key={h.id} className="text-xs flex flex-wrap items-center justify-between gap-2 border-b border-border/50 last:border-0 pb-1.5 last:pb-0">
                   <span>
-                    الكاشير <span className="font-semibold">{h.cashier_name ?? "—"}</span> سلّم لمدير الفرع{" "}
+                    أمين الصندوق <span className="font-semibold">{h.cashier_name ?? "—"}</span> سلّم لمدير الفرع{" "}
                     <span className="font-semibold">{h.manager_name ?? "—"}</span> في {new Date(h.occurred_at).toLocaleString("ar-EG")}
                     {h.notes ? ` — ${h.notes}` : ""}
                   </span>
@@ -208,7 +208,7 @@ export default function ShiftClose() {
                 </div>
               ))}
               <div className="text-[11px] text-muted-foreground pt-1">
-                التسليم ده إقرار عهدة داخلي — مش مبيعات ولا مصروف، ومش بيغيّر المتوقع في الدرج.
+                هذا التسليم إقرار عهدة داخلي — غير مبيعات ولا مصروف، ومش بيغيّر المتوقع في الدرج.
               </div>
             </div>
           </div>
@@ -216,7 +216,7 @@ export default function ShiftClose() {
 
         {!otherShiftId && <div className="rounded-lg border border-border p-3 flex flex-wrap items-center justify-between gap-2">
           <div className="text-xs text-muted-foreground max-w-sm">
-            ظرف طارئ ومضطر تمشي قبل نهاية الوردية؟ سلّم الكاش لمدير الفرع وسجّل التسليم — الوردية هتفضل مفتوحة.
+            ظرف طارئ ومضطر تمشي قبل نهاية الوردية؟ سلّم الكاش لمدير الفرع وسجّل التسليم — الوردية ستبقى مفتوحة.
           </div>
           <Button type="button" variant="outline" size="sm" onClick={openHandover}>
             <HandCoins className="w-4 h-4 me-2" />تسليم عهدة طارئ
@@ -256,8 +256,8 @@ export default function ShiftClose() {
           <label className="flex items-start gap-2 text-sm cursor-pointer rounded-lg border border-border p-3">
             <input type="checkbox" className="mt-1" checked={autoCheckout} onChange={(e) => setAutoCheckout(e.target.checked)} />
             <span>
-              <span className="font-semibold">{otherShiftId ? "سجّل انصراف الكاشير تلقائي بتوقيت قفل الوردية" : "سجّل انصرافي تلقائي بتوقيت قفل الوردية"}</span>
-              <span className="block text-xs text-muted-foreground">لو سجلت انصرافك يدوي النهارده، مش هيتغير.</span>
+              <span className="font-semibold">{otherShiftId ? "سجّل انصراف أمين الصندوق تلقائي بتوقيت قفل الوردية" : "سجّل انصرافي تلقائي بتوقيت قفل الوردية"}</span>
+              <span className="block text-xs text-muted-foreground">لو سجلت انصرافك يدوي اليوم، غير سيتم تغييره.</span>
             </span>
           </label>
 
@@ -276,7 +276,7 @@ export default function ShiftClose() {
             <div>
               <Label>مدير الفرع المستلم</Label>
               <Select value={hoManagerId} onValueChange={setHoManagerId}>
-                <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختار المستلم" /></SelectTrigger>
+                <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر المستلم" /></SelectTrigger>
                 <SelectContent>
                   {hoManagers.map((m) => (
                     <SelectItem key={m.id} value={m.id}>{m.name ?? "—"}</SelectItem>
@@ -294,7 +294,7 @@ export default function ShiftClose() {
               <Textarea rows={2} className="mt-1.5" value={hoNotes} onChange={(e) => setHoNotes(e.target.value)} />
             </div>
             <div className="text-xs text-muted-foreground">
-              الوردية هتفضل مفتوحة وحساباتها زي ما هي — ده إقرار تسليم عهدة داخلي، وهيتبعت إشعار فوري للمدير المستلم وللأونر.
+              الوردية ستبقى مفتوحة وحساباتها زي ما هي — هذا إقرار تسليم عهدة داخلي، وهيتبعت إشعار فوري للمدير المستلم وللأونر.
             </div>
           </div>
           <DialogFooter className="gap-2">

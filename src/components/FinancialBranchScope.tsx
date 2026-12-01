@@ -36,7 +36,7 @@ export function BranchFinancialDistribution({ rows, loading }: { rows: BranchFin
           { key: "name", header: "الفرع / الوعاء", render: (row) => <span className="font-semibold">{row.name}</span> },
           { key: "receivables", header: "إجمالي المدين (لنا)", render: (row) => <span className="text-success">{formatEGP(row.receivables)}</span> },
           { key: "payables", header: "إجمالي الدائن (علينا)", render: (row) => <span className="text-destructive">{formatEGP(row.payables)}</span> },
-          { key: "cash", header: "الكاش في الخزنة", render: (row) => <span className="font-bold">{formatEGP(row.cash)}</span> },
+          { key: "cash", header: "الكاش في الخزينة", render: (row) => <span className="font-bold">{formatEGP(row.cash)}</span> },
         ]}
       />
     </section>

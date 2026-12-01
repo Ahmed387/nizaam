@@ -27,7 +27,7 @@ export function InlineVoucherDate({ voucher, onSaved }: { voucher: any; onSaved?
   const save = async () => {
     const today = cairoToday();
     if (!date) return toast.error("اختر التاريخ");
-    if (date > today) return toast.error("مينفعش تاريخ في المستقبل");
+    if (date > today) return toast.error("لا يمكن تاريخ في المستقبل");
     if (date === voucher.voucher_date?.slice(0, 10)) return setOpen(false);
     setBusy(true);
     const { error } = await supabase.rpc("edit_voucher" as any, {
@@ -48,7 +48,7 @@ export function InlineVoucherDate({ voucher, onSaved }: { voucher: any; onSaved?
     });
     setBusy(false);
     if (error) return toast.error(error.message);
-    toast.success("تم نقل السند وقيده وحركة الخزنة للتاريخ الجديد");
+    toast.success("تم نقل السند وقيده وحركة الخزينة للتاريخ الجديد");
     setOpen(false);
     onSaved?.();
   };

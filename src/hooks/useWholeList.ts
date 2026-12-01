@@ -4,7 +4,7 @@ import { toast } from "sonner";
 /** the list is longer than the screen keeps in memory: the person narrows the period (or other filters) first */
 export class TooManyRows extends Error {
   constructor(public count: number, public max: number) {
-    super(`القائمة فيها ${count.toLocaleString("en-US")} صف — فلاتر الأعمدة بتشتغل على ${max.toLocaleString("en-US")} صف بالكتير. ضيّق الفترة أو الفلاتر اللي فوق الأول.`);
+    super(`القائمة فيها ${count.toLocaleString("en-US")} صف — فلاتر الأعمدة تعمل على ${max.toLocaleString("en-US")} صف بالكتير. ضيّق الفترة أو الفلاتر الذي فوق الأول.`);
     this.name = "TooManyRows";
   }
 }

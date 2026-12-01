@@ -9,10 +9,10 @@ export function isMissingRpc(error: { code?: string; message?: string } | null |
   return error.code === "PGRST202" || /Could not find the function/i.test(error.message ?? "");
 }
 
-export function rpcErrorText(error: { code?: string; message?: string } | null | undefined, what = "التقرير ده"): string {
+export function rpcErrorText(error: { code?: string; message?: string } | null | undefined, what = "هذا التقرير"): string {
   if (!error) return "";
   if (isMissingRpc(error)) {
-    return `${what} لسه مش متفعّل في قاعدة البيانات اللي الموقع متوصل بيها — تحديثات قاعدة البيانات (migrations) الجديدة محتاجة تتطبّق عليها الأول. باقي السيستم شغال عادي.`;
+    return `${what} لسه غير متفعّل في قاعدة البيانات التي الموقع متوصل بيها — تحديثات قاعدة البيانات (migrations) الجديدة محتاجة تتطبّق عليها الأول. باقي السيستم شغال عادي.`;
   }
   return friendlyError(error.message, error.code);
 }

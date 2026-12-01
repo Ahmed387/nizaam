@@ -34,4 +34,4 @@ export function loginToSend(text: string): string {
 }
 
 /** The one reply of «نسيت كلمة السر» — the same whether the email exists or not. */
-export const FORGOT_REPLY = "لو الإيميل ده مسجل عندنا هيوصلك لينك تغيير كلمة السر خلال دقايق — بص على البريد والـ Spam.";
+export const FORGOT_REPLY = "لو هذا الإيميل مسجل عندنا سيصلك رابط تغيير كلمة السر خلال دقايق — بص على البريد والـ Spam.";

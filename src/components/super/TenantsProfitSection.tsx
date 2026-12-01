@@ -78,7 +78,7 @@ export function TenantsProfitSection({ tenants }: { tenants: TenantLite[] }) {
       {!loading && !enabled && (
         <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm mb-3">
           <Lock className="w-4 h-4 mt-0.5 shrink-0" />
-          <span>الأرقام هتظهر بعد اكتمال تصحيح القيود المحاسبية (المرحلة 5) ومطابقتها، عشان تكون دقيقة 100%.{error ? ` (${error})` : ""}</span>
+          <span>الأرقام ستظهر بعد اكتمال تصحيح القيود المحاسبية (المرحلة 5) ومطابقتها، لأن تكون دقيقة 100%.{error ? ` (${error})` : ""}</span>
         </div>
       )}
 

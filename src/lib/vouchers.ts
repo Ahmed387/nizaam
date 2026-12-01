@@ -89,7 +89,7 @@ export const RESERVED_CATEGORY_KEYS = new Set([
   "vessel_over_prior",
 ]);
 
-const RESERVED_CATEGORY_NAMES = ["مبيعات نقدية", "مرتجعات للعملاء", "تحويلات بين الفروع"];
+const RESERVED_CATEGORY_NAMES = ["مبيعات نقدية", "مردودات للعملاء", "تحويلات بين الفروع"];
 
 /** هل التصنيف محجوز لعمليات آلية (مبيعات/مرتجعات/تحويلات) أو تصنيف اختبار؟ */
 export function isReservedVoucherCategory(c: VoucherCategory): boolean {
@@ -141,7 +141,7 @@ export function categoryEmployeeKind(categoryId: string | null | undefined, cats
 export function salaryDuplicateWarning(employeeName: string, month: string, paid: { net_salary: number | null }[]): string | null {
   if (!paid.length) return null;
   const total = paid.reduce((s, r) => s + Number(r.net_salary || 0), 0);
-  return `${employeeName || "الموظف"} اتصرفله مرتب شهر ${month} من المرتبات قبل كده (${total.toLocaleString("en-US")} ج.م). لو السند ده نفس المرتب هيتحسب مرتين.`;
+  return `${employeeName || "الموظف"} اتصرفله مرتب شهر ${month} من المرتبات قبل هكذا (${total.toLocaleString("en-US")} ج.م). لو هذا السند نفس المرتب سيتم احتسابه مرتين.`;
 }
 
 /** The message when the party the category needs is missing (null = fine). */

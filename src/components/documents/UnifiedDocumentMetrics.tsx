@@ -11,8 +11,8 @@ interface CardDef { key: string; label: string; icon: ReactNode; tone: Tone; mea
 const SOURCE: Record<DocKind, string> = {
   sale: "فواتير البيع المطابقة لكل الفلاتر الحالية (بتاريخ الفاتورة الفعلي) في هذا الفرع فقط، مع مدفوعاتها غير الملغاة وغير العكسية.",
   purchase: "فواتير الشراء المطابقة لكل الفلاتر (بتاريخ الفاتورة) في هذا الفرع، وسندات سداد الموردين النشطة في نفس الفرع ونفس الفترة.",
-  sale_return: "مرتجعات البيع المطابقة لكل الفلاتر (بتاريخ المرتجع) في هذا الفرع، مقسمة حسب طريقة رد المبلغ.",
-  purchase_return: "مرتجعات الشراء المطابقة لكل الفلاتر (بتاريخ المرتجع) في هذا الفرع، مقسمة حسب طريقة الاسترداد.",
+  sale_return: "مردودات البيع المطابقة لكل الفلاتر (بتاريخ المردود) في هذا الفرع، مقسمة حسب طريقة رد المبلغ.",
+  purchase_return: "مردودات الشراء المطابقة لكل الفلاتر (بتاريخ المردود) في هذا الفرع، مقسمة حسب طريقة الاسترداد.",
   income: "سندات القبض المطابقة لكل الفلاتر (بتاريخ السند) في هذا الفرع.",
   expense: "سندات الصرف المطابقة لكل الفلاتر (بتاريخ السند) في هذا الفرع، شاملة كل ما خرج من الخزينة.",
 };
@@ -20,44 +20,44 @@ const SOURCE: Record<DocKind, string> = {
 const TOP: Record<DocKind, CardDef[]> = {
   sale: [
     { key: "active", label: "إجمالي المبيعات", icon: <TrendingUp />, tone: "primary", countWord: "فاتورة", meaning: "قيمة فواتير البيع النشطة المعروضة وعددها (الملغاة في تبويب «الملغاة» لوحدها).", formula: "Σ إجمالي الفاتورة للفواتير النشطة" },
-    { key: "cashDocs", label: "نقدي", icon: <Banknote />, tone: "success", countWord: "فاتورة", split: "cash", meaning: "الفواتير اللي اتدفعت كلها فلوس (كاش / انستاباي / محفظة / بنكي) وقت البيع نفسه. تحت الكارت: اتدفعت إزاي.", formula: "Σ إجمالي الفواتير اللي المدفوع وقت البيع = إجمالي الفاتورة" },
-    { key: "creditDocs", label: "آجل", icon: <Clock />, tone: "warning", countWord: "فاتورة", split: "credit", meaning: "أي فاتورة ما اتدفعتش كلها فلوس وقت البيع. تحت الكارت: عددها والمتبقي عليها.", formula: "Σ إجمالي الفواتير − الفواتير النقدية" },
+    { key: "cashDocs", label: "نقدي", icon: <Banknote />, tone: "success", countWord: "فاتورة", split: "cash", meaning: "الفواتير التي تم دفعها كلها أموال (كاش / انستاباي / محفظة / بنكي) وقت البيع نفسه. تحت الكارت: تم دفع كيف.", formula: "Σ إجمالي الفواتير التي المدفوع وقت البيع = إجمالي الفاتورة" },
+    { key: "creditDocs", label: "آجل", icon: <Clock />, tone: "warning", countWord: "فاتورة", split: "credit", meaning: "أي فاتورة ما اتدفعتش كلها أموال وقت البيع. تحت الكارت: عددها والمتبقي عليها.", formula: "Σ إجمالي الفواتير − الفواتير النقدية" },
   ],
   purchase: [
     { key: "active", label: "إجمالي المشتريات", icon: <TrendingUp />, tone: "primary", countWord: "فاتورة شراء", meaning: "قيمة فواتير الشراء المطابقة وعددها.", formula: "Σ إجمالي التكلفة" },
-    { key: "cashDocs", label: "نقدي", icon: <Banknote />, tone: "success", countWord: "فاتورة شراء", split: "cash", meaning: "فواتير الشراء اللي اتدفعت كلها فلوس للمورد وقت الفاتورة نفسها. تحت الكارت: اتدفعت إزاي.", formula: "Σ إجمالي الفواتير اللي المدفوع وقت الفاتورة = إجماليها" },
+    { key: "cashDocs", label: "نقدي", icon: <Banknote />, tone: "success", countWord: "فاتورة شراء", split: "cash", meaning: "فواتير الشراء الذي تم دفعها كلها أموال للمورد وقت الفاتورة نفسها. تحت الكارت: تم دفع كيف.", formula: "Σ إجمالي الفواتير التي المدفوع وقت الفاتورة = إجماليها" },
     { key: "creditDocs", label: "آجل", icon: <Clock />, tone: "warning", countWord: "فاتورة شراء", split: "credit", meaning: "أي فاتورة شراء ما اتدفعتش كلها وقتها. تحت الكارت: عددها والمتبقي عليها.", formula: "Σ إجمالي الفواتير − الفواتير النقدية" },
   ],
   sale_return: [
-    { key: "active", label: "إجمالي المرتجع", icon: <TrendingUp />, tone: "primary", countWord: "مرتجع نشط", meaning: "قيمة مرتجعات البيع النشطة.", formula: "Σ قيمة المرتجع حيث الحالة = نشط" },
-    { key: "paidOut", label: "اترد للعميل فلوس", icon: <ArrowUpCircle />, tone: "destructive", countWord: "مرتجع", meaning: "ما رُدّ للعملاء نقدًا أو تحويلًا من الخزينة.", formula: "Σ (الجزء النقدي + الجزء المحوّل) للمرتجعات النشطة" },
-    { key: "credit", label: "اتخصم من حساب العميل (بدون فلوس)", icon: <Wallet />, tone: "warning", countWord: "مرتجع", meaning: "ما أُضيف لرصيد العميل بدل رده نقدًا — لا يحرك الخزينة.", formula: "Σ الجزء المضاف للرصيد للمرتجعات النشطة" },
+    { key: "active", label: "إجمالي المردود", icon: <TrendingUp />, tone: "primary", countWord: "مردود نشط", meaning: "قيمة مردودات البيع النشطة.", formula: "Σ قيمة المردود حيث الحالة = نشط" },
+    { key: "paidOut", label: "تم رد للعميل أموال", icon: <ArrowUpCircle />, tone: "destructive", countWord: "مردود", meaning: "ما رُدّ للعملاء نقدًا أو تحويلًا من الخزينة.", formula: "Σ (الجزء النقدي + الجزء المحوّل) للمردودات النشطة" },
+    { key: "credit", label: "تم خصم من حساب العميل (بدون أموال)", icon: <Wallet />, tone: "warning", countWord: "مردود", meaning: "ما أُضيف لرصيد العميل بدل رده نقدًا — لا يحرك الخزينة.", formula: "Σ الجزء المضاف للرصيد للمردودات النشطة" },
   ],
   purchase_return: [
-    { key: "active", label: "إجمالي المرتجع", icon: <TrendingUp />, tone: "primary", countWord: "مرتجع نشط", meaning: "قيمة مرتجعات الشراء النشطة.", formula: "Σ قيمة المرتجع حيث الحالة = نشط" },
-    { key: "refunded", label: "رجع لنا فلوس من المورد", icon: <ArrowDownCircle />, tone: "success", countWord: "مرتجع", meaning: "ما استرده الفرع من الموردين نقدًا أو تحويلًا.", formula: "Σ (الجزء النقدي + الجزء المحوّل) للمرتجعات النشطة" },
-    { key: "deducted", label: "اتخصم من حساب المورد (بدون فلوس)", icon: <Scale />, tone: "warning", countWord: "مرتجع", meaning: "ما خُصم من حساب المورد بدل استرداده نقدًا — لا يحرك الخزينة.", formula: "Σ الجزء المخصوم من الرصيد للمرتجعات النشطة" },
+    { key: "active", label: "إجمالي المردود", icon: <TrendingUp />, tone: "primary", countWord: "مردود نشط", meaning: "قيمة مردودات الشراء النشطة.", formula: "Σ قيمة المردود حيث الحالة = نشط" },
+    { key: "refunded", label: "رجع لنا أموال من المورد", icon: <ArrowDownCircle />, tone: "success", countWord: "مردود", meaning: "ما استرده الفرع من الموردين نقدًا أو تحويلًا.", formula: "Σ (الجزء النقدي + الجزء المحوّل) للمردودات النشطة" },
+    { key: "deducted", label: "تم خصم من حساب المورد (بدون أموال)", icon: <Scale />, tone: "warning", countWord: "مردود", meaning: "ما خُصم من حساب المورد بدل استرداده نقدًا — لا يحرك الخزينة.", formula: "Σ الجزء المخصوم من الرصيد للمردودات النشطة" },
   ],
   income: [
     { key: "active", label: "إجمالي حركة سندات القبض", icon: <TrendingUp />, tone: "success", countWord: "سند نشط", meaning: "قيمة سندات القبض النشطة.", formula: "Σ المبلغ حيث الحالة = نشط" },
-    { key: "customers", label: "قبض من العملاء", icon: <Users />, tone: "primary", countWord: "سند", meaning: "سندات القبض اللي فلوسها من عملاء: سند على عميل، تحصيل من ملف العميل أو قسط، مبيعات نقدية، إيداع تحت الحساب — حتى لو السند اتعمل تلقائي من الخزنة.", formula: "Σ المبلغ حيث تصنيف الفلوس = عميل" },
-    { key: "otherIncome", label: "قبض تاني (إيرادات وتحويلات)", icon: <Receipt />, tone: "warning", countWord: "سند", meaning: "باقي سندات القبض: إيرادات أخرى وتحويلات داخلة ومرتجعات من موردين.", formula: "إجمالي المقبوضات − مقبوض من عملاء" },
+    { key: "customers", label: "قبض من العملاء", icon: <Users />, tone: "primary", countWord: "سند", meaning: "سندات القبض الذي أموالها من عملاء: سند على عميل، تحصيل من ملف العميل أو قسط، مبيعات نقدية، إيداع تحت الحساب — حتى لو السند تم إنشاؤه تلقائي من الخزينة.", formula: "Σ المبلغ حيث تصنيف الأموال = عميل" },
+    { key: "otherIncome", label: "قبض تاني (إيرادات وتحويلات)", icon: <Receipt />, tone: "warning", countWord: "سند", meaning: "باقي سندات القبض: إيرادات أخرى وتحويلات داخلة ومردودات من موردين.", formula: "إجمالي المقبوضات − مقبوض من عملاء" },
   ],
   expense: [
     { key: "active", label: "إجمالي حركة سندات الصرف", icon: <TrendingUp />, tone: "destructive", countWord: "سند نشط", meaning: "قيمة سندات الصرف النشطة.", formula: "Σ المبلغ حيث الحالة = نشط" },
-    { key: "suppliers", label: "اتدفع للموردين", icon: <Truck />, tone: "primary", countWord: "سند", meaning: "سندات الصرف اللي فلوسها لموردين: سند على مورد، سداد من ملف المورد، أقساط خطط الشراء، الدفع عند الشراء.", formula: "Σ المبلغ حيث تصنيف الفلوس = مورد" },
-    { key: "operating", label: "مصاريف تشغيل فعلية", icon: <Receipt />, tone: "destructive", countWord: "سند", meaning: "المصاريف التشغيلية والإدارية الفعلية فقط (إيجارات، مرتبات، كهرباء، صيانة، ضيافة...).", formula: "إجمالي المدفوعات − سداد موردين − تحويلات داخلية ومرتجع وسلف" },
-    { key: "internal", label: "تحويلات وسلف ومرتجعات (مش مصاريف)", icon: <ArrowUpCircle />, tone: "warning", countWord: "سند", meaning: "تحويلات بين الخزن/الفروع، مرتجعات ومدفوعات للعملاء، وسلف الموظفين (ذمة تُسترد) — خرجت من الخزينة لكنها ليست مصروفًا تشغيليًا.", formula: "Σ المبلغ حيث التصنيف = مرتجع عميل أو تحويل (خزينة/فرع) أو سلف موظفين، أو الطرف = عميل" },
+    { key: "suppliers", label: "تم دفع للموردين", icon: <Truck />, tone: "primary", countWord: "سند", meaning: "سندات الصرف الذي أموالها لموردين: سند على مورد، سداد من ملف المورد، أقساط خطط الشراء، الدفع عند الشراء.", formula: "Σ المبلغ حيث تصنيف الأموال = مورد" },
+    { key: "operating", label: "مصاريف تشغيل فعلية", icon: <Receipt />, tone: "destructive", countWord: "سند", meaning: "المصاريف التشغيلية والإدارية الفعلية فقط (إيجارات، مرتبات، كهرباء، صيانة، ضيافة...).", formula: "إجمالي المدفوعات − سداد موردين − تحويلات داخلية ومردود وسلف" },
+    { key: "internal", label: "تحويلات وسلف ومردودات (غير مصاريف)", icon: <ArrowUpCircle />, tone: "warning", countWord: "سند", meaning: "تحويلات بين الخزن/الفروع، مردودات ومدفوعات للعملاء، وسلف الموظفين (ذمة تُسترد) — خرجت من الخزينة لكنها ليست مصروفًا تشغيليًا.", formula: "Σ المبلغ حيث التصنيف = مردود عميل أو تحويل (خزينة/فرع) أو سلف موظفين، أو الطرف = عميل" },
   ],
 };
 
 
 const BUCKET_DEFS: { key: CollectionBucket; label: string; icon: ReactNode; where: string }[] = [
-  { key: "cash", label: "كاش (درج الخزنة)", icon: <Banknote />, where: "درج خزنة الفرع النقدية — رصيد الخزنة بيتحرك فوراً" },
-  { key: "instapay", label: "انستاباي", icon: <CreditCard />, where: "الحساب البنكي المربوط بانستاباي المختار في المستند — مش في درج الكاش" },
-  { key: "wallet", label: "محفظة (فودافون كاش وغيرها)", icon: <Smartphone />, where: "المحفظة المختارة في المستند (فودافون كاش وغيرها) — مش في درج الكاش" },
-  { key: "bank", label: "تحويل / إيداع بنكي", icon: <Landmark />, where: "الحساب البنكي المختار في المستند — مش في درج الكاش" },
-  { key: "other", label: "خصم من الرصيد (من غير فلوس)", icon: <Scale />, where: "مفيش فلوس اتحركت: اتخصم من رصيد/مقدم الطرف عندنا" },
+  { key: "cash", label: "كاش (درج الخزينة)", icon: <Banknote />, where: "درج خزينة الفرع النقدية — رصيد الخزينة يتم تحريكه فوراً" },
+  { key: "instapay", label: "انستاباي", icon: <CreditCard />, where: "الحساب البنكي المربوط بانستاباي المختار في المستند — غير في درج الكاش" },
+  { key: "wallet", label: "محفظة (فودافون كاش وغيرها)", icon: <Smartphone />, where: "المحفظة المختارة في المستند (فودافون كاش وغيرها) — غير في درج الكاش" },
+  { key: "bank", label: "تحويل / إيداع بنكي", icon: <Landmark />, where: "الحساب البنكي المختار في المستند — غير في درج الكاش" },
+  { key: "other", label: "خصم من الرصيد (من غير أموال)", icon: <Scale />, where: "لا يوجد أموال تم تحريكها: تم خصم من رصيد/مقدم الطرف عندنا" },
 ];
 /** Vouchers always move a real treasury, so they have no prepaid-balance bucket. */
 const BUCKETS_FOR: Record<DocKind, CollectionBucket[]> = {
@@ -70,15 +70,15 @@ const BUCKETS_FOR: Record<DocKind, CollectionBucket[]> = {
   expense: ["cash", "instapay", "wallet", "bank"],
 };
 const BUCKET_TITLE: Record<DocKind, string> = {
-  sale: "الفلوس اللي دخلت الفرع من العملاء في الفترة — حسب مكان استلامها (تشمل تحصيل مديونيات قديمة ومقدمات، مش بس الفواتير المعروضة)",
-  purchase: "الفلوس اللي خرجت من الفرع للموردين في الفترة — حسب المكان اللي اتدفعت منه (تشمل سداد مديونيات قديمة ومقدمات)",
-  sale_return: "رد قيمة المرتجعات — حسب المكان اللي خرجت منه الفلوس",
-  purchase_return: "استرداد قيمة مرتجعات الشراء — حسب المكان اللي دخلت فيه الفلوس",
-  income: "حركة سندات القبض — الفلوس دخلت فين بالظبط (كاش ولا انستاباي ولا محفظة ولا بنك)",
-  expense: "حركة سندات الصرف — الفلوس خرجت منين بالظبط (كاش ولا انستاباي ولا محفظة ولا بنك)",
+  sale: "الأموال الذي دخلت الفرع من العملاء في الفترة — حسب مكان استلامها (تشمل تحصيل مديونيات قديمة ومقدمات، غير بس الفواتير المعروضة)",
+  purchase: "الأموال الذي خرجت من الفرع للموردين في الفترة — حسب المكان الذي تم دفعها منه (تشمل سداد مديونيات قديمة ومقدمات)",
+  sale_return: "رد قيمة المردودات — حسب المكان الذي خرجت منه الأموال",
+  purchase_return: "استرداد قيمة مردودات الشراء — حسب المكان الذي دخلت فيه الأموال",
+  income: "حركة سندات القبض — الأموال دخلت فين بالظبط (كاش ولا انستاباي ولا محفظة ولا بنك)",
+  expense: "حركة سندات الصرف — الأموال خرجت منين بالظبط (كاش ولا انستاباي ولا محفظة ولا بنك)",
 };
 const BUCKET_VERB: Record<DocKind, string> = {
-  sale: "دخل من العملاء", purchase: "اتدفع للموردين", sale_return: "اترد للعملاء", purchase_return: "رجع من الموردين", income: "اتقبض", expense: "اتصرف",
+  sale: "دخل من العملاء", purchase: "تم دفع للموردين", sale_return: "تم رد للعملاء", purchase_return: "رجع من الموردين", income: "اتقبض", expense: "تم صرف",
 };
 
 interface Props { kind: DocKind; metrics: DocMetrics | null; loading: boolean; selected: DocCardKey | null; onSelect: (k: DocCardKey | null) => void; view?: "active" | "cancelled" }
@@ -97,20 +97,20 @@ export function UnifiedDocumentMetrics({ kind, metrics, loading, selected, onSel
       <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 transition-opacity ${loading ? "opacity-60" : ""}`}>
         <MetricCardWithHint label="قيمة المستندات الملغاة" value={metrics?.values.cancelled ?? 0} icon={<XCircle />} tone="destructive"
           footer={<span className="tabular-nums">{(metrics?.counts.cancelled ?? 0).toLocaleString("en-US")} مستند ملغي</span>}
-          metricHint={{ meaning: "المستندات الملغاة بس. أثرها على المخزون والخزنة والحسابات اتعكس بالكامل وقت الإلغاء، ومش داخلة في أي رقم تاني في السيستم.", source, formula: "Σ قيمة المستند حيث الحالة = ملغي" }} />
+          metricHint={{ meaning: "المستندات الملغاة بس. أثرها على المخزون والخزينة والحسابات تم عكسه بالكامل وقت الإلغاء، ومش داخلة في أي رقم تاني في السيستم.", source, formula: "Σ قيمة المستند حيث الحالة = ملغي" }} />
       </div>
     );
   }
 
   const top = TOP[kind];
   const extra: CardDef | null = kind === "sale"
-    ? { key: "__moneyIn", label: "إجمالي الفلوس اللي دخلت من العملاء", icon: <Wallet />, tone: "success", filterable: false, value: moneyIn,
-        meaning: "كل الفلوس اللي دخلت الفرع فعلاً من العملاء في الفترة (نقدي + بنكي + محفظة + انستاباي)، سواء على فواتير الفترة أو تحصيل مديونية قديمة أو مقدم. عشان كده ممكن تكون أكبر من «المحصّل من الفواتير دي».",
-        formula: "Σ (فلوس داخلة − فلوس مردودة) من الدفتر الموحد لحساب العملاء، في الفرع والفترة" }
+    ? { key: "__moneyIn", label: "إجمالي الأموال الذي دخلت من العملاء", icon: <Wallet />, tone: "success", filterable: false, value: moneyIn,
+        meaning: "كل الأموال الذي دخلت الفرع فعلاً من العملاء في الفترة (نقدي + بنكي + محفظة + انستاباي)، سواء على فواتير الفترة أو تحصيل مديونية قديمة أو مقدم. لذلك ممكن تكون أكبر من «المحصّل من هذه الفواتير».",
+        formula: "Σ (أموال داخلة − أموال مردودة) من الدفتر الموحد لحساب العملاء، في الفرع والفترة" }
     : kind === "purchase"
-    ? { key: "__moneyOut", label: "إجمالي الفلوس اللي اتدفعت للموردين", icon: <Wallet />, tone: "destructive", filterable: false, value: moneyIn,
-        meaning: "كل الفلوس اللي خرجت من الفرع للموردين في الفترة، سواء على فواتير الفترة أو سداد مديونية قديمة أو مقدم.",
-        formula: "Σ (فلوس خارجة − فلوس مستردة) من الدفتر الموحد لحساب الموردين، في الفرع والفترة" }
+    ? { key: "__moneyOut", label: "إجمالي الأموال الذي تم دفعها للموردين", icon: <Wallet />, tone: "destructive", filterable: false, value: moneyIn,
+        meaning: "كل الأموال الذي خرجت من الفرع للموردين في الفترة، سواء على فواتير الفترة أو سداد مديونية قديمة أو مقدم.",
+        formula: "Σ (أموال خارجة − أموال مستردة) من الدفتر الموحد لحساب الموردين، في الفرع والفترة" }
     : null;
   const settled = kind === "sale" || kind === "purchase";
   const cards = extra && !settled ? [...top, extra] : top;
@@ -164,8 +164,8 @@ function SplitLines({ kind, split, side, countLine }: { kind: DocKind; split?: i
           <div key={m.key} className="flex justify-between gap-2"><span>{(kind === "purchase" ? m.purchase : m.sale) ?? m.label}</span><span className="tabular-nums font-semibold text-foreground">{fmt(split?.byBucket[m.key] ?? 0)}</span></div>
         ))}
         {(split?.after ?? 0) > 0.01 && (
-          <div className="flex justify-between gap-2 text-[11px]" title="اتدفع على الفواتير دي بعد آخر يوم في الفترة — مش داخل في الأرقام اللي فوق">
-            <span>اتدفع بعد الفترة</span>
+          <div className="flex justify-between gap-2 text-[11px]" title="تم دفع على هذه الفواتير بعد آخر يوم في الفترة — غير داخل في الأرقام الذي فوق">
+            <span>تم دفع بعد الفترة</span>
             <span className="tabular-nums font-semibold text-info">{fmt(split?.after ?? 0)}</span>
           </div>
         )}

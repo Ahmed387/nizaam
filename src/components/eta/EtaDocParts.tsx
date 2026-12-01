@@ -38,7 +38,7 @@ export function EtaDocLines({ doc, canFetch }: { doc: EtaDoc; canFetch: boolean 
       if (!canFetch) { setBusy(false); setErr("البنود لسه ماتجابتش من المنظومة — المالك أو المدير يفتحها مرة وهتتحفظ"); return; }
       const r = await supabase.functions.invoke("eta-sync", { body: { mode: "detail", uuid: doc.eta_uuid } });
       setBusy(false);
-      if (r.error || !(r.data as any)?.ok) { setErr((r.data as any)?.error ?? "مقدرناش نجيب البنود من المنظومة دلوقتي — جرّب تاني"); return; }
+      if (r.error || !(r.data as any)?.ok) { setErr((r.data as any)?.error ?? "مقدرناش نجيب البنود من المنظومة الآن — جرّب تاني"); return; }
       setDetail((r.data as any).detail);
     })();
   }, [doc.id]);
@@ -91,7 +91,7 @@ export function IssuerLinker({ issuer, branchId, onChanged }: { issuer: EtaIssue
     setBusy(false);
     if (error) { toast.error(rpcErrorText(error)); return; }
     const n = Number((data as any)?.matched ?? 0);
-    toast.success(n > 0 ? `اتربط — ولقينا ${n} فاتورة شراء متطابقة` : "اتربط");
+    toast.success(n > 0 ? `تم ربط — ولقينا ${n} فاتورة شراء متطابقة` : "تم ربط");
     setAdding(false);
     onChanged();
   };
@@ -103,7 +103,7 @@ export function IssuerLinker({ issuer, branchId, onChanged }: { issuer: EtaIssue
             <button disabled={busy} onClick={() => save(ids.filter(x => x !== l.id))} title="شيل الربط"><X className="w-3 h-3" /></button>
           </Badge>
         ))}
-        {issuer.links.length === 0 && <span className="text-sm text-warning">المورد ده مش مربوط بحساب مورد عندنا.</span>}
+        {issuer.links.length === 0 && <span className="text-sm text-warning">هذا المورد غير مربوط بحساب مورد عندنا.</span>}
       </div>
       {issuer.suggest.length > 0 && (
         <div className="flex flex-wrap gap-1 items-center">
@@ -116,7 +116,7 @@ export function IssuerLinker({ issuer, branchId, onChanged }: { issuer: EtaIssue
         </div>
       )}
       {adding ? (
-        <div className="max-w-md"><ContactLookup branchId={branchId} kind="supplier" value={null} placeholder="اختار حساب مورد…" onChange={(id) => { if (id) save([...ids, id]); }} /></div>
+        <div className="max-w-md"><ContactLookup branchId={branchId} kind="supplier" value={null} placeholder="اختر حساب مورد…" onChange={(id) => { if (id) save([...ids, id]); }} /></div>
       ) : (
         <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setAdding(true)}><Link2 className="w-3 h-3 ml-1" />اربط بحساب مورد</Button>
       )}
@@ -147,12 +147,12 @@ export function LinkDialog({ doc, onClose, onLink }: { doc: EtaDoc | null; onClo
       <DialogContent dir="rtl" className="max-w-4xl">
         <DialogHeader><DialogTitle>اربط {doc?.internal_id} ({fmt(doc?.total)}) بفاتورة شراء عندنا</DialogTitle></DialogHeader>
         <div className="text-sm text-muted-foreground leading-6">
-          {doc?.linked ? "دي فواتير الشراء بتاعة الحسابات المربوطة بالمورد ده" : "المورد ده مش مربوط بحساب — دي فواتير الشراء من كل الموردين"} في الفترة ± 60 يوم، الأقرب في المبلغ الأول.
-          الربط مش بيغيّر أي حاجة في فاتورة الشراء ولا في الحسابات.
+          {doc?.linked ? "هذه فواتير الشراء الخاصة الحسابات المربوطة بالمورد هذا" : "هذا المورد غير مربوط بحساب — هذه فواتير الشراء من كل الموردين"} في الفترة ± 60 يوم، الأقرب في المبلغ الأول.
+          الربط غير بيغيّر أي شيء في فاتورة الشراء ولا في الحسابات.
         </div>
         <div className="grid md:grid-cols-2 gap-2">
           <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="ابحث برقم فاتورة الشراء أو اسم المورد" />
-          <Input value={note} onChange={e => setNote(e.target.value)} placeholder="ملاحظة (اختياري) — مثلًا: اتسجلت مع فاتورة تانية" />
+          <Input value={note} onChange={e => setNote(e.target.value)} placeholder="ملاحظة (اختياري) — مثلًا: تم تسجيل مع فاتورة تانية" />
         </div>
         <div className="max-h-[50vh] overflow-auto">
           <Table noFilter>
@@ -161,7 +161,7 @@ export function LinkDialog({ doc, onClose, onLink }: { doc: EtaDoc | null; onClo
             </TableHeader>
             <TableBody>
               {busy && <TableRow><TableCell colSpan={7} className="text-center py-4"><Loader2 className="w-4 h-4 animate-spin inline" /></TableCell></TableRow>}
-              {!busy && rows.length === 0 && <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-4">مفيش فواتير شراء قريبة — يمكن لسه ماتسجلتش</TableCell></TableRow>}
+              {!busy && rows.length === 0 && <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-4">لا توجد فواتير شراء قريبة — يمكن لسه ماتسجلتش</TableCell></TableRow>}
               {!busy && rows.map(r => (
                 <TableRow key={r.shipment_id}>
                   <TableCell className="font-mono">{r.number}</TableCell><TableCell>{r.contact}</TableCell><TableCell>{r.branch}</TableCell>

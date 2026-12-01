@@ -15,8 +15,8 @@ export function pyrTotals(lines: PyrLine[]) {
 export function pyrProblem(lines: PyrLine[], mode: "refund" | "account" | null, contactId: string | null, date: string): string | null {
   if (!lines.some((l) => l.product_id && l.quantity > 0)) return "ضيف صنف واحد على الأقل";
   if (lines.some((l) => l.product_id && (l.quantity <= 0 || l.price < 0 || l.cost < 0))) return "الكمية والسعر والتكلفة لازم تكون أرقام صح";
-  if (!date || date < "2026-01-01") return "تاريخ المرتجع نفسه لازم يكون 2026 أو بعده";
-  if (!mode) return "اختار: الفلوس ترجع دلوقتي ولا تفضل على حسابه";
+  if (!date || date < "2026-01-01") return "تاريخ المردود نفسه لازم يكون 2026 أو بعده";
+  if (!mode) return "اختر: الأموال ترجع الآن ولا تفضل على حسابه";
   if (mode === "account" && !contactId) return "«على حسابه» محتاج اسم العميل";
   return null;
 }

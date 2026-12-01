@@ -306,7 +306,7 @@ export default function PersonalExpenses() {
     setCelebrate(true);
     const t1 = setTimeout(() => {
       if (isPersonalOwner) {
-        fancyToast.info(`${greeting()} ${ownerDisplayName} 👋`, "دفترك الشخصي جاهز — كل حاجة هنا خاصة بيك لوحدك");
+        fancyToast.info(`${greeting()} ${ownerDisplayName} 👋`, "دفترك الشخصي جاهز — كل شيء هنا خاصة بيك لوحدك");
       } else {
         fancyToast.info(`${greeting()} 👋`, `دفتر ${ownerDisplayName} الشخصي — ${canEdit ? "عندك صلاحية التعديل" : "عرض فقط"}`);
       }
@@ -570,8 +570,8 @@ export default function PersonalExpenses() {
 
     if (prevT > 0) {
       const diff = ((curT - prevT) / prevT) * 100;
-      if (diff >= 15) out.push({ id: `up-${curKey}-${Math.round(diff)}`, tone: "warn", title: `مصاريف الشهر أعلى بـ ${Math.round(diff)}%`, body: `${EGP(curT)} مقابل ${EGP(prevT)} الشهر اللي فات` });
-      else if (diff <= -15) out.push({ id: `down-${curKey}-${Math.round(diff)}`, tone: "good", title: `وفّرت ${Math.round(Math.abs(diff))}% الشهر ده 👏`, body: `${EGP(curT)} مقابل ${EGP(prevT)} الشهر اللي فات` });
+      if (diff >= 15) out.push({ id: `up-${curKey}-${Math.round(diff)}`, tone: "warn", title: `مصاريف الشهر أعلى بـ ${Math.round(diff)}%`, body: `${EGP(curT)} مقابل ${EGP(prevT)} الشهر الذي فات` });
+      else if (diff <= -15) out.push({ id: `down-${curKey}-${Math.round(diff)}`, tone: "good", title: `وفّرت ${Math.round(Math.abs(diff))}% هذا الشهر 👏`, body: `${EGP(curT)} مقابل ${EGP(prevT)} الشهر الذي فات` });
     }
 
     // أعلى تصنيف في الشهر الحالي
@@ -596,19 +596,19 @@ export default function PersonalExpenses() {
     const today = rows.filter(r => new Date(r.expense_datetime).toDateString() === todayStr);
     if (today.length) {
       const t = today.reduce((s, r) => s + Number(r.amount), 0);
-      out.push({ id: `today-${todayStr}-${today.length}`, tone: "info", title: `صرفت النهارده ${EGP(t)}`, body: `${today.length} عملية مسجّلة اليوم` });
+      out.push({ id: `today-${todayStr}-${today.length}`, tone: "info", title: `صرفت اليوم ${EGP(t)}`, body: `${today.length} عملية مسجّلة اليوم` });
     }
     // تنبيهات الإيداعات والرصيد
     const totDep = deposits.reduce((s, d) => s + Number(d.amount), 0);
     if (totDep > 0) {
       const allSpent = rows.reduce((s, r) => s + Number(r.amount), 0);
       const rem = totDep - allSpent;
-      if (rem < 0) out.push({ id: `dep-neg-${Math.round(rem)}`, tone: "hot", title: "صرفت أكتر من اللي أودعته 😅", body: `إيداعاتك ${EGP(totDep)} وصرفت ${EGP(allSpent)} — عليك ${EGP(Math.abs(rem))}` });
+      if (rem < 0) out.push({ id: `dep-neg-${Math.round(rem)}`, tone: "hot", title: "صرفت أكتر من الذي أودعته 😅", body: `إيداعاتك ${EGP(totDep)} وصرفت ${EGP(allSpent)} — عليك ${EGP(Math.abs(rem))}` });
       else if (rem <= totDep * 0.1) out.push({ id: `dep-low-${Math.round(rem)}`, tone: "warn", title: "رصيدك الشخصي قرب يخلص", body: `باقيلك ${EGP(rem)} بس من إجمالي ${EGP(totDep)}` });
     }
     const curDep = depositMonthTotals.get(curKey) || 0;
     if (curDep > 0 && curT > curDep) {
-      out.push({ id: `dep-over-${curKey}`, tone: "warn", title: "اتجاوزت ميزانية الشهر", body: `أودعت ${EGP(curDep)} وصرفت ${EGP(curT)} لحد دلوقتي` });
+      out.push({ id: `dep-over-${curKey}`, tone: "warn", title: "اتجاوزت ميزانية الشهر", body: `أودعت ${EGP(curDep)} وصرفت ${EGP(curT)} حتى الآن` });
     } else if (curDep > 0) {
       out.push({ id: `dep-rem-${curKey}-${Math.round(curDep - curT)}`, tone: "good", title: `باقيلك ${EGP(curDep - curT)} من ميزانية الشهر`, body: `أودعت ${EGP(curDep)} وصرفت ${EGP(curT)}` });
     }
@@ -671,7 +671,7 @@ export default function PersonalExpenses() {
     // تجميع كل الحقول الناقصة مرة واحدة في Alert شيك
     const missing: string[] = [];
     if (!amt || amt <= 0) missing.push("المبلغ — اكتب مبلغ صحيح أكبر من صفر");
-    if (!form.category.trim()) missing.push("التصنيف — اختر تصنيف من اللي تحت أو اكتب تصنيف جديد");
+    if (!form.category.trim()) missing.push("التصنيف — اختر تصنيف من الذي تحت أو اكتب تصنيف جديد");
     if (!form.description.trim()) missing.push("الوصف — اكتب وصف مختصر للمصروف");
     if (!form.expense_datetime) missing.push("التاريخ والوقت");
     if (missing.length) { setFormErrors(missing); return; }
@@ -930,7 +930,7 @@ export default function PersonalExpenses() {
       const depData = mkey
         ? deposits.filter(d => monthKey(d.deposit_datetime) === mkey)
         : deposits.filter(d => inSel(d.deposit_datetime));
-      if (expData.length === 0 && depData.length === 0) return toast.error("مفيش بيانات للتصدير");
+      if (expData.length === 0 && depData.length === 0) return toast.error("لا توجد بيانات للتصدير");
 
       const fmtD = (iso: string) => new Date(iso).toLocaleDateString("ar-EG");
       const fmtT = (iso: string) => new Date(iso).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
@@ -953,9 +953,9 @@ export default function PersonalExpenses() {
       const summaryAoa: (string | number)[][] = [
         ["البند", "القيمة (ج.م)"],
         ["الفترة", mkey ? monthLabel(mkey) : "كل الفترة"],
-        ...(mkey ? [["رصيد أول الشهر (الباقي من الشهور اللي قبلها)", Number(opening.toFixed(2))]] : []),
-        ["إجمالي اللي أودعته", totDep],
-        ["إجمالي اللي صرفته", totExp],
+        ...(mkey ? [["رصيد أول الشهر (الباقي من الشهور الذي قبلها)", Number(opening.toFixed(2))]] : []),
+        ["إجمالي الذي أودعته", totDep],
+        ["إجمالي الذي صرفته", totExp],
         ["الباقي في المحفظة", Number((opening + totDep - totExp).toFixed(2))],
       ];
       if (mkey) {
@@ -973,7 +973,7 @@ export default function PersonalExpenses() {
       const walletAoa: (string | number)[][] = [
         ["التاريخ", "الوقت", "النوع", "البيان", "أودعت (ج.م)", "صرفت (ج.م)", "الباقي بعد الحركة (ج.م)"],
       ];
-      if (mkey && opening !== 0) walletAoa.push([`01/${mkey.split("-")[1]}/${mkey.split("-")[0]}`, "", "رصيد سابق", "الباقي من الشهور اللي قبلها", "", "", Number(opening.toFixed(2))]);
+      if (mkey && opening !== 0) walletAoa.push([`01/${mkey.split("-")[1]}/${mkey.split("-")[0]}`, "", "رصيد سابق", "الباقي من الشهور الذي قبلها", "", "", Number(opening.toFixed(2))]);
       for (const mv of moves) {
         balance += mv.kind === "dep" ? mv.amount : -mv.amount;
         walletAoa.push([
@@ -1121,7 +1121,7 @@ export default function PersonalExpenses() {
                   </div>
                   <div className="max-h-80 overflow-y-auto">
                     {alerts.length === 0 ? (
-                      <div className="p-6 text-center text-sm text-muted-foreground">مفيش تنبيهات دلوقتي 🎉</div>
+                      <div className="p-6 text-center text-sm text-muted-foreground">لا توجد تنبيهات الآن 🎉</div>
                     ) : alerts.map((a, i) => {
                       const tone =
                         a.tone === "good" ? "from-emerald-500/15 border-r-emerald-500 text-emerald-700 dark:text-emerald-300"
@@ -1229,7 +1229,7 @@ export default function PersonalExpenses() {
                           )
                         }
                       >
-                        {allYear ? "إلغاء السنة" : "اختار السنة كلها"}
+                        {allYear ? "إلغاء السنة" : "اختر السنة كلها"}
                       </button>
                     </div>
                     {months.map(m => (
@@ -1251,7 +1251,7 @@ export default function PersonalExpenses() {
 
             <div className="p-2 border-t flex items-center justify-between">
               <span className="text-[11px] text-muted-foreground">
-                {isAll ? "مفيش شهور محددة = الإجمالي" : `${selMonths.length.toLocaleString("ar-EG")} شهر مختار`}
+                {isAll ? "لا يوجد شهور محددة = الإجمالي" : `${selMonths.length.toLocaleString("ar-EG")} شهر مختار`}
               </span>
               <Button size="sm" className="h-8 text-xs" onClick={() => setPeriodOpen(false)}>تم</Button>
             </div>
@@ -1279,7 +1279,7 @@ export default function PersonalExpenses() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <Filter className="w-4 h-4 text-primary" /> بحث متقدم
-            <span className="text-[11px] font-normal text-muted-foreground">— أي فلتر هنا بيتطبق على الصفحة كلها</span>
+            <span className="text-[11px] font-normal text-muted-foreground">— أي فلتر هنا يتم تطبيقه على الصفحة كلها</span>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={clearFilters}><X className="w-4 h-4 ml-1" />مسح الفلاتر</Button>
@@ -1332,12 +1332,12 @@ export default function PersonalExpenses() {
                     كل التصنيفات
                   </Button>
                   <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setFilterCats([...allCategories])}>
-                    اختار الكل
+                    اختر الكل
                   </Button>
                 </div>
                 <div className="max-h-[280px] overflow-y-auto p-2">
                   {allCategories.length === 0 && (
-                    <div className="text-xs text-muted-foreground p-2">مفيش تصنيفات لسه</div>
+                    <div className="text-xs text-muted-foreground p-2">لا توجد تصنيفات لسه</div>
                   )}
                   {allCategories.map(c => (
                     <label key={c} className="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-accent/30 cursor-pointer">
@@ -1404,7 +1404,7 @@ export default function PersonalExpenses() {
                         : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                     }`}>
                       {flat ? <Minus className="w-3.5 h-3.5" /> : up ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-                      {flat ? "زي الشهر اللي فات" : `${up ? "+" : "−"}${Math.abs(d.pct).toFixed(1)}% (${EGP(Math.abs(d.diff))}) عن ${monthLabel(d.prevKey)}`}
+                      {flat ? "زي الشهر الذي فات" : `${up ? "+" : "−"}${Math.abs(d.pct).toFixed(1)}% (${EGP(Math.abs(d.diff))}) عن ${monthLabel(d.prevKey)}`}
                     </div>
                   );
                 })()}
@@ -1460,11 +1460,11 @@ export default function PersonalExpenses() {
         </div>
         {balRemaining < 0 && (
           <div className="mt-3 text-xs font-bold text-red-700 dark:text-red-300 bg-red-500/10 border border-red-500/40 rounded-lg px-3 py-2">
-            ⚠️ صرفت أكتر من اللي أودعته بـ {EGP(Math.abs(balRemaining))} {isAll ? "إجمالاً" : "في الفترة دي"}
+            ⚠️ صرفت أكتر من الذي أودعته بـ {EGP(Math.abs(balRemaining))} {isAll ? "إجمالاً" : "في هذه الفترة"}
           </div>
         )}
         {balDeposited === 0 && (
-          <div className="mt-3 text-xs text-muted-foreground">لسه مسجلتش أي إيداع — دوس «إيداع جديد» وسجّل ميزانية الشهر 👆</div>
+          <div className="mt-3 text-xs text-muted-foreground">لسه مسجلتش أي إيداع — اضغط «إيداع جديد» وسجّل ميزانية الشهر 👆</div>
         )}
       </Card>
 
@@ -1565,7 +1565,7 @@ export default function PersonalExpenses() {
             <Card className="p-5">
               <div className="text-sm font-bold mb-1">متوسط المصاريف الشهرية — لكل سنة</div>
               <div className="text-xs text-muted-foreground mb-4">
-                بنقسم إجمالي مصاريف السنة على عدد الشهور اللي فيها حركة فعلاً
+                بنقسم إجمالي مصاريف السنة على عدد الشهور الذي فيها حركة فعلاً
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {yearlyAverages.map(y => {
@@ -1599,7 +1599,7 @@ export default function PersonalExpenses() {
                         />
                       </div>
                       <div className="mt-1 text-[10px] text-muted-foreground">
-                        صرفت {pct.toFixed(0)}% من اللي أودعته السنة دي
+                        صرفت {pct.toFixed(0)}% من الذي أودعته هذه السنة
                       </div>
 
                       <div className="mt-3 pt-3 border-t grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
@@ -1671,11 +1671,11 @@ export default function PersonalExpenses() {
               </div>
             </div>
             <div className="rounded-xl border border-primary/30 bg-primary/10 p-4">
-              <div className="text-xs text-primary flex items-center gap-1"><TrendingUp className="w-3.5 h-3.5" /> مقارنة بالشهر اللي فات</div>
+              <div className="text-xs text-primary flex items-center gap-1"><TrendingUp className="w-3.5 h-3.5" /> مقارنة بالشهر الذي فات</div>
               <div className="mt-2">
                 {(() => {
                   const d = singleMonth ? monthDelta(singleMonth) : null;
-                  if (!d) return <div className="text-sm text-muted-foreground">المقارنة بتظهر لما تختار شهر واحد</div>;
+                  if (!d) return <div className="text-sm text-muted-foreground">المقارنة تظهر لما تختار شهر واحد</div>;
                   const up = d.diff > 0, flat = Math.abs(d.diff) < 0.005;
                   return (
                     <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold ${
@@ -1684,7 +1684,7 @@ export default function PersonalExpenses() {
                         : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                     }`}>
                       {flat ? <Minus className="w-3.5 h-3.5" /> : up ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-                      {flat ? "زي الشهر اللي فات" : `${up ? "+" : "−"}${Math.abs(d.pct).toFixed(1)}% (${EGP(Math.abs(d.diff))})`}
+                      {flat ? "زي الشهر الذي فات" : `${up ? "+" : "−"}${Math.abs(d.pct).toFixed(1)}% (${EGP(Math.abs(d.diff))})`}
                     </div>
                   );
                 })()}
@@ -1750,7 +1750,7 @@ export default function PersonalExpenses() {
                   </div>
                 </td></tr>
               ) : visible.map(r => (
-                <tr key={r.id} onClick={() => openCategory(r.category)} title="دوس عشان تشوف كل مصاريف التصنيف ده" className="border-t hover:bg-primary/5 transition-colors cursor-pointer">
+                <tr key={r.id} onClick={() => openCategory(r.category)} title="اضغط لأن تشوف كل مصاريف هذا التصنيف" className="border-t hover:bg-primary/5 transition-colors cursor-pointer">
                   <td className="p-3 whitespace-nowrap text-muted-foreground">{fmtDT(r.expense_datetime)}</td>
                   <td className="p-3 font-semibold">{r.description}</td>
                   <td className="p-3">
@@ -1783,7 +1783,7 @@ export default function PersonalExpenses() {
         </div>
         <div className="px-4 py-2.5 text-[11px] text-muted-foreground border-t bg-muted/30 flex items-center gap-1.5">
           <Tag className="w-3.5 h-3.5 shrink-0" />
-          دوس على أي صف عشان تفتح كل مصاريف التصنيف ده وتفلترها بالتاريخ براحتك
+          اضغط على أي صف لأن تفتح كل مصاريف هذا التصنيف وتفلترها بالتاريخ براحتك
         </div>
       </Card>
       )}
@@ -1853,7 +1853,7 @@ export default function PersonalExpenses() {
                 </div>
                 <div>
                   <div>{catDetail || "بدون تصنيف"}</div>
-                  <div className="text-xs font-normal text-muted-foreground mt-0.5">كل مصاريف التصنيف ده من أول يوم — فلتر بالتاريخ براحتك</div>
+                  <div className="text-xs font-normal text-muted-foreground mt-0.5">كل مصاريف هذا التصنيف من أول يوم — فلتر بالتاريخ براحتك</div>
                 </div>
               </DialogTitle>
             </DialogHeader>
@@ -1862,7 +1862,7 @@ export default function PersonalExpenses() {
           {/* ملخص سريع: صرفت كام؟ */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 p-4 pb-2">
             {[
-              { label: "إجمالي اللي اتصرف", value: catStats.total, unit: "ج.م", cls: "from-rose-500/15 to-rose-500/5 border-rose-400/30 text-rose-600 dark:text-rose-400" },
+              { label: "إجمالي الذي تم صرفه", value: catStats.total, unit: "ج.م", cls: "from-rose-500/15 to-rose-500/5 border-rose-400/30 text-rose-600 dark:text-rose-400" },
               { label: "عدد العمليات", value: catStats.count, unit: "", cls: "from-sky-500/15 to-sky-500/5 border-sky-400/30 text-sky-600 dark:text-sky-400" },
               { label: "متوسط العملية", value: catStats.avg, unit: "ج.م", cls: "from-amber-500/15 to-amber-500/5 border-amber-400/30 text-amber-600 dark:text-amber-400" },
               { label: "أكبر مصروف", value: catStats.max, unit: "ج.م", cls: "from-violet-500/15 to-violet-500/5 border-violet-400/30 text-violet-600 dark:text-violet-400" },
@@ -1913,7 +1913,7 @@ export default function PersonalExpenses() {
               <Input type="date" value={catTo} onChange={e => setCatTo(e.target.value)} className="h-9 w-36" />
             </div>
             <div className="flex gap-1.5 flex-wrap">
-              <Button size="sm" variant="outline" className="h-9 text-xs" onClick={catPresetThisMonth}>الشهر ده</Button>
+              <Button size="sm" variant="outline" className="h-9 text-xs" onClick={catPresetThisMonth}>هذا الشهر</Button>
               <Button size="sm" variant="outline" className="h-9 text-xs" onClick={catPresetLast3M}>آخر ٣ شهور</Button>
               <Button size="sm" variant={!catFrom && !catTo ? "default" : "ghost"} className="h-9 text-xs" onClick={catPresetAll}>كل التواريخ</Button>
             </div>
@@ -1941,7 +1941,7 @@ export default function PersonalExpenses() {
                   {catRows.length === 0 ? (
                     <tr><td colSpan={canEdit ? 6 : 5} className="p-8 text-center text-muted-foreground">
                       <Receipt className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                      مفيش مصاريف في الفترة دي للتصنيف ده
+                      لا يوجد مصاريف في هذه الفترة للتصنيف هذا
                     </td></tr>
                   ) : catRows.map(r => (
                     <tr key={r.id} className="border-b last:border-0 hover:bg-primary/5 transition-colors">
@@ -2009,7 +2009,7 @@ export default function PersonalExpenses() {
             {formErrors.length > 0 && (
               <div className="rounded-xl border border-red-400/60 bg-gradient-to-l from-red-500/15 to-red-500/5 p-3.5 animate-fade-in shadow-sm">
                 <div className="flex items-center gap-2 font-extrabold text-red-700 dark:text-red-300 text-sm">
-                  <AlertTriangle className="w-4 h-4 shrink-0" /> ناقصك شوية حاجات قبل الحفظ:
+                  <AlertTriangle className="w-4 h-4 shrink-0" /> ناقصك قليلاً أشياء قبل الحفظ:
                 </div>
                 <ul className="mt-2 space-y-1.5">
                   {formErrors.map(e => (
@@ -2129,7 +2129,7 @@ export default function PersonalExpenses() {
           <AlertDialogHeader>
             <AlertDialogTitle>إلغاء المصروف؟</AlertDialogTitle>
             <AlertDialogDescription>
-              "{delRow?.description}" بمبلغ {delRow ? Number(delRow.amount).toLocaleString("ar-EG") : ""} ج.م هيتلغي ويخرج من الإجماليات، ويفضل ظاهر في «الملغاة» بسببه.
+              "{delRow?.description}" بمبلغ {delRow ? Number(delRow.amount).toLocaleString("ar-EG") : ""} ج.م سيتم إلغاؤه ويخرج من الإجماليات، ويفضل ظاهر في «الملغاة» بسببه.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <Input value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="سبب الإلغاء (مطلوب)" />
@@ -2164,7 +2164,7 @@ export default function PersonalExpenses() {
             {depErrors.length > 0 && (
               <div className="rounded-xl border border-red-400/60 bg-gradient-to-l from-red-500/15 to-red-500/5 p-3.5 animate-fade-in shadow-sm">
                 <div className="flex items-center gap-2 font-extrabold text-red-700 dark:text-red-300 text-sm">
-                  <AlertTriangle className="w-4 h-4 shrink-0" /> ناقصك شوية حاجات قبل الحفظ:
+                  <AlertTriangle className="w-4 h-4 shrink-0" /> ناقصك قليلاً أشياء قبل الحفظ:
                 </div>
                 <ul className="mt-2 space-y-1.5">
                   {depErrors.map(e => (
@@ -2280,7 +2280,7 @@ export default function PersonalExpenses() {
           <AlertDialogHeader>
             <AlertDialogTitle>إلغاء الإيداع؟</AlertDialogTitle>
             <AlertDialogDescription>
-              "{delDep?.description || "إيداع"}" بمبلغ {delDep ? Number(delDep.amount).toLocaleString("ar-EG") : ""} ج.م هيتلغي ويخرج من الإجماليات، ويفضل ظاهر في «الملغاة» بسببه.
+              "{delDep?.description || "إيداع"}" بمبلغ {delDep ? Number(delDep.amount).toLocaleString("ar-EG") : ""} ج.م سيتم إلغاؤه ويخرج من الإجماليات، ويفضل ظاهر في «الملغاة» بسببه.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <Input value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="سبب الإلغاء (مطلوب)" />

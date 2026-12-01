@@ -55,7 +55,7 @@ export default function Plans() {
     const { error } = await (supabase.rpc as any)("super_plan_save", { p: edit });
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error));
-    toast.success("اتحفظت الباقة");
+    toast.success("تم حفظ الباقة");
     setEdit(null); load();
   };
   const remove = async (p: Plan) => {
@@ -76,7 +76,7 @@ export default function Plans() {
 
   return (
     <SuperAdminLayout>
-      <PageHeader title="الباقات والاشتراكات" subtitle="كل باقة: سعرها الشهري والسنوي، الخصم، الحدود، والخصائص اللي بتفتحها"
+      <PageHeader title="الباقات والاشتراكات" subtitle="كل باقة: سعرها الشهري والسنوي، الخصم، الحدود، والخصائص الذي بتفتحها"
         actions={<Button onClick={() => setEdit({ ...EMPTY })}><Plus className="w-4 h-4" /> باقة جديدة</Button>} />
       {!plans ? <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div> : (
         <>
@@ -121,7 +121,7 @@ export default function Plans() {
                       <td className="px-3 py-2 tabular-nums">{o.days_left == null ? "—" : `${o.days_left} يوم`}</td>
                       <td className="px-3 py-2"><Badge variant="outline">{statusLabel(o.status)}</Badge></td>
                       <td className="px-3 py-2 tabular-nums">{o.unlimited ? "—" : money(o.amount_due)}</td>
-                      <td className="px-3 py-2">{o.plan == null ? "—" : o.paid ? <Badge className="bg-success/15 text-success border-success/30">مدفوع</Badge> : <Badge className="bg-destructive/15 text-destructive border-destructive/30">مش مدفوع</Badge>}</td>
+                      <td className="px-3 py-2">{o.plan == null ? "—" : o.paid ? <Badge className="bg-success/15 text-success border-success/30">مدفوع</Badge> : <Badge className="bg-destructive/15 text-destructive border-destructive/30">غير مدفوع</Badge>}</td>
                     </tr>
                   ))}
                 </tbody>

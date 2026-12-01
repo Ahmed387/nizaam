@@ -37,7 +37,7 @@ export default function Login() {
     else if (can("admin_reports_hub.view")) nav("/admin/reports-hub", { replace: true });
     else if (branches[0]) nav(`/branch/${branches[0].id}/dashboard`, { replace: true });
     else if (roles.length > 0) nav("/admin/dashboard", { replace: true });
-    else toast.error("حسابك غير مرتبط بأي فرع أو صلاحية — كلّم مدير الشركة");
+    else toast.error("حسابك غير مرتبط بأي فرع أو صلاحية — تواصل مع مدير الشركة");
   }, [user, isAdmin, isSuperAdmin, branches, loading, hasRole, nav, ctxReady, roles, can]);
 
   // ONE door (owner 2026-11-29): email OR mobile + password through `guarded-login` (lockout, number → email on the
@@ -76,7 +76,7 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-background">
       <Helmet>
         <title>تسجيل الدخول | Nizam</title>
-        <meta name="description" content="ادخل إلى حساب Nizam لإدارة المتاجر متعددة الفروع: مبيعات، مخزون، خزنة، موظفين وتقارير في مكان واحد." />
+        <meta name="description" content="ادخل إلى حساب Nizam لإدارة المتاجر متعددة الفروع: مبيعات، مخزون، خزينة، موظفين وتقارير في مكان واحد." />
         <link rel="canonical" href="https://nizaam.lovable.app/login" />
         <meta property="og:title" content="تسجيل الدخول | Nizam" />
         <meta property="og:url" content="https://nizaam.lovable.app/login" />
@@ -122,7 +122,7 @@ export default function Login() {
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "تسجيل الدخول"}
           </Button>
           <p className="text-xs text-muted-foreground text-center">
-            دخول موحّد للمدير والموظف — النظام بيحدد صلاحياتك وصفحتك تلقائياً.
+            دخول موحّد للمدير والموظف — النظام يحدد صلاحياتك وصفحتك تلقائياً.
           </p>
           <div className="text-center">
             <a href="/forgot-password" className="text-xs text-primary hover:underline font-medium">

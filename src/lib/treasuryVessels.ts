@@ -29,14 +29,14 @@ export function methodOfWord(w: string | null | undefined, custom: Record<string
 /** what a vessel card shows, in words (owner 2026-11-26: «وسائل أخرى … مفيش فيها اي توضيح») */
 export function vesselMeaning(method: string, label: string, kind?: string | null): string {
   switch (method) {
-    case "cash": return "الكاش اللي دخل درج الفرع واللي طلع منه في الفترة اللي فوق.";
-    case "vodafone": return "اللي اتحوّل على محافظ الفرع (فودافون كاش وغيرها) واللي اتبعت منها في الفترة اللي فوق.";
-    case "instapay": return "اللي دخل على انستاباي واللي اتبعت منه في الفترة اللي فوق.";
-    case "bank": return "اللي دخل الحساب البنكي واللي طلع منه في الفترة اللي فوق.";
+    case "cash": return "الكاش الذي دخل درج الفرع واللي طلع منه في الفترة التي فوق.";
+    case "vodafone": return "الذي اتحوّل على محافظ الفرع (فودافون كاش وغيرها) واللي اتبعت منها في الفترة التي فوق.";
+    case "instapay": return "الذي دخل على انستاباي واللي اتبعت منه في الفترة التي فوق.";
+    case "bank": return "الذي دخل الحساب البنكي واللي طلع منه في الفترة التي فوق.";
   }
   if (kind === "virtual")
-    return `«${label}» وعاء حسابي، مش فلوس في درج أو محفظة: بيتسجّل عليه اللي بيتخصم أو بيتحسب كعرض. هنا اللي اتسجّل عليه وطلع منه في الفترة اللي فوق.`;
-  return `«${label}» وعاء اتعمل من الإعدادات (وسائل الدفع). هنا اللي دخله وطلع منه في الفترة اللي فوق.`;
+    return `«${label}» وعاء حسابي، غير أموال في درج أو محفظة: بيتسجّل عليه الذي يتم خصمه أو يتم احتسابه كعرض. هنا الذي اتسجّل عليه وطلع منه في الفترة التي فوق.`;
+  return `«${label}» وعاء تم إنشاؤه من الإعدادات (وسائل الدفع). هنا الذي دخله وطلع منه في الفترة التي فوق.`;
 }
 
 /** a click on a treasury card / account row → what «حركات الخزنة» shows (0287) */
@@ -58,11 +58,11 @@ export interface DetailFilter {
 
 export function detailFilter(d: TreasuryDetail): DetailFilter {
   switch (d.kind) {
-    case "balance": return { label: "كل حركات الخزنة من أول يوم (كل الأوعية)", type: "all", method: null, allTime: true };
-    case "income": return { label: "اللي دخل الخزنة بس في الفترة دي", type: "income", method: null, allTime: false };
-    case "expense": return { label: "اللي خرج من الخزنة بس في الفترة دي", type: "expense", method: null, allTime: false };
-    case "net": return { label: "كل حركات الفترة دي (دخل وخرج)", type: "all", method: null, allTime: false };
-    case "channel": return { label: `حركات «${d.label}» في الفترة دي`, type: "all", method: d.method, allTime: false };
+    case "balance": return { label: "كل حركات الخزينة من أول يوم (كل الأوعية)", type: "all", method: null, allTime: true };
+    case "income": return { label: "الذي دخل الخزينة بس في هذه الفترة", type: "income", method: null, allTime: false };
+    case "expense": return { label: "الذي خرج من الخزينة بس في هذه الفترة", type: "expense", method: null, allTime: false };
+    case "net": return { label: "كل حركات هذه الفترة (دخل وخرج)", type: "all", method: null, allTime: false };
+    case "channel": return { label: `حركات «${d.label}» في هذه الفترة`, type: "all", method: d.method, allTime: false };
     case "account": return {
       label: `حركات «${d.accountName}» على ${d.methodLabel} من أول يوم`, type: "all", method: d.method, allTime: true,
       account: { id: d.accountId },

@@ -34,7 +34,7 @@ describe("ربط تليجرام — easy for every company (owner 2026-11-18 «�
     expect(steps.textContent).toContain("صوّر الكود");
     expect(steps.textContent).toContain("6 أرقام");
     expect(steps.textContent).toContain("15 دقيقة");
-    expect(steps.textContent).toContain("ابعت رسالة تجربة");
+    expect(steps.textContent).toContain("أرسل رسالة تجربة");
   });
 
   it("personal: QR, the 6-digit code big, open Telegram, WhatsApp to the saved mobile, copy", async () => {
@@ -44,13 +44,13 @@ describe("ربط تليجرام — easy for every company (owner 2026-11-18 «�
     expect((await screen.findByTestId("tg-qr")).getAttribute("src")).toBe("data:image/png;base64,QR");
     expect(screen.getByTestId("tg-code").textContent).toBe("004 512");
     expect(screen.getByRole("link", { name: /افتح تليجرام/ }).getAttribute("href")).toBe(OWNER_URL);
-    expect(screen.getByRole("link", { name: /ابعت اللينك واتساب/ }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/201001234567\?text=/);
+    expect(screen.getByRole("link", { name: /أرسل الرابط واتساب/ }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/201001234567\?text=/);
     expect(box.textContent).toMatch(/باقي 1[45]:\d\d/);
   });
 
   it("group: steps, QR of the add-to-group link and «/link» typed in the group as a fallback", async () => {
     render(<OwnerContactTelegram />);
-    expect((await screen.findByTestId("tg-group-steps")).textContent).toContain("اختار الجروب");
+    expect((await screen.findByTestId("tg-group-steps")).textContent).toContain("اختر الجروب");
     fireEvent.click(screen.getByRole("button", { name: /اربط الجروب/ }));
     const box = await screen.findByTestId("tg-invite-group");
     expect(screen.getByRole("link", { name: /افتح تليجرام/ }).getAttribute("href")).toBe(GROUP_URL);
@@ -75,9 +75,9 @@ describe("ربط تليجرام — easy for every company (owner 2026-11-18 «�
     status = { owner_linked: false, group_linked: true, docs_enabled: true, docs_sent_today: 7, docs_failed: 0 };
     render(<OwnerContactTelegram />);
     const box = await screen.findByTestId("tg-docs");
-    expect(box.textContent).toContain("ابعت كل المستندات على الجروب");
-    expect(box.textContent).toContain("اتبعت النهارده: 7");
-    fireEvent.click(screen.getByRole("switch", { name: /ابعت كل المستندات/ }));
+    expect(box.textContent).toContain("أرسل كل المستندات على الجروب");
+    expect(box.textContent).toContain("اتبعت اليوم: 7");
+    fireEvent.click(screen.getByRole("switch", { name: /أرسل كل المستندات/ }));
     await act(async () => { await Promise.resolve(); });
     expect(rpc).toHaveBeenCalledWith("tg_docs_set", { p_enabled: false });
   });

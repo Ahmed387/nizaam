@@ -93,7 +93,7 @@ export default function AgingReport() {
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-lg flex items-center gap-2">
             {isD ? <ArrowDownLeft className="w-5 h-5 text-success" /> : <ArrowUpRight className="w-5 h-5 text-destructive" />}
-            {isD ? "حسابات مدينة — لنا عندهم" : "حسابات دائنة — علينا ليهم"}
+            {isD ? "حسابات مدينة — لنا عندهم" : "حسابات دائنة — علينا لهم"}
             {sums.b4 > 0 && <Badge variant="destructive" className="mr-2"><AlertTriangle className="w-3 h-3 ml-1" />أكثر من 120 يوم</Badge>}
           </CardTitle></CardHeader>
           <CardContent>
@@ -107,12 +107,12 @@ export default function AgingReport() {
                     <TableHead className="text-right">الرصيد</TableHead>
                     <TableHead className="text-right">{isD ? "مدين من يوم" : "دائن من يوم"}</TableHead>
                     <TableHead className="text-right">بقاله (يوم)</TableHead>
-                    <TableHead className="text-right">{isD ? "آخر تحصيل / فلوس" : "آخر سداد / فلوس"}</TableHead>
+                    <TableHead className="text-right">{isD ? "آخر تحصيل / أموال" : "آخر سداد / أموال"}</TableHead>
                     <TableHead className="text-right">آخر حركة</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {list.length === 0 && <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-6">مفيش حسابات</TableCell></TableRow>}
+                  {list.length === 0 && <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-6">لا توجد حسابات</TableCell></TableRow>}
                   {list.map((r) => (
                     <TableRow key={r.contact_id} className="cursor-pointer hover:bg-muted/40" onClick={() => nav(`/admin/contacts/${r.contact_id}`)}>
                       <TableCell className="tabular-nums">{r.account_no ?? "—"}</TableCell>
@@ -139,7 +139,7 @@ export default function AgingReport() {
   return (
     <AdminLayout>
       <div dir="rtl" className="text-right space-y-6">
-        <PageHeader title={fin("aging")} subtitle={`رصيد كل حساب وبقاله قد إيه مدين أو دائن — ${asOf && asOf < cairoTodayDay() ? "حتى " + formatDate(asOf) : "النهارده"} — ${branchLabel}`} />
+        <PageHeader title={fin("aging")} subtitle={`رصيد كل حساب وبقاله قد إيه مدين أو دائن — ${asOf && asOf < cairoTodayDay() ? "حتى " + formatDate(asOf) : "اليوم"} — ${branchLabel}`} />
 
         <Card>
           <CardContent className="pt-6 flex flex-wrap gap-4 items-end">
@@ -162,7 +162,7 @@ export default function AgingReport() {
               <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث..." />
             </div>
             <p className="text-xs text-muted-foreground w-full">
-              الرصيد = الحساب الجاري (نفس رصيد صفحة العملاء والموردين). «بقاله» = من آخر مرة الرصيد اتقلب أو اتصفّر لحد التاريخ ده. اضغط على كارت المدة عشان تفلتر بيه.
+              الرصيد = الحساب الجاري (نفس رصيد صفحة العملاء والموردين). «بقاله» = من آخر مرة الرصيد اتقلب أو اتصفّر لحد هذا التاريخ. اضغط على كارت المدة لأن تفلتر بيه.
             </p>
           </CardContent>
         </Card>

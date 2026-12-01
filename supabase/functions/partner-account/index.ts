@@ -13,10 +13,10 @@ const reply = (b: unknown, status = 200) =>
 const fail = (error: string) => reply({ error });
 const friendlyAuthError = (raw?: string | null) => {
   const m = String(raw ?? "").toLowerCase();
-  if (m.includes("weak") || m.includes("pwned") || m.includes("easy to guess")) return "كلمة السر ضعيفة — اختار كلمة أقوى فيها حروف وأرقام";
-  if (m.includes("already")) return "الإيميل ده عنده حساب بالفعل";
+  if (m.includes("weak") || m.includes("pwned") || m.includes("easy to guess")) return "كلمة السر ضعيفة — اختر كلمة أقوى فيها حروف وأرقام";
+  if (m.includes("already")) return "هذا الإيميل عنده حساب بالفعل";
   if (m.includes("invalid email")) return "اكتب إيميل صحيح";
-  if (m.includes("rate limit") || m.includes("too many")) return "محاولات كتير — استنى شوية وجرّب تاني";
+  if (m.includes("rate limit") || m.includes("too many")) return "محاولات كتير — استنى قليلاً وجرّب تاني";
   return "حصل خطأ — جرّب تاني";
 };
 
@@ -48,10 +48,10 @@ Deno.serve(async (req) => {
       const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", callerId);
       owner = (roles ?? []).some((r: any) => r.role === "owner");
     }
-    if (!owner) return fail("حساب الشريك بيتعمل من المالك بس");
+    if (!owner) return fail("حساب الشريك يتم إنشاؤه من المالك بس");
 
     const { data: me } = await admin.from("profiles").select("tenant_id, name").eq("id", callerId).maybeSingle();
-    if (!me?.tenant_id) return fail("حسابك مش مربوط بشركة");
+    if (!me?.tenant_id) return fail("حسابك غير مربوط بشركة");
     const tenant = me.tenant_id as string;
 
     const body = await req.json().catch(() => ({}));
@@ -62,9 +62,9 @@ Deno.serve(async (req) => {
 
     const { data: partner } = await admin.from("equity_partners").select("id, name, tenant_id, employee_id")
       .eq("id", partnerId).maybeSingle();
-    if (!partner || partner.tenant_id !== tenant) return fail("الشريك مش موجود");
+    if (!partner || partner.tenant_id !== tenant) return fail("الشريك غير موجود");
     const { data: linked } = await admin.from("partner_users").select("id").eq("partner_id", partnerId).limit(1);
-    if (linked?.length) return fail("الشريك ده عنده حساب بالفعل");
+    if (linked?.length) return fail("هذا الشريك عنده حساب بالفعل");
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("اكتب إيميل صحيح");
     if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
     if (phone && !/^01[0-9]{9}$/.test(phone)) return fail("رقم الموبايل لازم يبقى 11 رقم ويبدأ بـ 01");
     if (phone) {
       const { data: taken } = await admin.from("profiles").select("id").eq("login_phone", phone).limit(1);
-      if (taken?.length) return fail("الرقم ده رقم دخول لحساب تاني");
+      if (taken?.length) return fail("هذا الرقم رقم دخول لحساب تاني");
     }
 
     const { data: created, error: createErr } = await admin.auth.admin.createUser({
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
     });
     if (createErr || !created?.user) {
       const msg = String(createErr?.message ?? "").toLowerCase();
-      if (msg.includes("already")) return fail("الإيميل ده عنده حساب بالفعل — لو صاحبه موظف عندنا اختار «موظف موجود»");
+      if (msg.includes("already")) return fail("هذا الإيميل عنده حساب بالفعل — لو صاحبه موظف عندنا اختر «موظف موجود»");
       return fail(friendlyAuthError(createErr?.message));
     }
     const userId = created.user.id;

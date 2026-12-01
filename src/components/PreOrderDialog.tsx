@@ -74,7 +74,7 @@ export function PreOrderDialog({
     if (deposit < 0 || deposit > total) return toast.error("مبلغ العربون غير صحيح");
     // 0244: رقم العملية optional; our account required when the vessel has accounts
     if (deposit > 0 && payment !== "cash" && vesselAccountError({ method: payment, transfer_to_account: transferAccount }))
-      return toast.error("اختار حسابنا اللي العربون اتحول عليه");
+      return toast.error("اختر حسابنا الذي العربون تم تحويله عليه");
 
     setBusy(true);
     try {

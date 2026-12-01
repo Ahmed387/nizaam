@@ -53,7 +53,7 @@ export default function ChartOfAccounts() {
       account_type: form.account_type, normal_balance: form.normal_balance, is_system: false,
     } as any);
     if (error) { toast.error(error.message); return; }
-    toast.success("تم إضافة الحساب");
+    toast.success("تمت إضافة الحساب");
     setOpen(false);
     setForm({ code: "", name: "", name_ar: "", account_type: "asset", normal_balance: "debit" });
     load();

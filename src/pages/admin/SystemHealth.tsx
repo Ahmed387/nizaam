@@ -170,48 +170,48 @@ export default function SystemHealth() {
   // Issues in colloquial Arabic + explicit "اعمل إيه"
   const issues: IssueItem[] = [
     ...shares.filter(s => !s.ok).map(s => ({
-      title: `نسب الشركاء في الشركة ${s.tenant_id?.slice(0,8)} مش بتساوي 100% (رأس المال: ${s.capital_pct}%، التشغيل: ${s.operating_pct}%)`,
-      how: "اعمل إيه؟ ادخل على «إدارة الشركاء» وعدّل النسب لحد ما مجموع رأس المال = 100% ومجموع التشغيل = 100%.",
+      title: `نسب الشركاء في الشركة ${s.tenant_id?.slice(0,8)} غير بتساوي 100% (رأس المال: ${s.capital_pct}%، التشغيل: ${s.operating_pct}%)`,
+      how: "أنشئ إيه؟ ادخل على «إدارة الشركاء» وعدّل النسب لحد ما مجموع رأس المال = 100% ومجموع التشغيل = 100%.",
     })),
     ...tb.filter(t => !t.ok).map(t => ({
-      title: `ميزان المراجعة مش متوازن — فيه فرق ${fmt(t.diff)} جنيه بين المدين والدائن`,
-      how: "اعمل إيه؟ روح على «القيود اليومية» ودوّر على آخر قيد اتسجل، غالباً فيه قيد ناقص طرف. لو مش عارف السبب، كلّم الدعم الفني.",
+      title: `ميزان المراجعة غير متوازن — فيه فرق ${fmt(t.diff)} جنيه بين المدين والدائن`,
+      how: "أنشئ إيه؟ انتقل إلى «القيود اليومية» ودوّر على آخر قيد تم تسجيله، غالباً فيه قيد ناقص طرف. لو غير عارف السبب، تواصل مع الدعم الفني.",
     })),
     ...pb.filter(p => !p.ok).map(p => ({
-      title: `رصيد الشريك ${p.name} في الجدول (${fmt(p.stored_balance)}) مش بيساوي مجموع حركاته (${fmt(p.computed_from_tx)})`,
-      how: "اعمل إيه؟ ادخل صفحة الشريك واعمل «إعادة حساب الرصيد» — لو المشكلة فضلت، معناها فيه حركة ناقصة أو مكررة، افتح كشف حساب الشريك وراجع الحركات.",
+      title: `رصيد الشريك ${p.name} في الجدول (${fmt(p.stored_balance)}) غير بيساوي مجموع حركاته (${fmt(p.computed_from_tx)})`,
+      how: "أنشئ إيه؟ ادخل صفحة الشريك واعمل «إعادة حساب الرصيد» — لو المشكلة فضلت، معناها فيه حركة ناقصة أو مكررة، افتح كشف حساب الشريك وراجع الحركات.",
     })),
     ...cashRec.filter(c => !c.ok).map(c => ({
-      title: `🚨 فرق في الكاش! الخزنة الفعلية معاها (${fmt(c.physical_cash)}) والدفاتر بتقول (${fmt(c.gl_cash)}) — الفرق ${fmt(c.diff)} جنيه`,
-      how: "اعمل إيه؟ ده أخطر تنبيه. افتح «ملخص الخزائن» وراجع آخر الحركات، وقارنها بالقيود في الأستاذ العام حساب 1100. غالباً فيه حركة نقدية اتسجلت في مكان من غير التاني.",
+      title: `🚨 فرق في الكاش! الخزينة الفعلية معاها (${fmt(c.physical_cash)}) والدفاتر بتقول (${fmt(c.gl_cash)}) — الفرق ${fmt(c.diff)} جنيه`,
+      how: "أنشئ إيه؟ هذا أخطر تنبيه. افتح «ملخص الخزائن» وراجع آخر الحركات، وقارنها بالقيود في الأستاذ العام حساب 1100. غالباً فيه حركة نقدية تم تسجيلها في مكان من غير التاني.",
     })),
     ...(Number(orphans.orphan_invoice_items||0) > 0 ? [{
       title: `فيه ${orphans.orphan_invoice_items} عناصر فواتير مالهاش فاتورة أصلية (يتيمة)`,
-      how: "اعمل إيه؟ دي بيانات قديمة اتسابت بالغلط، كلّم الدعم الفني علشان يعمل تنظيف.",
+      how: "أنشئ إيه؟ هذه بيانات قديمة اتسابت بالغلط، تواصل مع الدعم الفني لأن يعمل تنظيف.",
     }] : []),
     ...(Number(orphans.orphan_journal_lines||0) > 0 ? [{
       title: `فيه ${orphans.orphan_journal_lines} سطور قيود يومية مالهاش قيد أصلي`,
-      how: "اعمل إيه؟ نفس اللي فوق، دي بيانات محتاجة تنظيف من الدعم.",
+      how: "أنشئ إيه؟ نفس الذي فوق، هذه بيانات محتاجة تنظيف من الدعم.",
     }] : []),
     ...(Number(orphans.orphan_payments||0) > 0 ? [{
       title: `فيه ${orphans.orphan_payments} دفعات مالهاش فاتورة`,
-      how: "اعمل إيه؟ راجع صفحة الدفعات ودور على الدفعات اللي مش مربوطة بفاتورة، وإما تربطها أو تحذفها.",
+      how: "أنشئ إيه؟ راجع صفحة الدفعات ودور على الدفعات التي غير مربوطة بفاتورة، وإما تربطها أو تحذفها.",
     }] : []),
     ...(Number(orphans.orphan_partner_tx||0) > 0 ? [{
       title: `فيه ${orphans.orphan_partner_tx} حركات شركاء مالهاش شريك`,
-      how: "اعمل إيه؟ كلّم الدعم علشان بيانات قديمة محتاجة تنظيف.",
+      how: "أنشئ إيه؟ تواصل مع الدعم لأن بيانات قديمة محتاجة تنظيف.",
     }] : []),
     ...(Number(orphans.products_without_tenant||0) > 0 ? [{
-      title: `فيه ${orphans.products_without_tenant} منتجات مش مربوطة بشركة`,
-      how: "اعمل إيه؟ ادخل على المخزون وراجع المنتجات دي، وإما تعدّلها أو تحذفها.",
+      title: `فيه ${orphans.products_without_tenant} منتجات غير مربوطة بشركة`,
+      how: "أنشئ إيه؟ ادخل على المخزون وراجع هذه المنتجات، وإما تعدّلها أو تحذفها.",
     }] : []),
     ...(Number(inv.overpaid_invoices||0) > 0 ? [{
       title: `فيه ${inv.overpaid_invoices} فواتير مدفوعة أكتر من قيمتها`,
-      how: "اعمل إيه؟ افتح «الفواتير» وفلتر على المدفوعة زيادة، وارجع للعميل الفلوس الزيادة أو صحح المبلغ المسجّل.",
+      how: "أنشئ إيه؟ افتح «الفواتير» وفلتر على المدفوعة زيادة، وارجع للعميل الأموال الزيادة أو صحح المبلغ المسجّل.",
     }] : []),
     ...(Number(inv.negative_total||0) > 0 ? [{
       title: `فيه ${inv.negative_total} فواتير إجماليها بالسالب`,
-      how: "اعمل إيه؟ ده غلط منطقي، افتح الفواتير دي وصحح الكميات والأسعار.",
+      how: "أنشئ إيه؟ هذا غلط منطقي، افتح هذه الفواتير وصحح الكميات والأسعار.",
     }] : []),
   ];
 
@@ -220,7 +220,7 @@ export default function SystemHealth() {
       <div dir="rtl" className="text-right space-y-4">
         <PageHeader
           title="فحص السيستم"
-          subtitle="بيراجعلك كل حاجة تلقائي: الحسابات، الخزنة، الشركاء، الفواتير — لحظة بلحظة"
+          subtitle="بيراجعلك كل شيء تلقائي: الحسابات، الخزينة، الشركاء، الفواتير — لحظة بلحظة"
           actions={
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="gap-1.5 border-success/40 bg-success/5 text-success">
@@ -230,7 +230,7 @@ export default function SystemHealth() {
               <span className="text-xs text-muted-foreground">{pending ? "الفحص شغال في الخلفية…" : checkedText(savedAt)}</span>
               <Button size="sm" variant="outline" onClick={runNow} disabled={loading || pending}>
                 {loading || pending ? <Loader2 className="w-4 h-4 animate-spin ml-2" /> : <RefreshCcw className="w-4 h-4 ml-2" />}
-                فحص دلوقتي
+                فحص الآن
               </Button>
             </div>
           }
@@ -245,11 +245,11 @@ export default function SystemHealth() {
         <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 flex items-start gap-3">
           <Lightbulb className="w-5 h-5 text-primary shrink-0 mt-0.5" />
           <div className="text-sm leading-relaxed">
-            <div className="font-bold text-primary mb-1">الصفحة دي بتعمل إيه؟</div>
+            <div className="font-bold text-primary mb-1">هذه الصفحة بتعمل إيه؟</div>
             <p className="text-muted-foreground">
-              بتفحص السيستم كل شوية لوحدها وبتقولك لو فيه أي حاجة غلط في الحسابات أو الخزنة أو أرصدة الشركاء.
-              لو لقيت أي مشكلة، هتكتبهالك بالتفصيل و<span className="font-semibold text-foreground">هتقولك تعمل إيه علشان تحلها</span>.
-              التحديث بيحصل تلقائي كل نص دقيقة، وكمان أول ما تحصل أي حركة في الفواتير أو القيود أو الخزنة.
+              بتفحص السيستم كل قليلاً لوحدها وبتقولك لو فيه أي شيء غلط في الحسابات أو الخزينة أو أرصدة الشركاء.
+              لو لقيت أي مشكلة، هتكتبهالك بالتفصيل و<span className="font-semibold text-foreground">هتقولك تعمل إيه لأن تحلها</span>.
+              التحديث يحدث تلقائي كل نص دقيقة، وكمان أول ما تحصل أي حركة في الفواتير أو القيود أو الخزينة.
             </p>
           </div>
         </div>
@@ -311,7 +311,7 @@ export default function SystemHealth() {
                     <td className="p-2"><StatusPill ok={s.ok} /></td>
                   </tr>
                 ))}
-                {shares.length === 0 && <tr><td colSpan={5} className="p-4 text-center text-muted-foreground">مفيش شركاء لسه</td></tr>}
+                {shares.length === 0 && <tr><td colSpan={5} className="p-4 text-center text-muted-foreground">لا يوجد شركاء لسه</td></tr>}
               </tbody>
             </PermTable>
           </CardContent>
@@ -337,7 +337,7 @@ export default function SystemHealth() {
                     <td className="p-2"><StatusPill ok={t.ok} /></td>
                   </tr>
                 ))}
-                {tb.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">مفيش قيود مرحّلة لسه</td></tr>}
+                {tb.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">لا يوجد قيود مرحّلة لسه</td></tr>}
               </tbody>
             </PermTable>
           </CardContent>
@@ -348,7 +348,7 @@ export default function SystemHealth() {
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <Wallet className={`w-5 h-5 ${cashRec.some(c => !c.ok) ? "text-destructive animate-pulse" : "text-success"}`} />
-              3. مطابقة الكاش (الخزنة الفعلية مع الدفاتر)
+              3. مطابقة الكاش (الخزينة الفعلية مع الدفاتر)
             </CardTitle>
             {cashRec.length > 0 && (
               <StatusPill ok={cashRec.every(c => c.ok)} label={cashRec.every(c => c.ok) ? "متطابق ✓" : "فيه فرق!"} />
@@ -356,14 +356,14 @@ export default function SystemHealth() {
           </CardHeader>
           <CardContent className="p-0 overflow-x-auto">
             <div className="p-3 text-xs text-muted-foreground bg-muted/20 border-b">
-              الفلوس اللي في الخزنة على أرض الواقع لازم تكون هي نفسها اللي مسجلة في دفتر الأستاذ (حساب النقدية 1100 + حساب البنك والمحافظ 1110). أي فرق يعني فيه حركة اتسجلت في مكان ونسينا نسجلها في التاني.
+              الأموال الذي في الخزينة على أرض الواقع لازم تكون هي نفسها الذي مسجلة في دفتر الأستاذ (حساب النقدية 1100 + حساب البنك والمحافظ 1110). أي فرق أي فيه حركة تم تسجيلها في مكان ونسينا نسجلها في التاني.
             </div>
             <PermTable className="w-full text-sm">
               <thead className="bg-muted/40">
                 <tr className="text-right">
                   <th className="p-2">الشركة</th>
                   <th className="p-2">الدفاتر (1100 + 1110)</th>
-                  <th className="p-2">الخزنة الفعلية</th>
+                  <th className="p-2">الخزينة الفعلية</th>
                   <th className="p-2">الفرق</th>
                   <th className="p-2">الحالة</th>
                 </tr>
@@ -379,7 +379,7 @@ export default function SystemHealth() {
                   </tr>
                 ))}
                 {cashRec.length === 0 && (
-                  <tr><td colSpan={5} className="p-4 text-center text-muted-foreground">مفيش بيانات كاش لسه</td></tr>
+                  <tr><td colSpan={5} className="p-4 text-center text-muted-foreground">لا توجد بيانات كاش لسه</td></tr>
                 )}
               </tbody>
             </PermTable>
@@ -408,7 +408,7 @@ export default function SystemHealth() {
                     </tr>
                   );
                 })}
-                {pb.length === 0 && <tr><td colSpan={5} className="p-4 text-center text-muted-foreground">مفيش شركاء لسه</td></tr>}
+                {pb.length === 0 && <tr><td colSpan={5} className="p-4 text-center text-muted-foreground">لا يوجد شركاء لسه</td></tr>}
               </tbody>
             </PermTable>
           </CardContent>
@@ -472,11 +472,11 @@ export default function SystemHealth() {
         <Card>
           <CardHeader>
             <CardTitle>8. أرباح الشركاء — الأرقام تفصيلي</CardTitle>
-            <p className="text-xs text-muted-foreground mt-1">اللي كل شريك حطه، سحبه، جاله أرباح، ورصيده دلوقتي.</p>
+            <p className="text-xs text-muted-foreground mt-1">الذي كل شريك حطه، سحبه، جاله أرباح، ورصيده الآن.</p>
           </CardHeader>
           <CardContent className="p-0 overflow-x-auto">
             <PermTable className="w-full text-sm">
-              <thead className="bg-muted/40"><tr className="text-right"><th className="p-2">الشريك</th><th className="p-2">نسبة التشغيل</th><th className="p-2">مساهمات</th><th className="p-2">مسحوبات</th><th className="p-2">أرباح موزّعة</th><th className="p-2">الرصيد دلوقتي</th></tr></thead>
+              <thead className="bg-muted/40"><tr className="text-right"><th className="p-2">الشريك</th><th className="p-2">نسبة التشغيل</th><th className="p-2">مساهمات</th><th className="p-2">مسحوبات</th><th className="p-2">أرباح موزّعة</th><th className="p-2">الرصيد الآن</th></tr></thead>
               <tbody>
                 {profits.map((p: any) => (
                   <tr key={p.id} className="border-t">
@@ -497,7 +497,7 @@ export default function SystemHealth() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" />9. حصة كل شريك من صافي الربح</CardTitle>
-            <p className="text-xs text-muted-foreground mt-1">لو الشركة عملت مكسب، ده اللي كل شريك مستحقه فعلياً.</p>
+            <p className="text-xs text-muted-foreground mt-1">لو الشركة عملت مكسب، هذا الذي كل شريك مستحقه فعلياً.</p>
           </CardHeader>
           <CardContent className="p-0 overflow-x-auto">
             <PermTable className="w-full text-sm">
@@ -513,7 +513,7 @@ export default function SystemHealth() {
               </thead>
               <tbody>
                 {partnerNets.length === 0 && (
-                  <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">مفيش شركاء نشطين</td></tr>
+                  <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">لا يوجد شركاء نشطين</td></tr>
                 )}
                 {partnerNets.map((p) => {
                   const tenantNet = netByTenant[p.tenant_id] ?? 0;
@@ -546,17 +546,17 @@ export default function SystemHealth() {
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              بيدوّر على أي حركة شكلها غريب (خصم كبير، سعر أقل من التكلفة، حركة خزنة مش طبيعية) وبيبعتلك إشعار بيها.
-              بيشتغل تلقائي كل يوم، وتقدر تشغّله دلوقتي من هنا.
+              بيدوّر على أي حركة شكلها غريب (خصم كبير، سعر أقل من التكلفة، حركة خزينة غير طبيعية) وبيبعتلك إشعار بيها.
+              يعمل تلقائي كل يوم، وتقدر تشغّله الآن من هنا.
             </p>
             <div className="flex items-center gap-3">
               <Button size="sm" variant="outline" onClick={runAnomalies} disabled={anomalyRunning}>
                 {anomalyRunning ? <Loader2 className="w-4 h-4 animate-spin ml-2" /> : <RefreshCcw className="w-4 h-4 ml-2" />}
-                افحص الحركات دلوقتي
+                افحص الحركات الآن
               </Button>
               {anomalyCount !== null && (
                 <span className={`text-sm font-semibold ${anomalyCount > 0 ? "text-warning" : "text-success"}`}>
-                  {anomalyCount > 0 ? `لقينا ${anomalyCount} حركة محتاجة مراجعة` : "مفيش أي حركة غريبة ✓"}
+                  {anomalyCount > 0 ? `لقينا ${anomalyCount} حركة محتاجة مراجعة` : "لا يوجد أي حركة غريبة ✓"}
                 </span>
               )}
             </div>
@@ -564,7 +564,7 @@ export default function SystemHealth() {
         </Card>
 
         <div className="flex items-center justify-between text-xs text-muted-foreground pt-2">
-          <span>التحديث بيحصل تلقائي كل 30 ثانية، وكمان أول ما تحصل حركة في السيستم.</span>
+          <span>التحديث يحدث تلقائي كل 30 ثانية، وكمان أول ما تحصل حركة في السيستم.</span>
           {lastRun && <span>آخر فحص: {lastRun.toLocaleTimeString("ar-EG")}</span>}
         </div>
       </div>

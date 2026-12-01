@@ -211,8 +211,8 @@ export default function ProductAttributes({ embedded = false }: { embedded?: boo
           <AlertDialogHeader>
             <AlertDialogTitle>تأكيد حفظ الخصائص</AlertDialogTitle>
             <AlertDialogDescription>
-              سيتم تحديث {staged.length} منتج بالخصائص المعروضة. الخصائص الجديدة هتظهر في كل الفواتير وفواتير الشراء القادمة،
-              والمستندات القديمة هتفضل زي ما هي.
+              سيتم تحديث {staged.length} منتج بالخصائص المعروضة. الخصائص الجديدة ستظهر في كل الفواتير وفواتير الشراء القادمة،
+              والمستندات القديمة ستبقى زي ما هي.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

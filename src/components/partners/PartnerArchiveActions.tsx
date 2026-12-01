@@ -43,9 +43,9 @@ export function PartnerArchiveActions({ cards, onDone, onDeleted }: { cards: Par
 }
 
 const TEXT: Record<Act, { title: string; body: string; btn: string }> = {
-  delete: { title: "حذف الشريك", body: "هيتمسح نهائي — مفيش له أي حركة ولا رأس مال ولا ربح ولا سلف. مينفعش يرجع.", btn: "احذف" },
-  archive: { title: "أرشفة الشريك", body: "هيتشال من الشركاء الشغالين ومن توزيع الأرباح، وحركاته القديمة تفضل زي ما هي. ينفع ترجّعه بعدين.", btn: "أرشف" },
-  restore: { title: "استرجاع الشريك", body: "هيرجع شريك شغال بنفس بياناته وحركاته.", btn: "رجّعه" },
+  delete: { title: "حذف الشريك", body: "سيتم حذف نهائي — لا يوجد له أي حركة ولا رأس مال ولا ربح ولا سلف. لا يمكن يرجع.", btn: "احذف" },
+  archive: { title: "أرشفة الشريك", body: "سيتم إزالة من الشركاء الشغالين ومن توزيع الأرباح، وحركاته القديمة تفضل زي ما هي. ينفع ترجّعه بعدين.", btn: "أرشف" },
+  restore: { title: "استرجاع الشريك", body: "سيعود شريك شغال بنفس بياناته وحركاته.", btn: "رجّعه" },
 };
 
 function ArchiveDialog({ act, cards, onClose, onDone }: { act: Act; cards: PartnerCards; onClose: () => void; onDone: () => void }) {
@@ -59,7 +59,7 @@ function ArchiveDialog({ act, cards, onClose, onDone }: { act: Act; cards: Partn
     try {
       if (act === "delete") await deletePartner(cards.partner.id, reason.trim());
       else await setPartnerArchived(cards.partner.id, act === "archive", reason.trim() || undefined);
-      toast.success(act === "delete" ? `اتحذف ${cards.partner.name}` : act === "archive" ? `اتأرشف ${cards.partner.name}` : `رجع ${cards.partner.name}`);
+      toast.success(act === "delete" ? `تم حذف ${cards.partner.name}` : act === "archive" ? `تمت أرشفة ${cards.partner.name}` : `رجع ${cards.partner.name}`);
       onDone();
     } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
   };
@@ -74,7 +74,7 @@ function ArchiveDialog({ act, cards, onClose, onDone }: { act: Act; cards: Partn
           <div>
             <Label htmlFor="pa-reason">السبب <span className="text-destructive">*</span></Label>
             <Input id="pa-reason" className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} autoFocus
-              placeholder={act === "delete" ? "مثلاً: اتسجل للتجربة" : "مثلاً: خرج من الشراكة"} />
+              placeholder={act === "delete" ? "مثلاً: تم تسجيل للتجربة" : "مثلاً: خرج من الشراكة"} />
           </div>
         )}
         <DialogFooter className="gap-2 sm:justify-start">

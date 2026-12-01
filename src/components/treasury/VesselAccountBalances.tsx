@@ -80,7 +80,7 @@ export function VesselAccountBalances({ branchId, onPickAccount }: {
           return (
             <div key={v} className="rounded-xl border border-border p-3 bg-surface-2/50" data-testid={`vessel-acc-${v}`}>
               <button type="button" aria-expanded={isOpen} data-testid={`vessel-toggle-${v}`} onClick={() => toggleVessel(v)}
-                title={isOpen ? "اقفل الحسابات" : "افتح وشوف الأرقام اللي جوّا الوعاء ده"}
+                title={isOpen ? "اقفل الحسابات" : "افتح وشوف الأرقام الذي جوّا هذا الوعاء"}
                 className="flex w-full items-center justify-between gap-2 font-bold text-start">
                 <span className="flex items-center gap-1.5">
                   <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? "" : "rotate-90"}`} />
@@ -101,7 +101,7 @@ export function VesselAccountBalances({ branchId, onPickAccount }: {
                         role={pickRow ? "button" : undefined} tabIndex={pickRow ? 0 : undefined} onClick={pickRow}
                         onKeyDown={pickRow ? (e) => { if (e.key === "Enter") pickRow(); } : undefined}
                         data-testid={`vessel-row-${r.vessel_account_id ?? `${v}-none`}`}
-                        title={pickRow ? "اضغط تشوف حركات الرقم ده" : undefined}>
+                        title={pickRow ? "اضغط تشوف حركات هذا الرقم" : undefined}>
                         <span className="truncate">
                           {r.holder_name ?? "من غير حساب (حركات قبل الحسابات)"}
                           {r.account_number && <span className="text-xs text-muted-foreground" dir="ltr"> {r.account_number}</span>}
@@ -110,9 +110,9 @@ export function VesselAccountBalances({ branchId, onPickAccount }: {
                       </div>
                       {u && (u.daily_limit != null || u.monthly_limit != null) && (
                         <div className="mt-1 space-y-1">
-                          <Bar label="النهارده" sent={Number(u.sent_today)} limit={u.daily_limit} />
-                          <Bar label="الشهر ده" sent={Number(u.sent_month)} limit={u.monthly_limit} />
-                          <div className="text-[11px] text-muted-foreground">المسموح يتبعت دلوقتي: <b>{left == null ? "مفتوح" : formatEGP(left)}</b></div>
+                          <Bar label="اليوم" sent={Number(u.sent_today)} limit={u.daily_limit} />
+                          <Bar label="هذا الشهر" sent={Number(u.sent_month)} limit={u.monthly_limit} />
+                          <div className="text-[11px] text-muted-foreground">المسموح يتبعت الآن: <b>{left == null ? "مفتوح" : formatEGP(left)}</b></div>
                         </div>
                       )}
                     </div>
@@ -123,7 +123,7 @@ export function VesselAccountBalances({ branchId, onPickAccount }: {
           );
         })}
       </div>
-      {branchId && <p className="mt-2 text-[11px] text-muted-foreground">الرصيد هنا للفرع ده بس، والليميت على مستوى الشركة كلها لأن الحساب واحد.</p>}
+      {branchId && <p className="mt-2 text-[11px] text-muted-foreground">الرصيد هنا للفرع هذا بس، والليميت على مستوى الشركة كلها لأن الحساب واحد.</p>}
 
       <VesselAccountsPdfDialog open={pdfOpen} onOpenChange={setPdfOpen} usage={usage} labels={labels} />
     </div>
@@ -143,7 +143,7 @@ export function VesselAccountsPdfDialog({ open, onOpenChange, usage, labels }: {
   const pdfOpen = open;
   const print = async () => {
     const list = usage.filter((u) => picked.has(u.id));
-    if (!list.length) return toast.error("اختار حساب واحد على الأقل");
+    if (!list.length) return toast.error("اختر حساب واحد على الأقل");
     if (!from || !to || from > to) return toast.error("الفترة غلط");
     setBusy(true);
     try { await printVesselAccounts(list, labels, from, to); setPdfOpen(false); }
@@ -156,7 +156,7 @@ export function VesselAccountsPdfDialog({ open, onOpenChange, usage, labels }: {
           <DialogHeader><DialogTitle>PDF لحسابات الأوعية</DialogTitle></DialogHeader>
           <div className="space-y-3 text-sm">
             <div className="flex gap-3 text-xs">
-              <button type="button" className="text-primary underline" onClick={() => setPicked(new Set(usage.map((u) => u.id)))}>اختار الكل</button>
+              <button type="button" className="text-primary underline" onClick={() => setPicked(new Set(usage.map((u) => u.id)))}>اختر الكل</button>
               <button type="button" className="text-primary underline" onClick={() => setPicked(new Set())}>شيل الكل</button>
             </div>
             <div className="max-h-64 overflow-auto space-y-1.5 rounded border p-2">

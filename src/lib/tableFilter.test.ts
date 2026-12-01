@@ -100,7 +100,7 @@ describe("filters like Excel", () => {
   });
   it("chips text", () => {
     expect(describeFilter("المبلغ", { kind: "number", op: "gt", a: 20000 })).toBe("المبلغ أكبر من 20,000");
-    expect(describeFilter("العميل", { kind: "values", values: ["أ", "ب", "ج"] })).toBe("العميل: أ، ب و1 كمان");
+    expect(describeFilter("العميل", { kind: "values", values: ["أ", "ب", "ج"] })).toBe("العميل: أ، ب و1 أيضاً");
     expect(visibleRows(rows, cols, EMPTY_STATE).every(Boolean)).toBe(true);
   });
 });

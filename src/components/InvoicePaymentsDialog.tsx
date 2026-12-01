@@ -163,8 +163,8 @@ export function InvoicePaymentsDialog({
             <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-xs flex gap-2 leading-relaxed">
               <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
               <div>
-                <b>تعديل الدفعة</b> بيحدّث الرقم أو طريقة الدفع مباشرة في الصف نفسه، والخزنة ورصيد العميل والخطة بيتحدثوا تلقائياً بالفرق.
-                كل تعديل بيتسجل في <b>سجل التعديلات</b> بالقيمة القديمة والجديدة وسبب التعديل.
+                <b>تعديل الدفعة</b> بيحدّث الرقم أو طريقة الدفع مباشرة في الصف نفسه، والخزينة ورصيد العميل والخطة يتم تحديثه تلقائياً بالفرق.
+                كل تعديل يتم تسجيله في <b>سجل التعديلات</b> بالقيمة القديمة والجديدة وسبب التعديل.
               </div>
             </div>
 
@@ -503,7 +503,7 @@ function AddInvoicePaymentDialog({
       });
       if (error) throw error;
       await attachPaymentProofs([{ files: method.proof_files, method: method.method, amount: amt }], since);
-      toast.success("تم إضافة الدفعة");
+      toast.success("تمت إضافة الدفعة");
       onOpenChange(false);
       onSuccess();
     } catch (e: any) {

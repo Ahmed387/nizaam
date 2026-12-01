@@ -71,7 +71,7 @@ export function ShiftAlertBar() {
       const sc = schedules[s.branch_id];
       const mine = s.cashier_id === user?.id;
       if (!mine && !isAdmin && !isOwner) continue;
-      const who = mine ? "ورديتك" : `وردية الكاشير`;
+      const who = mine ? "ورديتك" : `وردية أمين الصندوق`;
       const branch = names[s.branch_id] ? ` — فرع ${names[s.branch_id]}` : "";
       const hrs = hoursOpen(s.opened_at, now);
       const autoAt = sc?.auto_close_hours ?? 16;
@@ -82,7 +82,7 @@ export function ShiftAlertBar() {
       if (hrs >= autoAt - 1) {
         out.push({
           id: s.id, level: "danger", branchId: s.branch_id, mine,
-          title: `${who} هتتقفل تلقائيًا قريبًا${branch}`,
+          title: `${who} سيتم إغلاق تلقائيًا قريبًا${branch}`,
           body: `مفتوحة من ${Math.floor(hrs)} ساعة — القفل التلقائي بعد ${Math.max(0, Math.ceil(autoAt - hrs))} ساعة.`,
         });
       } else if (mins !== null && mins <= 0 && mins > -(sc?.close_grace_minutes ?? 60) - 240) {

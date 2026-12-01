@@ -27,7 +27,7 @@ describe("«شريك جديد» wizard (owner 2026-11-29, agreed steps)", () => 
     expect(accountToSend({ ...acc, phone: "+20 101 234 5678" })).toEqual({ email: "ahmed@gmail.com", password: "abc12345", phone: "01012345678" });
   });
   it("checks what each case needs", () => {
-    expect(wizardProblem({ ...base, kind: "existing_employee" })).toBe("اختار الموظف");
+    expect(wizardProblem({ ...base, kind: "existing_employee" })).toBe("اختر الموظف");
     expect(wizardProblem({ ...base, kind: "existing_employee", employee_id: "e1" })).toBeNull();
     expect(wizardProblem(base)).toBeNull();
     expect(wizardProblem({ ...base, name: " " })).toMatch(/شاشة الشريك/);

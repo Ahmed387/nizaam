@@ -1,28 +1,28 @@
 import { describe, it, expect } from "vitest";
 import { settleDirections, settleEffect, settleProblem } from "./contactSettlement";
 
-describe("«تسوية رصيد بدون فلوس» button (0148)", () => {
+describe("«تسوية رصيد بدون أموال» button (0148)", () => {
   const today = "2026-11-04";
   const kiriazi = { branchId: "b1", side: "supplier" as const, direction: "we_owe_less" as const, amount: 661343.01, date: "2026-03-31", reason: "بونص آخر العام 2025" };
 
-  it("a supplier only gets «نقلل اللي علينا ليه»; a customer gets both", () => {
+  it("a supplier only gets «نقلل الذي علينا له»; a customer gets both", () => {
     expect(settleDirections("supplier").map((d) => d.value)).toEqual(["we_owe_less"]);
     expect(settleDirections("customer").map((d) => d.value)).toEqual(["he_owes_less", "we_owe_less"]);
   });
 
   it("the effect line says the till does not move and 2026 profit stays", () => {
     const e = settleEffect("supplier", "we_owe_less", 661343.01);
-    expect(e).toContain("اللي علينا للمورد يقل");
+    expect(e).toContain("الذي علينا للمورد يقل");
     expect(e).toContain("661,343.01");
-    expect(e).toContain("الخزنة الحقيقية ما تتحركش");
-    expect(settleEffect("customer", "he_owes_less", 58283.77)).toContain("اللي على العميل يقل");
+    expect(e).toContain("الخزينة الحقيقية ما تتحركش");
+    expect(settleEffect("customer", "he_owes_less", 58283.77)).toContain("الذي على العميل يقل");
     expect(settleEffect("customer", null, 10)).toBe("");
   });
 
   it("checks what was typed before calling the server", () => {
     expect(settleProblem(kiriazi, today)).toBeNull();
     expect(settleProblem({ ...kiriazi, branchId: null }, today)).toContain("الفرع");
-    expect(settleProblem({ ...kiriazi, direction: "he_owes_less" }, today)).toContain("مرتجع شراء");
+    expect(settleProblem({ ...kiriazi, direction: "he_owes_less" }, today)).toContain("مردود شراء");
     expect(settleProblem({ ...kiriazi, amount: 0 }, today)).toContain("المبلغ");
     expect(settleProblem({ ...kiriazi, date: "2025-12-31" }, today)).toContain("2026");
     expect(settleProblem({ ...kiriazi, date: "2026-11-05" }, today)).toContain("ماجاش");
@@ -49,10 +49,10 @@ describe("0291: a settlement reads his balance in the branch", () => {
   });
   it("says the balance in words", () => {
     expect(balanceText("customer", 3600)).toBe("عليه 3,600 ج.م");
-    expect(balanceText("customer", -250)).toBe("ليه عندنا 250 ج.م");
-    expect(balanceText("supplier", 17100)).toBe("علينا ليه 17,100 ج.م");
+    expect(balanceText("customer", -250)).toBe("له عندنا 250 ج.م");
+    expect(balanceText("supplier", 17100)).toBe("علينا له 17,100 ج.م");
     expect(balanceText("supplier", -40)).toBe("عليه لينا 40 ج.م");
-    expect(balanceText("customer", 0)).toBe("مفيش رصيد");
+    expect(balanceText("customer", 0)).toBe("لا يوجد رصيد");
   });
   it("only the direction that matches the balance is allowed", () => {
     expect(directionAllowed("customer", "he_owes_less", 3600)).toBe(true);
@@ -101,7 +101,7 @@ describe("0291: «تسوية برصيد» — the difference is a gain or a loss
     expect(toBalanceProblem(ok, "2026-11-26")).toBeNull();
     expect(toBalanceProblem({ ...ok, branchId: null }, "2026-11-26")).toContain("الفرع");
     expect(toBalanceProblem({ ...ok, net: 0 }, "2026-11-26")).toContain("رصيد");
-    expect(toBalanceProblem({ ...ok, target: 3600 }, "2026-11-26")).toContain("مفيش فرق");
+    expect(toBalanceProblem({ ...ok, target: 3600 }, "2026-11-26")).toContain("لا يوجد فرق");
     expect(toBalanceProblem({ ...ok, target: NaN }, "2026-11-26")).toContain("الرصيد");
     expect(toBalanceProblem({ ...ok, date: "2026-11-27" }, "2026-11-26")).toContain("ماجاش");
     expect(toBalanceProblem({ ...ok, reason: "" }, "2026-11-26")).toContain("السبب");
@@ -109,7 +109,7 @@ describe("0291: «تسوية برصيد» — the difference is a gain or a loss
   it("the list says what each settlement did", () => {
     expect(settleKindText({ kind: "profit_loss", result: "loss", side: "customer", direction: "he_owes_less" })).toBe("تسوية برصيد · خسارة");
     expect(settleKindText({ kind: "profit_loss", result: "gain", side: "supplier", direction: "we_owe_less" })).toBe("تسوية برصيد · ربح");
-    expect(settleKindText({ kind: "prior_years", result: null, side: "customer", direction: "he_owes_less" })).toBe("عميل · قلّ اللي عليه");
-    expect(settleKindText({ side: "supplier", direction: "we_owe_less" })).toBe("مورد · قلّ اللي علينا");
+    expect(settleKindText({ kind: "prior_years", result: null, side: "customer", direction: "he_owes_less" })).toBe("عميل · قلّ الذي عليه");
+    expect(settleKindText({ side: "supplier", direction: "we_owe_less" })).toBe("مورد · قلّ الذي علينا");
   });
 });

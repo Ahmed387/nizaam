@@ -37,9 +37,9 @@ describe("login: one field, email or mobile (owner 2026-11-29)", () => {
   });
 
   it("shows the server's clear sentence for a suspended account, the one sentence otherwise", async () => {
-    invoke.mockResolvedValueOnce({ data: { ok: false, suspended: true, error: "حسابك موقوف — كلّم الإدارة" }, error: null });
+    invoke.mockResolvedValueOnce({ data: { ok: false, suspended: true, error: "حسابك موقوف — تواصل مع الإدارة" }, error: null });
     show(); fill("Ahmed@Gmail.com");
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("حسابك موقوف — كلّم الإدارة"));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("حسابك موقوف — تواصل مع الإدارة"));
     expect(invoke).toHaveBeenCalledWith("guarded-login", { body: { email: "ahmed@gmail.com", password: "abc12345" } });
   });
 

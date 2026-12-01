@@ -87,8 +87,8 @@ export default function EmployeeProfile() {
   };
   useEffect(() => { loadAdjustments(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [id]);
   const doCancelAdj = async (a: any) => {
-    if (!(await confirmAlert({ title: `إلغاء ${a.kind === "bonus" ? "البونص" : "الجزاء"}؟`, description: `${formatEGP(a.amount)} — ${a.reason}. هيفضل في السجل «ملغي» ومش هيتحسب في المرتب.`, confirmLabel: "أيوه، ألغِ", cancelLabel: "رجوع", tone: "danger" }))) return;
-    try { await cancelAdjustment(a.id, "إلغاء من صفحة الموظف"); toast.success("اتلغى"); loadAdjustments(); loadPreview(); }
+    if (!(await confirmAlert({ title: `إلغاء ${a.kind === "bonus" ? "البونص" : "الجزاء"}؟`, description: `${formatEGP(a.amount)} — ${a.reason}. سيبقى في السجل «ملغي» ومش سيتم احتسابه في المرتب.`, confirmLabel: "أيوه، ألغِ", cancelLabel: "رجوع", tone: "danger" }))) return;
+    try { await cancelAdjustment(a.id, "إلغاء من صفحة الموظف"); toast.success("ملغى"); loadAdjustments(); loadPreview(); }
     catch (e: any) { toast.error(e.message); }
   };
 
@@ -475,7 +475,7 @@ export default function EmployeeProfile() {
                 <DailyPendingList employeeId={emp.id} canPay={canPaySalary} onPaid={() => setDailyKey((k) => k + 1)} />
               </div>
               <div>
-                <div className="font-extrabold mb-2">اليوميات اللي اتصرفت</div>
+                <div className="font-extrabold mb-2">اليوميات التي تم صرفها</div>
                 <DailyWagesHistory employeeId={emp.id} canCancel={isAdmin} refreshKey={dailyKey} />
               </div>
             </div>
@@ -483,9 +483,9 @@ export default function EmployeeProfile() {
           {preview && payTypeOf(emp) !== "daily" && (
             <div className="card-elevated p-4 mb-3">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div className="font-extrabold">مرتب الشهر ده ({preview.month}) — من الحضور والسلف</div>
+                <div className="font-extrabold">مرتب هذا الشهر ({preview.month}) — من الحضور والسلف</div>
                 {preview.paid
-                  ? <span className="text-xs font-bold text-success">اتصرف {formatEGP(Number(preview.paid.net_salary))}</span>
+                  ? <span className="text-xs font-bold text-success">تم صرف {formatEGP(Number(preview.paid.net_salary))}</span>
                   : <div className="flex flex-wrap gap-2">
                       <Button variant="outline" onClick={() => setAdjOpen("bonus")} className="gap-1 text-success">+ بونص</Button>
                       <Button variant="outline" onClick={() => setAdjOpen("penalty")} className="gap-1 text-destructive">− جزاء</Button>
@@ -534,7 +534,7 @@ export default function EmployeeProfile() {
 
         <TabsContent value="adjustments" className="mt-4">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div className="text-sm text-muted-foreground">البونص بيتضاف والجزاء بيتخصم من مرتب الشهر بتاعه لما يتصرف — وبيظهر في سند الصرف والخزنة والتقارير من خلال المرتب.</div>
+            <div className="text-sm text-muted-foreground">البونص يتم إضافته والجزاء يتم خصمه من مرتب الشهر الخاص لما يتصرف — وبيظهر في سند الصرف والخزينة والتقارير من خلال المرتب.</div>
             <div className="flex gap-2">
               <Button variant="outline" className="text-success" onClick={() => setAdjOpen("bonus")}>+ بونص</Button>
               <Button variant="outline" className="text-destructive" onClick={() => setAdjOpen("penalty")}>− جزاء</Button>
@@ -542,7 +542,7 @@ export default function EmployeeProfile() {
           </div>
           <DataTable
             rows={adjustments}
-            empty="مفيش بونص أو جزاءات"
+            empty="لا يوجد بونص أو جزاءات"
             columns={[
               { key: "entry_date", header: "التاريخ", render: (r: any) => formatDate(r.entry_date) },
               { key: "month", header: "شهر المرتب" },
@@ -551,7 +551,7 @@ export default function EmployeeProfile() {
               { key: "reason", header: "السبب" },
               { key: "status", header: "الحالة", render: (r: any) => r.status === "cancelled"
                   ? <span className="text-xs text-destructive">ملغي{r.cancel_reason ? ` — ${r.cancel_reason}` : ""}</span>
-                  : r.salary_id ? <span className="text-xs text-success">اتحسب في المرتب</span> : <span className="text-xs text-warning">مستني صرف المرتب</span> },
+                  : r.salary_id ? <span className="text-xs text-success">تم احتساب في المرتب</span> : <span className="text-xs text-warning">مستني صرف المرتب</span> },
               { key: "actions", header: "", render: (r: any) => r.status === "active" && !r.salary_id
                   ? <Button size="sm" variant="ghost" className="text-destructive" onClick={() => doCancelAdj(r)}>إلغاء</Button> : null },
             ]}
@@ -789,7 +789,7 @@ export default function EmployeeProfile() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAdvOpen(false)}>إلغاء</Button>
-            <Button onClick={submitAdvance}>صرف وخصم من الخزنة</Button>
+            <Button onClick={submitAdvance}>صرف وخصم من الخزينة</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -816,8 +816,8 @@ export default function EmployeeProfile() {
             <AlertDialogTitle>حذف الموظف</AlertDialogTitle>
             <AlertDialogDescription>
               هيتم حذف <b>{emp.name}</b> نهائياً من النظام ومن قاعدة البيانات، ومعاه حساب الدخول
-              وأدواره وفروعه — يعني تقدر تضيف نفس الاسم أو نفس الإيميل تاني عادي.
-              (الرواتب والسلف المسجلة قبل كده مش هتتحذف.)
+              وأدواره وفروعه — أي تقدر تضيف نفس الاسم أو نفس الإيميل تاني عادي.
+              (الرواتب والسلف المسجلة قبل هكذا غير سيتم حذفه.)
             </AlertDialogDescription>
 
           </AlertDialogHeader>
@@ -997,7 +997,7 @@ function IdCardSection({ emp, onUpdated }: { emp: any; onUpdated: () => void }) 
   };
 
   const remove = async (side: "front" | "back") => {
-    if (!(await confirmAlert({ title: "حذف الصورة؟", description: "الخطوة دي مش هتترجع تاني — متأكد؟", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if (!(await confirmAlert({ title: "حذف الصورة؟", description: "هذه الخطوة غير هتترجع تاني — متأكد؟", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
     const col = side === "front" ? "national_id_front_url" : "national_id_back_url";
     const oldPath = side === "front" ? emp.national_id_front_url : emp.national_id_back_url;
     if (oldPath) await supabase.storage.from("employee-ids").remove([oldPath]);

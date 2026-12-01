@@ -40,7 +40,7 @@ export function BulkLoginsDialog({
       }
       setResults((data as any).results ?? []);
       if (!dry) {
-        toast.success(`اتعمل ${(data as any).created} حساب`, {
+        toast.success(`تم إنشاء ${(data as any).created} حساب`, {
           description: `متخطي ${(data as any).skipped} • فشل ${(data as any).failed}`,
         });
         onDone?.();
@@ -62,7 +62,7 @@ export function BulkLoginsDialog({
     const txt = (results ?? []).filter((r) => r.password && r.status === "created")
       .map((r) => `${r.name} — ${r.email} — ${r.password}`).join("\n");
     navigator.clipboard.writeText(txt);
-    toast.success("اتنسخت البيانات");
+    toast.success("تم نسخ البيانات");
   };
 
   const created = (results ?? []).filter((r) => r.status === "created").length;
@@ -78,7 +78,7 @@ export function BulkLoginsDialog({
 
         <div className="space-y-4">
           <p className="text-xs text-muted-foreground leading-6">
-            هيتعمل حساب دخول لكل موظف نشط في الفرع <b>عنده إيميل ولسه مالوش حساب</b>. اللي عنده حساب أو مفيش
+            سيتم إنشاء حساب دخول لكل موظف نشط في الفرع <b>عنده إيميل ولسه مالوش حساب</b>. الذي عنده حساب أو لا يوجد
             إيميل هيتساب زي ما هو من غير ما يتلمس.
           </p>
 
@@ -122,7 +122,7 @@ export function BulkLoginsDialog({
                       <td className="px-2 py-1.5 font-mono" dir="ltr">{r.email || "—"}</td>
                       <td className="px-2 py-1.5 font-mono" dir="ltr">{r.password ?? "—"}</td>
                       <td className="px-2 py-1.5 text-center">
-                        {r.status === "created" ? <Badge className="bg-success/15 text-success">اتعمل</Badge>
+                        {r.status === "created" ? <Badge className="bg-success/15 text-success">تم إنشاء</Badge>
                           : r.status === "ready" ? <Badge variant="outline">جاهز</Badge>
                             : r.status === "skipped" ? <Badge variant="secondary" title={r.reason}>متخطي</Badge>
                               : <Badge variant="destructive" title={r.reason}>فشل</Badge>}
@@ -143,7 +143,7 @@ export function BulkLoginsDialog({
               <Button variant="outline" onClick={copyAll}><Copy className="w-4 h-4 ml-1" /> نسخ</Button>
             </>
           )}
-          <Button variant="outline" disabled={busy} onClick={() => run(true)}>معاينة مين هيتعملّه حساب</Button>
+          <Button variant="outline" disabled={busy} onClick={() => run(true)}>معاينة مين سيتم إنشاؤهّه حساب</Button>
           <Button disabled={busy || created > 0} onClick={() => run(false)}>
             {busy ? <Loader2 className="w-4 h-4 ml-1 animate-spin" /> : <KeyRound className="w-4 h-4 ml-1" />}
             إنشاء الحسابات

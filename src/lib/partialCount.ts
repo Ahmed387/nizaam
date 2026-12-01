@@ -11,7 +11,7 @@ export interface CountProduct { id: string; name: string; sku?: string | null; q
 export const COUNT_MODE_LABEL: Record<CountMode, string> = {
   words: "بكلمة في اسم الصنف",
   items: "أصناف بعينها",
-  moved: "الأصناف اللي اتحركت في فترة",
+  moved: "الأصناف الذي تم تحريكها في فترة",
 };
 
 /** Every item whose name / code has all the typed words (no limit — the whole group goes in the count). */
@@ -26,15 +26,15 @@ export function scopeLabel(scope: CountScope | null | undefined): string {
   if (!scope) return "جرد كامل";
   const n = scope.count != null ? ` — ${scope.count} صنف` : "";
   if (scope.mode === "words") return `جرد جزئي: «${scope.words ?? ""}»${n}`;
-  if (scope.mode === "moved") return `جرد جزئي: اتحركت من ${scope.from ?? "?"} لـ ${scope.to ?? "?"}${n}`;
+  if (scope.mode === "moved") return `جرد جزئي: تم تحريك من ${scope.from ?? "?"} لـ ${scope.to ?? "?"}${n}`;
   return `جرد جزئي: أصناف مختارة${n}`;
 }
 
 /** Why the partial count cannot open yet, or null. */
 export function partialProblem(mode: CountMode, ids: string[], s: { words?: string; from?: string; to?: string }): string | null {
   if (mode === "words" && !s.words?.trim()) return "اكتب كلمة من اسم الصنف (مثلاً غسالة)";
-  if (mode === "moved" && (!s.from || !s.to)) return "اختار الفترة (من ← إلى)";
+  if (mode === "moved" && (!s.from || !s.to)) return "اختر الفترة (من ← إلى)";
   if (mode === "moved" && s.from && s.to && s.to < s.from) return "تاريخ «إلى» قبل «من»";
-  if (!ids.length) return "مفيش أصناف — اختار صنف واحد على الأقل";
+  if (!ids.length) return "لا يوجد أصناف — اختر صنف واحد على الأقل";
   return null;
 }

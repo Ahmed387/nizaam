@@ -25,7 +25,7 @@ interface Resp { subscription: Sub | null; usage: { branches: number; users: num
 
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
 const money = (n: number | null | undefined) => Number(n ?? 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
-const EVENT: Record<string, string> = { start: "بداية اشتراك", renew: "تجديد / فترة جديدة", change: "تعديل", paid: "اتدفع", unpaid: "اتلغى الدفع" };
+const EVENT: Record<string, string> = { start: "بداية اشتراك", renew: "تجديد / فترة جديدة", change: "تعديل", paid: "تم دفع", unpaid: "تم إلغاء الدفع" };
 
 export function TenantSubscriptionCard({ tenantId }: { tenantId: string }) {
   const [resp, setResp] = useState<Resp | null>(null);
@@ -70,7 +70,7 @@ export function TenantSubscriptionCard({ tenantId }: { tenantId: string }) {
   const due = useMemo(() => afterDiscount(Number(f.price || 0), Number(f.discount_pct || 0)), [f.price, f.discount_pct]);
 
   const save = async () => {
-    if (!f.plan_id) return toast.error("اختار الباقة");
+    if (!f.plan_id) return toast.error("اختر الباقة");
     setBusy("save");
     const { data, error } = await (supabase.rpc as any)("super_tenant_subscription_set", {
       p_tenant: tenantId,
@@ -80,7 +80,7 @@ export function TenantSubscriptionCard({ tenantId }: { tenantId: string }) {
     setBusy("");
     if (error) return toast.error(rpcErrorText(error));
     fill(data as Resp);
-    toast.success("اتحفظ الاشتراك");
+    toast.success("تم حفظ الاشتراك");
   };
   const setPaid = async (paid: boolean) => {
     setBusy("pay");
@@ -90,7 +90,7 @@ export function TenantSubscriptionCard({ tenantId }: { tenantId: string }) {
     setBusy("");
     if (error) return toast.error(rpcErrorText(error));
     fill(data as Resp);
-    toast.success(paid ? "اتسجل الدفع" : "اتلغى الدفع");
+    toast.success(paid ? "تم تسجيل الدفع" : "تم إلغاء الدفع");
   };
 
   if (!resp) return <section className="card-elevated p-5 mb-5"><Loader2 className="w-5 h-5 animate-spin" /></section>;
@@ -107,18 +107,18 @@ export function TenantSubscriptionCard({ tenantId }: { tenantId: string }) {
               ⏱ {countdownText(s.days_left)}{s.ends_on ? ` (لحد ${s.ends_on})` : ""}
             </span>
             {s.paid ? <Badge className="bg-success/15 text-success border-success/30">مدفوع {s.paid_amount != null ? money(s.paid_amount) : ""}</Badge>
-              : !s.unlimited && <Badge className="bg-destructive/15 text-destructive border-destructive/30">مش مدفوع — مطلوب {money(s.amount_due)}</Badge>}
+              : !s.unlimited && <Badge className="bg-destructive/15 text-destructive border-destructive/30">غير مدفوع — مطلوب {money(s.amount_due)}</Badge>}
           </>
-        ) : <Badge variant="outline">مفيش اشتراك — كل حاجة مفتوحة</Badge>}
+        ) : <Badge variant="outline">لا يوجد اشتراك — كل شيء مفتوحة</Badge>}
       </div>
       <div className="text-xs text-muted-foreground">
-        الاستخدام: {resp.usage.branches} فرع (الحد {limitText(plan?.max_branches)}) — {resp.usage.users} مستخدم (الحد {limitText(plan?.max_users)}) — {resp.usage.invoices_month} فاتورة بيع الشهر ده (الحد {limitText(plan?.max_invoices_month)})
+        الاستخدام: {resp.usage.branches} فرع (الحد {limitText(plan?.max_branches)}) — {resp.usage.users} مستخدم (الحد {limitText(plan?.max_users)}) — {resp.usage.invoices_month} فاتورة بيع هذا الشهر (الحد {limitText(plan?.max_invoices_month)})
       </div>
 
       <div className="grid gap-3 md:grid-cols-4">
         <div><Label>الباقة</Label>
           <select className="w-full h-10 rounded-md border bg-background px-2" value={f.plan_id} onChange={(e) => propose({ plan_id: e.target.value })}>
-            <option value="">اختار…</option>
+            <option value="">اختر…</option>
             {plans.filter((p) => p.is_active || p.id === f.plan_id).map((p) => <option key={p.id!} value={p.id!}>{p.name}</option>)}
           </select>
         </div>
@@ -141,12 +141,12 @@ export function TenantSubscriptionCard({ tenantId }: { tenantId: string }) {
       {s && !s.unlimited && (
         <div className="rounded-lg border p-3 grid gap-2 md:grid-cols-4 items-end">
           <div className="md:col-span-4 font-bold">الدفع (بتأكده بإيدك)</div>
-          <div><Label>المبلغ اللي اتدفع</Label><Input type="number" min={0} value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} /></div>
+          <div><Label>المبلغ الذي تم دفعه</Label><Input type="number" min={0} value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} /></div>
           <div><Label>يوم الدفع</Label><Input type="date" value={pay.on} onChange={(e) => setPay({ ...pay, on: e.target.value })} /></div>
           <div><Label>ملاحظة (فودافون كاش، تحويل…)</Label><Input value={pay.note} onChange={(e) => setPay({ ...pay, note: e.target.value })} /></div>
           <div className="flex gap-2">
-            <Button onClick={() => setPaid(true)} disabled={busy !== ""}><CheckCircle2 className="w-4 h-4" /> اتدفع</Button>
-            {s.paid && <Button variant="outline" onClick={() => setPaid(false)} disabled={busy !== ""}><XCircle className="w-4 h-4" /> مش مدفوع</Button>}
+            <Button onClick={() => setPaid(true)} disabled={busy !== ""}><CheckCircle2 className="w-4 h-4" /> تم دفع</Button>
+            {s.paid && <Button variant="outline" onClick={() => setPaid(false)} disabled={busy !== ""}><XCircle className="w-4 h-4" /> غير مدفوع</Button>}
           </div>
         </div>
       )}

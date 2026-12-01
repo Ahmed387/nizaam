@@ -335,7 +335,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
               {c ? "الملغاة" : "السندات النشطة"}
             </button>
           ))}
-          {showCancelled && <span className="text-xs text-muted-foreground">سندات اتلغت وأثرها على الخزنة اتعكس — للمراجعة بس، والكروت فوق محسوبة على النشطة فقط.</span>}
+          {showCancelled && <span className="text-xs text-muted-foreground">سندات اتلغت وأثرها على الخزينة تم عكسه — للمراجعة بس، والكروت فوق محسوبة على النشطة فقط.</span>}
         </div>
       )}
       {viewType ? (
@@ -505,7 +505,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
                   </Button>
                 )}
                 {va.canCategory(r as any) && (
-                  <Button size="sm" variant="ghost" onClick={() => va.openCategory(r as any)} title="تغيير تصنيف السند (للمالك) — الخزنة ما بتتغيرش، والربح بيتغير في شهر السند لو التصنيف الجديد من نوع تاني">
+                  <Button size="sm" variant="ghost" onClick={() => va.openCategory(r as any)} title="تغيير تصنيف السند (للمالك) — الخزينة ما يتم تغييره، والربح يتم تغييره في شهر السند لو التصنيف الجديد من نوع تاني">
                     <Tags className="w-4 h-4" />
                   </Button>
                 )}
@@ -516,7 +516,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
                 {va.canCancel(r as any) && (
                   <Button
                     size="sm" variant="ghost" onClick={() => va.openCancel(r as any)} className="text-warning"
-                    title="إلغاء السند — يفضل ظاهر في السجلات كـ (ملغي) ويعكس أثره المحاسبي. يُستخدم لو السند اتنفذ بالغلط بعد ما أثّر على الرصيد."
+                    title="إلغاء السند — يفضل ظاهر في السجلات كـ (ملغي) ويعكس أثره المحاسبي. يُستخدم لو السند تم تنفيذه بالغلط بعد ما أثّر على الرصيد."
                   >
                     <XCircle className="w-4 h-4" />
                   </Button>

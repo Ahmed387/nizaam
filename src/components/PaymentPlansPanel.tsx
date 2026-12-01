@@ -48,7 +48,7 @@ export function PaymentPlansPanel({ entityType, entityId, direction }: Props) {
       .limit(1)
       .maybeSingle();
     if (error || !data) {
-      toast.error("مافيش دفعة قابلة للإلغاء على القسط ده");
+      toast.error("لا توجد دفعة قابلة للإلغاء على هذا القسط");
       return;
     }
     setVoidReason("");
@@ -75,7 +75,7 @@ export function PaymentPlansPanel({ entityType, entityId, direction }: Props) {
     if (status === "pending") {
       toast.success("تم إرسال طلب الإلغاء لمدير الفرع للموافقة عليه");
     } else if (status === "already_pending") {
-      toast.info("في طلب إلغاء معلّق بالفعل على الدفعة دي");
+      toast.info("في طلب إلغاء معلّق بالفعل على هذه الدفعة");
     } else {
       toast.success("تم إلغاء الدفعة ورجّع القسط لحالة معلّق");
     }
@@ -94,7 +94,7 @@ export function PaymentPlansPanel({ entityType, entityId, direction }: Props) {
       .limit(1)
       .maybeSingle();
     if (error || !data) {
-      toast.error("مافيش دفعة قابلة للتعديل على القسط ده");
+      toast.error("لا توجد دفعة قابلة للتعديل على هذا القسط");
       return;
     }
     setEditTarget({ kind: "tx", row: data });
@@ -247,9 +247,9 @@ export function PaymentPlansPanel({ entityType, entityId, direction }: Props) {
           <AlertDialogHeader>
             <AlertDialogTitle className="text-destructive">إلغاء دفعة القسط #{voidTarget?.installmentNo}</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
-              <span>هيتم عكس الدفعة ({voidTarget ? formatEGP(voidTarget.amount) : ""}) بالكامل من الخزينة والدفتر العام، والقسط هيرجع "معلّق".</span>
-              <span className="block text-xs">الدفعة الأصلية هتفضل في السجل كـ voided للـ Audit Trail.</span>
-              <span className="block text-xs text-warning">لو إنت كاشير، الطلب هيتبعت لمدير الفرع يوافق عليه الأول.</span>
+              <span>هيتم عكس الدفعة ({voidTarget ? formatEGP(voidTarget.amount) : ""}) بالكامل من الخزينة والدفتر العام، والقسط سيعود "معلّق".</span>
+              <span className="block text-xs">الدفعة الأصلية ستبقى في السجل كـ voided للـ Audit Trail.</span>
+              <span className="block text-xs text-warning">لو أنت كاشير، الطلب هيتبعت لمدير الفرع يوافق عليه الأول.</span>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">
@@ -257,7 +257,7 @@ export function PaymentPlansPanel({ entityType, entityId, direction }: Props) {
             <Textarea
               value={voidReason}
               onChange={(e) => setVoidReason(e.target.value)}
-              placeholder="مثال: الدفعة اتسجلت بالغلط بمبلغ خطأ"
+              placeholder="مثال: الدفعة تم تسجيلها بالغلط بمبلغ خطأ"
               rows={3}
             />
           </div>

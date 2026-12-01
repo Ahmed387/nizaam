@@ -105,9 +105,9 @@ export function FinancialAnalysisView({ from, to, branch, cmpFrom, cmpTo }: Stat
 
       {/* what needs attention */}
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-base">الخلاصة — إيه اللي محتاج انتباه</CardTitle></CardHeader>
+        <CardHeader className="pb-2"><CardTitle className="text-base">الخلاصة — إيه الذي محتاج انتباه</CardTitle></CardHeader>
         <CardContent className="space-y-2 text-sm">
-          {attention.length === 0 ? <div className="text-success">مفيش حاجة مقلقة في النسب في الفترة دي.</div> : attention.map((r) => (
+          {attention.length === 0 ? <div className="text-success">لا شيء مقلقة في النسب في هذه الفترة.</div> : attention.map((r) => (
             <div key={r.key} className="flex flex-wrap items-start gap-2">
               <span className={`px-2 py-0.5 rounded text-xs whitespace-nowrap ${VERDICT[r.verdict].tone}`}>{VERDICT[r.verdict].label}</span>
               <span><b>{r.label}: {ratioText(r.cur, r.unit)}</b> — {r.advice}</span>
@@ -124,10 +124,10 @@ export function FinancialAnalysisView({ from, to, branch, cmpFrom, cmpTo }: Stat
             <TableHeader>
               <TableRow>
                 <TableHead>النسبة</TableHead>
-                <TableHead className="text-center whitespace-nowrap">الفترة دي</TableHead>
-                <TableHead className="text-center whitespace-nowrap">الفترة اللي قبلها</TableHead>
+                <TableHead className="text-center whitespace-nowrap">هذه الفترة</TableHead>
+                <TableHead className="text-center whitespace-nowrap">الفترة التي قبلها</TableHead>
                 <TableHead className="text-center whitespace-nowrap">الحكم</TableHead>
-                <TableHead>يعني إيه وبتتحسب إزاي</TableHead>
+                <TableHead>أي إيه وبتتحسب كيف</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -166,9 +166,9 @@ export function FinancialAnalysisView({ from, to, branch, cmpFrom, cmpTo }: Stat
             <TableHeader>
               <TableRow>
                 <TableHead>البند</TableHead>
-                <TableHead className="text-center whitespace-nowrap">الفترة دي</TableHead>
+                <TableHead className="text-center whitespace-nowrap">هذه الفترة</TableHead>
                 <TableHead className="text-center whitespace-nowrap">% من المبيعات</TableHead>
-                <TableHead className="text-center whitespace-nowrap">الفترة اللي قبلها</TableHead>
+                <TableHead className="text-center whitespace-nowrap">الفترة التي قبلها</TableHead>
                 <TableHead className="text-center whitespace-nowrap">% من المبيعات</TableHead>
                 <TableHead className="text-center whitespace-nowrap">التغير</TableHead>
               </TableRow>
@@ -196,7 +196,7 @@ export function FinancialAnalysisView({ from, to, branch, cmpFrom, cmpTo }: Stat
       {/* balance: both ends */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">المركز المالي — آخر الفترة دي قصاد آخر الفترة اللي قبلها (ونسبة كل بند من الأصول)</CardTitle>
+          <CardTitle className="text-base">المركز المالي — آخر هذه الفترة قصاد آخر الفترة التي قبلها (ونسبة كل بند من الأصول)</CardTitle>
         </CardHeader>
         <CardContent className="p-0 sm:p-2">
           <Table noFilter>

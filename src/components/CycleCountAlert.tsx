@@ -95,11 +95,11 @@ export function CycleCountAlert({ branchId, onStartCount }: { branchId?: string;
         <div className="flex-1 min-w-[200px]">
           <div className="font-bold">جرد دوري مستحق — {stale.length} صنف</div>
           <div className="text-sm text-muted-foreground">
-            الأصناف دي معدّاش عليها جرد فعلي من أكتر من {STALE_DAYS} يوم (أو عمرها ما اتجردت).
+            هذه الأصناف معدّاش عليها جرد فعلي من أكتر من {STALE_DAYS} يوم (أو عمرها ما اتجردت).
           </div>
           <div className="text-xs text-muted-foreground mt-0.5">
             آخر جلسة جرد: {lastSession ? new Date(lastSession).toLocaleDateString("ar-EG") : "لا يوجد"}
-            {monthlyDue && " — الجرد الشهري مستحق دلوقتي."}
+            {monthlyDue && " — الجرد الشهري مستحق الآن."}
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">

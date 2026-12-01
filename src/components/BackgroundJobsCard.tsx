@@ -37,7 +37,7 @@ export function BackgroundJobsCard() {
           <ServerCog className="w-5 h-5 text-primary" />
           <div>
             <div className="font-bold">المهام الأوتوماتيك</div>
-            <div className="text-xs text-muted-foreground">الحاجات اللي السيستم بيعملها لوحده. لو واحدة وقفت بيوصلك إشعار، وبيظهر كارت في «متابعة».</div>
+            <div className="text-xs text-muted-foreground">الحاجات التي السيستم بيعملها لوحده. لو واحدة وقفت يصلك إشعار، وبيظهر كارت في «متابعة».</div>
           </div>
         </div>
         <div className="flex items-center gap-2">

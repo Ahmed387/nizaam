@@ -162,7 +162,7 @@ export default function AdminAdvanceApprovals({ embedded = false }: { embedded?:
               {decision === "approve" && (
                 <div className="text-xs text-muted-foreground flex items-start gap-1">
                   <Clock className="w-3.5 h-3.5 mt-0.5" />
-                  لو رصيد خزنة الفرع غير كافٍ، هتتسجل «معتمدة — في انتظار الرصيد» ويتم الصرف تلقائيًا لاحقًا.
+                  لو رصيد خزينة الفرع غير كافٍ، سيتم تسجيل «معتمدة — في انتظار الرصيد» ويتم الصرف تلقائيًا لاحقًا.
                 </div>
               )}
             </div>

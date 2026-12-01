@@ -104,7 +104,7 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
     if (kind === "new_employee") {
       // agreed: make his employee account on the employees page, then come back here to finish
       saveDraft({ name: name.trim(), start_date: startDate, accounting_from: accountingFrom, notes });
-      toast.message("اعمله حساب الموظف — وبعد الحفظ هترجع هنا تكمّل الشريك");
+      toast.message("اعمله حساب الموظف — وبعد الحفظ ستعود هنا تكمّل الشريك");
       onClose();
       nav(newEmployeeUrl(name));
       return;
@@ -127,13 +127,13 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
         });
         const err = await edgeErrorMessage(error, data);
         if (err) {
-          toast.error(`الشريك اتضاف بس الحساب ما اتعملش: ${err}`);
+          toast.error(`الشريك تمت إضافته بس الحساب ما لم يتم إنشاؤه: ${err}`);
           onDone(id); onClose();
           return;
         }
-        toast.success("اتضاف الشريك وحسابه — يدخل بالإيميل أو الرقم");
+        toast.success("تمت إضافة الشريك وحسابه — يدخل بالإيميل أو الرقم");
       } else {
-        toast.success("اتضاف الشريك — سجّل مساهمته من تاب «رأس المال»");
+        toast.success("تمت إضافة الشريك — سجّل مساهمته من تاب «رأس المال»");
       }
       onDone(id); onClose();
     } catch (e: any) {
@@ -156,7 +156,7 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
       <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
         <DialogContent dir="rtl" className="max-w-md">
           <DialogHeader>
-            <DialogTitle>اتضاف «{added.name}» موظف وشريك</DialogTitle>
+            <DialogTitle>تمت إضافة «{added.name}» موظف وشريك</DialogTitle>
             <DialogDescription>فاضل تحدد حصة التشغيل بتاعته: مرتب ثابت أو نسبة من الربح (أو الاتنين). وتقدر تعملها بعدين من تاب «توزيع الأرباح».</DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:justify-start">
@@ -173,16 +173,16 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
       <DialogContent dir="rtl" className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>شريك جديد</DialogTitle>
-          <DialogDescription>للمالك بس، وبيتسجل في سجل العمليات. رأس ماله بعد كده من تاب «رأس المال».</DialogDescription>
+          <DialogDescription>للمالك بس، وبيتسجل في سجل العمليات. رأس ماله بعد ذلك من تاب «رأس المال».</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4">
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="الشريك ده إيه">
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="هذا الشريك إيه">
             {WIZARD_GROUPS.map((g) => <span key={g.key} className="contents">{choice(group === g.key, g.title, g.hint, () => pickGroup(g.key))}</span>)}
           </div>
 
           {group && (
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="اختار النوع">
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="اختر النوع">
               {casesOf(group).map((c) => <span key={c.key} className="contents">{choice(kind === c.key, c.title, c.hint, () => setKind(c.key))}</span>)}
             </div>
           )}
@@ -191,7 +191,7 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
             <div>
               <Label>الموظف</Label>
               <Select value={employeeId ?? ""} onValueChange={pickEmployee}>
-                <SelectTrigger aria-label="الموظف"><SelectValue placeholder={employees.length ? "اختار" : "مفيش موظفين مش شركاء"} /></SelectTrigger>
+                <SelectTrigger aria-label="الموظف"><SelectValue placeholder={employees.length ? "اختر" : "لا يوجد موظفين غير شركاء"} /></SelectTrigger>
                 <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
@@ -202,7 +202,7 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
           {kind && (
             <>
               <div>
-                <Label>الاسم اللي يظهر بيه في شاشة الشريك</Label>
+                <Label>الاسم الذي يظهر بيه في شاشة الشريك</Label>
                 <Input value={name} onChange={(e) => setName(e.target.value)} aria-label="الاسم في شاشة الشريك" />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -211,8 +211,8 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
                   <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} aria-label="بداية الشراكة" />
                 </div>
                 <div>
-                  <Label>يتحاسب من إمتى</Label>
-                  <Input type="date" value={accountingFrom} min={startDate || undefined} onChange={(e) => setAccountingFrom(e.target.value)} aria-label="يتحاسب من إمتى" />
+                  <Label>يتحاسب من متى</Label>
+                  <Input type="date" value={accountingFrom} min={startDate || undefined} onChange={(e) => setAccountingFrom(e.target.value)} aria-label="يتحاسب من متى" />
                   <p className="text-[11px] text-muted-foreground mt-1">أول يوم نصيبه من الربح يتحسب منه — فاضي = من بداية الشراكة</p>
                 </div>
               </div>
@@ -226,7 +226,7 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
 
         <DialogFooter className="gap-2 sm:justify-start">
           <Button onClick={save} disabled={busy || !kind}>
-            {busy ? "بيتحفظ…" : kind === "new_employee" ? "ضيف — واعمله حساب موظف" : "ضيف"}
+            {busy ? "يتم حفظ…" : kind === "new_employee" ? "ضيف — واعمله حساب موظف" : "ضيف"}
           </Button>
           <Button variant="ghost" onClick={onClose}>رجوع</Button>
         </DialogFooter>

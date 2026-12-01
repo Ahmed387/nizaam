@@ -60,7 +60,7 @@ describe("cards show their own invoices", () => {
     expect(rows("not_recorded").length).toBe(t.notRecorded.count);
     expect(rows("unlinked").length).toBe(t.unlinked.count);
   });
-  it("«مش متسجلة عندنا» includes suppliers not linked; never cancelled / ignored / recorded", () => {
+  it("«غير متسجلة عندنا» includes suppliers not linked; never cancelled / ignored / recorded", () => {
     expect(rows("not_recorded").map(d => d.id)).toEqual(["b", "e", "f"]);
   });
   it("total / VAT cards show the valid invoices (cancelled left out)", () => {

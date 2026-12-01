@@ -209,7 +209,7 @@ export default function ContactStatement() {
       <td>${l.debit ? formatEGP(l.debit) : "—"}</td><td>${l.credit ? formatEGP(l.credit) : "—"}</td><td><b>${formatEGP(l.balance)}</b></td></tr>`).join("");
     printReport(`كشف ${sideName} - ${contact?.name ?? ""}`, `
       <h1>كشف ${sideName}: ${contact?.name ?? "—"}</h1>
-      <div class="meta">النطاق: ${scopeName} · ${fromDate || toDate ? `الفترة: ${fromDate || "البداية"} → ${toDate || "النهارده"}` : "كل الفترة من بداية الدفتر"}</div>
+      <div class="meta">النطاق: ${scopeName} · ${fromDate || toDate ? `الفترة: ${fromDate || "البداية"} → ${toDate || "اليوم"}` : "كل الفترة من بداية الدفتر"}</div>
       <div class="kpi">
         <div><span class="muted">${debitHdr}</span><b>${formatEGP(totals.debit)}</b></div>
         <div><span class="muted">${creditHdr}</span><b>${formatEGP(totals.credit)}</b></div>
@@ -280,8 +280,8 @@ export default function ContactStatement() {
         customField={(d, set) => (
           <UnifiedDocumentFilters.Field label="النوع">
             <UnifiedDocumentFilters.Select value={d.status} onChange={(v) => set({ status: v })} options={[
-              { value: "documents", label: "فواتير" }, { value: "money", label: "فلوس (تحصيل / سداد / إيداع / رد / افتتاحي)" },
-              { value: "returns", label: "مرتجعات" }, { value: "cross", label: "بين الفروع" }]} />
+              { value: "documents", label: "فواتير" }, { value: "money", label: "أموال (تحصيل / سداد / إيداع / رد / افتتاحي)" },
+              { value: "returns", label: "مردودات" }, { value: "cross", label: "بين الفروع" }]} />
           </UnifiedDocumentFilters.Field>
         )}
       />

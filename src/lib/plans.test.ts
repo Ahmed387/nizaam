@@ -17,7 +17,7 @@ describe("plans helpers", () => {
     expect(limitText(null)).toBe("بلا حد");
     expect(statusLabel("grace")).toBe("فترة سماح");
     expect(countdownText(12)).toBe("باقي 12 يوم");
-    expect(countdownText(0)).toBe("بيخلص النهارده");
+    expect(countdownText(0)).toBe("ينتهي اليوم");
     expect(countdownText(-3)).toBe("خلص من 3 يوم");
     expect(countdownText(null)).toBe("مفتوح");
   });

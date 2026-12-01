@@ -16,12 +16,12 @@ type Msg = { role: "user" | "assistant"; content: string; steps?: { report?: str
 const STORE_KEY = "nizam.askme.conversation.v1";
 
 const SUGGESTIONS = [
-  "إيه صافي الربح الشهر ده؟",
+  "إيه صافي الربح هذا الشهر؟",
   "أعلى 10 منتجات مبيعاً آخر 30 يوم",
   "المصروفات حسب البند لشهر يوليو",
-  "مين العملاء اللي عليهم مديونية؟",
-  "المخزون الراكد اللي مباعش من شهرين",
-  "مقارنة مبيعات الفروع الشهر ده",
+  "مين العملاء الذي عليهم مديونية؟",
+  "المخزون الراكد الذي مباعش من شهرين",
+  "مقارنة مبيعات الفروع هذا الشهر",
 ];
 
 export default function AskMe() {
@@ -84,7 +84,7 @@ export default function AskMe() {
           <div className="min-w-0">
             <h1 className="text-2xl font-bold sm:text-3xl">اسألني</h1>
             <p className="text-sm text-muted-foreground">
-              مساعدك الذكي اللي شايف كل بيانات الشركة — اسأل عن الأرباح، التكاليف، المخزون، الموظفين… وهيجيبلك الرقم الصح فوراً.
+              مساعدك الذكي الذي شايف كل بيانات الشركة — اسأل عن الأرباح، التكاليف، المخزون، الموظفين… وهيجيبلك الرقم الصح فوراً.
             </p>
           </div>
           {messages.length > 0 && (
@@ -119,8 +119,8 @@ export default function AskMe() {
                 <Sparkles className="h-10 w-10" />
               </div>
               <div>
-                <p className="text-lg font-semibold">اسألني أي حاجة عن شركتك</p>
-                <p className="text-sm text-muted-foreground">اكتب سؤالك بالعامية عادي، أو ابدأ بواحد من دول:</p>
+                <p className="text-lg font-semibold">اسألني أي شيء عن شركتك</p>
+                <p className="text-sm text-muted-foreground">اكتب سؤالك بالعامية عادي، أو ابدأ بواحد من هؤلاء:</p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
                 {SUGGESTIONS.map((s) => (

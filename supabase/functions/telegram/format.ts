@@ -101,12 +101,12 @@ export function etaMessage(d: EtaPending, appUrl?: string): string {
   const lines = etaLinesOf(d.detail);
   if (lines.length) {
     const shown = lines.slice(0, 5).map((l) => `• ${esc(l.description || "صنف")} × ${money(l.quantity)}`);
-    if (lines.length > 5) shown.push(`• (+${lines.length - 5} أصناف كمان)`);
+    if (lines.length > 5) shown.push(`• (+${lines.length - 5} أصناف أيضاً)`);
     out.push("الأصناف:\n" + shown.join("\n"));
   }
   if ((d.type_name ?? "").toUpperCase() === "I") {
     out.push(d.matched_number ? `في السيستم: ✅ مربوطة بفاتورة شراء ${esc(d.matched_number)}`
-      : d.match_mode === "ignore" ? "في السيستم: مش فاتورة شراء" : "في السيستم: ⚠️ مش متسجلة عندنا لسه");
+      : d.match_mode === "ignore" ? "في السيستم: غير فاتورة شراء" : "في السيستم: ⚠️ غير متسجلة عندنا لسه");
   }
   if (appUrl) out.push(`<a href="${esc(appUrl)}/admin/eta-invoices/${esc(d.id)}">افتحها في السيستم</a>`);
   return out.join("\n");
@@ -114,7 +114,7 @@ export function etaMessage(d: EtaPending, appUrl?: string): string {
 
 // ---------------------------------------------------------------- daily report labels
 const DOC: Record<string, string> = {
-  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مرتجع بيع", purchase_return: "مرتجع شراء",
+  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مردود بيع", purchase_return: "مردود شراء",
   receipt: "سند قبض", payment: "سند صرف",
 };
 const ACT: Record<string, string> = {
@@ -217,7 +217,7 @@ export function docCaption(p: DocPayload, appUrl?: string): string {
   } else {
     const { sum, text } = paidWith(p.payments);
     let line = `الإجمالي: <b>${money(p.total)}</b>`;
-    if (sum > 0) line += ` — ${p.doc_type === "sale_return" || p.doc_type === "purchase" ? "اتدفع" : "اتقبض"} معاه ${money(sum)} (${esc(text)})`;
+    if (sum > 0) line += ` — ${p.doc_type === "sale_return" || p.doc_type === "purchase" ? "تم دفع" : "اتقبض"} معاه ${money(sum)} (${esc(text)})`;
     if (p.doc_type === "sale" && Number(p.total ?? 0) - sum > 0.009) line += ` — آجل ${money(Number(p.total ?? 0) - sum)}`;
     out.push(line);
     if (p.extra?.on_invoice) out.push(`على فاتورة: ${esc(p.extra.on_invoice)}`);
@@ -230,7 +230,7 @@ export function docCaption(p: DocPayload, appUrl?: string): string {
 /** «اتلغى» message */
 export function cancelMessage(p: DocPayload, appUrl?: string): string {
   const out = [
-    `❌ <b>اتلغى: ${esc(p.title)} ${esc(p.number ?? "")}</b> — ${esc(p.branch ?? "")}`,
+    `❌ <b>تم إلغاء: ${esc(p.title)} ${esc(p.number ?? "")}</b> — ${esc(p.branch ?? "")}`,
     `الحساب: ${esc(p.party ?? "—")} — المبلغ: ${money(p.total)}`,
     `السبب: ${esc(p.cancel?.reason || "—")}`,
     `ألغاه: ${esc(p.cancel?.by ?? "—")} — ${dayText(p.cancel?.at)} ${timeText(p.cancel?.at)}`,

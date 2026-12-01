@@ -32,12 +32,12 @@ export default function BranchPaused() {
       <div className="card-elevated max-w-lg w-full p-8 flex flex-col items-start gap-4">
         <PauseCircle className="w-10 h-10 text-destructive" aria-hidden="true" />
         <h1 className="text-2xl font-extrabold">
-          {paused.length ? `${paused.map(branchLabel).join(" و ")} موقوف مؤقتاً` : "مفيش فرع شغال على حسابك"}
+          {paused.length ? `${paused.map(branchLabel).join(" و ")} موقوف مؤقتاً` : "لا يوجد فرع شغال على حسابك"}
         </h1>
         <p className="text-muted-foreground leading-relaxed">
           {paused.length
-            ? "مش هتقدر تدخل الفرع لحد ما إدارة المنصة تشغّله تاني. بيانات الفرع كلها محفوظة."
-            : "حسابك مش مربوط بأي فرع شغال دلوقتي. كلّم صاحب الشركة."}
+            ? "غير هتقدر تدخل الفرع لحد ما إدارة المنصة تشغّله تاني. بيانات الفرع كلها محفوظة."
+            : "حسابك غير مربوط بأي فرع شغال الآن. تواصل مع صاحب الشركة."}
         </p>
         <Button variant="outline" onClick={leave}>تسجيل خروج</Button>
       </div>

@@ -96,7 +96,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
   const dismissGroup = async (key: string, ids: string[]) => {
     if (!(await confirmAlert({
       title: "إخفاء هذه العملية من الشاشة النشطة؟",
-      description: "الإخفاء بصري فقط — العملية هتفضل محفوظة بكل تفاصيلها في تبويب «ما تم استلامه بالفعل».",
+      description: "الإخفاء بصري فقط — العملية ستبقى محفوظة بكل تفاصيلها في تبويب «ما تم استلامه بالفعل».",
       confirmLabel: "أيوه، اخفيها", cancelLabel: "لأ، سيبها", tone: "warning",
     }))) return;
     const next = Array.from(new Set([...hidden, key, ...ids]));
@@ -157,7 +157,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
       if (it.quantity > prod.quantity) return toast.error(`${prod.name}: المتاح ${prod.quantity} فقط`);
     }
 
-    if (transferDate && transferDate > cairoToday()) return toast.error("مينفعش تسجّل تحويل بتاريخ في المستقبل");
+    if (transferDate && transferDate > cairoToday()) return toast.error("لا يمكن تسجّل تحويل بتاريخ في المستقبل");
 
     // التاريخ يُمرَّر مع التحويل نفسه: الرصيد التاريخي بيتحقق منه داخل نفس المعاملة
     // ولو الرصيد في اليوم المختار مش كافي التحويل بيترفض تمامًا (بدون تجاوز).
@@ -184,7 +184,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
       return `• ${p?.name ?? "—"} × ${c.quantity}`;
     }).join("\n");
     toast.success(waiting ? "قيمة التحويل فوق الحد — اتبعت لصاحب الشركة يوافق الأول" : `تم إرسال الطلب إلى ${toBr?.name ?? "الفرع"}`, {
-      description: waiting ? `مفيش بضاعة اتحركت لحد ما يوافق:\n${summary}` : `${cleaned.length} صنف بانتظار تأكيد الفرع المستلم:\n${summary}`,
+      description: waiting ? `لا توجد بضاعة تم تحريكها لحد ما يوافق:\n${summary}` : `${cleaned.length} صنف بانتظار تأكيد الفرع المستلم:\n${summary}`,
       duration: 6000,
     });
     setOpen(false);
@@ -531,7 +531,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
             hasAnyFilter={Object.values(af).some(Boolean)}
             searchLabel="بحث بالمنتج (الاسم، الكود، الموديل، الماركة)"
             searchPlaceholder="بحث بالاسم، الكود، الموديل، الماركة…"
-            statusOptions={[{ value: "confirmed", label: "مستلم" }, { value: "rejected", label: "مرفوض" }, { value: "refused", label: "المالك رفضه" }, { value: "cancelled", label: "اتلغى" }]}
+            statusOptions={[{ value: "confirmed", label: "مستلم" }, { value: "rejected", label: "مرفوض" }, { value: "refused", label: "المالك رفضه" }, { value: "cancelled", label: "ملغى" }]}
             extraFields={(d, set) => (<>
               <UnifiedDocumentFilters.Field label="الفرع المرسل">
                 <UnifiedDocumentFilters.Select value={d.fromBranch} options={allBranches.map((b: any) => ({ value: b.id, label: b.name }))} onChange={(v) => set({ fromBranch: v })} />
@@ -551,16 +551,16 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
               footer={
                 <div className="space-y-0.5">
                   <div className="tabular-nums">{transferMetrics.all.count.toLocaleString("en-US")} تحويل • {transferMetrics.all.quantity.toLocaleString("en-US")} وحدة</div>
-                  <div className="flex justify-between gap-2"><span>اتقبل</span><b className="tabular-nums text-success">{formatEGP(transferMetrics.accepted.value)}</b></div>
-                  <div className="flex justify-between gap-2"><span>اترفض</span><b className="tabular-nums text-destructive">{formatEGP(transferMetrics.rejected.value)}</b></div>
+                  <div className="flex justify-between gap-2"><span>تم قبول</span><b className="tabular-nums text-success">{formatEGP(transferMetrics.accepted.value)}</b></div>
+                  <div className="flex justify-between gap-2"><span>تم رفض</span><b className="tabular-nums text-destructive">{formatEGP(transferMetrics.rejected.value)}</b></div>
                   <div className="flex justify-between gap-2"><span>معلق</span><b className="tabular-nums text-warning">{formatEGP(transferMetrics.pending.value)}</b></div>
                 </div>
               }
-              metricHint={{ meaning: "قيمة كل التحويلات المعروضة (صادر ووارد) بتكلفة الفرع المرسل وقت التحويل (متوسط التكلفة)، ومقسومة: اللي اتقبل، واللي اترفض ورجع، واللي لسه معلق.", source: "تحويلات المخزون المرتبطة بالفرع بعد فلاتر التاريخ والفروع، وقيمتها من متوسط تكلفة الصنف في الفرع المرسل.", formula: "Σ الكمية × متوسط تكلفة الصنف عند المرسل وقت التحويل" }}
+              metricHint={{ meaning: "قيمة كل التحويلات المعروضة (صادر ووارد) بتكلفة الفرع المرسل وقت التحويل (متوسط التكلفة)، ومقسومة: الذي تم قبوله، واللي تم رفضه ورجع، واللي لسه معلق.", source: "تحويلات المخزون المرتبطة بالفرع بعد فلاتر التاريخ والفروع، وقيمتها من متوسط تكلفة الصنف في الفرع المرسل.", formula: "Σ الكمية × متوسط تكلفة الصنف عند المرسل وقت التحويل" }}
             />
             {([
-              { k: "incoming", label: "وارد للفرع (مستلم)", icon: <PackageCheck />, tone: "success", meaning: "الكميات اللي استلمها الفرع فعلاً من فروع تانية (التحويلات المؤكدة).", formula: "Σ الكمية المستلمة (received_quantity، وإلا الكمية المرسلة) للتحويلات المؤكدة الواردة" },
-              { k: "outgoing", label: "صادر من الفرع (استلمه الطرف التاني)", icon: <ArrowLeftRight />, tone: "primary", meaning: "الكميات اللي خرجت من الفرع واستلمها الفرع المستلم (لو الاستلام جزئي الباقي رجع للفرع).", formula: "Σ الكمية المستلمة للتحويلات المؤكدة الصادرة" },
+              { k: "incoming", label: "وارد للفرع (مستلم)", icon: <PackageCheck />, tone: "success", meaning: "الكميات التي استلمها الفرع فعلاً من فروع تانية (التحويلات المؤكدة).", formula: "Σ الكمية المستلمة (received_quantity، وإلا الكمية المرسلة) للتحويلات المؤكدة الواردة" },
+              { k: "outgoing", label: "صادر من الفرع (استلمه الطرف التاني)", icon: <ArrowLeftRight />, tone: "primary", meaning: "الكميات التي خرجت من الفرع واستلمها الفرع المستلم (لو الاستلام جزئي الباقي رجع للفرع).", formula: "Σ الكمية المستلمة للتحويلات المؤكدة الصادرة" },
               { k: "pending", label: "معلقة (بانتظار الاستلام)", icon: <AlertTriangle />, tone: "warning", meaning: "تحويلات لسه ما اتأكدتش — الكمية خرجت من المرسل وما دخلتش المستلم.", formula: "Σ الكمية المرسلة للتحويلات المعلقة" },
               { k: "rejected", label: "مرفوضة", icon: <AlertTriangle />, tone: "destructive", meaning: "تحويلات رفضها الفرع المستلم (الكمية رجعت للمرسل).", formula: "Σ الكمية المرسلة للتحويلات المرفوضة" },
             ] as const).map((c) => {
@@ -620,8 +620,8 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
                     <div className="text-xs tabular-nums leading-5">
                       <div className="font-bold text-sm">{formatEGP(v.sent)}</div>
                       {r.status === "rejected"
-                        ? <div className="text-destructive">اترفض: {formatEGP(v.rejected)}</div>
-                        : <div className="text-success">اتقبل: {formatEGP(v.received)}</div>}
+                        ? <div className="text-destructive">تم رفض: {formatEGP(v.rejected)}</div>
+                        : <div className="text-success">تم قبول: {formatEGP(v.received)}</div>}
                       {r.status === "confirmed" && v.sent - v.received > 0.01 && <div className="text-warning">رجع للمرسل: {formatEGP(v.sent - v.received)}</div>}
                       <div className="text-muted-foreground">الوحدة: {formatEGP(v.unit)}</div>
                     </div>
@@ -689,7 +689,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
                   </div>
                   {diff > 0 && (
                     <div className="text-xs font-bold text-warning bg-warning/10 border border-warning/30 rounded-md px-2 py-1.5">
-                      هيرجع {diff} تلقائياً لرصيد الفرع المرسل كمرتجع نقل.
+                      سيعود {diff} تلقائياً لرصيد الفرع المرسل كمردود نقل.
                     </div>
                   )}
                 </div>
@@ -709,7 +709,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
           <DialogHeader><DialogTitle className="flex items-center gap-2 text-destructive"><X className="w-5 h-5" /> رفض البضاعة</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="text-sm text-muted-foreground">
-              هترفض {rejRows.length} صنف، والكميات هترجع لمخزن الفرع المرسل.
+              هترفض {rejRows.length} صنف، والكميات ستعود لمخزن الفرع المرسل.
             </div>
             <div className="space-y-1 text-sm">
               {rejRows.map((r) => <div key={r.id}>• {r.products?.name ?? "—"} × {r.quantity}</div>)}
@@ -852,7 +852,7 @@ function ProductCombobox({
               </CommandGroup>
             )}
             {near.length > 0 && (
-              <CommandGroup heading="أكواد قريبة من اللي كتبته">
+              <CommandGroup heading="أكواد قريبة من الذي كتبته">
                 {near.map((n) => item(n.item, n.distance === 1 ? "فرق حرف" : "فرق حرفين"))}
               </CommandGroup>
             )}

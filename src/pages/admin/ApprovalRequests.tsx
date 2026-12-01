@@ -32,7 +32,7 @@ interface Req {
 const ENTITY_LABEL: Record<string, string> = {
   contact: "جهة تواصل", ...ENTITY_LABELS,
   // 0285: a transfer above the owner's limit waits for him — nothing moves until he approves
-  treasury_transfer: "تحويل فلوس بين الفروع", stock_transfer: "تحويل بضاعة بين الفروع",
+  treasury_transfer: "تحويل أموال بين الفروع", stock_transfer: "تحويل بضاعة بين الفروع",
 };
 const isTransfer = (r: { entity_type?: string }) => r.entity_type === "treasury_transfer" || r.entity_type === "stock_transfer";
 
@@ -76,7 +76,7 @@ export default function ApprovalRequests({ embedded }: { embedded?: boolean } = 
     setBusy(true);
     const p = decision.req.payload as DocEditPayload | null;
     const needsReturnAnswer = decision.type === "approve" && !!p?.return_ids?.length && !p?.return_action;
-    if (needsReturnAnswer && !retAction) { setBusy(false); return toast.error("اختار: تلغي المرتجع ولا تسيبه"); }
+    if (needsReturnAnswer && !retAction) { setBusy(false); return toast.error("اختر: تلغي المردود ولا تسيبه"); }
     const { error } = await supabase.from("approval_requests" as any).update({
       status: decision.type === "approve" ? "approved" : "rejected",
       admin_id: user?.id,
@@ -93,7 +93,7 @@ export default function ApprovalRequests({ embedded }: { embedded?: boolean } = 
 
   return (
     <Wrapper>
-      <PageHeader title="طلبات الموافقة" subtitle="طلبات الحذف والتعديل من الموظفين — تعديل المستندات بيتنفذ لما المالك يوافق" />
+      <PageHeader title="طلبات الموافقة" subtitle="طلبات الحذف والتعديل من الموظفين — تعديل المستندات يتم تنفيذه لما المالك يوافق" />
 
       <div className="flex gap-2 mb-4">
         <Button variant={tab === "pending" ? "default" : "outline"} onClick={() => setTab("pending")}>
@@ -121,7 +121,7 @@ export default function ApprovalRequests({ embedded }: { embedded?: boolean } = 
             {diffOf(r).length > 0 && (
               <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
                 {diffOf(r).slice(0, 4).map((d) => <li key={d}>• {d}</li>)}
-                {diffOf(r).length > 4 && <li>و {diffOf(r).length - 4} تغيير كمان…</li>}
+                {diffOf(r).length > 4 && <li>و {diffOf(r).length - 4} تغيير أيضاً…</li>}
               </ul>
             )}
             {r.reason && <div className="mt-1 text-xs"><span className="font-semibold">السبب:</span> <span className="text-muted-foreground">{r.reason}</span></div>}
@@ -157,10 +157,10 @@ export default function ApprovalRequests({ embedded }: { embedded?: boolean } = 
                 <span className="mt-2 block rounded-lg border bg-muted/40 p-3 text-sm text-foreground" data-testid="transfer-approval-effect">
                   {decision.type === "approve"
                     ? decision.req.entity_type === "treasury_transfer"
-                      ? "لو وافقت: الفلوس بتتخصم من الفرع المرسل النهارده وتستنى الفرع التاني يستلمها."
-                      : "لو وافقت: البضاعة بتخرج من مخزن الفرع المرسل النهارده وتستنى الفرع التاني يستلمها."
-                    : "لو رفضت: مفيش أي حاجة بتتحرك، والمرسل بيتبلغ بالرفض."}
-                  {Number(decision.req.payload?.limit) > 0 && <span className="block text-xs text-muted-foreground mt-1">الحد اللي إنت محدده: {Number(decision.req.payload.limit).toLocaleString("en-US")} ج.م</span>}
+                      ? "لو وافقت: الأموال يتم خصمه من الفرع المرسل اليوم وتستنى الفرع التاني يستلمها."
+                      : "لو وافقت: البضاعة تخرج من مخزن الفرع المرسل اليوم وتستنى الفرع التاني يستلمها."
+                    : "لو رفضت: لا يوجد أي شيء يتم تحريكه، والمرسل يتم إبلاغه بالرفض."}
+                  {Number(decision.req.payload?.limit) > 0 && <span className="block text-xs text-muted-foreground mt-1">الحد الذي أنت محدده: {Number(decision.req.payload.limit).toLocaleString("en-US")} ج.م</span>}
                 </span>
               )}
               {decision?.req.action === "update" && decision?.req.payload && !isTransfer(decision.req) && (
@@ -171,7 +171,7 @@ export default function ApprovalRequests({ embedded }: { embedded?: boolean } = 
                       ? diffOf(decision.req).map((d) => <span key={d} className="block">• {d}</span>)
                       : <span className="block text-muted-foreground">تعديل بيانات المستند</span>}
                     {decision.req.payload?.excess?.action === "refund" && (
-                      <span className="mt-1 block">• الفرق {Number(decision.req.payload.excess.amount).toLocaleString("en-US")} ج.م هيرجع للعميل دلوقتي</span>
+                      <span className="mt-1 block">• الفرق {Number(decision.req.payload.excess.amount).toLocaleString("en-US")} ج.م سيعود للعميل الآن</span>
                     )}
                   </span>
                 ) : (
@@ -182,12 +182,12 @@ export default function ApprovalRequests({ embedded }: { embedded?: boolean } = 
           </DialogHeader>
           {decision?.type === "approve" && !!(decision.req.payload as DocEditPayload | null)?.return_ids?.length && !(decision.req.payload as DocEditPayload).return_action && (
             <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 space-y-2">
-              <div className="text-sm font-semibold">المستند ده عليه مرتجع. هتلغي المرتجع ولا هتسيبه؟</div>
+              <div className="text-sm font-semibold">هذا المستند عليه مردود. هتلغي المردود ولا هتسيبه؟</div>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant={retAction === "cancel" ? "default" : "outline"} onClick={() => setRetAction("cancel")}>الغي المرتجع وكمّل</Button>
-                <Button size="sm" variant={retAction === "keep" ? "default" : "outline"} onClick={() => setRetAction("keep")}>سيب المرتجع وكمّل</Button>
+                <Button size="sm" variant={retAction === "cancel" ? "default" : "outline"} onClick={() => setRetAction("cancel")}>الغي المردود وكمّل</Button>
+                <Button size="sm" variant={retAction === "keep" ? "default" : "outline"} onClick={() => setRetAction("keep")}>سيب المردود وكمّل</Button>
               </div>
-              <p className="text-xs text-muted-foreground">لو سبته والكمية بقت أقل من المرتجع، المخزن ممكن ينزل تحت الصفر.</p>
+              <p className="text-xs text-muted-foreground">لو سبته والكمية بقت أقل من المردود، المخزن ممكن ينزل تحت الصفر.</p>
             </div>
           )}
           <div>

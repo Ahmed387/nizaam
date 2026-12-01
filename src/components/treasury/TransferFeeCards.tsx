@@ -48,7 +48,7 @@ export function TransferFeeCards({ branchId, from, to }: { branchId?: string | n
   const label = (k: string) => methods.find((m) => m.value === k)?.label ?? k;
   const rate = (k: string) => {
     const m = methods.find((x) => x.value === k);
-    if (!m || !m.fee_value) return "مفيش عمولة متسجلة";
+    if (!m || !m.fee_value) return "لا توجد عمولة متسجلة";
     return m.fee_type === "percentage" ? `${m.fee_value}% من المبلغ` : `${formatEGP(m.fee_value)} ثابت للعملية`;
   };
 
@@ -74,8 +74,8 @@ export function TransferFeeCards({ branchId, from, to }: { branchId?: string | n
       </div>
       <p className="mt-3 text-xs text-muted-foreground leading-6 flex gap-1.5">
         <Info className="w-3.5 h-3.5 mt-1 shrink-0" />
-        العمولة بيكتبها اللي بيعمل العملية نفسه (مفيش / رقم ثابت / نسبة) وقت البيع أو السند أو التحويل — الكاش ملوش عمولة —
-        والسيستم بيخصمها من نفس الوسيلة كسطر منفصل «عمولة». الكروت دي بتجمعها لكل وسيلة.
+        العمولة يكتبها الذي بيعمل العملية نفسه (لا يوجد / رقم ثابت / نسبة) وقت البيع أو السند أو التحويل — الكاش ملوش عمولة —
+        والسيستم بيخصمها من نفس الوسيلة كسطر منفصل «عمولة». هذه الكروت بتجمعها لكل وسيلة.
       </p>
     </div>
   );

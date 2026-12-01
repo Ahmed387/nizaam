@@ -83,7 +83,7 @@ export default function NewSession() {
         });
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error));
-    toast.success(partial ? `اتفتح جرد جزئي على ${chosen.length} صنف — الأصناف التانية مش هتتلمس` : "تم فتح جلسة جرد جديدة — تم التقاط الكميات الحالية");
+    toast.success(partial ? `تم فتح جرد جزئي على ${chosen.length} صنف — الأصناف التانية غير هتتلمس` : "تم فتح جلسة جرد جديدة — تم التقاط الكميات الحالية");
 
     // Notify accountant + warehouse keepers of this branch
     try {
@@ -92,7 +92,7 @@ export default function NewSession() {
       if (recipients.length) {
         await notifyMany(recipients, {
           title: "تم فتح جلسة جرد جديدة",
-          body: `اتفتح جرد في فرع ${branch?.name ?? ""} — أمين المخزن أو المدير يدخّل العد`,
+          body: `تم فتح جرد في فرع ${branch?.name ?? ""} — أمين المخزن أو المدير يدخّل العد`,
           type: "general",
           link: `/branch/${branchId}/inventory?tab=count`,
           relatedEntity: "inventory_session",
@@ -137,7 +137,7 @@ export default function NewSession() {
             {mode === "words" && (
               <div>
                 <Input value={words} onChange={(e) => setWords(e.target.value)} placeholder="مثلاً: غسالة — أو: شاشة سامسونج" data-testid="count-words" />
-                <div className="text-xs text-muted-foreground mt-1">كل صنف في اسمه الكلمات دي هيدخل الجرد.</div>
+                <div className="text-xs text-muted-foreground mt-1">كل صنف في اسمه هذه الكلمات سيدخل الجرد.</div>
               </div>
             )}
             {mode === "items" && (
@@ -160,7 +160,7 @@ export default function NewSession() {
               <div className="grid grid-cols-2 gap-2">
                 <div><Label className="text-xs">من</Label><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="mt-1" /></div>
                 <div><Label className="text-xs">إلى</Label><Input type="date" value={to} max={cairoTodayDay()} onChange={(e) => setTo(e.target.value)} className="mt-1" /></div>
-                <div className="col-span-2 text-xs text-muted-foreground">كل صنف اتباع أو اتشرى أو رجع أو اتحول في الفترة دي هيدخل الجرد.</div>
+                <div className="col-span-2 text-xs text-muted-foreground">كل صنف تم بيعه أو اتشرى أو رجع أو تم تحويله في هذه الفترة سيدخل الجرد.</div>
               </div>
             )}
             <div className="rounded-md bg-surface-2 p-2 text-sm" data-testid="count-chosen">

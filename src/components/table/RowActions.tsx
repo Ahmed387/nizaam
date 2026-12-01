@@ -140,7 +140,7 @@ export function useActionMenu(testId = "row-actions-menu") {
     <div ref={menuRef} role="menu" dir="rtl" data-testid={testId} onClick={(e) => e.stopPropagation()}
       className="fixed z-[120] min-w-44 max-w-[min(16.5rem,calc(100vw-8px))] max-h-[calc(100vh-8px)] overflow-y-auto overscroll-contain rounded-lg border bg-popover p-1 text-[13px] shadow-lg"
       style={{ top: open.top, right: open.right }}>
-      {open.items.length === 0 && <div className="px-2 py-1.5 text-muted-foreground">مفيش إجراءات</div>}
+      {open.items.length === 0 && <div className="px-2 py-1.5 text-muted-foreground">لا توجد إجراءات</div>}
       {open.items.map((it, i) => (
         <div key={i}>
           {it.danger && (i === 0 || !open.items[i - 1].danger) && i > 0 && <div className="my-1 border-t" />}
@@ -152,7 +152,7 @@ export function useActionMenu(testId = "row-actions-menu") {
           {open.confirm === it && (
             <div className="m-1 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs leading-5" data-testid="row-action-confirm">
               <div className="text-destructive font-semibold">تأكيد {it.label}؟</div>
-              <div className="text-muted-foreground">الحركة بتفضل ظاهرة في السجلات كـ «ملغية».</div>
+              <div className="text-muted-foreground">الحركة تبقى ظاهرة في السجلات كـ «ملغية».</div>
               <div className="mt-1.5 flex gap-1.5">
                 <button type="button" className="rounded bg-destructive px-2 py-0.5 text-destructive-foreground" data-testid="row-action-confirm-yes" onClick={() => choose(it)}>تأكيد</button>
                 <button type="button" className="rounded border px-2 py-0.5" onClick={() => setOpen({ ...open, confirm: undefined })}>رجوع</button>

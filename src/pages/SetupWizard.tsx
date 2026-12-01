@@ -156,7 +156,7 @@ export default function SetupWizard() {
             <div className="space-y-5">
               <div>
                 <h2 className="text-xl font-bold mb-1">بيانات الشركة</h2>
-                <p className="text-sm text-muted-foreground">اسم الشركة اللي هيظهر في التقارير والفواتير</p>
+                <p className="text-sm text-muted-foreground">اسم الشركة التي سيظهر في التقارير والفواتير</p>
               </div>
               <div>
                 <Label>اسم الشركة *</Label>
@@ -190,7 +190,7 @@ export default function SetupWizard() {
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-xl font-bold mb-1">الفروع</h2>
-                  <p className="text-sm text-muted-foreground">كل فرع هيتفتح له خزينة تلقائياً</p>
+                  <p className="text-sm text-muted-foreground">كل فرع سيتم فتحه له خزينة تلقائياً</p>
                 </div>
                 <Button size="sm" onClick={() => setBranches([...branches, { name: "" }])}>
                   <Plus className="w-4 h-4 ml-1" /> إضافة فرع
@@ -291,7 +291,7 @@ export default function SetupWizard() {
             <div className="space-y-5">
               <div>
                 <h2 className="text-xl font-bold mb-1">حساب المدير</h2>
-                <p className="text-sm text-muted-foreground">هيقدر يدخل النظام ويدير كل حاجة</p>
+                <p className="text-sm text-muted-foreground">سيستطيع يدخل النظام ويدير كل شيء</p>
               </div>
               <div>
                 <Label>الاسم الكامل *</Label>
