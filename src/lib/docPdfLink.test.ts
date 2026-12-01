@@ -10,6 +10,6 @@ describe("WhatsApp PDF link (0278)", () => {
   });
   it("the link goes under the message with how long it works", () => {
     const t = withPdfLink("أهلاً يا احمد\nفاتورة IN47800 بـ 7,000\n", "https://x.supabase.co/sign/a.pdf?token=1");
-    expect(t).toBe("أهلاً يا احمد\nفاتورة IN47800 بـ 7,000\n\n📄 الفاتورة PDF:\nhttps://x.supabase.co/sign/a.pdf?token=1\n(الرابط شغال 7 أيام)");
+    expect(t).toBe("أهلاً يا احمد\nفاتورة IN47800 بـ 7,000\n\n📄 الفاتورة PDF:\nhttps://x.supabase.co/sign/a.pdf?token=1\n(الرابط نشط 7 أيام)");
   });
 });

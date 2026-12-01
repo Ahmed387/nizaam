@@ -44,7 +44,7 @@ import { sourceText } from "@/lib/documentListColumns";
 
 const PAGE = 50;
 /** «طريقة الدفع» as the column shows it (payMethodLabel) → the bar's value */
-const METHOD_KEY: Record<string, string> = { كاش: "cash", محفظة: "vodafone", انستاباي: "instapay", بنكي: "bank" };
+const METHOD_KEY: Record<string, string> = { نقدي: "cash", كاش: "cash", محفظة: "vodafone", انستاباي: "instapay", بنكي: "bank" };
 
 interface Props {
   branchId?: string;
@@ -335,7 +335,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
               {c ? "الملغاة" : "السندات النشطة"}
             </button>
           ))}
-          {showCancelled && <span className="text-xs text-muted-foreground">سندات اتلغت وأثرها على الخزينة تم عكسه — للمراجعة بس، والكروت فوق محسوبة على النشطة فقط.</span>}
+          {showCancelled && <span className="text-xs text-muted-foreground">سندات أُلغيت وأثرها على الخزينة تم عكسه — للمراجعة فقط، والكروت فوق محسوبة على النشطة فقط.</span>}
         </div>
       )}
       {viewType ? (
@@ -505,7 +505,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
                   </Button>
                 )}
                 {va.canCategory(r as any) && (
-                  <Button size="sm" variant="ghost" onClick={() => va.openCategory(r as any)} title="تغيير تصنيف السند (للمالك) — الخزينة ما يتم تغييره، والربح يتم تغييره في شهر السند لو التصنيف الجديد من نوع تاني">
+                  <Button size="sm" variant="ghost" onClick={() => va.openCategory(r as any)} title="تغيير تصنيف السند (للمالك) — الخزينة ما يتم تغييره، والربح يتم تغييره في شهر السند لو التصنيف الجديد من نوع آخر">
                     <Tags className="w-4 h-4" />
                   </Button>
                 )}
@@ -516,7 +516,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
                 {va.canCancel(r as any) && (
                   <Button
                     size="sm" variant="ghost" onClick={() => va.openCancel(r as any)} className="text-warning"
-                    title="إلغاء السند — يفضل ظاهر في السجلات كـ (ملغي) ويعكس أثره المحاسبي. يُستخدم لو السند تم تنفيذه بالغلط بعد ما أثّر على الرصيد."
+                    title="إلغاء السند — يبقى ظاهر في السجلات كـ (ملغي) ويعكس أثره المحاسبي. يُستخدم لو السند تم تنفيذه بالغلط بعد أن أثّر على الرصيد."
                   >
                     <XCircle className="w-4 h-4" />
                   </Button>

@@ -461,7 +461,7 @@ export default function EditSaleInvoice() {
   const save = async () => {
     const clean = items.filter((it) => it.product_name.trim() && it.quantity > 0);
     if (clean.length === 0) {
-      toast.error("لازم يكون فيه منتج واحد على الأقل");
+      toast.error("يجب أن يكون فيه منتج واحد على الأقل");
       return;
     }
     const diff = buildDiff();
@@ -645,7 +645,7 @@ export default function EditSaleInvoice() {
       <div dir="rtl" className="text-right space-y-4">
         <PageHeader
           title={`تعديل الفاتورة ${invoice.invoice_number ?? ""}`}
-          subtitle="عدّل البيانات كأنك بتنشئ الفاتورة من جديد — البيانات المحفوظة معبّاة سلفاً"
+          subtitle="عدّل البيانات كأنك تنشئ الفاتورة من جديد — البيانات المحفوظة معبّاة سلفاً"
           actions={
             <Button variant="outline" onClick={() => nav(`/branch/${branchId}/sales/${invoiceId}`)} className="gap-1">
               <ArrowRight className="w-4 h-4" /> رجوع
@@ -1063,7 +1063,7 @@ export default function EditSaleInvoice() {
           <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
           <div>
             التعديل بيرجّع البضاعة القديمة للمخزن ويخصم البضاعة الجديدة تلقائياً. الخزينة سيتم تحديثه على الإجمالي الجديد. المدفوعات
-            والأقساط لا يتم تغييره — لو الإجمالي قلّ سيظهر فائض، ولو زاد هيبقى فيه متبقي إضافي.
+            والأقساط لا يتم تغييره — لو الإجمالي قلّ سيظهر فائض، ولو زاد سيصبح فيه متبقي إضافي.
           </div>
         </div>
 
@@ -1074,10 +1074,10 @@ export default function EditSaleInvoice() {
               if (
                 stagedOps.length > 0 &&
                 !(await confirmAlert({
-                  title: "لسه فيه تعديلات غير متسجلة",
-                  description: `عندك ${stagedOps.length} تعديل على الدفعات لسه ما لم يتم حفظه — لو خرجت الآن هيتلغوا كلهم.`,
-                  confirmLabel: "أيوه، اخرج",
-                  cancelLabel: "لأ، كمّل",
+                  title: "توجد تعديلات غير مسجّلة",
+                  description: `لديك ${stagedOps.length} تعديل على الدفعات لم يُحفظ — وإذا خرجت الآن فستُلغى كلها.`,
+                  confirmLabel: "نعم، اخرج",
+                  cancelLabel: "لا، كمّل",
                   tone: "warning",
                 }))
               )

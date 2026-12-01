@@ -54,7 +54,7 @@ export function ContactCreditBalancesDrawer({ open, onOpenChange, side }: Props)
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="left" className="w-full sm:max-w-3xl overflow-y-auto" dir="rtl">
         <SheetHeader>
-          <SheetTitle>{credit ? "حسابات دائنة — علينا لهم" : "حسابات مدينة — لنا عندهم"}</SheetTitle>
+          <SheetTitle>{credit ? "حسابات دائنة — علينا لهم" : "حسابات مدينة — لنا لديهم"}</SheetTitle>
           <SheetDescription>
             {credit ? "كل حساب رصيده الحالي دائن في كل الفروع (حساب جاري)." : "كل حساب رصيده الحالي مدين في كل الفروع (حساب جاري)."}
             {" "}الإجمالي: <b>{formatEGP(total)}</b> — {filtered.length} حساب.

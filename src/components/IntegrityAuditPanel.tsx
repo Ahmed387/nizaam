@@ -71,17 +71,17 @@ export function IntegrityAuditPanel() {
           <ShieldCheck className="w-5 h-5 text-primary" />
           <div>
             <div className="font-bold">فحص سلامة البيانات (الأرصدة والمستندات والخزينة والمخزون)</div>
-            <div className="text-xs text-muted-foreground">قراءة بس — الفحص ما بيعدلش أي شيء. يعمل لوحده كل ساعة.</div>
+            <div className="text-xs text-muted-foreground">للقراءة فقط — الفحص لا يعدّل أي شيء. يعمل تلقائياً كل ساعة.</div>
             <div className="text-xs mt-0.5">
               {saved.waiting
-                ? <span className="text-primary font-semibold"><Loader2 className="w-3 h-3 animate-spin inline ml-1" />الفحص شغال في الخلفية — النتيجة ستظهر لوحدها (أقل من دقيقتين)</span>
+                ? <span className="text-primary font-semibold"><Loader2 className="w-3 h-3 animate-spin inline ml-1" />الفحص نشط في الخلفية — النتيجة ستظهر تلقائياً (أقل من دقيقتين)</span>
                 : <span className="text-muted-foreground">{checkedText(saved.check?.checked_at ?? null)}</span>}
             </div>
           </div>
         </div>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => exportToExcel("فحص_سلامة_البيانات", [{ name: "النتائج", rows: (view ?? shown).map((r: any) => ({
-            الكود: r.check_code, الدرجة: SEV[r.severity]?.t ?? r.severity, المجال: AREA_LABEL[r.area] ?? r.area, البند: r.title, التفاصيل: r.details ?? "",
+            الكود: r.check_code, الصندوقة: SEV[r.severity]?.t ?? r.severity, المجال: AREA_LABEL[r.area] ?? r.area, البند: r.title, التفاصيل: r.details ?? "",
             الجهة: r.contact_name ?? "", الفرع: r.branch_name ?? "", المستند: r.doc_number ?? "", المبلغ: r.amount ?? "",
           })) }])} disabled={!rows.length}><Download className="w-4 h-4 ml-1" /> Excel</Button>
           <Button size="sm" onClick={saved.runNow} disabled={loading || saved.waiting}>
@@ -106,7 +106,7 @@ export function IntegrityAuditPanel() {
 
       {error && <div className="text-sm text-destructive">{error}</div>}
       {!error && !loading && neverRan && (
-        <div className="text-sm text-muted-foreground">الفحص لسه ما اشتغلش — اضغط «افحص الآن».</div>
+        <div className="text-sm text-muted-foreground">لم يعمل الفحص — اضغط «افحص الآن».</div>
       )}
       {!error && !loading && !neverRan && rows.length === 0 && (
         <div className="text-sm text-success font-semibold">✓ لا يوجد أي ملاحظات — الأرصدة والمستندات متطابقة.</div>
@@ -120,7 +120,7 @@ export function IntegrityAuditPanel() {
           onRowClick={open}
           empty="لا توجد ملاحظات في هذا الفلتر"
           columns={[
-            { key: "sev", header: "الدرجة", render: (r: IntegrityFinding) => <span className={`px-2 py-0.5 rounded text-xs font-bold ${SEV[r.severity]?.c ?? ""}`}>{SEV[r.severity]?.t ?? r.severity}</span> },
+            { key: "sev", header: "الصندوقة", render: (r: IntegrityFinding) => <span className={`px-2 py-0.5 rounded text-xs font-bold ${SEV[r.severity]?.c ?? ""}`}>{SEV[r.severity]?.t ?? r.severity}</span> },
             { key: "code", header: "الكود", render: (r: IntegrityFinding) => <Badge variant="outline" className="font-mono">{r.check_code}</Badge> },
             { key: "area", header: "المجال", render: (r: IntegrityFinding) => AREA_LABEL[r.area] ?? r.area },
             { key: "title", header: "البند", render: (r: IntegrityFinding) => <div><div className="font-semibold">{r.title}</div><div className="text-xs text-muted-foreground">{r.details}</div></div> },

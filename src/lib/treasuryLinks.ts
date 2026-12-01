@@ -51,5 +51,5 @@ export function payMethodLabel(m?: string | null): string {
   if (v.includes("vodafone") || v.includes("wallet") || v.includes("etisalat") || v.includes("orange")) return "محفظة";
   if (v.includes("bank") || v.includes("transfer") || v.includes("visa") || v.includes("card")) return "بنكي";
   if (v.includes("credit")) return "من تحت الحساب";
-  return "كاش";
+  return "نقدي";
 }

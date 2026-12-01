@@ -100,7 +100,7 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
       await attachPaymentProofs([{ files: proofs, method, amount: Number(r.refunded), branchId: invoice.branch_id ?? null }], proofSince);
     if (r?.refund_method === "credit") toast.success(`تم الإلغاء — ${formatEGP(r.total_paid)} بقوا تحت حسابه`);
     else if (r?.refund_method === "cash") toast.success(`تم الإلغاء — تم رد له ${formatEGP(r.refunded)}${Number(r.to_account) > 0 ? ` و${formatEGP(r.to_account)} رجعوا تحت حسابه` : ""}`);
-    else if (r?.refund_method === "void") toast.success(`تم الإلغاء — اتلغت ${r.voided_payments} دفعة على يومها`);
+    else if (r?.refund_method === "void") toast.success(`تم الإلغاء — أُلغيت ${r.voided_payments} دفعة على يومها`);
     else toast.success("تم إلغاء الفاتورة");
     onOpenChange(false);
     onDone?.();
@@ -128,8 +128,8 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
           {isArchive && (
             <div className="space-y-1 rounded-md border border-primary/30 bg-primary/5 p-3 text-xs">
               <div className="flex items-center gap-1 font-semibold"><Archive className="h-4 w-4" /> فاتورة من قبل بداية الدفتر الموحد ({docDate})</div>
-              <div>• الإلغاء يتم تسجيله اليوم كـ«مردودات مبيعات» — مبيعات 2025 وتكلفتها في دفاترها زي ما هي، والبضاعة تعود المخزن.</div>
-              {hasContact && <div>• الباقي عليها يتم خصمه من رصيد العميل الافتتاحي (في حدود هذا الرصيد). الذي دفعه عليها في 2026 يتم احتسابه مرة واحدة بس، والرد نقدي بس.</div>}
+              <div>• الإلغاء يتم تسجيله اليوم كـ«مردودات مبيعات» — مبيعات 2025 وتكلفتها في دفاترها كما هي، والبضاعة تعود المخزن.</div>
+              {hasContact && <div>• الباقي عليها يتم خصمه من رصيد العميل الافتتاحي (في حدود هذا الرصيد). الذي دفعه عليها في 2026 يتم احتسابه مرة واحدة فقط، والرد نقدي فقط.</div>}
             </div>
           )}
 

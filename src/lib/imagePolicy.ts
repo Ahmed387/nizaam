@@ -26,7 +26,7 @@ const encode = (canvas: HTMLCanvasElement, type: string, q: number) =>
 /** Shrink a photo to the product policy. Returns a .webp (or .jpg) File named after the original. */
 export async function shrinkProductImage(input: Blob, name = "image"): Promise<File> {
   const src = await decode(input);
-  if (!src.w || !src.h) throw new Error("الصورة فاضية");
+  if (!src.w || !src.h) throw new Error("الصورة فارغة");
   let dim: number = PRODUCT_IMAGE.maxDim;
   let best: Blob | null = null;
   let type = "image/webp";
@@ -46,7 +46,7 @@ export async function shrinkProductImage(input: Blob, name = "image"): Promise<F
     }
     dim = Math.round(dim * 0.75);
   }
-  if (!best) throw new Error("الصورة لسه كبيرة بعد التصغير");
+  if (!best) throw new Error("ما زالت الصورة كبيرة بعد التصغير");
   const base = name.replace(/^.*[\\/]/, "").replace(/\.[^.]+$/, "") || "image";
   return new File([best], `${base}.${type === "image/webp" ? "webp" : "jpg"}`, { type: best.type, lastModified: Date.now() });
 }

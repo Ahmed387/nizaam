@@ -13,7 +13,7 @@ export function phoneProblem(phone: string | null | undefined): PhoneProblem | n
   if (waPhone(phone)) return null;
   const raw = String(phone ?? "").trim();
   if (!raw) return { kind: "missing", text: "لا يوجد رقم موبايل متسجل في ملفه." };
-  return { kind: "not_mobile", text: `الرقم المتسجل في ملفه (${raw}) غير رقم موبايل، فالواتساب غير سيفتح عليه.` };
+  return { kind: "not_mobile", text: `الرقم المسجّل في ملفه (${raw}) ليس رقم هاتف محمول، لذلك لن يُفتح واتساب عليه.` };
 }
 
 export function contactFixPath({ branchId, contactId, back }: { branchId: string | null | undefined; contactId: string; back: string }): string {

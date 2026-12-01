@@ -379,7 +379,7 @@ export default function Settings() {
             <div className="max-w-md pt-2 border-t">
               <Label>الحد الأدنى لسعر البيع (للكاشير)</Label>
               <p className="text-xs text-muted-foreground mt-1">
-                أمين الصندوق غير سيستطيع يبيع بأقل من هذا الحد حتى لو عمل خصم.
+لن يستطيع أمين الصندوق البيع بأقل من هذا الحد حتى مع تطبيق خصم.
               </p>
               <RadioGroup value={minPriceFloor} onValueChange={(v) => setMinPriceFloor(v as any)} className="grid sm:grid-cols-3 gap-2 mt-2">
                 <label className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer ${minPriceFloor === "cost" ? "border-primary bg-primary/5" : ""}`}>
@@ -488,7 +488,7 @@ export default function Settings() {
             </div>
             <div className="text-xs text-muted-foreground p-3 rounded-lg bg-surface-2 border border-border">
               💡 شعار الشركة يظهر تلقائياً في الفاتورة طالما فيه رابط للشعار في تبويب «بيانات الشركة».
-              لو الرابط فاضي، اسم الشركة بس هو الذي يظهر.
+              لو الرابط فارغ، اسم الشركة فقط هو الذي يظهر.
             </div>
 
 

@@ -17,7 +17,7 @@ export function sharedDocPath(tenantId: string, kind: string, docId: string): st
 
 /** The WhatsApp text with the PDF link under it. */
 export function withPdfLink(text: string, url: string, label = "الفاتورة"): string {
-  return `${text.trimEnd()}\n\n📄 ${label} PDF:\n${url}\n(الرابط شغال ${LINK_DAYS} أيام)`;
+  return `${text.trimEnd()}\n\n📄 ${label} PDF:\n${url}\n(الرابط نشط ${LINK_DAYS} أيام)`;
 }
 
 /**
@@ -97,8 +97,8 @@ export async function pdfLinkFor(el: HTMLElement, tenantId: string, kind: string
   const blob = await receiptPdf(el);
   const path = sharedDocPath(tenantId, kind, docId);
   const up = await supabase.storage.from(SHARED_DOCS_BUCKET).upload(path, blob, { upsert: true, contentType: "application/pdf" });
-  if (up.error) throw new Error(`ما قدرتش أرفع الـ PDF: ${up.error.message}`);
+  if (up.error) throw new Error(`لم أستطع أرفع الـ PDF: ${up.error.message}`);
   const { data, error } = await supabase.storage.from(SHARED_DOCS_BUCKET).createSignedUrl(path, LINK_DAYS * 24 * 3600);
-  if (error || !data?.signedUrl) throw new Error(`ما قدرتش أعمل رابط الـ PDF: ${error?.message ?? ""}`);
+  if (error || !data?.signedUrl) throw new Error(`لم أستطع أعمل رابط الـ PDF: ${error?.message ?? ""}`);
   return data.signedUrl;
 }

@@ -50,7 +50,7 @@ export default function Branches({ embedded }: { embedded?: boolean } = {}) {
     const { error } = await supabase.rpc("request_branch_increase" as any, { p_branch_name: req.branch_name, p_note: req.note || null } as any);
     setSending(false);
     if (error) return toast.error(rpcErrorText(error, "طلب فرع زيادة"));
-    toast.success("الطلب اتبعت لصاحب المنصة — سيصلك تنبيه لما يرد");
+    toast.success("الطلب تم إرساله لصاحب المنصة — سيصلك تنبيه عندما يرد");
     setReq({ branch_name: "", note: "" });
     load();
   };

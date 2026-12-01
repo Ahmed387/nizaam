@@ -31,7 +31,7 @@ export function treatmentOptions(diff: number): TreatmentOption[] {
   if (Math.abs(diff) < 0.01) return [];
   if (diff < 0) return [
     { value: "loss", title: "خسارة على الشركة", effect: "مصروف «عجز خزينة» — يقلّل ربح هذا الشهر" },
-    { value: "employee", title: "على موظف", effect: "سلفة عليه — يتم خصم من مرتبه، ومش بتأثر على الربح" },
+    { value: "employee", title: "على موظف", effect: "سلفة عليه — تُخصم من مرتبه ولا تؤثر على الربح" },
     { value: "prior_years", title: "على السنين الذين فاتت", effect: "تسوية من غير ما تأثر على ربح هذه السنة (أرباح محتجزة)" },
   ];
   return [
@@ -58,7 +58,7 @@ export function countProblem(o: {
   method: string; actual: string; isOwner: boolean; diff: number | null; treatment: Treatment | ""; employeeId: string; reason: string;
 }): string | null {
   if (!o.method) return "اختر الوعاء";
-  if (o.actual.trim() === "" || !(Number(o.actual) >= 0)) return "اكتب الأموال الذي في الوعاء فعلاً (صفر أو أكتر)";
+  if (o.actual.trim() === "" || !(Number(o.actual) >= 0)) return "اكتب الأموال الذي في الوعاء فعلاً (صفر أو أكثر)";
   if (!o.isOwner || o.diff === null || Math.abs(o.diff) < 0.01) return null;
   if (!o.treatment || !treatmentOptions(o.diff).some((t) => t.value === o.treatment)) return o.diff < 0 ? "اختر العجز سيتم تسجيله كيف" : "اختر الزيادة سيتم تسجيله كيف";
   if (o.treatment === "employee" && !o.employeeId) return "اختر الموظف الذي العجز عليه";

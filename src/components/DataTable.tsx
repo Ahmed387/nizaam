@@ -195,7 +195,7 @@ function DataTableInner<T>(
       <ColumnResizeLayer table={tableEl} storageId={excel ? excel.id ?? permTable : permTable} />
       {order.length > 0 && (
         <div className="px-3 py-1 text-xs text-muted-foreground print:hidden" data-no-print="">
-          ترتيب الأعمدة متغيّر — <button type="button" className="underline hover:text-foreground" onClick={resetOrder}>رجّع الترتيب الأصلي</button>
+          ترتيب الأعمدة متغيّر — <button type="button" className="underline hover:text-foreground" onClick={resetOrder}>أعد الترتيب الأصلي</button>
         </div>
       )}
       {/* Wide tables scroll inside a viewport-high box: the horizontal bar stays on screen and the header sticks. */}
@@ -356,7 +356,7 @@ function PermColumnsTable<T>({ permPage, permTable, columns, ...rest }: DataTabl
     return (
       <div className="space-y-2">
         <div role="group" aria-label="أعمدة الجدول" className="flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed p-2 text-xs">
-          <span className="text-muted-foreground ml-1">الجدول فاضي الآن — أعمدته:</span>
+          <span className="text-muted-foreground ml-1">الجدول فارغ الآن — أعمدته:</span>
           {columns.map((col, i) => {
             if (!keys[i]) return null;
             const v = c.isVisible(keys[i]);

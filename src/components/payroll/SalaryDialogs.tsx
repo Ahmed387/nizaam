@@ -80,8 +80,8 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
     if (!pv) return;
     if (pv.paid) return toast.error("مرتب هذا الشهر تم صرفه بالفعل — لو فيه غلط ألغِ الصرف الأول");
     if (n(bonus) < 0 || n(extraDed) < 0 || adv < 0) return toast.error("لا يوجد قيم بالسالب");
-    if (gross <= 0) return toast.error("إجمالي المرتب لازم يكون أكبر من صفر");
-    if (adv + 0.009 < required) return toast.error(`لازم تخصم قسط السلف المستحق: ${formatEGP(required)}`);
+    if (gross <= 0) return toast.error("إجمالي المرتب يجب أن يكون أكبر من صفر");
+    if (adv + 0.009 < required) return toast.error(`يجب أن تخصم قسط السلف المستحق: ${formatEGP(required)}`);
     if (adv > n(pv.advance_remaining) + 0.009) return toast.error("خصم السلف أكبر من رصيد السلف");
     if (adv > gross + 0.009) return toast.error("خصم السلف أكبر من المرتب");
     const { validateTransferPayment } = await import("@/lib/paymentMethods");
@@ -134,10 +134,10 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
             <Input type="month" value={month} disabled={!monthEditable} onChange={(e) => setMonth(e.target.value)} className="mt-1.5" />
           </div>
           {err && <div className="text-destructive">{err}</div>}
-          {!pv && !err && <div className="text-muted-foreground">بيحسب من الحضور...</div>}
+          {!pv && !err && <div className="text-muted-foreground">يحسب من الحضور...</div>}
           {pv?.paid && (
             <div className="rounded-lg border border-success/40 bg-success/10 p-3">
-              مرتب هذا الشهر تم صرفه بالفعل ({formatEGP(n(pv.paid.net_salary))}). لو فيه غلط: «إلغاء الصرف» من جدول المرتبات وبعدين اصرف تاني.
+              مرتب هذا الشهر تم صرفه بالفعل ({formatEGP(n(pv.paid.net_salary))}). لو فيه غلط: «إلغاء الصرف» من جدول المرتبات وبعدين اصرف مرة أخرى.
             </div>
           )}
           {pv && !pv.paid && (
@@ -195,7 +195,7 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
                 {n(bonus) > 0 && <Row label="بونص إضافي" value={n(bonus)} tone="text-success" sign="+ " />}
                 {n(extraDed) > 0 && <Row label="خصم إضافي" value={n(extraDed)} tone="text-destructive" sign="− " />}
                 {adv > 0 && <Row label="قسط السلف" value={adv} tone="text-warning" sign="− " />}
-                <div className="flex justify-between border-t border-border mt-1 pt-2 text-base"><span className="font-bold">الصافي الذي هيخرج من الخزينة</span><b className="tabular-nums text-primary">{formatEGP(net)}</b></div>
+                <div className="flex justify-between border-t border-border mt-1 pt-2 text-base"><span className="font-bold">الصافي الذي سيخرج من الخزينة</span><b className="tabular-nums text-primary">{formatEGP(net)}</b></div>
               </div>
               {pv.expense_date && pv.expense_date < cairoTodayDay() && <div className="text-[11px] text-muted-foreground" data-testid="salary-expense-date">
                 مصروف المرتب سيتم تسجيله في الحسابات يوم {pv.expense_date} (آخر يوم في شهره) — والفلوس ستظهر من الخزينة اليوم.
@@ -223,7 +223,7 @@ export function CancelSalaryDialog({ salary, onClose, onDone }: { salary: any; o
     const { error } = await supabase.rpc("cancel_salary_payment" as any, { p_salary_id: salary.id, p_reason: reason.trim() } as any);
     setSaving(false);
     if (error) return toast.error(error.message);
-    toast.success("تم إلغاء الصرف — الأموال رجعت الخزينة وقسط السلف رجع على الموظف");
+    toast.success("تم إلغاء الصرف — الأموال عادت الخزينة وقسط السلف عاد على الموظف");
     onDone();
   };
   return (
@@ -233,7 +233,7 @@ export function CancelSalaryDialog({ salary, onClose, onDone }: { salary: any; o
         <div className="space-y-3 text-sm">
           <p className="text-muted-foreground leading-6">
             سيعود {formatEGP(n(salary.net_salary))} للخزينة بسند عكسي{n(salary.advance_deduct) > 0 ? `، و${formatEGP(n(salary.advance_deduct))} قسط السلف سيعود على الموظف` : ""}.
-            الصرف القديم يبقى في السجل «ملغي» — وبعدها تقدر تصرف الشهر تاني صح.
+            الصرف القديم يبقى في السجل «ملغي» — وبعدها يمكنك أن تصرف الشهر مرة أخرى صح.
           </p>
           <div><Label>سبب الإلغاء *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
         </div>
@@ -257,7 +257,7 @@ export function CancelAdvanceDialog({ advance, onClose, onDone }: { advance: any
     const { error } = await supabase.rpc("cancel_employee_advance" as any, { p_advance_id: advance.id, p_reason: reason.trim() } as any);
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error, "إلغاء السلفة"));
-    toast.success("اتلغت السلفة — الأموال رجعت الخزينة في يوم الصرف");
+    toast.success("أُلغيت السلفة — الأموال عادت الخزينة في يوم الصرف");
     onDone();
   };
   return (
@@ -266,7 +266,7 @@ export function CancelAdvanceDialog({ advance, onClose, onDone }: { advance: any
         <DialogHeader><DialogTitle>إلغاء سلفة {formatEGP(n(advance.amount))}</DialogTitle></DialogHeader>
         <div className="space-y-3 text-sm">
           <p className="text-muted-foreground leading-6">
-            سيعود {formatEGP(n(advance.amount))} للخزينة بحركة عكسية في نفس يوم الصرف، وسند الصرف هيبقى «ملغي».
+            سيعود {formatEGP(n(advance.amount))} للخزينة بحركة عكسية في نفس يوم الصرف، وسند الصرف سيصبح «ملغي».
             السلفة تبقى في السجل «ملغية». لو المبلغ غلط: الغي واعمل سلفة جديدة.
           </p>
           <div><Label>سبب الإلغاء *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
@@ -316,7 +316,7 @@ export function AdjustmentDialog({ employee, kind: initialKind = "bonus", onClos
           </div>
           <div><Label>السبب *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
           <p className="text-[11px] text-muted-foreground leading-5">
-            لا يوجد أموال تخرج الآن. لما تصرف مرتب هذا الشهر، المبلغ يتم إضافته (بونص) أو يتم خصمه (جزاء) جوه نفس الصرف — فبيظهر في سند الصرف والخزينة ومصروف المرتبات والتقارير.
+            لا يوجد أموال تخرج الآن. عندما تصرف مرتب هذا الشهر، المبلغ يتم إضافته (بونص) أو يتم خصمه (جزاء) داخل نفس الصرف — فبيظهر في سند الصرف والخزينة ومصروف المرتبات والتقارير.
           </p>
         </div>
         <DialogFooter>

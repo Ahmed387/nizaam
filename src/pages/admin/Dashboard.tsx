@@ -91,7 +91,7 @@ export default function AdminDashboard() {
 
   return (
     <AdminLayout>
-      <PageHeader title="الرئيسية" subtitle="بنكسب ولا بنخسر — والنهارده عامل إيه" />
+      <PageHeader title="الرئيسية" subtitle="هل نربح أم نخسر — وما حال اليوم" />
 
 
       {/* 1) The answer first: are we winning, and what is the stock worth (this month) */}
@@ -108,7 +108,7 @@ export default function AdminDashboard() {
         </Link>
         </PermPart>
         <PermPart page="admin_home" part="low_stock">
-        <StatCard label="أصناف قربت تخلص" value={lowStock} icon={<AlertTriangle className="w-5 h-5" />} accent={lowStock > 0 ? "warning" : "secondary"} />
+        <StatCard label="أصناف قاربت على النفاد" value={lowStock} icon={<AlertTriangle className="w-5 h-5" />} accent={lowStock > 0 ? "warning" : "secondary"} />
         </PermPart>
         <PermPart page="admin_home" part="pending_approvals">
         <Link to="/admin/approvals-hub?tab=approvals" className="block hover:scale-[1.02] transition-transform">

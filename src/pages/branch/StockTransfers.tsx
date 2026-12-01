@@ -97,7 +97,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
     if (!(await confirmAlert({
       title: "إخفاء هذه العملية من الشاشة النشطة؟",
       description: "الإخفاء بصري فقط — العملية ستبقى محفوظة بكل تفاصيلها في تبويب «ما تم استلامه بالفعل».",
-      confirmLabel: "أيوه، اخفيها", cancelLabel: "لأ، سيبها", tone: "warning",
+      confirmLabel: "نعم، اخفيها", cancelLabel: "لا، اتركها", tone: "warning",
     }))) return;
     const next = Array.from(new Set([...hidden, key, ...ids]));
     setHidden(next);
@@ -183,8 +183,8 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
       const p = products.find((x) => x.id === c.product_id);
       return `• ${p?.name ?? "—"} × ${c.quantity}`;
     }).join("\n");
-    toast.success(waiting ? "قيمة التحويل فوق الحد — اتبعت لصاحب الشركة يوافق الأول" : `تم إرسال الطلب إلى ${toBr?.name ?? "الفرع"}`, {
-      description: waiting ? `لا توجد بضاعة تم تحريكها لحد ما يوافق:\n${summary}` : `${cleaned.length} صنف بانتظار تأكيد الفرع المستلم:\n${summary}`,
+    toast.success(waiting ? "قيمة التحويل فوق الحد — تم إرساله لصاحب الشركة يوافق الأول" : `تم إرسال الطلب إلى ${toBr?.name ?? "الفرع"}`, {
+      description: waiting ? `لا توجد بضاعة تم تحريكها حتى يوافق:\n${summary}` : `${cleaned.length} صنف بانتظار تأكيد الفرع المستلم:\n${summary}`,
       duration: 6000,
     });
     setOpen(false);
@@ -206,7 +206,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
     for (const t of recvRows) {
       const received = Number(recvQty[t.id] ?? t.quantity);
       if (!Number.isFinite(received) || received < 0 || received > t.quantity) {
-        return toast.error(`${t.products?.name ?? "صنف"}: الكمية المستلمة لازم تكون بين 0 و ${t.quantity}`);
+        return toast.error(`${t.products?.name ?? "صنف"}: الكمية المستلمة يجب أن تكون بين 0 و ${t.quantity}`);
       }
     }
     setBusy(true);
@@ -221,7 +221,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
       if (error) { toast.error(`${t.products?.name ?? "صنف"}: ${error.message}`); continue; }
       const res = (data ?? {}) as { received: number; returned: number; total: number };
       ok++; totalRecv += Number(res.received ?? 0); totalRet += Number(res.returned ?? 0);
-      lines.push(`• ${t.products?.name ?? "—"}: مستلم ${res.received} / ${res.total}${res.returned > 0 ? ` — رجع ${res.returned} لمخزنك` : ""}`);
+      lines.push(`• ${t.products?.name ?? "—"}: مستلم ${res.received} / ${res.total}${res.returned > 0 ? ` — عاد ${res.returned} لمخزنك` : ""}`);
       await logAudit({ userId: user!.id, userName: profile?.name ?? "", branchId, action: "UPDATE", entity: "stock_transfer", entityId: t.id, details: { received: res.received, returned: res.returned } });
     }
     if (ok) {
@@ -500,7 +500,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
                     <div className="flex-1">
                       {r.products?.name ?? "—"} <span className="text-muted-foreground">× {r.quantity}</span>
                       {r.status === "confirmed" && r.received_quantity !== null && r.received_quantity !== r.quantity && (
-                        <span className="text-xs text-warning mr-2">(مستلم {r.received_quantity} — رجع {r.quantity - r.received_quantity} لمخزنك)</span>
+                        <span className="text-xs text-warning mr-2">(مستلم {r.received_quantity} — عاد {r.quantity - r.received_quantity} لمخزنك)</span>
                       )}
                     </div>
                     <div>{statusBadge(r.status)}</div>
@@ -556,13 +556,13 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
                   <div className="flex justify-between gap-2"><span>معلق</span><b className="tabular-nums text-warning">{formatEGP(transferMetrics.pending.value)}</b></div>
                 </div>
               }
-              metricHint={{ meaning: "قيمة كل التحويلات المعروضة (صادر ووارد) بتكلفة الفرع المرسل وقت التحويل (متوسط التكلفة)، ومقسومة: الذي تم قبوله، واللي تم رفضه ورجع، واللي لسه معلق.", source: "تحويلات المخزون المرتبطة بالفرع بعد فلاتر التاريخ والفروع، وقيمتها من متوسط تكلفة الصنف في الفرع المرسل.", formula: "Σ الكمية × متوسط تكلفة الصنف عند المرسل وقت التحويل" }}
+              metricHint={{ meaning: "قيمة كل التحويلات المعروضة (الصادرة والواردة) بتكلفة الفرع المرسل وقت التحويل (متوسط التكلفة)، وهي مقسّمة إلى: ما تم قبوله، وما تم رفضه وعاد، وما زال معلّقاً.", source: "تحويلات المخزون المرتبطة بالفرع بعد فلاتر التاريخ والفروع، وقيمتها من متوسط تكلفة الصنف في الفرع المرسل.", formula: "Σ الكمية × متوسط تكلفة الصنف عند المرسل وقت التحويل" }}
             />
             {([
-              { k: "incoming", label: "وارد للفرع (مستلم)", icon: <PackageCheck />, tone: "success", meaning: "الكميات التي استلمها الفرع فعلاً من فروع تانية (التحويلات المؤكدة).", formula: "Σ الكمية المستلمة (received_quantity، وإلا الكمية المرسلة) للتحويلات المؤكدة الواردة" },
-              { k: "outgoing", label: "صادر من الفرع (استلمه الطرف التاني)", icon: <ArrowLeftRight />, tone: "primary", meaning: "الكميات التي خرجت من الفرع واستلمها الفرع المستلم (لو الاستلام جزئي الباقي رجع للفرع).", formula: "Σ الكمية المستلمة للتحويلات المؤكدة الصادرة" },
-              { k: "pending", label: "معلقة (بانتظار الاستلام)", icon: <AlertTriangle />, tone: "warning", meaning: "تحويلات لسه ما اتأكدتش — الكمية خرجت من المرسل وما دخلتش المستلم.", formula: "Σ الكمية المرسلة للتحويلات المعلقة" },
-              { k: "rejected", label: "مرفوضة", icon: <AlertTriangle />, tone: "destructive", meaning: "تحويلات رفضها الفرع المستلم (الكمية رجعت للمرسل).", formula: "Σ الكمية المرسلة للتحويلات المرفوضة" },
+              { k: "incoming", label: "وارد للفرع (مستلم)", icon: <PackageCheck />, tone: "success", meaning: "الكميات التي استلمها الفرع فعلاً من فروع أخرى (التحويلات المؤكدة).", formula: "Σ الكمية المستلمة (received_quantity، وإلا الكمية المرسلة) للتحويلات المؤكدة الواردة" },
+              { k: "outgoing", label: "صادر من الفرع (استلمه الطرف الآخر)", icon: <ArrowLeftRight />, tone: "primary", meaning: "الكميات التي خرجت من الفرع واستلمها الفرع المستلم (لو الاستلام جزئي الباقي عاد للفرع).", formula: "Σ الكمية المستلمة للتحويلات المؤكدة الصادرة" },
+              { k: "pending", label: "معلقة (بانتظار الاستلام)", icon: <AlertTriangle />, tone: "warning", meaning: "تحويلات لم تُؤكَّد — خرجت الكمية من المرسل ولم تدخل إلى المستلم.", formula: "Σ الكمية المرسلة للتحويلات المعلقة" },
+              { k: "rejected", label: "مرفوضة", icon: <AlertTriangle />, tone: "destructive", meaning: "تحويلات رفضها الفرع المستلم (الكمية عادت للمرسل).", formula: "Σ الكمية المرسلة للتحويلات المرفوضة" },
             ] as const).map((c) => {
               const m = (transferMetrics as any)[c.k] as { count: number; quantity: number; value: number };
               return (
@@ -622,7 +622,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
                       {r.status === "rejected"
                         ? <div className="text-destructive">تم رفض: {formatEGP(v.rejected)}</div>
                         : <div className="text-success">تم قبول: {formatEGP(v.received)}</div>}
-                      {r.status === "confirmed" && v.sent - v.received > 0.01 && <div className="text-warning">رجع للمرسل: {formatEGP(v.sent - v.received)}</div>}
+                      {r.status === "confirmed" && v.sent - v.received > 0.01 && <div className="text-warning">عاد للمرسل: {formatEGP(v.sent - v.received)}</div>}
                       <div className="text-muted-foreground">الوحدة: {formatEGP(v.unit)}</div>
                     </div>
                   );

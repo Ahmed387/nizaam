@@ -65,6 +65,6 @@ export async function attachPaymentProofs(groups: ProofGroup[], since: string): 
     }
   }
   if (done > 0) toast.success(done === 1 ? "تم رفع إيصال التحويل على السند" : `تم رفع ${done} إيصالات على السندات`);
-  if (missing > 0) toast.warning(`${missing} إيصال ما لم يتم رفعه — مالقيناش سند الدفعة. ارفعه من 📎 على السند في جدول السندات`);
+  if (missing > 0) toast.warning(`${missing} إيصال لم يُرفع — لم نجد سند الدفعة. ارفعه من 📎 على السند في جدول السندات`);
   return done;
 }

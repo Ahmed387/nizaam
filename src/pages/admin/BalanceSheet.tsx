@@ -53,7 +53,7 @@ export function BalanceSheetView({ to, branch }: StatementProps) {
     return {
       assets: [
         ...acc.filter((a) => a.type === "asset" && a.code < "1200").map(row),
-        { id: "rec", label: "العملاء — مدين (لنا عندهم)", amount: Number(data?.receivables ?? 0), hint: "مجموع أرصدة الحسابات التي عليها (مدين)" },
+        { id: "rec", label: "العملاء — مدين (لنا لديهم)", amount: Number(data?.receivables ?? 0), hint: "مجموع أرصدة الحسابات التي عليها (مدين)" },
         ...acc.filter((a) => a.type === "asset" && a.code > "1200").map(row),
       ],
       liabilities: [
@@ -91,7 +91,7 @@ export function BalanceSheetView({ to, branch }: StatementProps) {
             ))}
             {showNI && (
               <TableRow>
-                <TableCell className="italic text-muted-foreground">أرباح لسه ماتقفلتش (المبيعات − المصروفات لحد هذا التاريخ)</TableCell>
+                <TableCell className="italic text-muted-foreground">أرباح لم تُإغلاق بعد (المبيعات − المصروفات حتى هذا التاريخ)</TableCell>
                 <TableCell className={"text-center font-mono tabular-nums whitespace-nowrap " + (netIncome >= 0 ? "text-success" : "text-destructive")}>{fmt(netIncome)}</TableCell>
               </TableRow>
             )}
@@ -126,7 +126,7 @@ export function BalanceSheetView({ to, branch }: StatementProps) {
             <FinancialAmount value={fmt(totalLE)} size="md" className="justify-start" />
           </div>
           <div className="md:col-span-2 text-xs text-muted-foreground">
-            المركز المالي في آخر يوم من الفترة التي فوق. العملاء والموردين هنا = أرصدة الحسابات زي صفحة «أرصدة المدين والدائن».
+            المركز المالي في آخر يوم من الفترة التي فوق. العملاء والموردين هنا = أرصدة الحسابات مثل صفحة «أرصدة المدين والدائن».
           </div>
         </CardContent>
       </Card>

@@ -27,9 +27,9 @@ interface PlanRow {
   voucher_id?: string | null;
 }
 
-const REASONS = ["تم تسجيل غلط وقت الإدخال", "الدفع اتأجل", "الأموال تم دفعها يوم الفاتورة فعلاً", "تصحيح بعد مراجعة الخزينة"];
+const REASONS = ["تم تسجيل غلط وقت الإدخال", "الدفع تأجّل", "الأموال تم دفعها يوم الفاتورة فعلاً", "تصحيح بعد مراجعة الخزينة"];
 const n = (v: unknown) => Number(v) || 0;
-const methodLabel = (m?: string | null) => (PAYMENT_METHOD_LABELS as Record<string, string>)[m ?? "cash"] ?? m ?? "كاش";
+const methodLabel = (m?: string | null) => (PAYMENT_METHOD_LABELS as Record<string, string>)[m ?? "cash"] ?? m ?? "نقدي";
 
 /**
  * «تحويل لنقدي / تحويل لآجل» (owner decision 2026-10-16, migration 0093). The class is what the money says, so the
@@ -146,7 +146,7 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
           </DialogTitle>
           <DialogDescription>
             {target === "cash"
-              ? "الفاتورة تتسدد كلها أموال بتاريخها: الدفعات التي تم تسجيلها عليها بعدين تتنقل ليومها، والباقي دفعة جديدة يوم الفاتورة."
+              ? "الفاتورة تتسدد كلها أموال بتاريخها: الدفعات التي تم تسجيلها عليها لاحقاً تتنقل ليومها، والباقي دفعة جديدة يوم الفاتورة."
               : "دفعات يوم الفاتورة تتلغي على يومها (السند يروح «الملغاة» بسببه)، والمبلغ يبقى على الحساب."}
           </DialogDescription>
         </DialogHeader>
@@ -174,7 +174,7 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
                   <>
                     {totals.moved > 0 && <Line label="دفعات تتنقل ليوم الفاتورة (نفس السند)" value={totals.moved} />}
                     {totals.newAmount > 0 && <Line label="دفعات جديدة بتاريخ الفاتورة" value={totals.newAmount} strong />}
-                    {totals.fee > 0 && <Line label="عمولة التحويل (مصروف — بتقلل الربح)" value={totals.fee} warn />}
+                    {totals.fee > 0 && <Line label="عمولة التحويل (مصروف — تقلّل الربح)" value={totals.fee} warn />}
                   </>
                 ) : (
                   <Line label="دفعات تتلغي على يومها" value={totals.voided} strong />
@@ -199,14 +199,14 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
                     <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر السبب" /></SelectTrigger>
                     <SelectContent>
                       {REASONS.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}
-                      <SelectItem value="__other">سبب تاني…</SelectItem>
+                      <SelectItem value="__other">سبب آخر…</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 {reasonPick === "__other" && (
                   <div>
                     <Label>اكتب السبب *</Label>
-                    <Input className="mt-1.5" value={reasonText} onChange={(e) => setReasonText(e.target.value)} placeholder="له بتحولها؟" />
+                    <Input className="mt-1.5" value={reasonText} onChange={(e) => setReasonText(e.target.value)} placeholder="له تحوّلها؟" />
                   </div>
                 )}
               </div>

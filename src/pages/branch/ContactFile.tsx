@@ -142,7 +142,7 @@ export default function ContactFile() {
     if (!edit.name) return toast.error("الاسم مطلوب");
     if (fix.fixPhone && fix.back && !waPhone(edit.phone)) {
       phoneRef.current?.focus();
-      return toast.error("اكتب رقم موبايل صحيح لأن الواتساب يفتح عليه — زي 01001234567");
+      return toast.error("اكتب رقم موبايل صحيح لأن الواتساب يفتح عليه — مثل 01001234567");
     }
     const { error } = await saveContact(contactId!, edit);
     if (error) return toast.error(error.message);
@@ -246,7 +246,7 @@ export default function ContactFile() {
         ))}
         <span className="text-xs text-muted-foreground mr-2">
           {scopeBranch
-            ? "حركات هذا الفرع بس."
+            ? "حركات هذا الفرع فقط."
             : "كل الفروع = الرصيد الإجمالي للحساب."}
         </span>
       </div>

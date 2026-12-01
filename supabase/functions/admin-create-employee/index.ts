@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
 
     const salaryNum = Number(base_salary ?? 0);
     if (!Number.isFinite(salaryNum) || salaryNum < 0) {
-      return json({ error: 'الراتب لازم يكون رقم موجب' }, 400);
+      return json({ error: 'الراتب يجب أن يكون رقم موجب' }, 400);
     }
 
     // Hard allow-list: this endpoint may NEVER assign platform-level roles.
@@ -91,21 +91,21 @@ Deno.serve(async (req) => {
       const key = employee_id ? 'employees.update' : 'employees.create';
       const label = employee_id ? 'يعدل' : 'يضيف';
       if (!LIMITED_ROLES.includes(String(role))) {
-        return json({ error: 'هذا الدور (مدير / محاسب / مراقب / شريك) بيديه المالك أو المدير العام بس' }, 403);
+        return json({ error: 'يمنح هذا الدور (مدير / محاسب / مراقب / شريك) المالك أو المدير العام فقط' }, 403);
       }
       const check = new Set<string>(finalBranchIds);
       if (employee_id) {
         const { data: target } = await admin.from('employees').select('role, branch_id, tenant_id').eq('id', employee_id).maybeSingle();
         if (!target || target.tenant_id !== tenantId) return json({ error: 'الموظف غير موجود' }, 404);
         if (target.role && !LIMITED_ROLES.includes(String(target.role))) {
-          return json({ error: 'بيانات المديرين والمحاسبين بيعدلها المالك أو المدير العام بس' }, 403);
+          return json({ error: 'بيانات المديرين والمحاسبين بيعدلها المالك أو المدير العام فقط' }, 403);
         }
         if (target.branch_id) check.add(target.branch_id as string);
       }
       for (const b of check) {
         const { data: allowed, error: permErr } = await admin.rpc('perm_resolve', { _uid: callerId, _key: key, _branch: b });
         if (permErr || allowed !== true) {
-          return json({ error: `غير مسموحلك — الصلاحية «الموظفين ← ${label}» مقفولة عليك في فرع من هذه الفروع (يتم فتح من الإعدادات ← الموظفين)` }, 403);
+          return json({ error: `غير مسموحلك — الصلاحية «الموظفين ← ${label}» مغلقة عليك في فرع من هذه الفروع (يتم فتح من الإعدادات ← الموظفين)` }, 403);
         }
       }
     }
@@ -133,12 +133,12 @@ Deno.serve(async (req) => {
 
       const normalizedEmail = email ? String(email).trim().toLowerCase() : null;
       if (existing.user_id && has_system_access && !normalizedEmail) {
-        return json({ error: 'الإيميل مطلوب للحساب المرتبط' }, 400);
+        return json({ error: 'البريد الإلكتروني مطلوب للحساب المرتبط' }, 400);
       }
 
       if (password) {
         if (String(password).length < 8 || !/[A-Za-z]/.test(String(password)) || !/[0-9]/.test(String(password))) {
-          return json({ error: 'كلمة المرور لازم تكون 8 أحرف على الأقل وتحتوي على حرف ورقم' }, 400);
+          return json({ error: 'كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف ورقم' }, 400);
         }
         if (!existing.user_id) {
           payload.login_password = password;
@@ -156,7 +156,7 @@ Deno.serve(async (req) => {
           // the company owner's sign-in is changed only by himself
           const { data: targetIsOwner } = await admin.rpc('is_owner', { _user_id: existing.user_id });
           if (targetIsOwner && existing.user_id !== callerId) {
-            return json({ error: 'إيميل وكلمة سر المالك بيغيرهم المالك بنفسه بس' }, 403);
+            return json({ error: 'يغيّر المالك بنفسه فقط بريده الإلكتروني وكلمة سره' }, 403);
           }
           const { error: authUpdateErr } = await admin.auth.admin.updateUserById(existing.user_id as string, authChanges);
           if (authUpdateErr) return json({ error: friendlyAuthError(authUpdateErr.message) }, 422);
@@ -200,14 +200,14 @@ Deno.serve(async (req) => {
     let userId: string | null = null;
     let newlyCreatedUser = false;
     if (has_system_access) {
-      if (!email) return json({ error: 'الإيميل مطلوب' }, 400);
+      if (!email) return json({ error: 'البريد الإلكتروني مطلوب' }, 400);
       if (!password || String(password).length < 8 || !/[A-Za-z]/.test(String(password)) || !/[0-9]/.test(String(password))) {
-        return json({ error: 'كلمة المرور لازم تكون 8 أحرف على الأقل وتحتوي على حرف ورقم' }, 400);
+        return json({ error: 'كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف ورقم' }, 400);
       }
       const emailLower = String(email).trim().toLowerCase();
       const { data: dup } = await admin
         .from('employees').select('id').eq('tenant_id', tenantId).ilike('email', emailLower).maybeSingle();
-      if (dup) return json({ error: 'يوجد موظف بنفس الإيميل بالفعل' }, 409);
+      if (dup) return json({ error: 'يوجد موظف بنفس البريد الإلكتروني بالفعل' }, 409);
 
       const created = await createAccount(admin, {
         email: emailLower, password, name: payload.name as string, tenantId, role,
@@ -272,7 +272,7 @@ async function createAccount(
     // S1 (owner 2026-11-29): an email that already has an account is refused — never reuse it or reset its password
     // (that let the employees screen take over any account of the company, the owner's included).
     const existingId = await findUserIdByEmail(opts.email);
-    if (existingId) return { error: 'هذا الإيميل عنده حساب دخول بالفعل — استخدم إيميل تاني' };
+    if (existingId) return { error: 'هذا البريد الإلكتروني لديه حساب دخول بالفعل — استخدم بريد إلكتروني آخر' };
     return { error: friendlyAuthError(authErr?.message ?? 'فشل إنشاء حساب الدخول') };
   } else {
     userId = authUser.user.id as string;

@@ -37,13 +37,13 @@ export function BackgroundJobsCard() {
           <ServerCog className="w-5 h-5 text-primary" />
           <div>
             <div className="font-bold">المهام الأوتوماتيك</div>
-            <div className="text-xs text-muted-foreground">الحاجات التي السيستم بيعملها لوحده. لو واحدة وقفت يصلك إشعار، وبيظهر كارت في «متابعة».</div>
+            <div className="text-xs text-muted-foreground">الحاجات التي النظام بيعملها تلقائياً. لو واحدة وقفت يصلك إشعار، وبيظهر كارت في «متابعة».</div>
           </div>
         </div>
         <div className="flex items-center gap-2">
           {!loading && (failing > 0
             ? <Badge className="bg-destructive/15 text-destructive border-destructive/30">{failing} وقفت</Badge>
-            : <Badge className="bg-success/15 text-success border-success/30">كلها شغالة</Badge>)}
+            : <Badge className="bg-success/15 text-success border-success/30">كلها نشطة</Badge>)}
           <Button size="sm" variant="outline" onClick={load} disabled={loading}>
             {loading ? <Loader2 className="w-4 h-4 animate-spin ml-1" /> : <RefreshCcw className="w-4 h-4 ml-1" />} تحديث
           </Button>
@@ -57,7 +57,7 @@ export function BackgroundJobsCard() {
               <th className="p-2 text-right whitespace-nowrap">المهمة</th>
               <th className="p-2 text-center whitespace-nowrap">الحالة</th>
               <th className="p-2 text-center whitespace-nowrap">آخر مرة اشتغلت صح</th>
-              <th className="p-2 text-right">المشكلة / تعمل إيه</th>
+              <th className="p-2 text-right">المشكلة / تعمل ماذا</th>
             </tr>
           </thead>
           <tbody>
@@ -65,7 +65,7 @@ export function BackgroundJobsCard() {
               <tr key={r.job_key} className={`border-b ${r.failing ? "bg-destructive/5" : ""}`}>
                 <td className="p-2 font-medium whitespace-nowrap">{r.label}</td>
                 <td className="p-2 text-center">
-                  {r.failing ? <Badge className="bg-destructive/15 text-destructive">وقفت</Badge> : <Badge className="bg-success/15 text-success">شغالة</Badge>}
+                  {r.failing ? <Badge className="bg-destructive/15 text-destructive">وقفت</Badge> : <Badge className="bg-success/15 text-success">نشطة</Badge>}
                 </td>
                 <td className="p-2 text-center text-xs whitespace-nowrap tabular-nums">{when(r.last_ok_at)}</td>
                 <td className="p-2 text-xs">

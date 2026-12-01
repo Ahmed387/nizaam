@@ -55,14 +55,14 @@ export function TenantOpsCard({ tenantId }: { tenantId: string }) {
       </div>
       <TenantTelegramSetup tenantId={tenantId} onChange={onTg} />
       <div className="text-xs text-muted-foreground">
-        آخر تقرير يومي: {ops.last_report ? `${ops.last_report.day} — ${ops.last_report.sent_at ? "اتبعت" : ops.last_report.error === "no activity" ? "لا يوجد نشاط" : ops.last_report.error ?? "مستني"}` : "—"}
+        آخر تقرير يومي: {ops.last_report ? `${ops.last_report.day} — ${ops.last_report.sent_at ? "تم إرساله" : ops.last_report.error === "no activity" ? "لا يوجد نشاط" : ops.last_report.error ?? "مستني"}` : "—"}
       </div>
       <div className="grid gap-4">
         <div className="rounded-lg border p-3 space-y-1">
           <Label className="font-bold">مدة الاحتفاظ بسجل العمليات (بالأيام)</Label>
           <Input type="number" min={1} max={3650} value={days} onChange={(e) => setDays(e.target.value)} className="max-w-32" />
           <div className="text-xs text-muted-foreground">
-            الأقدم من هكذا يتم حذفه نهائي كل ليلة الساعة 12:15. سجلات الضرائب والصلاحيات تبقى 5 سنين. «سجل المستندات» لا يتم حذفه.
+            الأقدم من ذلك يتم حذفه نهائي كل ليلة الساعة 12:15. سجلات الضرائب والصلاحيات تبقى 5 سنين. «سجل المستندات» لا يتم حذفه.
           </div>
           <div className="text-xs text-muted-foreground">في السجل الآن: {ops.audit_rows.toLocaleString("ar-EG")} سطر — آخر مسح: {when(ops.last_purge_at)}{ops.last_purge_rows != null ? ` (${ops.last_purge_rows} سطر)` : ""}</div>
         </div>

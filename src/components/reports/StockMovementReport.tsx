@@ -29,7 +29,7 @@ const qty = (v: unknown) => n(v).toLocaleString("en-US");
 const COLS: { label: string; q: keyof Line; v: keyof Line; tone?: string }[] = [
   { label: "أول المدة", q: "opening_qty", v: "opening_value" },
   { label: "اشترينا (+)", q: "purchased_qty", v: "purchased_value", tone: "text-success" },
-  { label: "مردود بيع رجع (+)", q: "sale_return_qty", v: "sale_return_value", tone: "text-success" },
+  { label: "مردود بيع عاد (+)", q: "sale_return_qty", v: "sale_return_value", tone: "text-success" },
   { label: "تحويل وارد (+)", q: "transfer_in_qty", v: "transfer_in_value", tone: "text-success" },
   { label: "تم بيع بالتكلفة (−)", q: "sold_qty", v: "sold_cost", tone: "text-destructive" },
   { label: "مردود شراء (−)", q: "purchase_return_qty", v: "purchase_return_value", tone: "text-destructive" },
@@ -121,7 +121,7 @@ export function StockMovementReport({ from, to }: { from: string; to: string }) 
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <Boxes className="w-5 h-5 text-primary" />
-        <h3 className="font-extrabold">المخزون: دخل إيه، طلع إيه، وفاضل كام وبكام</h3>
+        <h3 className="font-extrabold">المخزون: دخل ماذا، خرج ماذا، وفاضل كام وبكام</h3>
         {branch && (
           <button onClick={() => { setBranch(null); setQ(""); }} className="ms-auto text-xs text-primary hover:underline flex items-center gap-1">
             <ChevronLeft className="w-3.5 h-3.5 rotate-180" /> رجوع لكل الفروع
@@ -129,10 +129,10 @@ export function StockMovementReport({ from, to }: { from: string; to: string }) 
         )}
       </div>
       <p className="text-xs text-muted-foreground leading-6">
-        كل الأرقام بمتوسط التكلفة لكل فرع: الذي دخل بتكلفته، واللي طلع بمتوسط الفرع وقت ما طلع.
+كل الأرقام بمتوسط التكلفة لكل فرع: الداخل بتكلفته، والخارج بمتوسط الفرع وقت خروجه.
         «الباقي الآن» = الكمية الفعلية في المخزن × متوسط التكلفة.
         «تسوية جرد» = كميات تم عدّهّلت بمستند تسوية (جرد أو تعديل كمية من شاشة المخزون).
-        «تم ضبط على الفعلي» = الفرق بين حركات المستندات والكمية الفعلية التي في المخزن. الكمية في السيستم = الفعلي، ومفيش مستند تسوية ولا قيد في الدفاتر للفرق هذا (قرار المالك) — معروض هنا للعلم بس.
+        «تم ضبط على الفعلي» = الفرق بين حركات المستندات والكمية الفعلية التي في المخزن. الكمية في النظام = الفعلي، ولا يوجد مستند تسوية ولا قيد في الدفاتر للفرق هذا (قرار المالك) — معروض هنا للعلم فقط.
       </p>
       {err && <div className="text-sm text-destructive">{err}</div>}
 

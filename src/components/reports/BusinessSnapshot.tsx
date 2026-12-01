@@ -80,7 +80,7 @@ export function BusinessSnapshot({ compact = false, defaultFrom }: { compact?: b
         <div className="flex items-center gap-3">
           {winning ? <TrendingUp className="w-9 h-9 text-success" /> : <TrendingDown className="w-9 h-9 text-destructive" />}
           <div>
-            <div className="text-sm text-muted-foreground">{compact ? "هذا الشهر لحد اليوم" : `من ${from} إلى ${to}`}</div>
+            <div className="text-sm text-muted-foreground">{compact ? "هذا الشهر حتى اليوم" : `من ${from} إلى ${to}`}</div>
             <div className={`text-2xl font-extrabold ${winning ? "text-success" : "text-destructive"}`}>
               {npHidden ? <>صافي الربح: {NET_PROFIT_MASK}</> : <>{winning ? "الشركة كسبانة" : "الشركة خسرانة"} {formatEGP(Math.abs(t?.net_profit ?? 0))}</>}
             </div>
@@ -96,7 +96,7 @@ export function BusinessSnapshot({ compact = false, defaultFrom }: { compact?: b
       {/* Money: sold vs really received vs still owed */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Kpi icon={<Receipt />} label="المبيعات (صافي)" value={t?.net_sales} hint={`${t?.invoices ?? 0} فاتورة − مردودات ${formatEGP(t?.returns ?? 0)}${(t?.internal_sales ?? 0) > 0.005 ? ` • منها بين الفروع ${formatEGP(t?.internal_sales ?? 0)}` : ""}`} />
-        <Kpi icon={<HandCoins />} label="المحصّل فعلاً في الإيد" value={t?.collected} hint="كاش + بنك + محفظة دخلت من العملاء في الفترة، ناقص الذي تم رده لهم" />
+        <Kpi icon={<HandCoins />} label="المحصّل فعلاً في اليد" value={t?.collected} hint="نقدي + بنك + محفظة دخلت من العملاء في الفترة، ناقص الذي تم رده لهم" />
         <Kpi icon={<Clock />} label="إجمالي المدين (لنا)" value={debit.all ?? undefined} hint="مجموع أرصدة الحسابات المدينة اليوم (حساب جاري) — نفس كارت صفحة العملاء والموردين" />
       </div>
 
@@ -109,7 +109,7 @@ export function BusinessSnapshot({ compact = false, defaultFrom }: { compact?: b
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Kpi icon={<Scale />} label="ربح التشغيل" value={t?.operating_profit ?? undefined} masked={npHidden} hint="مجمل الربح − المصروفات" />
         <Kpi icon={<HandCoins />} label="إيرادات أخرى" value={t?.other_income} hint="سندات قبض إيرادات وعمولة التحويل الذي دفعها العميل" />
-        <Kpi icon={<Boxes />} label="فروقات الجرد" value={t?.count_diff} hint="زيادة الجرد − العجز (سطر لوحده تحت الربح)" />
+        <Kpi icon={<Boxes />} label="فروقات الجرد" value={t?.count_diff} hint="زيادة الجرد − العجز (سطر تلقائياً تحت الربح)" />
       </div>
 
       <PermCard label="جدول هل بنكسب لكل فرع"><div className="card-elevated overflow-x-auto">

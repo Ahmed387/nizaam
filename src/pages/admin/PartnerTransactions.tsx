@@ -114,7 +114,7 @@ export default function PartnerTransactions({ embedded }: { embedded?: boolean }
           <CardContent className="p-0">
             <Tabs value={tab} onValueChange={(v) => setTab(v as "live" | "cancelled")}>
               <div className="px-4"><TabsList>
-                <TabsTrigger value="live">الشغالة ({split.live.length})</TabsTrigger>
+                <TabsTrigger value="live">النشطة ({split.live.length})</TabsTrigger>
                 <TabsTrigger value="cancelled">الملغاة ({split.cancelled.length})</TabsTrigger>
               </TabsList></div>
               <TabsContent value="live" className="overflow-x-auto">{table(split.live, false)}</TabsContent>
@@ -128,11 +128,11 @@ export default function PartnerTransactions({ embedded }: { embedded?: boolean }
         <ReasonDialog
           title={`إلغاء ${moveLabel(cancelling)} ${formatEGP(cancelling.amount)} — ${cancelling.partnerName}`}
           description={cancelling.existing ? "الحركة يتم إزالته من حسابه — لا توجد خزينة ولا قيد يتعكس. ستجدها في «الملغاة»."
-            : "الأموال تعود للخزينة في نفس يوم الحركة، والقيد يتم عكسه. لو السحب عمل سلفة، السلفة يتم إلغاؤه معاه."}
+            : "الأموال تعود للخزينة في نفس يوم الحركة، والقيد يتم عكسه. لو السحب عمل سلفة، السلفة يتم إلغاؤه معه."}
           confirm="الغي الحركة"
           onClose={() => setCancelling(null)}
           onConfirm={async (reason) => {
-            try { await cancelPartnerTransaction(cancelling.id, reason); toast.success("اتلغت الحركة"); setCancelling(null); void load(); }
+            try { await cancelPartnerTransaction(cancelling.id, reason); toast.success("أُلغيت الحركة"); setCancelling(null); void load(); }
             catch (e: any) { toast.error(e.message); }
           }}
         />

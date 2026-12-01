@@ -713,7 +713,7 @@ function DatePane({ list, filter, onApply, onCancel, hasFilter }: { list: Facet[
         <label className="text-xs font-bold text-muted-foreground">من يوم
           <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm" />
         </label>
-        <label className="text-xs font-bold text-muted-foreground">لحد يوم
+        <label className="text-xs font-bold text-muted-foreground">حتى يوم
           <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm" />
         </label>
       </div>

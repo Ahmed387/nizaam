@@ -125,7 +125,7 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
     let ok = 0; const failed: string[] = [];
     for (const l of cancelRows) {
       const k = printKind(l);
-      try { if (!k || !l.src_id) throw new Error("مالوش مستند"); await cancelDoc(k, { id: l.src_id }, reason.trim()); ok += 1; }
+      try { if (!k || !l.src_id) throw new Error("ليس له مستند"); await cancelDoc(k, { id: l.src_id }, reason.trim()); ok += 1; }
       catch (e: any) { failed.push(`${l.reference ?? l.line_type}: ${e?.message ?? "تعذر الإلغاء"}`); }
     }
     setBusy(false); setCancelRows(null); setReason("");
@@ -135,12 +135,12 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
   };
   const cancelChosen = () => {
     const can = chosen.filter(directCancel), rest = chosen.length - can.length;
-    if (rest) toast.message(`${rest} فاتورة من المحدد يتم إلغاؤه من جواها (بتسأل عن أموالها) — «فتح المحدد» بيفتحهم`);
+    if (rest) toast.message(`${rest} فاتورة من المحدد يتم إلغاؤه من جواها (تسأل عن أموالها) — «فتح المحدد» يفتحهم`);
     if (can.length) { setReason(""); setCancelRows(can); }
   };
   const openChosen = () => {
     const list = chosen.map((l) => ({ path: movementPath(l), label: l.reference ?? l.line_type })).filter((d): d is { path: string; label: string } => !!d.path);
-    if (!list.length) return toast.error("الحركات المحددة ملهاش مستند يتفتح");
+    if (!list.length) return toast.error("الحركات المحددة ليس لها مستند يتفتح");
     openDocs(list);
     toast.success(`تم فتح ${list.length} مستند فوق`);
   };
@@ -176,7 +176,7 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
         <div className="card-elevated p-2 flex flex-wrap items-center gap-2 border-primary/40 bg-primary/5 text-sm" data-testid="movements-selection">
           <b data-testid="movements-picked">{picked.size} محدد من {body.length}</b>
           {!allPicked && <Button size="sm" variant="outline" onClick={() => setPicked(new Set(body.map((l) => l.line_no)))}>تحديد الكل ({body.length})</Button>}
-          <Button size="sm" variant="outline" onClick={openChosen} title="يفتح كل مستند محدد كتاب فوق — التعديل والإلغاء من جوه كل مستند"><ExternalLink className="w-4 h-4 ml-1" /> فتح المحدد (تعديل / إلغاء)</Button>
+          <Button size="sm" variant="outline" onClick={openChosen} title="يفتح كل مستند محدد كتاب فوق — التعديل والإلغاء من داخل كل مستند"><ExternalLink className="w-4 h-4 ml-1" /> فتح المحدد (تعديل / إلغاء)</Button>
           <Button size="sm" variant="outline" onClick={() => printList(chosen)}><Printer className="w-4 h-4 ml-1" /> طباعة المحدد</Button>
           <Button size="sm" variant="outline" onClick={() => exportList(chosen)}><Download className="w-4 h-4 ml-1" /> تصدير المحدد</Button>
           <Button size="sm" variant="outline" className="text-destructive" onClick={cancelChosen}><Trash2 className="w-4 h-4 ml-1" /> إلغاء المحدد</Button>
@@ -237,7 +237,7 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
                 <Button size="icon" variant="ghost" className="h-7 w-7" title="تعديل: يفتح المستند — المالك بيعدّل مباشرة وغيره يرسل طلب موافقة" aria-label="تعديل"
                   onClick={() => nav(p)}><Pencil className="w-3.5 h-3.5" /></Button>
                 <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" aria-label="إلغاء"
-                  title={directCancel(l) ? "إلغاء (يتم تسجيل عكسه)" : "إلغاء الفاتورة من جواها — بتسأل عن أموالها"}
+                  title={directCancel(l) ? "إلغاء (يتم تسجيل عكسه)" : "إلغاء الفاتورة من جواها — تسأل عن أموالها"}
                   onClick={() => { if (directCancel(l)) { setReason(""); setCancelRows([l]); } else nav(p); }}><Trash2 className="w-3.5 h-3.5" /></Button>
               </div>
             );

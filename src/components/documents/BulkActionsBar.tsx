@@ -57,7 +57,7 @@ export function BulkActionsBar({ kind, branchId, rows, onSelectPage, onSelectAll
   const openAll = () => {
     const list = rows.slice(0, OPEN_DOCS_MAX).map((r) => ({ path: docPath(kind, branchId, r), label: docNumber(kind, r) }));
     openDocs(list);
-    if (rows.length > OPEN_DOCS_MAX) toast.info(`تم فتح أول ${OPEN_DOCS_MAX} بس — أقصى عدد تابات`);
+    if (rows.length > OPEN_DOCS_MAX) toast.info(`تم فتح أول ${OPEN_DOCS_MAX} فقط — أقصى عدد تابات`);
     if (list[0]) nav(list[0].path);
   };
 
@@ -138,7 +138,7 @@ function PrintDialog({ open, onOpenChange, count, onPick }: { open: boolean; onO
       <DialogContent dir="rtl" className="max-w-sm text-right">
         <DialogHeader>
           <DialogTitle>طباعة {count.toLocaleString("en-US")} مستند</DialogTitle>
-          <DialogDescription>كل مستند سيظهر في صفحة لوحده، في ملف واحد.</DialogDescription>
+          <DialogDescription>كل مستند سيظهر في صفحة تلقائياً، في ملف واحد.</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3">
           <Button variant="outline" className="h-20 flex-col gap-1" onClick={() => onPick("a4")}><Printer className="h-5 w-5" />A4</Button>
@@ -185,7 +185,7 @@ function BulkEditDialog({ kind, rows, canDate, onClose, onFinished }: {
       <DialogContent dir="rtl" className="max-w-3xl max-h-[90vh] overflow-y-auto text-right">
         <DialogHeader>
           <DialogTitle>تعديل {rows.length.toLocaleString("en-US")} {BULK_LABEL[kind].many}</DialogTitle>
-          <DialogDescription>المستلم مقفول بعد إصدار المستند فمش يتم تعديله. الملغي غير داخل في التعديل.</DialogDescription>
+          <DialogDescription>المستلم مقفل بعد إصدار المستند فلا يمكن تعديله. والملغى لا يدخل في التعديل.</DialogDescription>
         </DialogHeader>
 
         {step === "form" ? (
@@ -210,8 +210,8 @@ function BulkEditDialog({ kind, rows, canDate, onClose, onFinished }: {
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {kind === "purchase"
-                      ? "فاتورة الشراء يتم نقله هي وقيدها، لكن دفعاتها تبقى في أيامها. لو الفاتورة كانت نقدي ممكن تبقى آجل بعد النقل، فاستخدم «تحويل لنقدي» بعدها."
-                      : "الأموال الذي تم دفعها مع المستند يومه يتم نقله معاه هي وخزنتها، والمراجعة هتوريك المبالغ قبل التنفيذ."}
+                      ? "تُنقل فاتورة الشراء مع قيدها، لكن تبقى دفعاتها في أيامها. وإذا كانت الفاتورة نقدية فقد تصبح آجلة بعد النقل، فاستخدم «تحويل إلى نقدي» بعدها."
+                      : "الأموال الذي تم دفعها مع المستند يومه يتم نقله معه هي وخزنتها، والمراجعة ستُظهر لك المبالغ قبل التنفيذ."}
                   </p>
                 </>)}
               </div>
@@ -228,7 +228,7 @@ function BulkEditDialog({ kind, rows, canDate, onClose, onFinished }: {
               <PermTable noFilter className="w-full text-xs">
                 <thead className="sticky top-0 bg-muted"><tr>
                   <th className="p-2">الرقم</th><th className="p-2 text-right">الطرف</th><th className="p-2">المبلغ</th>
-                  <th className="p-2">التاريخ الحالي</th><th className="p-2">الجديد</th><th className="p-2">أموال سيتم نقله معاه</th>
+                  <th className="p-2">التاريخ الحالي</th><th className="p-2">الجديد</th><th className="p-2">أموال سيتم نقله معه</th>
                 </tr></thead>
                 <tbody>
                   {rows.map((r) => {
@@ -247,7 +247,7 @@ function BulkEditDialog({ kind, rows, canDate, onClose, onFinished }: {
                 </tbody>
               </PermTable>
             </div>
-            <p className="text-xs text-muted-foreground">لو مستند في فترة مقفولة أو غير مسموح لك، سيتم رفض لوحده والباقي يكمل، والنتيجة هتوضح كل واحد.</p>
+            <p className="text-xs text-muted-foreground">لو مستند في فترة مغلقة أو غير مسموح لك، سيتم رفض تلقائياً والباقي يكمل، والنتيجة ستوضح كل واحد.</p>
           </div>
         )}
 
@@ -291,11 +291,11 @@ function BulkCancelDialog({ kind, rows, canCancelRow, onClose, onFinished }: {
           <DialogTitle>إلغاء {ok.length.toLocaleString("en-US")} {BULK_LABEL[kind].many}</DialogTitle>
           <DialogDescription>
             كل واحد يتم إلغاؤه بقواعده: {kind === "sale_return" || kind === "purchase_return"
-              ? "البضاعة تعود والفلوس الذي لسه برا بس هي الذي تعود للخزينة، والمردود الذي بضاعته تم بيعها تاني يتم رفضه."
+              ? "تعود البضاعة، ولا يعود إلى الخزينة إلا الأموال التي ما زالت خارجها، ويُرفض المردود الذي بيعت بضاعته مرة أخرى."
               : "السند يبقى ظاهر كـ «ملغي» وأثره يتم عكسه في يومه الأصلي."} الإجمالي {formatEGP(total)}.
           </DialogDescription>
         </DialogHeader>
-        {skipped > 0 && <div className="rounded-md bg-warning/10 p-2 text-xs text-warning">{skipped} غير هيتلغوا (ملغيين بالفعل أو غير مسموح لك تلغيهم).</div>}
+        {skipped > 0 && <div className="rounded-md bg-warning/10 p-2 text-xs text-warning">{skipped} لن يتلغوا (ملغيين بالفعل أو غير مسموح لك تلغيهم).</div>}
         <div className="space-y-1.5">
           <Label>سبب الإلغاء (لكل المحدد)</Label>
           <Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />

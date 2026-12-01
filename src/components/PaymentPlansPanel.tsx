@@ -77,7 +77,7 @@ export function PaymentPlansPanel({ entityType, entityId, direction }: Props) {
     } else if (status === "already_pending") {
       toast.info("في طلب إلغاء معلّق بالفعل على هذه الدفعة");
     } else {
-      toast.success("تم إلغاء الدفعة ورجّع القسط لحالة معلّق");
+      toast.success("تم إلغاء الدفعة وأُعيد القسط لحالة معلّق");
     }
     setVoidTarget(null);
     setVoidReason("");
@@ -247,9 +247,9 @@ export function PaymentPlansPanel({ entityType, entityId, direction }: Props) {
           <AlertDialogHeader>
             <AlertDialogTitle className="text-destructive">إلغاء دفعة القسط #{voidTarget?.installmentNo}</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
-              <span>هيتم عكس الدفعة ({voidTarget ? formatEGP(voidTarget.amount) : ""}) بالكامل من الخزينة والدفتر العام، والقسط سيعود "معلّق".</span>
+              <span>سيتم عكس الدفعة ({voidTarget ? formatEGP(voidTarget.amount) : ""}) بالكامل من الخزينة والدفتر العام، والقسط سيعود "معلّق".</span>
               <span className="block text-xs">الدفعة الأصلية ستبقى في السجل كـ voided للـ Audit Trail.</span>
-              <span className="block text-xs text-warning">لو أنت كاشير، الطلب هيتبعت لمدير الفرع يوافق عليه الأول.</span>
+              <span className="block text-xs text-warning">لو أنت كاشير، الطلب سيتم إرساله لمدير الفرع يوافق عليه الأول.</span>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">

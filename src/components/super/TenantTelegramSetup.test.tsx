@@ -38,7 +38,7 @@ describe("كارت تليجرام الشركة عند صاحب المنصة — 
 
   it("step 1: the group code with QR and «/link» fallback, from super_tg_invite('group')", async () => {
     render(<TenantTelegramSetup tenantId="t1" />);
-    fireEvent.click(await screen.findByRole("button", { name: /أنشئ كود الجروب/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /أنشئ كود المجموعة/ }));
     await screen.findByTestId("tg-invite-group");
     expect(rpc).toHaveBeenCalledWith("super_tg_invite", { p_tenant: "t1", p_purpose: "group" });
     expect(screen.getByRole("link", { name: /افتح تليجرام/ }).getAttribute("href")).toBe(GROUP_URL);
@@ -63,7 +63,7 @@ describe("كارت تليجرام الشركة عند صاحب المنصة — 
   it("step 3 waits for the group, then the switch calls super_tg_docs_set", async () => {
     render(<TenantTelegramSetup tenantId="t1" />);
     const docs = await screen.findByTestId("tg-step-docs");
-    expect(docs.textContent).toContain("اربط الجروب الأول");
+    expect(docs.textContent).toContain("اربط المجموعة الأول");
     expect(within(docs).getByRole("switch")).toBeDisabled();
   });
 

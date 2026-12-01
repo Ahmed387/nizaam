@@ -91,9 +91,9 @@ export default function Employees() {
     const payErr = payTypeProblem(payEdit.payType, payEdit.dailyWage);
     if (payErr) return toast.error(payErr);
     if (!isSimpleRole) {
-      if (!form.email) return toast.error("الإيميل مطلوب");
+      if (!form.email) return toast.error("البريد الإلكتروني مطلوب");
       if (!form.login_password || form.login_password.length < 8 || !/[A-Za-z]/.test(form.login_password) || !/[0-9]/.test(form.login_password)) {
-        return toast.error("كلمة المرور لازم تكون 8 أحرف على الأقل وتحتوي على حرف ورقم");
+        return toast.error("كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف ورقم");
       }
     }
 
@@ -124,7 +124,7 @@ export default function Employees() {
     const newId = (data as any)?.employee_id;
     if (newId) {
       const { error: ptErr } = await supabase.from("employees").update(payTypePatch(payEdit.payType, payEdit.dailyWage) as any).eq("id", newId);
-      if (ptErr) toast.error(`الموظف تمت إضافته، بس نوع القبض ماتحفظش: ${ptErr.message}`);
+      if (ptErr) toast.error(`تمت إضافة الموظف، لكن نوع القبض لم يُحفظ: ${ptErr.message}`);
     }
     setPayEdit({ payType: "monthly", dailyWage: "" });
     toast.success(isSimpleRole ? "تمت الإضافة" : "تمت إضافة الموظف — يستطيع الآن تسجيل الدخول");
@@ -180,7 +180,7 @@ export default function Employees() {
             columns={[
               { key: "name", header: "الاسم", align: "center", render: (r: any) => <EmployeeLink id={r.id} name={r.name} /> },
               { key: "job_title", header: "الوظيفة", align: "center" },
-              { key: "email", header: "الإيميل", align: "center", render: (r: any) => <span dir="ltr" className="text-xs">{r.email ?? "—"}</span> },
+              { key: "email", header: "البريد الإلكتروني", align: "center", render: (r: any) => <span dir="ltr" className="text-xs">{r.email ?? "—"}</span> },
               { key: "phone", header: "التليفون", align: "center", render: (r: any) => <span dir="ltr">{r.phone ?? "—"}</span> },
               { key: "base_salary", header: "الراتب", align: "center", numeric: true, render: (r: any) => payTypeOf(r) === "daily" ? `${formatEGP(Number(r.daily_wage) || 0)} / يوم` : formatEGP(r.base_salary) },
               { key: "pay_type", header: "نوع القبض", align: "center", render: (r: any) => (
@@ -314,7 +314,7 @@ export default function Employees() {
             )}
             {isSimpleRole && (
               <p className="text-xs text-info bg-info/10 p-2 rounded">
-                {form.role === "worker" ? "العمال" : "السواقين"} لا يدخلون على السيستم — يتابعهم المحاسب أو أمين المخزن.
+                {form.role === "worker" ? "العمال" : "السواقين"} لا يدخلون على النظام — يتابعهم المحاسب أو أمين المخزن.
               </p>
             )}
           </div>

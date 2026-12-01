@@ -36,10 +36,10 @@ describe("what each column of the documents screen shows", () => {
     expect(keys).toContain("__b_cash");
   });
 
-  it("«المدفوع معاها» = only the money paid on the document; no «المتبقي» / «حالة السداد» columns (owner 2026-11-14)", () => {
+  it("«المدفوع معها» = only the money paid on the document; no «المتبقي» / «حالة السداد» columns (owner 2026-11-14)", () => {
     const cols = documentListColumns("sale", "active", ctx);
     const col = cols.find((c) => c.key === "__paid_rem")!;
-    expect(col.label).toBe("المدفوع معاها");
+    expect(col.label).toBe("المدفوع معها");
     expect(cols.some((c) => c.key === "__pay_state")).toBe(false);
   });
 

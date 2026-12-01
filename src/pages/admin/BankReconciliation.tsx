@@ -34,7 +34,7 @@ export default function BankReconciliation() {
   const [acctForm, setAcctForm] = useState({ name: "", bank_name: "", account_number: "", currency: "EGP", gl_account_id: "", opening_balance: "0", branch_id: "", payment_method: "" });
   // the vessel of the system this bank / wallet account is (0197): its statement is matched to that vessel's movements
   const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
-  const VESSELS: [string, string][] = [["vodafone", "فودافون كاش"], ["instapay", "انستاباي / حساب البنك"], ["paymob", "PayMob"], ["bank", "بنك"], ["safe", "الخزينة"], ["cash", "درج النقدية"], ["company_offers", "خصومات / عروض الشركات"]];
+  const VESSELS: [string, string][] = [["vodafone", "فودافون كاش"], ["instapay", "انستاباي / حساب البنك"], ["paymob", "PayMob"], ["bank", "بنك"], ["safe", "الخزينة"], ["cash", "صندوق النقدية"], ["company_offers", "خصومات / عروض الشركات"]];
   const today = cairoTodayDay();
   const firstOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10);
   const [stmtForm, setStmtForm] = useState({ bank_account_id: "", statement_date: today, period_start: firstOfMonth, period_end: today, opening_balance: "0", closing_balance: "0" });
@@ -114,7 +114,7 @@ export default function BankReconciliation() {
                     <div><Label>الرصيد الافتتاحي</Label><Input type="number" value={acctForm.opening_balance} onChange={e => setAcctForm({ ...acctForm, opening_balance: e.target.value })} /></div>
                   </div>
                   <div className="grid grid-cols-2 gap-3 rounded border border-primary/30 p-2">
-                    <div className="col-span-2 text-xs text-muted-foreground">وعاء السيستم الذي هذا الكشف الخاص — المطابقة هتبقى مع حركات هذا الوعاء في هذا الفرع بس (الأفضل).</div>
+                    <div className="col-span-2 text-xs text-muted-foreground">وعاء النظام الذي هذا الكشف الخاص — المطابقة ستصبح مع حركات هذا الوعاء في هذا الفرع فقط (الأفضل).</div>
                     <div>
                       <Label>الفرع</Label>
                       <Select value={acctForm.branch_id} onValueChange={v => setAcctForm({ ...acctForm, branch_id: v })}>

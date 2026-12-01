@@ -71,6 +71,6 @@ export function splitProblem(p: SplitPreview | null, rows: SplitRow[], rest: Res
   const t = splitTotals(rows, p.available);
   if (t.total <= 0) return "اكتب نصيب شريك واحد على الأقل";
   if (t.over) return "الإجمالي أكبر من المتاح — نزّل نسبة حد";
-  if (t.under && !rest) return "اختر هتعمل إيه في الباقي";
+  if (t.under && !rest) return "اختر ستعمل ماذا في الباقي";
   return null;
 }

@@ -62,7 +62,7 @@ export function ContactDetailsDrawer({ contact, branchId, onClose }: Props) {
               </Tabs>
             </div>
             {loading && <div className="p-4 text-sm text-muted-foreground">جاري التحميل...</div>}
-            {!loading && !ov && <div className="p-4 text-sm text-destructive">تعذر تحميل الحساب — جرّب تاني.</div>}
+            {!loading && !ov && <div className="p-4 text-sm text-destructive">تعذر تحميل الحساب — حاول مرة أخرى.</div>}
             {!loading && ov && (
               <ContactBalanceHeader customer={ov.customer} supplier={ov.supplier} scopeLabel={scope === "branch" ? "هذا الفرع" : "كل الفروع"} />
             )}

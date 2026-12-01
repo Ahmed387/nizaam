@@ -28,9 +28,9 @@ export function AccountFields({ value, onChange }: { value: AccountInput; onChan
     <div className="grid gap-3 rounded-lg border p-3">
       <div className="text-sm font-semibold">حساب الدخول</div>
       <div>
-        <Label>الإيميل (إجباري)</Label>
+        <Label>البريد الإلكتروني (إجباري)</Label>
         <Input dir="ltr" className="text-right" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })}
-          placeholder="name@gmail.com" aria-label="الإيميل" />
+          placeholder="name@gmail.com" aria-label="البريد الإلكتروني" />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
@@ -44,7 +44,7 @@ export function AccountFields({ value, onChange }: { value: AccountInput; onChan
             placeholder="01012345678" aria-label="رقم الدخول" />
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">يدخل بالإيميل أو بالرقم + كلمة السر.</p>
+      <p className="text-xs text-muted-foreground">يدخل بالبريد الإلكتروني أو بالرقم + كلمة السر.</p>
     </div>
   );
 }
@@ -115,7 +115,7 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
     try {
       if (kind === "existing_employee") {
         const id = await savePartner({ ...base, role_kind: "employee_partner", employee_id: employeeId });
-        toast.success("بقى موظف وشريك");
+        toast.success("إذن موظف وشريك");
         onDone(id);
         setAdded({ id, name: name.trim() });
         return;
@@ -127,13 +127,13 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
         });
         const err = await edgeErrorMessage(error, data);
         if (err) {
-          toast.error(`الشريك تمت إضافته بس الحساب ما لم يتم إنشاؤه: ${err}`);
+          toast.error(`الشريك تمت إضافته فقط الحساب ما لم يتم إنشاؤه: ${err}`);
           onDone(id); onClose();
           return;
         }
-        toast.success("تمت إضافة الشريك وحسابه — يدخل بالإيميل أو الرقم");
+        toast.success("تمت إضافة الشريك وحسابه — يدخل بالبريد الإلكتروني أو الرقم");
       } else {
-        toast.success("تمت إضافة الشريك — سجّل مساهمته من تاب «رأس المال»");
+        toast.success("تمت إضافة الشريك — سجّل مساهمته من تبويب «رأس المال»");
       }
       onDone(id); onClose();
     } catch (e: any) {
@@ -157,11 +157,11 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
         <DialogContent dir="rtl" className="max-w-md">
           <DialogHeader>
             <DialogTitle>تمت إضافة «{added.name}» موظف وشريك</DialogTitle>
-            <DialogDescription>فاضل تحدد حصة التشغيل بتاعته: مرتب ثابت أو نسبة من الربح (أو الاتنين). وتقدر تعملها بعدين من تاب «توزيع الأرباح».</DialogDescription>
+            <DialogDescription>يتبقى تحديد حصة التشغيل الخاصة به: مرتب ثابت أو نسبة من الربح (أو كلاهما). ويمكنك ذلك لاحقاً من تبويب «توزيع الأرباح».</DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:justify-start">
             {onSetPay && <Button onClick={() => { onClose(); onSetPay(added.id); }}>تحديد حصة التشغيل</Button>}
-            <Button variant="ghost" onClick={onClose}>بعدين</Button>
+            <Button variant="ghost" onClick={onClose}>لاحقاً</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -173,11 +173,11 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
       <DialogContent dir="rtl" className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>شريك جديد</DialogTitle>
-          <DialogDescription>للمالك بس، وبيتسجل في سجل العمليات. رأس ماله بعد ذلك من تاب «رأس المال».</DialogDescription>
+          <DialogDescription>للمالك فقط، وبيتسجل في سجل العمليات. رأس ماله بعد ذلك من تبويب «رأس المال».</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4">
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="هذا الشريك إيه">
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="هذا الشريك ماذا">
             {WIZARD_GROUPS.map((g) => <span key={g.key} className="contents">{choice(group === g.key, g.title, g.hint, () => pickGroup(g.key))}</span>)}
           </div>
 
@@ -213,7 +213,7 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
                 <div>
                   <Label>يتحاسب من متى</Label>
                   <Input type="date" value={accountingFrom} min={startDate || undefined} onChange={(e) => setAccountingFrom(e.target.value)} aria-label="يتحاسب من متى" />
-                  <p className="text-[11px] text-muted-foreground mt-1">أول يوم نصيبه من الربح يتحسب منه — فاضي = من بداية الشراكة</p>
+                  <p className="text-[11px] text-muted-foreground mt-1">أول يوم نصيبه من الربح يتحسب منه — فارغ = من بداية الشراكة</p>
                 </div>
               </div>
               <div>

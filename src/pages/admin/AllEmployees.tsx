@@ -216,9 +216,9 @@ export default function AllEmployees() {
     const payErr = payTypeProblem(payEdit.payType, payEdit.dailyWage);
     if (payErr) return toast.error(payErr);
     if (!isSimpleRole) {
-      if (!form.email) return toast.error("الإيميل مطلوب لدخول الموظف");
-      if (!editing && (!form.login_password || form.login_password.length < 8 || !/[A-Za-z]/.test(form.login_password) || !/[0-9]/.test(form.login_password))) return toast.error("كلمة المرور لازم تكون 8 أحرف على الأقل وتحتوي على حرف ورقم");
-      if (editing && form.login_password && (form.login_password.length < 8 || !/[A-Za-z]/.test(form.login_password) || !/[0-9]/.test(form.login_password))) return toast.error("كلمة المرور لازم تكون 8 أحرف على الأقل وتحتوي على حرف ورقم");
+      if (!form.email) return toast.error("البريد الإلكتروني مطلوب لدخول الموظف");
+      if (!editing && (!form.login_password || form.login_password.length < 8 || !/[A-Za-z]/.test(form.login_password) || !/[0-9]/.test(form.login_password))) return toast.error("كلمة المرور يجب تكون 8 أحرف على الأقل وتحتوي على حرف ورقم");
+      if (editing && form.login_password && (form.login_password.length < 8 || !/[A-Za-z]/.test(form.login_password) || !/[0-9]/.test(form.login_password))) return toast.error("كلمة المرور يجب تكون 8 أحرف على الأقل وتحتوي على حرف ورقم");
       if (!allowedBranchIds.length && !form.branch_id) return toast.error("اختر الفروع المسموح بها");
     }
 
@@ -253,14 +253,14 @@ export default function AllEmployees() {
     const empId = (data as any)?.employee_id ?? editing?.id ?? null;
     if (empId) {
       const { error: ptErr } = await supabase.from("employees").update(payTypePatch(payEdit.payType, payEdit.dailyWage) as any).eq("id", empId);
-      if (ptErr) toast.error(`الموظف تم حفظه، بس نوع القبض ماتحفظش: ${ptErr.message}`);
+      if (ptErr) toast.error(`تم حفظ الموظف، لكن نوع القبض لم يُحفظ: ${ptErr.message}`);
     }
 
     // company role: link him after the account exists; a ready role takes him off his company role
     const uid = (data as any)?.user_id ?? editing?.user_id ?? null;
     if (uid && (isTplRole(form.role) || companyRoleByUser[uid])) {
       const { error: crErr } = await supabase.rpc("set_user_company_role" as any, { p_user: uid, p_template: isTplRole(form.role) ? tplId(form.role) : null } as any);
-      if (crErr) toast.error(`الموظف تم حفظه، بس الدور ماتربطش: ${crErr.message}`);
+      if (crErr) toast.error(`الموظف تم حفظه، فقط الدور لم يتم ربطه: ${crErr.message}`);
     }
     toast.success(editing ? "تم التعديل" : "تمت إضافة الموظف وربط حسابه بالفروع");
     setOpen(false);
@@ -379,7 +379,7 @@ export default function AllEmployees() {
           <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">الكل (دخول وبدون دخول)</SelectItem>
-            <SelectItem value="with">له دخول على السيستم</SelectItem>
+            <SelectItem value="with">له دخول على النظام</SelectItem>
             <SelectItem value="without">بدون دخول (عامل/سواق)</SelectItem>
           </SelectContent>
         </Select>
@@ -500,7 +500,7 @@ export default function AllEmployees() {
             <DialogTitle className="text-lg">{editing ? "تعديل موظف" : "موظف جديد"}</DialogTitle>
             {!editing && forPartner && (
               <p className="rounded-md bg-primary/10 px-3 py-2 text-xs text-primary" data-testid="for-partner-note">
-                هذا موظف وشريك جديد — بعد ما تحفظه ستعود لصفحة الشركاء تكمّل بياناته كشريك.
+                هذا موظف وشريك جديد — بعد أن تحفظه ستعود لصفحة الشركاء تكمّل بياناته كشريك.
               </p>
             )}
           </DialogHeader>
@@ -631,7 +631,7 @@ export default function AllEmployees() {
                     <Input type="email" name="employee-email" autoComplete="off" data-lpignore="true" data-form-type="other" dir="ltr" className="text-right mt-1.5" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="employee@company.com" />
                   </div>
                   <div>
-                    <Label>{editing ? "كلمة المرور (اتركها فارغة بدون تغيير)" : "كلمة المرور *"}</Label>
+                    <Label>{editing ? "كلمة المرور (اتركها فارغة دون تغيير)" : "كلمة المرور *"}</Label>
                     <div className="relative mt-1.5">
                       <Input type={showPwd ? "text" : "password"} name="employee-new-password" autoComplete="new-password" data-lpignore="true" data-form-type="other" dir="ltr" className="text-right pl-10" value={form.login_password} onChange={(e) => setForm({ ...form, login_password: e.target.value })} placeholder="8 أحرف على الأقل، منها حرف ورقم" />
                       <button type="button" tabIndex={-1} onClick={() => setShowPwd((v) => !v)}
@@ -641,15 +641,15 @@ export default function AllEmployees() {
                     </div>
                     <p className="text-[11px] text-muted-foreground mt-1">
                       {editing
-                        ? "كلمة المرور القديمة متشفّرة ومش ممكن تتعرض — لو الموظف نسيها اكتب كلمة جديدة هنا واضغط على العين لأن تشوفها قبل الحفظ."
-                        : "اضغط على العين لأن تشوف الكلمة التي كتبتها قبل الحفظ."}
+                        ? "كلمة المرور القديمة مشفّرة ولا يمكن عرضها — إذا نسيها الموظف فاكتب كلمة جديدة هنا واضغط على العين لتراها قبل الحفظ."
+                        : "اضغط على العين لأن ترى الكلمة التي كتبتها قبل الحفظ."}
                     </p>
                   </div>
                 </div>
               </section>
             ) : (
               <div className="text-xs text-muted-foreground bg-muted/40 rounded-lg p-3">
-                {form.role === "worker" ? "العمال" : "السواقين"} لا يدخلون على السيستم — يتابعهم المحاسب أو أمين المخزن.
+                {form.role === "worker" ? "العمال" : "السواقين"} لا يدخلون على النظام — يتابعهم المحاسب أو أمين المخزن.
               </div>
             )}
 

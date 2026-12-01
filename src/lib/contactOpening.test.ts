@@ -16,8 +16,8 @@ describe("الرصيد الافتتاحي لحساب واحد (0307)", () => {
   it("only a real change is sent, and the line says the difference", () => {
     expect(openingChanged({ amount: "9500", side: "debit" }, 9500)).toBe(false);
     expect(openingChanged({ amount: "9500", side: "credit" }, 9500)).toBe(true);
-    expect(openingEffect({ amount: "10000", side: "debit" }, 9500, fmt)).toBe("9,500 مدين (لنا عنده) ← 10,000 مدين (لنا عنده) — سيتم تسجيل الفرق بس: 500");
-    expect(openingEffect({ amount: "300", side: "credit" }, 10000, fmt)).toMatch(/300 دائن \(علينا له\) — سيتم تسجيل الفرق بس: 10,300$/);
+    expect(openingEffect({ amount: "10000", side: "debit" }, 9500, fmt)).toBe("9,500 مدين (لنا لديه) ← 10,000 مدين (لنا لديه) — سيتم تسجيل الفرق فقط: 500");
+    expect(openingEffect({ amount: "300", side: "credit" }, 10000, fmt)).toMatch(/300 دائن \(علينا له\) — سيتم تسجيل الفرق فقط: 10,300$/);
     expect(openingEffect({ amount: "2000", side: "credit" }, 0, fmt)).toMatch(/^صفر ←/);
     expect(openingEffect({ amount: "9500", side: "debit" }, 9500, fmt)).toBeNull();
   });

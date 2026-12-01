@@ -19,13 +19,13 @@ Deno.serve(async (req) => {
     if (ce || !c?.claims) return json({ error: 'Unauthorized' }, 401);
     const callerId = c.claims.sub as string;
     const { data: roles } = await admin.from('user_roles').select('role').eq('user_id', callerId);
-    if (!(roles ?? []).some((r: any) => r.role === 'super_admin')) return json({ error: 'صاحب المنصة بس' }, 403);
+    if (!(roles ?? []).some((r: any) => r.role === 'super_admin')) return json({ error: 'صاحب المنصة فقط' }, 403);
 
     const { user_id, new_password } = await req.json().catch(() => ({}));
     const pwd = String(new_password ?? '');
     if (!user_id || !pwd) return json({ error: 'بيانات ناقصة' }, 400);
     if (pwd.length < 8 || !/[A-Za-z]/.test(pwd) || !/[0-9]/.test(pwd)) {
-      return json({ error: 'كلمة المرور لازم 8 حروف على الأقل وفيها حرف ورقم' }, 400);
+      return json({ error: 'كلمة المرور يجب 8 حروف على الأقل وفيها حرف ورقم' }, 400);
     }
 
     const { error: uErr } = await admin.auth.admin.updateUserById(user_id, {

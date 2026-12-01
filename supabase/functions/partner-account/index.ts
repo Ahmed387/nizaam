@@ -14,10 +14,10 @@ const fail = (error: string) => reply({ error });
 const friendlyAuthError = (raw?: string | null) => {
   const m = String(raw ?? "").toLowerCase();
   if (m.includes("weak") || m.includes("pwned") || m.includes("easy to guess")) return "كلمة السر ضعيفة — اختر كلمة أقوى فيها حروف وأرقام";
-  if (m.includes("already")) return "هذا الإيميل عنده حساب بالفعل";
-  if (m.includes("invalid email")) return "اكتب إيميل صحيح";
-  if (m.includes("rate limit") || m.includes("too many")) return "محاولات كتير — استنى قليلاً وجرّب تاني";
-  return "حصل خطأ — جرّب تاني";
+  if (m.includes("already")) return "هذا البريد الإلكتروني لديه حساب بالفعل";
+  if (m.includes("invalid email")) return "اكتب بريد إلكتروني صحيح";
+  if (m.includes("rate limit") || m.includes("too many")) return "محاولات كثيرة — انتظر قليلاً وحاول مرة أخرى";
+  return "حصل خطأ — حاول مرة أخرى";
 };
 
 function normalizeEgPhone(t: string): string {
@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
       const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", callerId);
       owner = (roles ?? []).some((r: any) => r.role === "owner");
     }
-    if (!owner) return fail("حساب الشريك يتم إنشاؤه من المالك بس");
+    if (!owner) return fail("حساب الشريك يتم إنشاؤه من المالك فقط");
 
     const { data: me } = await admin.from("profiles").select("tenant_id, name").eq("id", callerId).maybeSingle();
     if (!me?.tenant_id) return fail("حسابك غير مربوط بشركة");
@@ -64,16 +64,16 @@ Deno.serve(async (req) => {
       .eq("id", partnerId).maybeSingle();
     if (!partner || partner.tenant_id !== tenant) return fail("الشريك غير موجود");
     const { data: linked } = await admin.from("partner_users").select("id").eq("partner_id", partnerId).limit(1);
-    if (linked?.length) return fail("هذا الشريك عنده حساب بالفعل");
+    if (linked?.length) return fail("هذا الشريك لديه حساب بالفعل");
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("اكتب إيميل صحيح");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("اكتب بريد إلكتروني صحيح");
     if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-      return fail("كلمة السر لازم 8 حروف على الأقل وفيها حرف ورقم");
+      return fail("كلمة السر يجب 8 حروف على الأقل وفيها حرف ورقم");
     }
-    if (phone && !/^01[0-9]{9}$/.test(phone)) return fail("رقم الموبايل لازم يبقى 11 رقم ويبدأ بـ 01");
+    if (phone && !/^01[0-9]{9}$/.test(phone)) return fail("رقم الموبايل يجب يبقى 11 رقم ويبدأ بـ 01");
     if (phone) {
       const { data: taken } = await admin.from("profiles").select("id").eq("login_phone", phone).limit(1);
-      if (taken?.length) return fail("هذا الرقم رقم دخول لحساب تاني");
+      if (taken?.length) return fail("هذا الرقم رقم دخول لحساب آخر");
     }
 
     const { data: created, error: createErr } = await admin.auth.admin.createUser({
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
     });
     if (createErr || !created?.user) {
       const msg = String(createErr?.message ?? "").toLowerCase();
-      if (msg.includes("already")) return fail("هذا الإيميل عنده حساب بالفعل — لو صاحبه موظف عندنا اختر «موظف موجود»");
+      if (msg.includes("already")) return fail("هذا البريد الإلكتروني لديه حساب بالفعل — لو صاحبه موظف لدينا اختر «موظف موجود»");
       return fail(friendlyAuthError(createErr?.message));
     }
     const userId = created.user.id;
@@ -107,6 +107,6 @@ Deno.serve(async (req) => {
     }
   } catch (e) {
     console.error("partner-account", e);
-    return reply({ error: "حصل خطأ — جرّب تاني" }, 500);
+    return reply({ error: "حصل خطأ — حاول مرة أخرى" }, 500);
   }
 });

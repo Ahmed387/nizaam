@@ -99,7 +99,7 @@ export default function FinancialStatements({ embedded }: { embedded?: boolean }
                 )}
               </div>
             )}
-            {!valid && <div className="w-full text-sm text-destructive">الفترة غلط — «من» لازم يكون قبل «إلى».</div>}
+            {!valid && <div className="w-full text-sm text-destructive">الفترة غلط — «من» يجب أن يكون قبل «إلى».</div>}
           </CardContent>
         </Card>
 

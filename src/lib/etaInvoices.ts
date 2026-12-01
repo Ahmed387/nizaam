@@ -24,8 +24,8 @@ export const etaSign = (t: string | null) => ((t ?? "").toUpperCase() === "C" ? 
 
 export type EtaState = "recorded" | "missing" | "unlinked" | "ignored" | "credit" | "void";
 export const ETA_STATE: Record<EtaState, { label: string; tone: string }> = {
-  recorded: { label: "متسجلة عندنا", tone: "bg-success/15 text-success" },
-  missing: { label: "غير متسجلة عندنا", tone: "bg-destructive/15 text-destructive" },
+  recorded: { label: "متسجلة لدينا", tone: "bg-success/15 text-success" },
+  missing: { label: "غير متسجلة لدينا", tone: "bg-destructive/15 text-destructive" },
   unlinked: { label: "المورد غير مربوط", tone: "bg-warning/15 text-warning" },
   ignored: { label: "غير فاتورة شراء", tone: "bg-muted text-muted-foreground" },
   credit: { label: "إشعار — راجعه", tone: "bg-primary/10 text-primary" },
@@ -46,7 +46,7 @@ export function etaState(d: Pick<EtaDoc, "status" | "type_name" | "match_mode" |
 export type EtaView = EtaState | "all" | "valid" | "not_recorded";
 export const ETA_VIEW_LABEL: Record<"valid" | "not_recorded", string> = {
   valid: "الفواتير الصحيحة",
-  not_recorded: "غير متسجلة عندنا (ومنها المورد غير مربوط)",
+  not_recorded: "غير متسجلة لدينا (ومنها المورد غير مربوط)",
 };
 export function etaInView(d: EtaDoc, v: EtaView): boolean {
   if (v === "all") return true;

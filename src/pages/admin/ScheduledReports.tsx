@@ -138,7 +138,7 @@ export default function ScheduledReports({ embedded }: { embedded?: boolean } = 
         <div>صافي الربح<b class="${(t.net_profit ?? 0) >= 0 ? 'pos' : 'neg'}">${fmtMoney(t.net_profit ?? 0)}</b></div>
         <div>عدد الفواتير<b>${t.invoice_count ?? 0}</b></div>
       </div>
-      ${s.method ? "" : `<p style="color:#b45309">تقرير قديم: تم احتساب قبل 28/10/2026 من غير تكلفة البضاعة، والمردود بيوم ما تمت كتابته — أرقامه غير زي الكارت.</p>`}
+      ${s.method ? "" : `<p style="color:#b45309">تقرير قديم: تم احتساب قبل 28/10/2026 من غير تكلفة البضاعة، والمردود بيوم ما تمت كتابته — أرقامه غير مثل الكارت.</p>`}
       <h3>المبيعات حسب الفرع</h3>
       <${"table"}><thead><tr><th>الفرع</th><th>المبيعات</th></tr></thead><tbody>
         ${(s.per_branch ?? []).map((b: any) => `<tr><td>${b.branch_name}</td><td>${fmtMoney(b.sales)}</td></tr>`).join("")}
@@ -161,7 +161,7 @@ export default function ScheduledReports({ embedded }: { embedded?: boolean } = 
       <ReportIntro
         icon="⏰"
         title="التقارير المجدولة — الأتمتة"
-        purpose="بدل ما تفتح النظام كل يوم، خليه يبعتلك التقارير لوحده على فترات منتظمة."
+        purpose="بدلاً من أن تفتح النظام كل يوم، اجعله يبعتلك التقارير تلقائياً على فترات منتظمة."
         shows={[
           "أرشيف التقارير الأسبوعية المُولّدة تلقائياً كل يوم أحد",
           "تحميل أي تقرير قديم بصيغة Excel أو طباعة",
@@ -265,7 +265,7 @@ export default function ScheduledReports({ embedded }: { embedded?: boolean } = 
                 </div>
                 {!r.summary?.method && (
                   <div className="mt-3 text-xs rounded border border-warning/40 bg-warning/10 p-2 text-warning">
-                    تقرير قديم: تم احتساب قبل 28/10/2026 من غير تكلفة البضاعة، والمردود بيوم ما تمت كتابته — أرقامه غير زي الكارت. التقارير الجديدة بنفس حساب الكارت.
+                    تقرير قديم: تم احتساب قبل 28/10/2026 من غير تكلفة البضاعة، والمردود بيوم ما تمت كتابته — أرقامه غير مثل الكارت. التقارير الجديدة بنفس حساب الكارت.
                   </div>
                 )}
                 <div className="grid grid-cols-2 md:grid-cols-6 gap-2 mt-3 text-sm">

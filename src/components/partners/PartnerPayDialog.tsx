@@ -59,7 +59,7 @@ export function PartnerPayDialog({ cards, active, shares, rules, onClose, onDone
       <DialogContent dir="rtl" className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>مرتب {cards.partner.name}</DialogTitle>
-          <DialogDescription>بيتاخد من ربح كل شهر قبل التوزيع على رأس المال — ويفضل هكذا لحد ما تغيّره من شهر تاني.</DialogDescription>
+          <DialogDescription>يؤخذ من ربح كل شهر قبل التوزيع على رأس المال — ويبقى هكذا حتى تغيّره من شهر آخر.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
           <div className="max-w-xs">
@@ -68,9 +68,9 @@ export function PartnerPayDialog({ cards, active, shares, rules, onClose, onDone
             <p className="text-xs text-muted-foreground mt-1">الآن في هذا الشهر: {payRuleText(current)}</p>
           </div>
           <div className="space-y-2">
-            <Label>سيأخذ إيه؟</Label>
+            <Label>ماذا سيأخذ؟</Label>
             <RadioGroup value={mode} onValueChange={(v) => setMode(v as Mode)} className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              {([["fixed", "مرتب ثابت"], ["percent", "نسبة من الربح"], ["both", "الاتنين"], ["none", "مالوش مرتب"]] as const).map(([v, l]) => (
+              {([["fixed", "مرتب ثابت"], ["percent", "نسبة من الربح"], ["both", "الاتنين"], ["none", "ليس له مرتب"]] as const).map(([v, l]) => (
                 <label key={v} className={`flex items-center gap-2 rounded-lg border p-2.5 text-sm cursor-pointer ${mode === v ? "border-primary bg-primary/5" : ""}`}>
                   <RadioGroupItem value={v} aria-label={l} /> {l}
                 </label>

@@ -203,7 +203,7 @@ export default function AdvanceRequests({ embedded = false }: { embedded?: boole
   };
 
   const disburse = async (row: any) => {
-    if (!(await confirmAlert({ title: `صرف السلفة بقيمة ${formatEGP(row.amount)}؟ سيتم خصم المبلغ من الخزينة.`, description: "سيتم خصم المبلغ من الخزينة مباشرة.", confirmLabel: "أيوه، اصرفها", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if (!(await confirmAlert({ title: `صرف السلفة بقيمة ${formatEGP(row.amount)}؟ سيتم خصم المبلغ من الخزينة.`, description: "سيتم خصم المبلغ من الخزينة مباشرة.", confirmLabel: "نعم، اصرفها", cancelLabel: "لا، اتركها", tone: "danger" }))) return;
     setBusy(true);
     try {
       const { error } = await supabase.rpc("disburse_pending_advance", { p_request_id: row.id });
@@ -365,7 +365,7 @@ export default function AdvanceRequests({ embedded = false }: { embedded?: boole
             <div><Label>الخصم الشهري *</Label><Input type="number" value={form.monthly_deduct} onChange={(e) => setForm({ ...form, monthly_deduct: e.target.value })} className="mt-1.5" /></div>
             <div><Label>السبب</Label><Textarea rows={2} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className="mt-1.5" /></div>
             <div className="text-xs text-muted-foreground bg-surface-2 rounded-lg p-3">
-              💡 الطلب هيتبعت للمدير العام مباشرة للموافقة. عند الموافقة هيتم خصم المبلغ من الخزينة وتسجيل السلفة على الموظف تلقائياً.
+              💡 الطلب سيتم إرساله للمدير العام مباشرة للموافقة. عند الموافقة سيتم خصم المبلغ من الخزينة وتسجيل السلفة على الموظف تلقائياً.
             </div>
           </div>
           <DialogFooter>
@@ -407,11 +407,11 @@ export default function AdvanceRequests({ embedded = false }: { embedded?: boole
                   </div>
                   {balance >= Number(decisionRow.amount) ? (
                     <div className="text-xs text-success bg-success/10 rounded-lg p-2">
-                      ✅ الرصيد كافٍ — هيتم صرف المبلغ من الخزينة فوراً وتسجيل السلفة على الموظف.
+                      ✅ الرصيد كافٍ — سيتم صرف المبلغ من الخزينة فوراً وتسجيل السلفة على الموظف.
                     </div>
                   ) : (
                     <div className="text-xs text-orange-400 bg-orange-500/10 rounded-lg p-2">
-                      ⚠️ رصيد الخزينة غير كافٍ. لو وافقت، السلفة سيتم تسجيله بحالة <b>"معتمدة — في انتظار توفر الرصيد"</b> ومش سيتم خصمه من راتب الموظف لحد ما يتم صرفها فعلياً.
+                      ⚠️ رصيد الخزينة غير كافٍ. لو وافقت، السلفة سيتم تسجيله بحالة <b>"معتمدة — في انتظار توفر الرصيد"</b>ولن تُخصم من راتب الموظف حتى تُصرف فعلياً.
                     </div>
                   )}
                 </div>

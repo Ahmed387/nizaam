@@ -63,14 +63,14 @@ export default function Approval() {
     const { error } = await (supabase.rpc as any)("return_inventory_session", { p_session: sessionId, p_reason: why });
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error));
-    toast.success("الجرد رجع للمدير للمراجعة");
+    toast.success("الجرد عاد للمدير للمراجعة");
     navigate(`/branch/${branchId}/inventory-count`);
   };
 
   if (!allowed) {
     return (
       <ConditionalLayout title="اعتماد الجرد">
-        <div className="card-elevated p-8 text-center text-muted-foreground">اعتماد الجرد لصاحب الشركة بس.</div>
+        <div className="card-elevated p-8 text-center text-muted-foreground">اعتماد الجرد لصاحب الشركة فقط.</div>
       </ConditionalLayout>
     );
   }

@@ -93,7 +93,7 @@ export default function ApprovalRequests({ embedded }: { embedded?: boolean } = 
 
   return (
     <Wrapper>
-      <PageHeader title="طلبات الموافقة" subtitle="طلبات الحذف والتعديل من الموظفين — تعديل المستندات يتم تنفيذه لما المالك يوافق" />
+      <PageHeader title="طلبات الموافقة" subtitle="طلبات الحذف والتعديل من الموظفين — تعديل المستندات يتم تنفيذه عندما المالك يوافق" />
 
       <div className="flex gap-2 mb-4">
         <Button variant={tab === "pending" ? "default" : "outline"} onClick={() => setTab("pending")}>
@@ -157,8 +157,8 @@ export default function ApprovalRequests({ embedded }: { embedded?: boolean } = 
                 <span className="mt-2 block rounded-lg border bg-muted/40 p-3 text-sm text-foreground" data-testid="transfer-approval-effect">
                   {decision.type === "approve"
                     ? decision.req.entity_type === "treasury_transfer"
-                      ? "لو وافقت: الأموال يتم خصمه من الفرع المرسل اليوم وتستنى الفرع التاني يستلمها."
-                      : "لو وافقت: البضاعة تخرج من مخزن الفرع المرسل اليوم وتستنى الفرع التاني يستلمها."
+                      ? "لو وافقت: الأموال يتم خصمه من الفرع المرسل اليوم وتستنى الفرع الآخر يستلمها."
+                      : "لو وافقت: البضاعة تخرج من مخزن الفرع المرسل اليوم وتستنى الفرع الآخر يستلمها."
                     : "لو رفضت: لا يوجد أي شيء يتم تحريكه، والمرسل يتم إبلاغه بالرفض."}
                   {Number(decision.req.payload?.limit) > 0 && <span className="block text-xs text-muted-foreground mt-1">الحد الذي أنت محدده: {Number(decision.req.payload.limit).toLocaleString("en-US")} ج.م</span>}
                 </span>
@@ -182,12 +182,12 @@ export default function ApprovalRequests({ embedded }: { embedded?: boolean } = 
           </DialogHeader>
           {decision?.type === "approve" && !!(decision.req.payload as DocEditPayload | null)?.return_ids?.length && !(decision.req.payload as DocEditPayload).return_action && (
             <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 space-y-2">
-              <div className="text-sm font-semibold">هذا المستند عليه مردود. هتلغي المردود ولا هتسيبه؟</div>
+              <div className="text-sm font-semibold">عليه مردود. هل تريد إلغاء المردود أم تتركه؟</div>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant={retAction === "cancel" ? "default" : "outline"} onClick={() => setRetAction("cancel")}>الغي المردود وكمّل</Button>
-                <Button size="sm" variant={retAction === "keep" ? "default" : "outline"} onClick={() => setRetAction("keep")}>سيب المردود وكمّل</Button>
+                <Button size="sm" variant={retAction === "keep" ? "default" : "outline"} onClick={() => setRetAction("keep")}>اترك المردود وكمّل</Button>
               </div>
-              <p className="text-xs text-muted-foreground">لو سبته والكمية بقت أقل من المردود، المخزن ممكن ينزل تحت الصفر.</p>
+              <p className="text-xs text-muted-foreground">إذا تركته وأصبحت الكمية أقل من المردود، فقد ينزل المخزون تحت الصفر.</p>
             </div>
           )}
           <div>

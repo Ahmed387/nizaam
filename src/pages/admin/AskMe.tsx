@@ -16,11 +16,11 @@ type Msg = { role: "user" | "assistant"; content: string; steps?: { report?: str
 const STORE_KEY = "nizam.askme.conversation.v1";
 
 const SUGGESTIONS = [
-  "إيه صافي الربح هذا الشهر؟",
+  "ماذا صافي الربح هذا الشهر؟",
   "أعلى 10 منتجات مبيعاً آخر 30 يوم",
   "المصروفات حسب البند لشهر يوليو",
   "مين العملاء الذي عليهم مديونية؟",
-  "المخزون الراكد الذي مباعش من شهرين",
+  "المخزون الراكد الذي لم يُبع منذ شهرين",
   "مقارنة مبيعات الفروع هذا الشهر",
 ];
 
@@ -66,7 +66,7 @@ export default function AskMe() {
       setMessages((m) => [...m, { role: "assistant", content: (data as any).content || "…", steps: (data as any).steps }]);
     } catch (e: any) {
       const msg = e?.message ?? "حصل خطأ غير متوقع";
-      toast({ variant: "destructive", title: "معلش، مقدرتش أجاوب", description: msg });
+      toast({ variant: "destructive", title: "عذراً، لم أتمكن من الإجابة", description: msg });
       setMessages((m) => [...m, { role: "assistant", content: `⚠️ ${msg}` }]);
     } finally {
       setLoading(false);
@@ -120,7 +120,7 @@ export default function AskMe() {
               </div>
               <div>
                 <p className="text-lg font-semibold">اسألني أي شيء عن شركتك</p>
-                <p className="text-sm text-muted-foreground">اكتب سؤالك بالعامية عادي، أو ابدأ بواحد من هؤلاء:</p>
+                <p className="text-sm text-muted-foreground">اكتب سؤالك بالعامية بشكل طبيعي، أو ابدأ بواحد من هؤلاء:</p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
                 {SUGGESTIONS.map((s) => (

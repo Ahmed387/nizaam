@@ -106,7 +106,7 @@ export default function Tenants() {
       return toast.error("كل الحقول مطلوبة ما عدا الفرع الأول");
     }
     const limit = Number(f.max_branches);
-    if (!Number.isInteger(limit) || limit < 1) return toast.error("عدد الفروع المسموح لازم يكون رقم 1 أو أكتر");
+    if (!Number.isInteger(limit) || limit < 1) return toast.error("عدد الفروع المسموح يجب أن يكون رقم 1 أو أكثر");
     if (!/^[a-z0-9-]{3,40}$/.test(f.slug)) return toast.error("المعرف: حروف إنجليزية صغيرة وأرقام و- (3 إلى 40)");
     if (f.admin_password.length < 8) return toast.error("كلمة مرور المالك 8 أحرف على الأقل");
     setCreating(true);
@@ -229,7 +229,7 @@ export default function Tenants() {
           <DialogHeader>
             <DialogTitle>إيقاف شركة "{suspendTarget?.name}"</DialogTitle>
             <DialogDescription>
-              ⚠️ كل المستخدمين هيتم تسجيل خروجهم تلقائياً ولن يقدروا يدخلوا حتى التفعيل. البيانات تبقى محفوظة بالكامل.
+              ⚠️ كل المستخدمين سيتم تسجيل خروجهم تلقائياً ولن يقدروا يدخلوا حتى التفعيل. البيانات تبقى محفوظة بالكامل.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -251,7 +251,7 @@ export default function Tenants() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>إنشاء شركة جديدة</DialogTitle>
-            <DialogDescription>بتعمل الشركة وحساب صاحبها. صاحب الشركة هو الذي بيضيف الفروع والموظفين، في حدود عدد الفروع التي هتحدده.</DialogDescription>
+            <DialogDescription>تعمل الشركة وحساب صاحبها. صاحب الشركة هو الذي يضيف الفروع والموظفين، في حدود عدد الفروع التي ستحدده.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
             <div className="grid gap-1"><Label htmlFor="new-name">اسم الشركة</Label><Input id="new-name" value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} /></div>
@@ -266,23 +266,23 @@ export default function Tenants() {
               <div className="grid gap-1">
                 <Label htmlFor="new-limit">عدد الفروع المسموح</Label>
                 <Input id="new-limit" type="number" min={1} dir="ltr" value={form.max_branches} onChange={(e) => setForm({ ...form, max_branches: e.target.value })} />
-                <span className="text-xs text-muted-foreground">تقدر تغيّره بعدين.</span>
+                <span className="text-xs text-muted-foreground">يمكنك أن تغيّره لاحقاً.</span>
               </div>
             </div>
-            <div className="grid gap-1"><Label htmlFor="new-branch">اسم الفرع الأول (اختياري)</Label><Input id="new-branch" value={form.branch_name} placeholder="سيبه فاضي لو صاحب الشركة هيضيف الفروع بنفسه" onChange={(e) => setForm({ ...form, branch_name: e.target.value })} /></div>
+            <div className="grid gap-1"><Label htmlFor="new-branch">اسم الفرع الأول (اختياري)</Label><Input id="new-branch" value={form.branch_name} placeholder="اتركه فارغ لو صاحب الشركة سيضيف الفروع بنفسه" onChange={(e) => setForm({ ...form, branch_name: e.target.value })} /></div>
             <div className="grid gap-1"><Label htmlFor="new-owner">اسم المالك</Label><Input id="new-owner" value={form.admin_name} onChange={(e) => setForm({ ...form, admin_name: e.target.value })} /></div>
-            <div className="grid gap-1"><Label htmlFor="new-email">إيميل المالك</Label><Input id="new-email" dir="ltr" type="email" value={form.admin_email} onChange={(e) => setForm({ ...form, admin_email: e.target.value })} /></div>
+            <div className="grid gap-1"><Label htmlFor="new-email">بريد إلكتروني المالك</Label><Input id="new-email" dir="ltr" type="email" value={form.admin_email} onChange={(e) => setForm({ ...form, admin_email: e.target.value })} /></div>
             <div className="grid gap-1">
               <Label htmlFor="new-password">كلمة مرور المالك</Label>
               <div className="flex gap-2">
                 <Input id="new-password" dir="ltr" type="text" autoComplete="new-password" value={form.admin_password} onChange={(e) => setForm({ ...form, admin_password: e.target.value })} />
-                <Button type="button" variant="outline" onClick={() => setForm({ ...form, admin_password: suggestPassword() })}>اقتراح باسورد</Button>
+                <Button type="button" variant="outline" onClick={() => setForm({ ...form, admin_password: suggestPassword() })}>اقتراح كلمة مرور</Button>
               </div>
-              <span className="text-xs text-muted-foreground">8 حروف على الأقل. هتظهرلك مرة واحدة بعد الحفظ لأن تبعتها له.</span>
+              <span className="text-xs text-muted-foreground">8 حروف على الأقل. ستظهر لك مرة واحدة بعد الحفظ لأن تبعتها له.</span>
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={form.is_test} onChange={(e) => setForm({ ...form, is_test: e.target.checked })} />
-              شركة تجريبية (للاختبار بس)
+              شركة تجريبية (للاختبار فقط)
             </label>
           </div>
           <DialogFooter>
@@ -298,21 +298,21 @@ export default function Tenants() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-success" /> تم إنشاء شركة «{createdCreds?.company}»</DialogTitle>
-            <DialogDescription>أرسل هذه البيانات لصاحب الشركة. سيستطيع يضيف لحد {createdCreds?.limit} فروع.</DialogDescription>
+            <DialogDescription>أرسل هذه البيانات لصاحب الشركة. سيستطيع يضيف حتى {createdCreds?.limit} فروع.</DialogDescription>
           </DialogHeader>
           <dl className="grid gap-2 rounded-xl border bg-muted/40 p-4">
-            <div className="flex gap-3"><dt className="w-20 text-muted-foreground">الإيميل</dt><dd dir="ltr" className="font-bold">{createdCreds?.email}</dd></div>
-            <div className="flex gap-3"><dt className="w-20 text-muted-foreground">الباسورد</dt><dd dir="ltr" className="font-extrabold tracking-wide">{createdCreds?.password}</dd></div>
+            <div className="flex gap-3"><dt className="w-20 text-muted-foreground">البريد الإلكتروني</dt><dd dir="ltr" className="font-bold">{createdCreds?.email}</dd></div>
+            <div className="flex gap-3"><dt className="w-20 text-muted-foreground">كلمة المرور</dt><dd dir="ltr" className="font-extrabold tracking-wide">{createdCreds?.password}</dd></div>
           </dl>
-          <p className="text-sm text-warning">هذا الباسورد غير سيظهر تاني. لو اتنسى، افتح الشركة واضغط «تغيير باسورد صاحبها».</p>
+          <p className="text-sm text-warning">لن تظهر كلمة المرور هذه مرة أخرى. وإذا نُسيت فافتح الشركة واضغط «تغيير كلمة مرور صاحبها».</p>
           <DialogFooter>
             <Button onClick={async () => {
               if (!createdCreds) return;
               try {
-                await navigator.clipboard.writeText(`الإيميل: ${createdCreds.email}\nالباسورد: ${createdCreds.password}`);
+                await navigator.clipboard.writeText(`البريد الإلكتروني: ${createdCreds.email}\nكلمة المرور: ${createdCreds.password}`);
                 toast.success("تم نسخ");
-              } catch { toast.error("مقدرتش أنسخ — انسخهم بإيدك"); }
-            }}><Copy className="w-4 h-4 ml-1" /> نسخ الإيميل والباسورد</Button>
+              } catch { toast.error("لم أستطع أنسخ — انسخهم بإيدك"); }
+            }}><Copy className="w-4 h-4 ml-1" /> نسخ البريد الإلكتروني وكلمة المرور</Button>
             <Button variant="outline" onClick={() => setCreatedCreds(null)}>تمام</Button>
           </DialogFooter>
         </DialogContent>

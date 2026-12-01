@@ -42,7 +42,7 @@ describe("telegram format", () => {
       total_sales: 0, total_discount: 0, net_amount: 0, total: 50, detail: null, matched_number: null, match_mode: null, ref_internal_id: "FR-1" });
     expect(c).toContain("إشعار دائن");
     expect(c).toContain("على فاتورة: FR-1");
-    expect(c).not.toContain("في السيستم");
+    expect(c).not.toContain("في النظام");
   });
   it("doc summary", () => {
     expect(docSummary({ doc_type: "sale", action: "create", n: 14, total: 186400 })).toBe("عمل 14 فاتورة بيع — إجمالي 186,400");

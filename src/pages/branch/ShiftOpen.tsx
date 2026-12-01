@@ -76,14 +76,14 @@ export default function ShiftOpen() {
         toast.success(autoAttendance ? "تم تسجيل حضورك وفتح الوردية" : "تم استلام العهدة وفتح الوردية");
         nav(returnTo || `/branch/${branchId}/sales/new`, { replace: true });
       } else {
-        toast.error("تم إبلاغ الإدارة بفرق العهدة — البيع متوقف لحد الاعتماد");
+        toast.error("تم إبلاغ الإدارة بفرق العهدة — البيع متوقف حتى الاعتماد");
         nav(`/branch/${branchId}/dashboard`, { replace: true });
       }
     } catch (e: any) {
       if (isMissingAttendanceError(e)) {
         setNeedsAttendance(true);
         setHandoverOpen(false);
-        toast.error("لازم تسجل حضورك الأول قبل ما تفتح الوردية");
+        toast.error("يجب أن تسجل حضورك الأول قبل أن تفتح الوردية");
       } else {
         toast.error(e.message ?? "فشل فتح الوردية");
       }
@@ -95,7 +95,7 @@ export default function ShiftOpen() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (blocked) {
-      toast.error("الفرع مقفول اليوم — تحتاج تأكيد المالك لفتح وردية");
+      toast.error("الفرع مغلق اليوم — تحتاج تأكيد المالك لفتح وردية");
       return;
     }
     setCountedCash(Number(openingCash) || 0);
@@ -124,7 +124,7 @@ export default function ShiftOpen() {
               <div className="text-sm">
                 <div className="font-bold text-destructive">تم إبلاغ الإدارة — بانتظار الاعتماد</div>
                 <div className="text-muted-foreground">
-                  المتوقع {formatEGP(existing.expected_opening_cash ?? 0)} والمعدود {formatEGP(existing.reported_opening_cash ?? existing.opening_cash)} — البيع متوقف لحد ما الأونر أو مدير الفرع يعتمد الفرق.
+                  المتوقع {formatEGP(existing.expected_opening_cash ?? 0)} والمعدود {formatEGP(existing.reported_opening_cash ?? existing.opening_cash)} — البيع متوقف حتى المالك أو مدير الفرع يعتمد الفرق.
                 </div>
               </div>
             </div>
@@ -133,7 +133,7 @@ export default function ShiftOpen() {
             <Button className="flex-1" disabled={pending} onClick={() => nav(`/branch/${branchId}/sales/new`)}>
               <ShoppingCart className="w-4 h-4 me-2" />بدء البيع
             </Button>
-            <Button variant="outline" onClick={() => nav(`/branch/${branchId}/shifts/close`)}>قفل الوردية</Button>
+            <Button variant="outline" onClick={() => nav(`/branch/${branchId}/shifts/close`)}>إغلاق الوردية</Button>
           </div>
         </Card>
       </BranchLayout>
@@ -143,13 +143,13 @@ export default function ShiftOpen() {
 
   return (
     <BranchLayout>
-      <PageHeader title="فتح وردية جديدة" subtitle="أدخل رصيد الدرج الافتتاحي قبل بدء البيع" />
+      <PageHeader title="فتح وردية جديدة" subtitle="أدخل رصيد الصندوق الافتتاحي قبل بدء البيع" />
       <Card className="p-6 max-w-xl mx-auto">
         {offReason && (
           <div className="mb-4 rounded-lg border border-warning/40 bg-warning/10 p-3 flex items-start gap-2">
             <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" style={{ animation: "shift-shake 0.9s ease-in-out infinite" }} />
             <div className="flex-1 text-sm">
-              <div className="font-bold">الفرع مقفول اليوم</div>
+              <div className="font-bold">الفرع مغلق اليوم</div>
               <div className="text-muted-foreground">{offReason}</div>
               {schedule?.block_open_on_off_day && (
                 <label className="flex items-center gap-2 mt-2 text-xs cursor-pointer">
@@ -176,7 +176,7 @@ export default function ShiftOpen() {
           </div>
 
           <div>
-            <Label>الرصيد الافتتاحي في الدرج (جنيه)</Label>
+            <Label>الرصيد الافتتاحي في الصندوق (جنيه)</Label>
             <Input
               type="number" min={0} step="0.01" required
               value={openingCash}
@@ -195,8 +195,8 @@ export default function ShiftOpen() {
               <div className="flex items-start gap-2">
                 <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
                 <div className="text-sm">
-                  <div className="font-bold text-destructive">لازم تسجل حضورك الأول قبل ما تفتح الوردية</div>
-                  <div className="text-muted-foreground">تقدر تسجل حضورك وتفتح الوردية في خطوة واحدة من هذا الزرار.</div>
+                  <div className="font-bold text-destructive">يجب أن تسجل حضورك الأول قبل أن تفتح الوردية</div>
+                  <div className="text-muted-foreground">يمكنك أن تسجل حضورك وتفتح الوردية في خطوة واحدة من هذا الزر.</div>
                 </div>
               </div>
               <Button type="button" variant="secondary" className="w-full h-11" disabled={busy || blocked}
@@ -219,7 +219,7 @@ export default function ShiftOpen() {
           <div className="space-y-4">
             <div className="rounded-lg border border-border p-3 text-sm space-y-1 bg-muted/30">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">المتوقع في الدرج</span>
+                <span className="text-muted-foreground">المتوقع في الصندوق</span>
                 <span className="font-bold text-primary">{formatEGP(expectedCash)}</span>
               </div>
               <div className="flex items-center justify-between">
@@ -230,12 +230,12 @@ export default function ShiftOpen() {
               </div>
             </div>
             <div>
-              <Label>الأموال الموجودة في الدرج فعليًا</Label>
+              <Label>الأموال الموجودة في الصندوق فعليًا</Label>
               <Input type="number" min={0} step="0.01" className="mt-1.5 text-lg"
                 value={countedCash} onChange={(e) => setCountedCash(Number(e.target.value))} />
             </div>
             <div className="text-xs text-muted-foreground">
-              لو المبلغ مطابق هتبدأ البيع فورًا. لو مختلف، الوردية سيتم تسجيله كرفض استلام عهدة وهيتبعت إشعار للأونر ومدير الفرع للاعتماد.
+إذا كان المبلغ مطابقاً فسيبدأ البيع فوراً. وإذا اختلف، فسيُسجَّل في الوردية رفضٌ لاستلام العهدة ويُرسل إشعار إلى المالك ومدير الفرع للاعتماد.
             </div>
           </div>
           <DialogFooter className="gap-2">

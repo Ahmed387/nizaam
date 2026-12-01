@@ -117,14 +117,14 @@ export async function buildReportPdf(lib: any, fontkit: any, fonts: { regular: U
         y -= 2;
       }
       if (u.other?.length) {
-        para("تغييرات تانية:", bold, 10, accent);
+        para("تغييرات أخرى:", bold, 10, accent);
         para(u.other.map((o) => `${auditActLabel(o.action)} ${entityLabel(o.entity)} (${o.n})`).join("، "), reg, 10, ink, 8);
       }
       if (u.pages?.length) {
         para("فتح الصفحات:", bold, 10, accent);
         para(pagesSummary(u.pages), reg, 10, ink, 8);
       }
-      if (!u.docs?.length && !u.other?.length && !u.pages?.length) para("دخل السيستم بس", reg, 10, muted, 8);
+      if (!u.docs?.length && !u.other?.length && !u.pages?.length) para("دخل النظام فقط", reg, 10, muted, 8);
       y -= 10;
     }
   }

@@ -174,7 +174,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
   };
 
   const deleteItem = async (id: string) => {
-    if (!(await confirmAlert({ title: "حذف هذا الصنف؟", description: "هذه الخطوة غير هتترجع تاني — متأكد؟", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if (!(await confirmAlert({ title: "حذف هذا الصنف؟", description: "لا يمكن التراجع عن هذه الخطوة — هل أنت متأكد؟", confirmLabel: "نعم، امسح", cancelLabel: "لا، اتركها", tone: "danger" }))) return;
     const { error } = await supabase.from("price_list_items").delete().eq("id", id);
     if (error) return toast.error(error.message);
     setItems((prev) => prev.filter((i) => i.id !== id));
@@ -186,8 +186,8 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
     const ok = await confirmAlert({
       title: "مسح قائمة الأسعار؟",
       description: `هل تريد حذف بيانات قائمة أسعار ${supplierName} لإعادة رفعها من جديد؟ لن يتأثر أي مورد آخر.`,
-      confirmLabel: "أيوه، امسح القائمة",
-      cancelLabel: "لأ، سيبها",
+      confirmLabel: "نعم، امسح القائمة",
+      cancelLabel: "لا، اتركها",
       tone: "danger",
     });
     if (!ok) return;
@@ -601,7 +601,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>تعديل الصنف</DialogTitle>
-            <DialogDescription>تقدر تعدل الاسم أو الموديل أو الفئة أو الأسعار</DialogDescription>
+            <DialogDescription>يمكنك أن تعدل الاسم أو الموديل أو الفئة أو الأسعار</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2 space-y-1.5">
@@ -672,7 +672,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
               <Label>القيمة ({bulkMode === "percent" ? "مثال: 2 للزيادة 2% أو -2 للتخفيض" : "مثال: 50 أو -50"})</Label>
               <Input type="number" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} placeholder={bulkMode === "percent" ? "2" : "50"} />
             </div>
-            <p className="text-xs text-muted-foreground">هيتم التعديل على {bulkTargets().length} صنف.</p>
+            <p className="text-xs text-muted-foreground">سيتم التعديل على {bulkTargets().length} صنف.</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setBulkOpen(false)}>إلغاء</Button>

@@ -50,7 +50,7 @@ export function useEtaPdfDownload() {
       if (docs.length === 1 && ok.length === 1) { setRun(null); toast.success(`اتحمّلت الفاتورة ${ok[0].doc.internal_id || ""}`.trim()); }
     } catch (e: any) {
       setRun(null);
-      toast.error(`مقدرناش نعمل الملف: ${e?.message ?? e}`);
+      toast.error(`لم نستطع نعمل الملف: ${e?.message ?? e}`);
     }
   }
 
@@ -65,7 +65,7 @@ export function useEtaPdfDownload() {
                 <div className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />
                   بنجيب ملف كل فاتورة من المنظومة: <b className="tabular-nums" data-testid="eta-pdf-count">{run.done} من {run.total}</b></div>
                 <Progress value={run.total ? (run.done / run.total) * 100 : 0} />
-                <p className="text-xs text-muted-foreground">المنظومة بتدّي فاتورة كل ثانية تقريباً — سيب الصفحة مفتوحة.</p>
+                <p className="text-xs text-muted-foreground">المنظومة بتدّي فاتورة كل ثانية تقريباً — اترك الصفحة مفتوحة.</p>
               </>
             )}
             {run.phase === "build" && <div className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />بنجهّز الملف…</div>}
@@ -83,7 +83,7 @@ export function useEtaPdfDownload() {
                     <ul className="max-h-40 overflow-y-auto space-y-1 text-xs">
                       {run.failed.map((f) => <li key={f.doc.id}><b>{f.doc.internal_id || f.doc.eta_uuid}</b> — {f.doc.issuer_name}: {f.error}</li>)}
                     </ul>
-                    <div className="text-xs text-muted-foreground mt-1">حدّدهم تاني وجرّب بعد دقيقة.</div>
+                    <div className="text-xs text-muted-foreground mt-1">حدّدهم مرة أخرى وجرّب بعد دقيقة.</div>
                   </div>
                 )}
               </div>
@@ -116,7 +116,7 @@ export function EtaPdfBar({ count, lang, setLang, busy, onMerged, onZip, onClear
       </Select>
       <Button size="sm" onClick={onMerged} disabled={busy} data-testid="eta-pdf-merged"><FileStack className="w-4 h-4 ml-1" />PDF واحد مجمّع</Button>
       <Button size="sm" variant="outline" onClick={onZip} disabled={busy || count < 2} data-testid="eta-pdf-zip"
-        title={count < 2 ? "حدد فاتورتين أو أكتر" : "كل فاتورة ملف لوحدها جوه ملف مضغوط واحد"}><FolderArchive className="w-4 h-4 ml-1" />كل فاتورة ملف (ZIP)</Button>
+        title={count < 2 ? "حدد فاتورتين أو أكثر" : "كل فاتورة ملف تلقائياً داخل ملف مضغوط واحد"}><FolderArchive className="w-4 h-4 ml-1" />كل فاتورة ملف (ZIP)</Button>
       <Button size="sm" variant="ghost" onClick={onClear} data-testid="eta-pdf-clear"><X className="w-4 h-4 ml-1" />إلغاء التحديد</Button>
     </div>
   );

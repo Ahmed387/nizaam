@@ -71,11 +71,11 @@ export function cancelEffect(a: AssetLike, accum: number, methodLabel = (m: stri
   if (a.funding === "paid") {
     out.push(`الـ ${fmt(a.cost)} الذي تم دفعها من ${methodLabel(a.payment_method || "cash")} ستعود الخزينة يوم ${a.acquisition_date}.`);
   } else {
-    out.push(`الأصل يخرج من الدفاتر بـ ${fmt(a.cost)} — الخزينة غير بتتأثر (كان رصيد افتتاحي).`);
+    out.push(`الأصل يخرج من الدفاتر بـ ${fmt(a.cost)} — الخزينة لا تتأثر (كان رصيد افتتاحي).`);
     out.push("لو كنت حاطه في «الفرق بين رأس المال والدفاتر»، الفرق سيعود يظهر هناك.");
   }
   if (accum > 0) out.push(`الإهلاك الذي تم احتسابه (${fmt(accum)}) سيتم إلغاؤه كل شهر في شهره — الربح الخاص هذه الشهور سيزيد بنفس المبلغ.`);
-  out.push("الأصل يفضل في السجل «ملغي» بالسبب، ولا شيء يتم حذفه.");
+  out.push("الأصل يبقى في السجل «ملغي» بالسبب، ولا شيء يتم حذفه.");
   return out;
 }
 

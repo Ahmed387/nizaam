@@ -51,10 +51,10 @@ export function GlReconciliationPanel() {
             <div className="font-bold">مطابقة القيود مع الخزن والدفتر الموحد</div>
             <div className="text-xs mt-0.5">
               {saved.waiting
-                ? <span className="text-primary font-semibold"><Loader2 className="w-3 h-3 animate-spin inline ml-1" />المطابقة شغالة في الخلفية — النتيجة ستظهر لوحدها</span>
+                ? <span className="text-primary font-semibold"><Loader2 className="w-3 h-3 animate-spin inline ml-1" />المطابقة نشطة في الخلفية — النتيجة ستظهر تلقائياً</span>
                 : <span className="text-muted-foreground">{checkedText(saved.check?.gl_at ?? null)}</span>}
             </div>
-            <div className="text-xs text-muted-foreground">من 1 يناير 2026 — قراءة بس. أموال العملاء والموردين بتتقيد على حساباتهم مباشرة (حساب جاري)، والتحويلات بين الفروع على حساب جاري الفروع 1910.</div>
+            <div className="text-xs text-muted-foreground">من 1 يناير 2026 — قراءة فقط. أموال العملاء والموردين تُقيَّد على حساباتهم مباشرة (حساب جاري)، والتحويلات بين الفروع على حساب جاري الفروع 1910.</div>
           </div>
         </div>
         <div className="flex gap-2">
@@ -76,7 +76,7 @@ export function GlReconciliationPanel() {
             <PermCard label="حساب جاري الفروع 1910 (الشركة)"><div className={`rounded-lg border p-3 ${ok(gl.inter_branch_1910_total) ? "" : "border-destructive/50 bg-destructive/5"}`}>
               <div className="text-xs text-muted-foreground">حساب جاري الفروع 1910 (الشركة)</div>
               <div className="text-lg font-bold">{formatEGP(gl.inter_branch_1910_total)}</div>
-              <div className="text-[11px] text-muted-foreground">{ok(gl.inter_branch_1910_total) ? "✓ صفر زي ما لازم" : "لازم يكون صفر"}</div>
+              <div className="text-[11px] text-muted-foreground">{ok(gl.inter_branch_1910_total) ? "✓ صفر كما يجب" : "يجب أن يكون صفر"}</div>
             </div></PermCard>
             <PermCard label="حسابات العملاء والموردين"><div className={`rounded-lg border p-3 ${ok(gl.accounts.gl - gl.accounts.ledger) ? "" : "border-destructive/50 bg-destructive/5"}`}>
               <div className="text-xs text-muted-foreground">حسابات العملاء والموردين (الصافي)</div>
@@ -86,12 +86,12 @@ export function GlReconciliationPanel() {
             <PermCard label="حسابات المقدمات القديمة"><div className={`rounded-lg border p-3 ${ok(gl.pools["2150"]) && ok(gl.pools["1460"]) ? "" : "border-destructive/50 bg-destructive/5"}`}>
               <div className="text-xs text-muted-foreground">حسابات المقدمات القديمة</div>
               <div className="text-lg font-bold">{formatEGP(Math.abs(gl.pools["2150"]) + Math.abs(gl.pools["1460"]))}</div>
-              <div className="text-[11px] text-muted-foreground">{ok(gl.pools["2150"]) && ok(gl.pools["1460"]) ? "✓ صفر — الأموال على الحسابات مباشرة" : "لازم تكون صفر"}</div>
+              <div className="text-[11px] text-muted-foreground">{ok(gl.pools["2150"]) && ok(gl.pools["1460"]) ? "✓ صفر — الأموال على الحسابات مباشرة" : "يجب أن تكون صفر"}</div>
             </div></PermCard>
-            <PermCard label="حركات من غير قيد / قيود قديمة قايمة"><div className={`rounded-lg border p-3 ${gl.not_posted.movements + gl.old_entries_still_standing === 0 ? "" : "border-destructive/50 bg-destructive/5"}`}>
-              <div className="text-xs text-muted-foreground">حركات من غير قيد / قيود قديمة قايمة</div>
+            <PermCard label="حركات من غير قيد / قيود قديمة قائمة"><div className={`rounded-lg border p-3 ${gl.not_posted.movements + gl.old_entries_still_standing === 0 ? "" : "border-destructive/50 bg-destructive/5"}`}>
+              <div className="text-xs text-muted-foreground">حركات من غير قيد / قيود قديمة قائمة</div>
               <div className="text-lg font-bold">{gl.not_posted.movements} / {gl.old_entries_still_standing}</div>
-              <div className="text-[11px] text-muted-foreground">قيود قديمة تم عكسها: {gl.retired_old_entries}{gl.not_posted.closed_period_skipped ? ` · في فترات مقفولة: ${gl.not_posted.closed_period_skipped}` : ""}</div>
+              <div className="text-[11px] text-muted-foreground">قيود قديمة تم عكسها: {gl.retired_old_entries}{gl.not_posted.closed_period_skipped ? ` · في فترات مغلقة: ${gl.not_posted.closed_period_skipped}` : ""}</div>
             </div></PermCard>
           </div>
 
@@ -110,7 +110,7 @@ export function GlReconciliationPanel() {
                   {ok(r.accounts_difference) ? `✓ ${formatEGP(Math.abs(r.accounts_ledger))} ${r.accounts_ledger >= 0 ? "مدين" : "دائن"}` : `فرق ${formatEGP(r.accounts_difference)}`}
                 </span>) },
               { key: "x", header: "حساب جاري الفروع 1910", render: (r: any) => (
-                <span title="موجب = له عند فروع تانية (اتحصل له في فرع تاني) · سالب = عليه لفروع تانية (حصّل أموال لفرع تاني)">
+                <span title="موجب = له عند فروع أخرى (حُصِّل له في فرع آخر) · سالب = عليه لفروع أخرى (حصّل أموال لفرع آخر)">
                   {Math.abs(r.inter_branch_1910) < 0.005 ? "—" : `${formatEGP(Math.abs(r.inter_branch_1910))} ${r.inter_branch_1910 > 0 ? "له" : "عليه"}`}
                 </span>) },
             ]}
@@ -121,7 +121,7 @@ export function GlReconciliationPanel() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-sm">
                   <b>عمولات تحويل تم خصمها مرتين من الخزينة:</b> {fees.length} عمولة بإجمالي {formatEGP(fees.reduce((s, x) => s + x.amount, 0))}
-                  <div className="text-xs text-muted-foreground">حصلت في دفعات خطط التقسيط وتعديلها قبل التحديث الأخير. التصحيح بيلغي السند المكرر بالطريقة العادية (حركة عكسية في الخزينة وقيد عكسي) ومفيش أي حذف؛ مصروف العمولة الحقيقي يبقى.</div>
+                  <div className="text-xs text-muted-foreground">حصلت في دفعات خطط التقسيط وتعديلها قبل التحديث الأخير. التصحيح يلغي السند المكرر بالطريقة العادية (حركة عكسية في الخزينة وقيد عكسي) ولا يوجد أي حذف؛ مصروف العمولة الحقيقي يبقى.</div>
                 </div>
                 <Button size="sm" disabled={feeBusy} onClick={async () => {
                   const total = fees.reduce((s, x) => s + x.amount, 0);
@@ -129,7 +129,7 @@ export function GlReconciliationPanel() {
                   setFeeBusy(true);
                   try {
                     const r = await repairDuplicateFees(true);
-                    toast.success(`تم تصحيح ${r.count} عمولة بإجمالي ${formatEGP(r.amount)}`, (r.skipped || r.skippedClosed) ? { description: `${r.skippedClosed ? `${r.skippedClosed} في فترة مقفولة اتسابت زي ما هي` : ""}${r.skipped && r.skippedClosed ? " • " : ""}${r.skipped ? `${r.skipped} من غير سند أو تم تصحيحها من مستخدم تاني` : ""}` } : undefined);
+                    toast.success(`تم تصحيح ${r.count} عمولة بإجمالي ${formatEGP(r.amount)}`, (r.skipped || r.skippedClosed) ? { description: `${r.skippedClosed ? `${r.skippedClosed} في فترة مغلقة تُركت كما هي` : ""}${r.skipped && r.skippedClosed ? " • " : "${r.skipped} من لن ند أو سبق تصحيحها من مستخدم آخر"}` } : undefined);
                     await run();
                   } catch (e: any) {
                     toast.error(e?.message ?? "تعذر التصحيح");

@@ -30,13 +30,13 @@ export function accountSectionHtml(u: AccountUsage, vesselLabel: string, rows: S
   return `<section style="page-break-inside:avoid;margin-bottom:18px">
     <h2 style="margin:0 0 4px">${esc(u.holder_name)} — <span dir="ltr">${esc(u.account_number)}</span></h2>
     <div style="color:#555;margin-bottom:6px">${esc(vesselLabel)}${u.is_active ? "" : " (موقوف)"} — الرصيد الحالي: <b>${formatEGP(u.balance)}</b></div>
-    <table><thead><tr><th></th><th>الليميت</th><th>اتبعت</th><th>المتبقي</th></tr></thead><tbody>
+    <table><thead><tr><th></th><th>الليميت</th><th>تم إرساله</th><th>المتبقي</th></tr></thead><tbody>
       <tr><td>اليوم</td><td class="num">${lim(u.daily_limit)}</td><td class="num">${formatEGP(u.sent_today)}</td><td class="num">${dLeft == null ? "—" : formatEGP(dLeft)}</td></tr>
       <tr><td>هذا الشهر</td><td class="num">${lim(u.monthly_limit)}</td><td class="num">${formatEGP(u.sent_month)}</td><td class="num">${mLeft == null ? "—" : formatEGP(mLeft)}</td></tr>
     </tbody></table>
     <div style="margin:4px 0 8px">المسموح يتبعت الآن: <b>${left == null ? "مفتوح" : formatEGP(left)}</b></div>
     <h3 style="margin:6px 0">كشف الحركات من ${esc(from)} إلى ${esc(to)}</h3>
-    <table><thead><tr><th>التاريخ</th><th>الفرع</th><th>البيان</th><th>الطرف التاني</th><th>رقم العملية</th><th>وارد</th><th>صادر</th></tr></thead>
+    <table><thead><tr><th>التاريخ</th><th>الفرع</th><th>البيان</th><th>الطرف الآخر</th><th>رقم العملية</th><th>وارد</th><th>صادر</th></tr></thead>
       <tbody>${body}</tbody>
       <tfoot><tr><th colspan="5">الإجمالي</th><th class="num">${formatEGP(inn)}</th><th class="num">${formatEGP(out)}</th></tr></tfoot></table>
   </section>`;

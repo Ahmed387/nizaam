@@ -114,8 +114,8 @@ export default function FlexibleDistribution({ embedded, onDone }: { embedded?: 
       !(await confirmAlert({
         title: `هنوزّع ${fmt(preview.distributable)} ج.م على الشركاء`,
         description: "السلف المستحقة سيتم خصمه تلقائي من نصيب كل شريك. متأكد؟",
-        confirmLabel: "أيوه، وزّع",
-        cancelLabel: "لأ، استنى",
+        confirmLabel: "نعم، وزّع",
+        cancelLabel: "لا، انتظر",
         tone: "warning",
       }))
     )
@@ -139,10 +139,10 @@ export default function FlexibleDistribution({ embedded, onDone }: { embedded?: 
     // owner 2026-11-14 «ب»: after the distribution the system ASKS to lock those days (0218 — a lock, no closing entry)
     if (isOwner && toDate < cairoTodayDay()) {
       const lock = await confirmAlert({
-        title: "تقفل هذه الفترة؟",
-        description: `من ${fromDate} لحد ${toDate}: بعد القفل محدش يقدر يضيف أو يعدّل أو يلغي أي مستند أو سند في هذه الأيام. الأرقام والتقارير زي ما هي.`,
-        confirmLabel: "أيوه، اقفلها",
-        cancelLabel: "لأ، سيبها مفتوحة",
+        title: "تغلق هذه الفترة؟",
+        description: `من ${fromDate} حتى ${toDate}: بعد القفل لا أحد يقدر يضيف أو يعدّل أو يلغي أي مستند أو سند في هذه الأيام. الأرقام والتقارير كما هي.`,
+        confirmLabel: "نعم، أغلقها",
+        cancelLabel: "لا، اتركها مفتوحة",
         tone: "warning",
       });
       if (lock) {
@@ -215,7 +215,7 @@ export default function FlexibleDistribution({ embedded, onDone }: { embedded?: 
                 <Label>مبلغ مخصص (اختياري)</Label>
                 <Input
                   type="number"
-                  placeholder="اتركه فاضي = صافي الربح كامل"
+                  placeholder="اتركه فارغاً = صافي الربح كاملاً"
                   value={customAmount}
                   onChange={(e) => setCustomAmount(e.target.value)}
                 />
@@ -286,8 +286,8 @@ export default function FlexibleDistribution({ embedded, onDone }: { embedded?: 
               <div className="border rounded-lg p-3 bg-muted/30">
                 <div className="font-semibold mb-1">توزيع {fmt(preview.distributable)} ج.م على الشركاء</div>
                 <div className="text-xs text-muted-foreground mb-2">
-                  كل شهر يتم تقسيمه بنسب الشركاء الذي كانت سارية فيه: أي زيادة في رأس المال خلال الشهر بتغيّر النسب من أول الشهر الذي بعده.
-                  المبلغ يتم توزيعه على الشهور حسب ربح كل شهر (الشهر الخسران مالوش وزن).
+                  كل شهر يتم تقسيمه بنسب الشركاء الذي كانت سارية فيه: أي زيادة في رأس المال خلال الشهر تغيّر النسب من أول الشهر الذي بعده.
+                  المبلغ يتم توزيعه على الشهور حسب ربح كل شهر (الشهر الخسران ليس له وزن).
                 </div>
                 <Table>
                   <TableHeader>

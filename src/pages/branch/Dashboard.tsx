@@ -145,7 +145,7 @@ export default function BranchDashboard() {
       const k = x.payment_method || "cash";
       payMap[k] = (payMap[k] || 0) + Number(x.amount || 0);
     });
-    const METHOD_AR: Record<string, string> = { cash: "كاش", card: "بطاقة", instapay: "انستاباي", vodafone: "فودافون كاش", vodafone_cash: "فودافون كاش", bank: "تحويل بنكي", bank_transfer: "تحويل بنكي", credit_balance: "من تحت حسابه", credit_applied: "من تحت حسابه", wallet: "محفظة" };
+    const METHOD_AR: Record<string, string> = { cash: "نقدي", card: "بطاقة", instapay: "انستاباي", vodafone: "فودافون كاش", vodafone_cash: "فودافون كاش", bank: "تحويل بنكي", bank_transfer: "تحويل بنكي", credit_balance: "من تحت حسابه", credit_applied: "من تحت حسابه", wallet: "محفظة" };
     setPaymentBreakdown(Object.entries(payMap).map(([name, value]) => ({ name: METHOD_AR[name] ?? name, value: r2(value) })));
 
     const monthNames = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
@@ -247,7 +247,7 @@ export default function BranchDashboard() {
         <PermPart page="dashboard" part="sales_today">
         <div className="card-elevated p-5">
           <div className="flex items-center justify-between mb-2">
-            <span className="flex items-center gap-1 text-base font-bold text-foreground">مبيعات اليوم <MetricHint meaning="صافي مبيعات الفرع اليوم بتوقيت القاهرة: البيع محسوب كامل في يومه، والمردود يتم خصمه في يومه هو (زي الكارت والدفاتر)." source="فواتير اليوم النشطة وبنودها (الكمية كاملة) وخصم الفاتورة، ومردودات اليوم من sale_return_lines." formula="مبيعات اليوم بالكمية كاملة − خصم الفواتير − أموال مردودات اليوم" /></span>
+            <span className="flex items-center gap-1 text-base font-bold text-foreground">مبيعات اليوم <MetricHint meaning="صافي مبيعات الفرع اليوم بتوقيت القاهرة: البيع محسوب كامل في يومه، والمردود يتم خصمه في يومه هو (مثل الكارت والدفاتر)." source="فواتير اليوم النشطة وبنودها (الكمية كاملة) وخصم الفاتورة، ومردودات اليوم من sale_return_lines." formula="مبيعات اليوم بالكمية كاملة − خصم الفواتير − أموال مردودات اليوم" /></span>
             <DollarSign className="w-6 h-6 text-success" />
           </div>
            <FinancialAmount value={salesToday} size="lg" className="justify-start font-extrabold" />
@@ -281,7 +281,7 @@ export default function BranchDashboard() {
         <PermPart page="dashboard" part="gross_profit_today">
         <div className="card-elevated p-5">
           <div className="flex items-center justify-between mb-2">
-            <span className="flex items-center gap-1 text-base font-bold text-foreground">مجمل ربح اليوم <MetricHint meaning="ربح البضاعة اليوم قبل المصروفات (غير صافي ربح): البيع كامل في يومه، والمردود اليوم بيخصم أمواله وبيرجّع تكلفته." source="فواتير اليوم (بتاريخ الفاتورة) وبنودها: unit_cost_at_sale وخصم الفاتورة، ومردودات اليوم بتكلفتها (sale_return_lines)." formula="(مبيعات اليوم − تكلفتها) − (أموال مردودات اليوم − التكلفة التي رجعت)" /></span>
+            <span className="flex items-center gap-1 text-base font-bold text-foreground">مجمل ربح اليوم <MetricHint meaning="ربح البضاعة اليوم قبل المصروفات (غير صافي ربح): البيع كامل في يومه، والمردود اليوم يخصم أمواله وبيرجّع تكلفته." source="فواتير اليوم (بتاريخ الفاتورة) وبنودها: unit_cost_at_sale وخصم الفاتورة، ومردودات اليوم بتكلفتها (sale_return_lines)." formula="(مبيعات اليوم − تكلفتها) − (أموال مردودات اليوم − التكلفة التي عادت)" /></span>
             <TrendingUp className="w-6 h-6 text-success" />
           </div>
            <FinancialAmount value={canViewNetProfit ? profitToday : NET_PROFIT_MASK} currency={canViewNetProfit} size="lg" className={`justify-start font-extrabold ${canViewNetProfit ? (profitToday >= 0 ? "text-success" : "text-destructive") : "text-muted-foreground"}`} />

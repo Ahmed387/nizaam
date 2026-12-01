@@ -6,7 +6,7 @@ const sale = {
   branch: "معرض عبدالمنعم الغربى", date: "2026-11-16T17:44:25Z", created_at: "2026-11-16T17:44:25Z",
   party: "ام مروان (ناهد سمير)", employee: "محمد ياسر", recipient: null, notes: null, total: 23800, extra: {},
   lines: [{ name: "ثلاجة", qty: 1, price: 23800, total: 23800 }],
-  payments: [{ number: "RV-6286", type: "receipt", method: "كاش", amount: 20000, status: "active" },
+  payments: [{ number: "RV-6286", type: "receipt", method: "نقدي", amount: 20000, status: "active" },
              { number: "RV-6287", type: "receipt", method: "إنستاباي", amount: 3000, status: "active" }],
   cancel: null, chat: -100, link: "/branch/b/sales/x",
 };
@@ -17,20 +17,20 @@ describe("documents to the group (0268)", () => {
     expect(docFileName({ number: "RV/12", branch: null, employee: "—" })).toBe("RV-12.pdf");
   });
   it("the money paid with it is in the same message, by method, and the rest is آجل", () => {
-    expect(paidWith(sale.payments)).toEqual({ sum: 23000, text: "كاش 20,000 + إنستاباي 3,000" });
+    expect(paidWith(sale.payments)).toEqual({ sum: 23000, text: "نقدي 20,000 + إنستاباي 3,000" });
     const c = docCaption(sale, "https://app");
     expect(c).toContain("فاتورة بيع IN47906");
-    expect(c).toContain("اتقبض معاه 23,000");
+    expect(c).toContain("قُبض معه 23,000");
     expect(c).toContain("آجل 800");
     expect(c).toContain("بواسطة: محمد ياسر");
     expect(c).toContain('href="https://app/branch/b/sales/x"');
   });
   it("a voucher shows its amount, method and item", () => {
     const v = { ...sale, kind: "voucher", doc_type: "payment", title: "سند صرف", number: "PV-7100", total: 500,
-      extra: { method: "كاش", category: "اجرة توكتوك" }, payments: [], lines: [] };
+      extra: { method: "نقدي", category: "اجرة توكتوك" }, payments: [], lines: [] };
     const c = docCaption(v);
     expect(c).toContain("💸");
-    expect(c).toContain("المبلغ: <b>500</b> — كاش");
+    expect(c).toContain("المبلغ: <b>500</b> — نقدي");
     expect(c).toContain("اجرة توكتوك");
   });
   it("«تم إلغاء» with reason and who", () => {

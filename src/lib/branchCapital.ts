@@ -18,7 +18,7 @@ export function capitalOfBranch(rows: CapitalRow[], branchId: string): number {
 }
 
 export function capitalKindLabel(kind: string): string {
-  return kind === "return" ? "رجوع لخزينة الشركاء" : kind === "move" ? "نقل لفرع تاني" : "تحويل رأس مال";
+  return kind === "return" ? "رجوع لخزينة الشركاء" : kind === "move" ? "نقل لفرع آخر" : "تحويل رأس مال";
 }
 
 /** A vessel's balance from till rows (income − expense; an empty method = cash). */
@@ -34,12 +34,12 @@ export function capitalProblem(f: {
   fromAccount: string; toAccount: string; fromIsPartners: boolean;
 }): string | null {
   if (!f.from) return "اختر الفرع الذي رأس المال طالع منه";
-  if (!f.to) return "اختر رأس المال رايح فين";
+  if (!f.to) return "اختر رأس المال رايح أين";
   if (f.from === f.to) return "اختر مكانين مختلفين";
   if (!(f.amount > 0)) return "اكتب المبلغ";
-  if (!f.fromIsPartners && f.amount > f.capital) return `رأس مال الفرع الحالي ${formatEGP(Math.max(0, f.capital))} بس — رأس المال بس الذي يطلع`;
-  if (f.amount > f.balance) return `هذا الوعاء مفيهوش غير ${formatEGP(Math.max(0, f.balance))} — المتاح أقل من المبلغ`;
+  if (!f.fromIsPartners && f.amount > f.capital) return `رأس مال الفرع الحالي ${formatEGP(Math.max(0, f.capital))} فقط — رأس المال فقط الذي يطلع`;
+  if (f.amount > f.balance) return `هذا الوعاء ليس فيه غير ${formatEGP(Math.max(0, f.balance))} — المتاح أقل من المبلغ`;
   if (f.needsAccounts && !f.fromAccount) return "اختر الحساب الذي سيتم تحويله منه";
-  if (f.needsAccounts && !f.toAccount) return "اختر الحساب الذي هيوصل عليه";
+  if (f.needsAccounts && !f.toAccount) return "اختر الحساب الذي سيصل عليه";
   return null;
 }

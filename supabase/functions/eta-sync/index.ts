@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
     if (!uid) return json({ error: "Unauthorized" }, 401);
     const { data: roles } = await admin.from("user_roles").select("tenant_id").eq("user_id", uid).in("role", ["owner", "admin"]);
     const mine = [...new Set((roles ?? []).map((r: any) => r.tenant_id).filter(Boolean))] as string[];
-    if (mine.length !== 1) return json({ error: "للمالك أو المدير بس" }, 403);
+    if (mine.length !== 1) return json({ error: "للمالك أو المدير فقط" }, 403);
     tenantId = mine[0];
   }
   if (!/^[0-9a-f-]{36}$/.test(tenantId)) return json({ error: "tenant_id مطلوب" }, 400);
@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
         method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form,
       });
     } catch {
-      throw new Error("غير قادرين نوصل لسيرفر الضرائب الآن — جرّب تاني بعد قليلاً");
+      throw new Error("غير قادرين نوصل لسيرفر الضرائب الآن — حاول مرة أخرى بعد قليلاً");
     }
     if (!tr.ok) {
       const t = await tr.text().catch(() => "");
@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
       const r = await fetch(`${host.api}/api/v1.0/documents/${docUuid}/raw`, {
         headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
       });
-      if (!r.ok) throw new Error(`منظومة الضرائب رجّعت ${r.status} وهي بتجيب تفاصيل الفاتورة`);
+      if (!r.ok) throw new Error(`منظومة الضرائب أعادت ${r.status} وهي تجلب تفاصيل الفاتورة`);
       const raw = await r.json();
       let doc = raw?.document ?? raw;
       if (typeof doc === "string") { try { doc = JSON.parse(doc); } catch { /* keep the text */ } }
@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
     const files: { uuid: string; ok: boolean; pdf?: string; size?: number; error?: string }[] = [];
     for (let i = 0; i < uuids.length; i++) {
       const u = uuids[i];
-      if (!mine.has(u)) { files.push({ uuid: u, ok: false, error: "الفاتورة غير موجودة عندك" }); continue; }
+      if (!mine.has(u)) { files.push({ uuid: u, ok: false, error: "الفاتورة غير موجودة لديك" }); continue; }
       if (i > 0) await sleep(1000);
       try {
         let r: Response | null = null;
@@ -146,12 +146,12 @@ Deno.serve(async (req) => {
         }
         if (!r!.ok) {
           throw new Error(r!.status === 404 ? "المنظومة غير لاقية ملف هذه الفاتورة"
-            : r!.status === 403 ? "النظام مالوش صلاحية يحمّل هذه الفاتورة على البوابة"
-            : r!.status === 429 ? "المنظومة مشغولة — جرّب تاني بعد دقيقة"
-            : `منظومة الضرائب رجّعت ${r!.status} وهي بتجيب الـ PDF`);
+            : r!.status === 403 ? "النظام ليس له صلاحية يحمّل هذه الفاتورة على البوابة"
+            : r!.status === 429 ? "المنظومة مشغولة — حاول مرة أخرى بعد دقيقة"
+            : `منظومة الضرائب أعادت ${r!.status} وهي تجلب الـ PDF`);
         }
         const bytes = new Uint8Array(await r!.arrayBuffer());
-        if (bytes.length < 5 || String.fromCharCode(...bytes.subarray(0, 4)) !== "%PDF") throw new Error("المنظومة رجّعت شيء غير PDF");
+        if (bytes.length < 5 || String.fromCharCode(...bytes.subarray(0, 4)) !== "%PDF") throw new Error("المنظومة أعادت شيء غير PDF");
         files.push({ uuid: u, ok: true, pdf: toB64(bytes), size: bytes.length });
       } catch (e) {
         files.push({ uuid: u, ok: false, error: errText(e) });
@@ -169,7 +169,7 @@ Deno.serve(async (req) => {
       const r = await fetch(`${host.api}/api/v1.0/documents/search?${q}`, {
         headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
       });
-      if (r.status === 403) throw new Error("الدخول نجح بس النظام مالوش صلاحية يقرا الفواتير — راجع صلاحيات نظام الـ ERP على البوابة");
+      if (r.status === 403) throw new Error("الدخول نجح فقط النظام ليس له صلاحية يقرا الفواتير — راجع صلاحيات نظام الـ ERP على البوابة");
       if (!r.ok) throw new Error(`البحث في الفواتير رد بـ ${r.status}`);
       const page = await r.json();
       sample = (page?.result ?? []).length;

@@ -36,7 +36,7 @@ function toDoc(k: BulkKind, r: any): Doc {
   const branch = r.branches?.name ?? null;
   const status = r.status === "cancelled" ? "ملغي" : null;
   const refundRows = (): [string, string][] => [
-    ...(Number(r.refund_cash_amount) > 0 ? [["تم رد كاش", money(r.refund_cash_amount)] as [string, string]] : []),
+    ...(Number(r.refund_cash_amount) > 0 ? [["تم الرد نقداً", money(r.refund_cash_amount)] as [string, string]] : []),
     ...(Number(r.refund_transfer_amount) > 0 ? [["تم رد تحويل", money(r.refund_transfer_amount)] as [string, string]] : []),
     ...(Number(r.refund_balance_amount) > 0 ? [["على الحساب", money(r.refund_balance_amount)] as [string, string]] : []),
   ];

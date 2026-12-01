@@ -143,7 +143,7 @@ const paymentBucketLink: Link = {
 
 export const CLASS_LABEL: Record<string, string> = { cash: "نقدي", credit: "آجل" };
 export const PAY_STATE_LABEL: Record<string, string> = { paid: "مدفوعة بالكامل", partial: "سداد جزئي", unpaid: "لم يتم الدفع" };
-export const VOUCHER_METHOD_LABEL: Record<string, string> = { cash: "كاش", instapay: "انستاباي", wallet: "محفظة", bank: "بنكي" };
+export const VOUCHER_METHOD_LABEL: Record<string, string> = { cash: "نقدي", instapay: "انستاباي", wallet: "محفظة", bank: "بنكي" };
 export const TRANSFER_STATUS_LABEL: Record<string, string> = { pending: "معلق", confirmed: "مؤكد", rejected: "مرفوض" };
 const QUOTE_STATUS: Record<string, string> = { draft: "draft", sent: "sent", accepted: "accepted", rejected: "rejected" };
 

@@ -24,7 +24,7 @@ export function BranchFinancialDistribution({ rows, loading }: { rows: BranchFin
     <section className="space-y-3">
       <div>
         <h3 className="font-bold">توزيع الموقف المالي حسب الفرع</h3>
-        <p className="text-xs text-muted-foreground">حساب كل عميل ومورد في كل فرع لوحده (حساب جاري): مدين = لنا عنده، دائن = علينا له.</p>
+        <p className="text-xs text-muted-foreground">حساب كل عميل ومورد في كل فرع تلقائياً (حساب جاري): مدين = لنا لديه، دائن = علينا له.</p>
       </div>
       <DataTable
         loading={loading}
@@ -36,7 +36,7 @@ export function BranchFinancialDistribution({ rows, loading }: { rows: BranchFin
           { key: "name", header: "الفرع / الوعاء", render: (row) => <span className="font-semibold">{row.name}</span> },
           { key: "receivables", header: "إجمالي المدين (لنا)", render: (row) => <span className="text-success">{formatEGP(row.receivables)}</span> },
           { key: "payables", header: "إجمالي الدائن (علينا)", render: (row) => <span className="text-destructive">{formatEGP(row.payables)}</span> },
-          { key: "cash", header: "الكاش في الخزينة", render: (row) => <span className="font-bold">{formatEGP(row.cash)}</span> },
+          { key: "cash", header: "النقد في الخزينة", render: (row) => <span className="font-bold">{formatEGP(row.cash)}</span> },
         ]}
       />
     </section>

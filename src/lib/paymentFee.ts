@@ -25,16 +25,16 @@ export function feeHint(p: {
   fee: number; amount: number; vessel: string; direction: "in" | "out" | "both" | "none"; onCustomer?: boolean; party?: string;
 }): string {
   const { fee, amount, vessel, direction, onCustomer } = p;
-  const party = p.party || (direction === "in" ? "العميل" : "الطرف التاني");
+  const party = p.party || (direction === "in" ? "العميل" : "الطرف الآخر");
   if (!(fee > 0)) return "لا توجد عمولة — لا يوجد أي مصروف يتم تسجيله.";
   if (direction === "in" && onCustomer) {
     return `${party} يدفع ${fmt(amount + fee)}: ${fmt(amount)} تتحسب له، و${fmt(fee)} تدخل «إيرادات أخرى» وتزود ربح الشهر.`;
   }
   if (direction === "in") {
-    return `${vessel} يزيد ${fmt(amount - fee)} بس: حساب ${party} ينقص ${fmt(amount)} كاملة، و${fmt(fee)} مصروف «عمولات تحويل» يقلّل ربح الشهر.`;
+    return `${vessel} يزيد ${fmt(amount - fee)} فقط: حساب ${party} ينقص ${fmt(amount)} كاملة، و${fmt(fee)} مصروف «عمولات تحويل» يقلّل ربح الشهر.`;
   }
   if (direction === "both") {
-    return `سيظهر ${fmt(amount + fee)} من ${vessel} هذا الفرع: ${fmt(amount)} للفرع التاني و${fmt(fee)} مصروف «عمولات تحويل» على هذا الفرع (يقلّل ربح الشهر). لو تم رفضه التحويل الـ ${fmt(amount)} تعود والعمولة تبقى مصروف.`;
+    return `سيظهر ${fmt(amount + fee)} من ${vessel} هذا الفرع: ${fmt(amount)} للفرع الآخر و${fmt(fee)} مصروف «عمولات تحويل» على هذا الفرع (يقلّل ربح الشهر). لو تم رفضه التحويل الـ ${fmt(amount)} تعود والعمولة تبقى مصروف.`;
   }
   if (direction === "out") {
     return `سيظهر ${fmt(amount + fee)} من ${vessel}: ${fmt(amount)} لـ${party} و${fmt(fee)} مصروف «عمولات تحويل» يقلّل ربح الشهر.`;

@@ -117,22 +117,22 @@ Deno.serve(async (req) => {
           chat_id: chat, parse_mode: "HTML",
           text: res?.ok
             ? (res.group
-                ? `✅ هذا الجروب تم ربطه بشركة <b>${company}</b>.\nأي فاتورة إلكترونية أو إشعار دائن / مدين يتقبل على المنظومة سينقص هنا، وكل الذي في الجروب يشوفه.`
-                : `✅ تم ربط تليجرامك بشركة <b>${company}</b>.\nسيصلك هنا تقرير النشاط اليومي (ولو لا يوجد جروب، الفواتير الإلكترونية أيضاً).`)
-            : res?.reason === "need_group" ? `هذا الكود لربط جروب، غير لمحادثة خاصة. اكتبه جوه الجروب هكذا: /link ${m.code}`
-            : res?.reason === "need_private" ? "هذا الكود لتليجرامك الشخصي، غير للجروب. ابعته للبوت في محادثة خاصة (غير في الجروب)."
-            : res?.reason === "too_many" ? "اتبعت أكواد غلط كتير. استنى ساعة، وبعدين أنشئ كود جديد من صفحة الربط وابعته."
-            : "هذا الكود غلط أو خلص (الكود شغال 15 دقيقة ولمرة واحدة). أنشئ كود جديد من صفحة الربط في السيستم وابعته هنا.",
+                ? `✅ هذا المجموعة تم ربطه بشركة <b>${company}</b>.\nأي فاتورة إلكترونية أو إشعار دائن / مدين يتقبل على المنظومة سينقص هنا، وكل الذي في المجموعة يراه.`
+                : `✅ تم ربط تليجرامك بشركة <b>${company}</b>.\nسيصلك هنا تقرير النشاط اليومي (ولو لا يوجد مجموعة، الفواتير الإلكترونية أيضاً).`)
+            : res?.reason === "need_group" ? `هذا الكود لربط مجموعة، لا في محادثة خاصة. اكتبه داخل المجموعة هكذا: /link ${m.code}`
+            : res?.reason === "need_private" ? "هذا الكود لتليجرامك الشخصي، غير للمجموعة. أرسله للبوت في محادثة خاصة (غير في المجموعة)."
+            : res?.reason === "too_many" ? "تم إرساله أكواد غلط كثير. انتظر ساعة، وبعدين أنشئ كود جديد من صفحة الربط وابعته."
+            : "هذا الكود غلط أو انتهى (الكود نشط 15 دقيقة ولمرة واحدة). أنشئ كود جديد من صفحة الربط في النظام وابعته هنا.",
         });
       } else if (m === "bare") {
         await tg("sendMessage", {
           chat_id: chat, parse_mode: "HTML",
           text: isGroup
-            ? "👋 لأن تربط هذا الجروب: افتح السيستم ← الإعدادات ← «صاحب الشركة وتليجرام» ← «اربط الجروب»، وبعدين اكتب هنا:\n<code>/link الكود</code>\n(الكود 6 أرقام ظاهر في الصفحة)"
-            : "👋 أهلاً! ابعتلي هنا <b>الكود</b> الذي ظاهر في صفحة الربط في السيستم (6 أرقام) وخلاص.\nمكانه: الإعدادات ← «صاحب الشركة وتليجرام» ← «اربط تليجرامك».",
+            ? "👋 لأن تربط هذا المجموعة: افتح النظام ← الإعدادات ← «صاحب الشركة وتليجرام» ← «اربط المجموعة»، وبعدين اكتب هنا:\n<code>/link الكود</code>\n(الكود 6 أرقام ظاهر في الصفحة)"
+            : "👋 أهلاً! أرسل لي هنا <b>الكود</b> الذي ظاهر في صفحة الربط في النظام (6 أرقام) وخلاص.\nمكانه: الإعدادات ← «صاحب الشركة وتليجرام» ← «اربط تليجرامك».",
         });
       } else if (!isGroup) {
-        await tg("sendMessage", { chat_id: chat, text: "هذا البوت للتنبيهات بس. لو تريد تربط: ابعتلي الكود (6 أرقام) الذي ظاهر في السيستم ← الإعدادات ← «صاحب الشركة وتليجرام»." });
+        await tg("sendMessage", { chat_id: chat, text: "هذا البوت للتنبيهات فقط. لو تريد تربط: أرسل لي الكود (6 أرقام) الذي ظاهر في النظام ← الإعدادات ← «صاحب الشركة وتليجرام»." });
       }
     } catch (e) { console.error("webhook", errText(e)); }
     return json({ ok: true });
@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
   if (mode === "setup") {
     if (viaCron || !uid) return json({ error: "Unauthorized" }, 401);
     const { data: sup } = await admin.from("user_roles").select("role").eq("user_id", uid).eq("role", "super_admin").maybeSingle();
-    if (!sup) return json({ ok: false, error: "لإدارة المنصة بس" }, 403);
+    if (!sup) return json({ ok: false, error: "لإدارة المنصة فقط" }, 403);
     try {
       const me = await tg("getMe", {});
       await tg("setWebhook", {
@@ -182,7 +182,7 @@ Deno.serve(async (req) => {
   if (mode === "pdfcheck") {
     if (!viaCron) {
       const { data: sup } = await admin.from("user_roles").select("role").eq("user_id", uid).eq("role", "super_admin").maybeSingle();
-      if (!sup) return json({ ok: false, error: "لإدارة المنصة بس" }, 403);
+      if (!sup) return json({ ok: false, error: "لإدارة المنصة فقط" }, 403);
     }
     try {
       const { data: rep, error } = await admin.rpc("daily_activity_report", { p_tenant: String(body?.tenant_id ?? ""), p_day: String(body?.day ?? "") });
@@ -198,13 +198,13 @@ Deno.serve(async (req) => {
     if (viaCron || !uid) return json({ error: "Unauthorized" }, 401);
     const { data: roles } = await admin.from("user_roles").select("tenant_id").eq("user_id", uid).eq("role", "owner");
     const tenants = [...new Set((roles ?? []).map((r: any) => r.tenant_id).filter(Boolean))];
-    if (tenants.length !== 1) return json({ ok: false, error: "للمالك بس" }, 403);
+    if (tenants.length !== 1) return json({ ok: false, error: "للمالك فقط" }, 403);
     const { data: chat } = await admin.rpc("tg_chat_of", { p_tenant: tenants[0] });
     const { data: group } = await admin.rpc("tg_group_of", { p_tenant: tenants[0] });
-    if (!chat && !group) return json({ ok: false, error: "تليجرام غير مربوط لسه" });
+    if (!chat && !group) return json({ ok: false, error: "تليجرام غير مربوط بعد" });
     try {
-      if (chat) await tg("sendMessage", { chat_id: chat, text: "👋 رسالة تجربة من السيستم — تليجرامك الشخصي مربوط (هنا التقرير اليومي)." });
-      if (group) await tg("sendMessage", { chat_id: group, text: "👋 رسالة تجربة من السيستم — الجروب مربوط (هنا الفواتير الإلكترونية)." });
+      if (chat) await tg("sendMessage", { chat_id: chat, text: "👋 رسالة تجربة من النظام — تليجرامك الشخصي مربوط (هنا التقرير اليومي)." });
+      if (group) await tg("sendMessage", { chat_id: group, text: "👋 رسالة تجربة من النظام — المجموعة مربوط (هنا الفواتير الإلكترونية)." });
       await admin.rpc("tg_record_send", { p_tenant: tenants[0], p_ok: true, p_error: null, p_what: "تجربة" });
       return json({ ok: true });
     } catch (e) {
@@ -264,7 +264,7 @@ Deno.serve(async (req) => {
     for (const it of (items ?? []) as DocPayload[]) {
       try {
         if (it.skip || !it.chat) {
-          await admin.rpc("tg_doc_mark", { p_id: it.id, p_state: "skipped", p_error: it.why ?? (it.chat ? null : "الجروب غير مربوط") });
+          await admin.rpc("tg_doc_mark", { p_id: it.id, p_state: "skipped", p_error: it.why ?? (it.chat ? null : "المجموعة غير مربوط") });
           skipped++;
           continue;
         }
@@ -299,7 +299,7 @@ Deno.serve(async (req) => {
         return json({ ok: true, skipped: "no activity" });
       }
       const { data: chat } = await admin.rpc("tg_chat_of", { p_tenant: tenantId });
-      if (!chat) throw new Error("تليجرامك الشخصي غير مربوط — التقرير اليومي يذهب لصاحب الشركة بس");
+      if (!chat) throw new Error("تليجرامك الشخصي غير مربوط — التقرير اليومي يذهب لصاحب الشركة فقط");
       const { lib, fontkit } = await pdfLibs();
       const pdf = await buildReportPdf(lib, fontkit, await fonts(), rep);
       await tgFile(chat, `نشاط-${day}.pdf`, pdf, reportCaption(rep));
@@ -315,8 +315,8 @@ Deno.serve(async (req) => {
 });
 
 function tgError(desc: string): string {
-  if (/blocked by the user/i.test(desc)) return "صاحب الشركة قفل البوت على تليجرام — يفتحه ويدوس Start";
-  if (/chat not found|kicked|not a member/i.test(desc)) return "الشات أو الجروب غير موجود أو البوت تمت إزالته منه — اربط من جديد";
+  if (/blocked by the user/i.test(desc)) return "صاحب الشركة إغلاق البوت على تليجرام — يفتحه ويدوس Start";
+  if (/chat not found|kicked|not a member/i.test(desc)) return "الشات أو المجموعة غير موجود أو البوت تمت إزالته منه — اربط من جديد";
   if (/Unauthorized/i.test(desc)) return "مفتاح البوت غلط أو تم تغييره";
   return desc;
 }

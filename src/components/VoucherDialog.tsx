@@ -251,7 +251,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     const vErr = validateTransferPayment(pm);
     if (!isEdit && type === "payment" && availableForMethod !== null && amt + Number(pm.fee_amount || 0) > availableForMethod) {
       return toast.error("الأموال الذي في الخزينة غير مكفية", {
-        description: `بتصرف من خزينة ${branchName} — وعاء ${PAYMENT_METHOD_LABELS[pm.method]} فيه ${formatEGP(availableForMethod)} بس، وإنت طالب ${formatEGP(amt + Number(pm.fee_amount || 0))} (بالعمولة).`,
+        description: `تصرف من خزينة ${branchName} — وعاء ${PAYMENT_METHOD_LABELS[pm.method]} فيه ${formatEGP(availableForMethod)} فقط، وإنت طالب ${formatEGP(amt + Number(pm.fee_amount || 0))} (بالعمولة).`,
         duration: 8000,
       });
     }
@@ -261,11 +261,11 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     if (ruleErr) return toast.error(ruleErr);
     if (type === "receipt" && form.party_type === "supplier" && partyRule !== "supplier") {
       return toast.error("لا يمكن سند قبض من مورد", {
-        description: "سند القبض من مورد على تصنيف «مقبوضات من موردين» بس. أموال جاية من فرع تاني → «التحويلات بين الفروع». بضاعة رجعت للمورد → «مردود شراء».",
+        description: "سند القبض من مورد على تصنيف «مقبوضات من موردين» فقط. أموال جاية من فرع آخر → «التحويلات بين الفروع». بضاعة عادت للمورد → «مردود شراء».",
         duration: 8000,
       });
     }
-    if (salaryWarn && !salaryOk) return toast.error("هذا المرتب تم صرفه قبل هكذا", { description: "علّم «متأكد» تحت اسم الموظف لو هذا السند غير نفس المرتب." });
+    if (salaryWarn && !salaryOk) return toast.error("هذا المرتب تم صرفه من قبل", { description: "علّم «متأكد» تحت اسم الموظف لو هذا السند غير نفس المرتب." });
     if (isEdit && !editReason.trim()) return toast.error("سبب التعديل مطلوب");
     setBusy(true);
     try {
@@ -465,7 +465,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
             </h3>
             {type === "payment" && !isEdit && (
               <div className="rounded-lg border-r-4 border-primary bg-primary/5 p-3 text-sm leading-7">
-                بتصرف من <b>خزينة {branchName}</b> — وعاء <b>{PAYMENT_METHOD_LABELS[pm.method]}</b> المتاح فيه:{" "}
+                تصرف من <b>خزينة {branchName}</b> — وعاء <b>{PAYMENT_METHOD_LABELS[pm.method]}</b> المتاح فيه:{" "}
                 <b className="tabular-nums">{availableForMethod === null ? "..." : formatEGP(availableForMethod)}</b>
                 {availableForMethod !== null && Number(form.amount) + Number(pm.fee_amount || 0) > availableForMethod && (
                   <div className="text-xs text-destructive font-semibold mt-1">
@@ -551,7 +551,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
             {salaryWarn && (
               <label className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm leading-6" data-testid="salary-dup">
                 <input type="checkbox" className="mt-1.5" checked={salaryOk} onChange={(e) => setSalaryOk(e.target.checked)} data-testid="salary-dup-ok" />
-                <span><b className="text-warning">تنبيه: </b>{salaryWarn}<br />متأكد — هذا السند شيء تانية غير المرتب (حافز / فرق / مكافأة).</span>
+                <span><b className="text-warning">تنبيه: </b>{salaryWarn}<br />متأكد — هذا السند شيء أخرى غير المرتب (حافز / فرق / مكافأة).</span>
               </label>
             )}
 

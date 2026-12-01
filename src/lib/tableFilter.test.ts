@@ -114,9 +114,9 @@ describe("a bar field that is a column filter (both stay, linked)", () => {
     expect(withPeriod(s1, "d", "", "").filters).toEqual({});
   });
   it("a select says one value; several ticked = «الكل» on top", () => {
-    const s1 = withSingleValue(EMPTY_STATE, "m", "كاش");
-    expect(singleValueOf(s1, "m")).toBe("كاش");
-    expect(singleValueOf({ filters: { m: { kind: "values", values: ["كاش", "بنكي"] } }, sort: null }, "m")).toBe("");
+    const s1 = withSingleValue(EMPTY_STATE, "m", "نقدي");
+    expect(singleValueOf(s1, "m")).toBe("نقدي");
+    expect(singleValueOf({ filters: { m: { kind: "values", values: ["نقدي", "بنكي"] } }, sort: null }, "m")).toBe("");
     expect(singleValueOf({ filters: { m: { kind: "values", values: [BLANK] } }, sort: null }, "m")).toBe("");
     expect(withSingleValue(s1, "m", "").filters).toEqual({});
   });

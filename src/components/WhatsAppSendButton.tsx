@@ -63,7 +63,7 @@ export function WhatsAppSendButton({ phone, contactId, canSavePhone, buildText, 
     const ready = el && pdf.tenantId
       ? pdfLinkFor(el, pdf.tenantId, pdf.kind, pdf.docId).then((url) => withPdfLink(text, url, pdf.label))
       : Promise.reject(new Error("الفاتورة غير ظاهرة على الشاشة"));
-    ready.catch((e: any) => { toast.error(`${e?.message ?? "الـ PDF ما لم يتم إنشاؤه"} — هتتبعت الرسالة من غير الـ PDF`); return text; })
+    ready.catch((e: any) => { toast.error(`${e?.message ?? "الـ PDF ما لم يتم إنشاؤه"} — سيتم إرسالها الرسالة من غير الـ PDF`); return text; })
       .then((final) => {
         const link = waLink(to, final);
         if (w && !w.closed) { w.opener = null; w.location.href = link; } else window.open(link, "_blank", "noopener");
@@ -78,17 +78,17 @@ export function WhatsAppSendButton({ phone, contactId, canSavePhone, buildText, 
 
   const goFix = () => {
     setMode(null);
-    toast.info(`سجّل رقم موبايل ${party} واحفظ — ستعود للفاتورة لوحدك`);
+    toast.info(`سجّل رقم موبايل ${party} واحفظ — ستعود للفاتورة تلقائياً`);
     nav(fixPath!);
   };
 
   const sendTyped = async () => {
-    if (!typedOk) return toast.error("اكتب رقم موبايل صحيح — زي 01001234567");
+    if (!typedOk) return toast.error("اكتب رقم موبايل صحيح — مثل 01001234567");
     send(typedOk);
     setMode(null);
     if (save && canSavePhone && contactId) {
       const { error } = await supabase.rpc("save_contact" as any, { p_id: contactId, p_data: { phone: typed.trim() } } as any);
-      if (error) toast.error(`اتبعت، بس الرقم ما لم يتم حفظه في ملف ${party}: ${error.message}`);
+      if (error) toast.error(`تم إرساله، فقط الرقم ما لم يتم حفظه في ملف ${party}: ${error.message}`);
       else toast.success(`الرقم تم حفظه في ملف ${party}`);
     }
   };
@@ -105,7 +105,7 @@ export function WhatsAppSendButton({ phone, contactId, canSavePhone, buildText, 
       <Dialog open={mode === "problem"} onOpenChange={(o) => !o && setMode(null)}>
         <DialogContent className="max-w-sm animate-in fade-in-0 zoom-in-95 duration-200" dir="rtl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><PhoneOff className="w-5 h-5 text-warning" /> غير هينفع نبعت {toParty} واتساب الآن</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><PhoneOff className="w-5 h-5 text-warning" /> لا يمكن نبعت {toParty} واتساب الآن</DialogTitle>
             <DialogDescription asChild>
               <div className="space-y-2 text-sm" data-testid="wa-problem">
                 <p>{problem?.text ?? "لا يوجد رقم موبايل متسجل في ملفه."}</p>

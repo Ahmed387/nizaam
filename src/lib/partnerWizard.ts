@@ -11,15 +11,15 @@ export type WizardCase = "existing_employee" | "new_employee" | "with_account" |
 export type WizardGroup = "employee" | "partner_only";
 
 export const WIZARD_GROUPS: { key: WizardGroup; title: string; hint: string }[] = [
-  { key: "employee", title: "موظف وشريك", hint: "شغال في الشركة وكمان شريك" },
-  { key: "partner_only", title: "شريك بس", hint: "غير موظف عندنا" },
+  { key: "employee", title: "موظف وشريك", hint: "نشط في الشركة وكمان شريك" },
+  { key: "partner_only", title: "شريك فقط", hint: "غير موظف لدينا" },
 ];
 
 export const WIZARD_CASES: { key: WizardCase; group: WizardGroup; title: string; hint: string }[] = [
-  { key: "existing_employee", group: "employee", title: "موظف موجود بالفعل", hint: "تختاره من قايمة الموظفين" },
+  { key: "existing_employee", group: "employee", title: "موظف موجود بالفعل", hint: "تختاره من قائمة الموظفين" },
   { key: "new_employee", group: "employee", title: "موظف وشريك جديد", hint: "تكتب بياناته هنا، وبعدين تعمله حساب في صفحة الموظفين وترجع تكمّل" },
   { key: "with_account", group: "partner_only", title: "بحساب إلكتروني", hint: "يدخل يتابع بوابة الشريك" },
-  { key: "no_account", group: "partner_only", title: "بدون حساب", hint: "شريك بفلوسه بس ومش سيدخل السيستم" },
+  { key: "no_account", group: "partner_only", title: "بدون حساب", hint: "شريك برأس المال فقط ولن يدخل النظام" },
 ];
 export const casesOf = (g: WizardGroup) => WIZARD_CASES.filter((c) => c.group === g);
 
@@ -27,9 +27,9 @@ export interface AccountInput { email: string; password: string; phone: string }
 
 /** The one account form's check — null when it is fine. */
 export function accountProblem(a: AccountInput): string | null {
-  if (loginKind(a.email) !== "email") return "اكتب إيميل صحيح (إجباري)";
-  if (a.password.length < 8 || !/[A-Za-z]/.test(a.password) || !/[0-9]/.test(a.password)) return "كلمة السر لازم 8 حروف على الأقل وفيها حرف ورقم";
-  if (a.phone.trim() && loginKind(a.phone) !== "phone") return "رقم الدخول لازم يبقى موبايل 11 رقم بيبدأ بـ 01 (أو سيبه فاضي)";
+  if (loginKind(a.email) !== "email") return "اكتب بريد إلكتروني صحيح (إجباري)";
+  if (a.password.length < 8 || !/[A-Za-z]/.test(a.password) || !/[0-9]/.test(a.password)) return "كلمة السر يجب 8 حروف على الأقل وفيها حرف ورقم";
+  if (a.phone.trim() && loginKind(a.phone) !== "phone") return "رقم الدخول يجب أن يبقى موبايل 11 رقم يبدأ بـ 01 (أو اتركه فارغ)";
   return null;
 }
 

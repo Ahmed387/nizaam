@@ -67,10 +67,10 @@ export function PeriodSplit({ from, to, reloadKey, onDone }: { from: string; to:
       title: `هنوزّع ${formatEGP(sent)} على ${lines.length} شريك`,
       description: [
         ...lines.map((l) => `${rows.find((r) => r.partner_id === l.partner_id)?.name}: ${formatEGP(l.amount)}`),
-        choice === "keep" && t.under ? `الباقي ${formatEGP(avail - sent)} يفضل في الشركة (أرباح محتجزة).` : "",
-        "المبالغ بتروح كارت «صافي الربح» الخاص كل شريك، والسلف المفتوحة يتم خصمه من نصيبه الأول.",
+        choice === "keep" && t.under ? `الباقي ${formatEGP(avail - sent)} يبقى في الشركة (أرباح محتجزة).` : "",
+        "المبالغ تذهب كارت «صافي الربح» الخاص كل شريك، والسلف المفتوحة يتم خصمه من نصيبه الأول.",
       ].filter(Boolean).join("\n"),
-      confirmLabel: "أيوه، وزّع", cancelLabel: "لأ، استنى", tone: "warning",
+      confirmLabel: "نعم، وزّع", cancelLabel: "لا، انتظر", tone: "warning",
     });
     if (!ok) return;
     setBusy(true);
@@ -80,9 +80,9 @@ export function PeriodSplit({ from, to, reloadKey, onDone }: { from: string; to:
       setNotes("");
       if (isOwner && to < cairoTodayDay()) {
         const lock = await confirmAlert({
-          title: "تقفل هذه الفترة؟",
-          description: `من ${from} لحد ${to}: بعد القفل محدش يقدر يضيف أو يعدّل أو يلغي أي مستند أو سند في هذه الأيام. الأرقام والتقارير زي ما هي.`,
-          confirmLabel: "أيوه، اقفلها", cancelLabel: "لأ، سيبها مفتوحة", tone: "warning",
+          title: "تغلق هذه الفترة؟",
+          description: `من ${from} حتى ${to}: بعد القفل لا أحد يقدر يضيف أو يعدّل أو يلغي أي مستند أو سند في هذه الأيام. الأرقام والتقارير كما هي.`,
+          confirmLabel: "نعم، أغلقها", cancelLabel: "لا، اتركها مفتوحة", tone: "warning",
         });
         if (lock) {
           try { await lockDistributedPeriod(from, to, notes); toast.success(`الفترة ${from} ← ${to} تم إغلاق`); } catch (e: any) { toast.error(e.message); }
@@ -102,8 +102,8 @@ export function PeriodSplit({ from, to, reloadKey, onDone }: { from: string; to:
               <div className="text-xs text-muted-foreground">صافي ربح الفترة (بعد مرتبات الشركاء)</div>
               <div className={`text-lg font-extrabold tabular-nums ${preview.net_profit < 0 ? "text-destructive" : ""}`}>{formatEGP(preview.net_profit)}</div>
             </div></PermCard>
-            <PermCard label="تم توزيع قبل هكذا من الفترة"><div className="rounded-lg border p-3">
-              <div className="text-xs text-muted-foreground">تم توزيع قبل هكذا من هذه الفترة</div>
+            <PermCard label="تم توزيع من قبل من الفترة"><div className="rounded-lg border p-3">
+              <div className="text-xs text-muted-foreground">تم توزيع من قبل من هذه الفترة</div>
               <div className="text-lg font-extrabold tabular-nums">{formatEGP(preview.already)}</div>
             </div></PermCard>
             <PermCard label="المتاح للتوزيع الآن"><div className="rounded-lg border border-primary/40 bg-primary/5 p-3">
@@ -113,7 +113,7 @@ export function PeriodSplit({ from, to, reloadKey, onDone }: { from: string; to:
           </div>
           {preview.pay_missing && (
             <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm" role="alert">
-              فيه شريك له مرتب أو نسبة في هذه الفترة ولسه لم يتم تسجيلها — سجّلها من خطوة 1 فوق الأول، يتم خصم من الربح قبل التوزيع.
+يوجد شريك له مرتب أو نسبة في هذه الفترة ولم تُسجَّل بعد — سجّلها من الخطوة 1 أعلاه أولاً، فتُخصم من الربح قبل التوزيع.
             </div>
           )}
           {avail <= 0 ? (
@@ -151,7 +151,7 @@ export function PeriodSplit({ from, to, reloadKey, onDone }: { from: string; to:
                       <td className={`p-2 tabular-nums ${t.over ? "text-destructive" : ""}`}>{formatEGP(t.total)}</td>
                       <td className="p-2 text-xs" data-testid="split-diff">
                         {t.over ? <span className="text-destructive">زيادة {formatEGP(-t.rest)} عن المتاح</span>
-                          : t.under ? <span>فاضل {formatEGP(t.rest)} من المتاح</span> : <span className="text-success">= المتاح بالظبط ✓</span>}
+                          : t.under ? <span>يتبقى {formatEGP(t.rest)} من المتاح</span> : <span className="text-success">= المتاح تماماً ✓</span>}
                       </td>
                     </tr>
                   </tbody>
@@ -162,7 +162,7 @@ export function PeriodSplit({ from, to, reloadKey, onDone }: { from: string; to:
                   {others.length > 0 && (
                     <>
                       <select aria-label="ضيف شريك" className="h-9 rounded-md border bg-background px-2 text-sm" value={adding} onChange={(e) => setAdding(e.target.value)}>
-                        <option value="">اختر شريك ملوش رأس مال في الفترة…</option>
+                        <option value="">اختر شريك ليس له رأس مال في الفترة…</option>
                         {others.map((o) => <option key={o.partner_id} value={o.partner_id}>{o.name}</option>)}
                       </select>
                       <Button size="sm" variant="outline" className="gap-1" disabled={!adding} onClick={() => {
@@ -171,20 +171,20 @@ export function PeriodSplit({ from, to, reloadKey, onDone }: { from: string; to:
                     </>
                   )}
                   <Button size="sm" variant="ghost" className="gap-1" onClick={() => { setRows(suggestedRows(preview)); setRest(null); }}>
-                    <RotateCcw className="w-4 h-4" /> رجّع المقترح
+                    <RotateCcw className="w-4 h-4" /> أعد المقترح
                   </Button>
                 </div>
               )}
 
               {t.under && t.total > 0 && (
                 <div className="rounded-lg border p-3 space-y-2" data-testid="rest-choice">
-                  <div className="font-semibold text-sm">فاضل {formatEGP(t.rest)} من المتاح — تعمل فيهم إيه؟</div>
+                  <div className="font-semibold text-sm">يتبقى {formatEGP(t.rest)} من المتاح — تعمل فيهم ماذا؟</div>
                   <label className="flex gap-2 items-start cursor-pointer">
                     <input type="radio" name="rest" className="mt-1" checked={rest === "keep"} onChange={() => setRest("keep")} />
-                    <span className="text-sm"><b>(أ) سيب الباقي في الشركة</b>
+                    <span className="text-sm"><b>(أ) اترك الباقي في الشركة</b>
                       <span className="block text-xs text-muted-foreground">
-                        يتوزع {formatEGP(t.total)} بس. الـ {formatEGP(t.rest)} تفضل «أرباح محتجزة» في الدفاتر — ملك الشركة، غير في كارت أي شريك.
-                        تقدر توزعهم بعدين من نفس الفترة (هتلاقيهم في «المتاح»). لو قفلت الفترة بعد التوزيع يفضلوا محتجزين للشركة.
+                        يتوزع {formatEGP(t.total)} فقط. الـ {formatEGP(t.rest)} تبقى «أرباح محتجزة» في الدفاتر — ملك الشركة، غير في كارت أي شريك.
+                        يمكنك أن توزعهم لاحقاً من نفس الفترة (هتلاقيهم في «المتاح»). لو قفلت الفترة بعد التوزيع يبقون محتجزين للشركة.
                       </span></span>
                   </label>
                   <label className="flex gap-2 items-start cursor-pointer">
@@ -192,7 +192,7 @@ export function PeriodSplit({ from, to, reloadKey, onDone }: { from: string; to:
                     <span className="text-sm"><b>(ب) وزّع الباقي على الشركا</b>
                       <span className="block text-xs text-muted-foreground">
                         الـ {formatEGP(t.rest)} تتقسم عليهم بنفس النسب الذي كتبتها بينهم، والمتاح كله ({formatEGP(avail)}) يروح كروت «صافي الربح»:{" "}
-                        {spread.filter((x) => x.amount > 0).map((x) => `${x.name} ${formatEGP(x.amount)}`).join(" • ")}. لا شيء تفضل محتجزة.
+                        {spread.filter((x) => x.amount > 0).map((x) => `${x.name} ${formatEGP(x.amount)}`).join(" • ")}. لا شيء تبقى محتجزة.
                       </span></span>
                   </label>
                 </div>
@@ -229,7 +229,7 @@ export function PeriodSplit({ from, to, reloadKey, onDone }: { from: string; to:
       <Card>
         <CardHeader><CardTitle>توزيعات الفترات</CardTitle></CardHeader>
         <CardContent>
-          {list.length === 0 ? <div className="text-sm text-muted-foreground">لا توجد توزيعات لسه.</div> : (
+          {list.length === 0 ? <div className="text-sm text-muted-foreground">لا توجد توزيعات حتى الآن.</div> : (
             <div className="overflow-x-auto">
               <PermTable className="w-full text-sm" permTable="distributions" noFilter>
                 <thead className="bg-muted/40">
@@ -263,7 +263,7 @@ export function PeriodSplit({ from, to, reloadKey, onDone }: { from: string; to:
 
       {reversing && (
         <ReasonDialog title={`اعكس توزيع ${reversing.from} ← ${reversing.to} (${formatEGP(reversing.total)})`}
-          description="نصيب كل شريك يتم إزالته من كارته، والقيد يتم عكسه، والسلف الذي تم سدادها منه تعود مفتوحة. بعدها تقدر تعدّل رأس المال وتوزّع من جديد."
+          description="نصيب كل شريك يتم إزالته من كارته، والقيد يتم عكسه، والسلف الذي تم سدادها منه تعود مفتوحة. بعدها يمكنك أن تعدّل رأس المال وتوزّع من جديد."
           confirm="اعكس التوزيع" onClose={() => setReversing(null)}
           onConfirm={async (reason) => {
             try { await reverseDistribution(reversing.id, reason); toast.success("تم عكس التوزيع"); setReversing(null); await loadPreview(); loadList(); onDone?.(); }

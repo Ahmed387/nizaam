@@ -384,7 +384,7 @@ export function HistoricalPartyLedgerDialog({
 }
 
 /* ================= تعديل / حذف فاتورة أرشيفية =================
-   هذه العمليات بتلمس جداول الأرشيف المعزولة فقط:
+هذه العمليات تمسّ جداول الأرشيف المنفصلة فقط:
    historical_invoices (+ historical_invoice_items بالـ CASCADE).
    ولا تمس أبدًا invoices / journal_entries / treasury الحية. */
 export function HistoricalInvoiceEditDialog({

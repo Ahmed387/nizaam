@@ -50,13 +50,13 @@ describe("overrides model", () => {
     expect(effective(C, rp, o, "part.dashboard.sales_today.view")).toBe(true);
   });
 
-  it("extra vs revoked, and «شيل الزيادة بس» keeps the restrictions", () => {
+  it("extra vs revoked, and «شيل الزيادة فقط» keeps the restrictions", () => {
     const o = { "treasury.view": true, "sales.create": false };
     expect(diffOverrides(C, rp, o)).toEqual({ extra: ["treasury.view"], revoked: ["sales.create"] });
     expect(clearExtras(C, rp, o)).toEqual({ "sales.create": false });
   });
 
-  it("«الكل مسموح» opens the page, its actions and its parts; «رجّعها للقالب» clears them", () => {
+  it("«الكل مسموح» opens the page, its actions and its parts; «أعدها للقالب» clears them", () => {
     const p = page("shipments");
     const o = allowAllPage(C, rp, p, {});
     expect(o["shipments.view"]).toBe(true);

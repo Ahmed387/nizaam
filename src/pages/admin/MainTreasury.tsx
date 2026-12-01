@@ -326,15 +326,15 @@ export default function MainTreasury() {
       <VesselAccountBalances branchId={branchFilter === "all" ? null : branchFilter} />
       <TransferFeeCards branchId={branchFilter === "all" ? null : branchFilter} from={from} to={to} />
 
-      <PermCard label="شرح الصفحة (للعرض بس)"><div className="card-elevated p-4 mb-6 border-r-4 border-primary bg-primary/5 text-sm leading-7">
-        هذه الصفحة <b>للعرض بس</b>، وبتجمّعلك أرصدة خزائن الفروع والأوعية المالية المركزية في مكان واحد.
-        <b> لتحويل أموال فعلي</b>، استخدم زرار <b>«تحويل أموال من خزينة الشركاء للفروع»</b> فوق، أو انتقل لخزينة الفرع نفسه.
+      <PermCard label="شرح الصفحة (للعرض فقط)"><div className="card-elevated p-4 mb-6 border-r-4 border-primary bg-primary/5 text-sm leading-7">
+        هذه الصفحة <b>للعرض فقط</b>، وبتجمّعلك أرصدة خزائن الفروع والأوعية المالية المركزية في مكان واحد.
+        <b> لتحويل أموال فعلي</b>، استخدم زر <b>«تحويل أموال من خزينة الشركاء للفروع»</b> فوق، أو انتقل لخزينة الفرع نفسه.
       </div></PermCard>
 
 
       {/* Overall totals */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard label="إجمالي الوارد" value={formatEGP(totals.cin)} icon={<ArrowDownCircle className="w-5 h-5" />} accent="success" metricHint={{ meaning: "إجمالي الأموال الداخلة إلى الخزائن المحددة خلال الفترة المعروضة.", source: "سجل treasury الناتج عن سندات القبض والإيداعات والمستندات المحققة، وفق الفرع وحدود أيام القاهرة.", formula: "مجموع مبالغ الحركات التي نوعها وارد (income)" }} />
+        <StatCard label="إجمالي الوارد" value={formatEGP(totals.cin)} icon={<ArrowDownCircle className="w-5 h-5" />} accent="success" metricHint={{ meaning: "إجمالي الأموال الداخلة إلى الخزائن المحددة خلال الفترة المعروضة.", source: "سجل treasury الناتج عن سندات القبض واليداعات والمستندات المحققة، وفق الفرع وحدود أيام القاهرة.", formula: "مجموع مبالغ الحركات التي نوعها وارد (income)" }} />
         <StatCard label="إجمالي الصادر" value={formatEGP(totals.cout)} icon={<ArrowUpCircle className="w-5 h-5" />} accent="destructive" metricHint={{ meaning: "إجمالي الأموال الخارجة من الخزائن المحددة خلال الفترة المعروضة.", source: "سجل treasury الناتج عن سندات الصرف والمصروفات والمستندات المحققة، وفق الفرع وحدود أيام القاهرة.", formula: "مجموع مبالغ الحركات التي نوعها صادر (expense)" }} />
         <StatCard label="صافي التدفق" value={formatEGP(totals.net)} icon={<TrendingUp className="w-5 h-5" />} accent={totals.net >= 0 ? "success" : "destructive"} metricHint={{ meaning: "صافي حركة النقد خلال الفترة، وليس الرصيد الدفتري الحالي للخزائن.", source: "إجمالي حركات الوارد والصادر في سجل treasury بعد تطبيق الفترة والفرع المحددين.", formula: "إجمالي الوارد − إجمالي الصادر" }} />
         <StatCard label="عدد الخزائن" value={branches.length} icon={<Store className="w-5 h-5" />} accent="primary" />
@@ -359,7 +359,7 @@ export default function MainTreasury() {
             value={formatEGP(position?.debit ?? 0)}
             icon={<Landmark className="w-5 h-5" />}
             hint={`${position?.debitCount ?? 0} حساب · اضغط للتفاصيل`}
-            metricHint={{ meaning: "مجموع أرصدة الحسابات التي رصيدها مدين: لنا عندهم.", source: "رصيد كل حساب الجاري في كل الفروع (نفس صفحة العملاء والموردين).", formula: "Σ رصيد كل حساب رصيده مدين" }}
+            metricHint={{ meaning: "مجموع أرصدة الحسابات التي رصيدها مدين: لنا لديهم.", source: "رصيد كل حساب الجاري في كل الفروع (نفس صفحة العملاء والموردين).", formula: "Σ رصيد كل حساب رصيده مدين" }}
             accent="secondary"
             className="cursor-pointer"
           />
@@ -371,7 +371,7 @@ export default function MainTreasury() {
             icon={<Wallet className="w-5 h-5" />}
             hint={opening?.as_of
               ? `بتاريخ ${formatDate(opening.as_of)} · عملاء ${formatEGP(opening.customers_debt)} / مقدمات عملاء ${formatEGP(opening.customers_advance)} · موردين ${formatEGP(opening.suppliers_payable)} / مقدمات موردين ${formatEGP(opening.suppliers_advance)}`
-              : "لسه ما اترحلتش — اضغط للتسجيل"}
+              : "لم لم يتم ترحيله — اضغط للتسجيل"}
             metricHint={{ meaning: "نقدية أول المدة وأرصدة العملاء والموردين الافتتاحية. أرصدة الجهات مسجلة على الخزينة الرئيسية.", source: "opening_balances_summary: حركات الخزينة «رصيد افتتاحي» + حركات الدفتر الموحد من نوع رصيد افتتاحي.", formula: "النقدية = Σ حركات «رصيد افتتاحي» في كل الخزائن" }}
             accent="primary"
           />

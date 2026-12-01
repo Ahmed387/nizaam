@@ -73,7 +73,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
     setHoBusy(true);
     try {
       await recordMidShiftHandover(hoShift.id, Number(hoAmount) || 0, hoNotes || undefined);
-      toast.success("تم تسجيل تسليم العهدة — الوردية مستمرة وتم إبلاغ الأونر");
+      toast.success("تم تسجيل تسليم العهدة — الوردية مستمرة وتم إبلاغ المالك");
       await loadHandovers(hoShift.id);
       setHoShift(null); setHoAmount(0); setHoNotes("");
     } catch (e: any) {
@@ -187,8 +187,8 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
 
   const statusBadge = (s: string) =>
     s === "open" ? <Badge className="bg-warning text-warning-foreground">مفتوحة</Badge>
-    : s === "auto_closed" ? <Badge variant="destructive">قفل تلقائي</Badge>
-    : <Badge className="bg-success text-success-foreground">مقفولة</Badge>;
+    : s === "auto_closed" ? <Badge variant="destructive">إغلاق تلقائي</Badge>
+    : <Badge className="bg-success text-success-foreground">مغلقة</Badge>;
 
   return (
     <ConditionalLayout embedded={embedded} variant="admin" title="سجل الورديات" subtitle="كل الورديات والعجز/الزيادة لكل كاشير">
@@ -258,7 +258,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
                 <th className="p-3">قفلها</th>
                 <th className="p-3 text-center">افتتاحي</th>
                 <th className="p-3 text-center">فرق الافتتاح</th>
-                <th className="p-3 text-center">مبيعات كاش</th>
+                <th className="p-3 text-center">المبيعات النقدية</th>
                 <th className="p-3 text-center">متوقع</th>
                 <th className="p-3 text-center">فعلي</th>
                 <th className="p-3 text-center">الفرق</th>
@@ -283,7 +283,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
                     <td className="p-3 text-xs">{r.closed_by_name ?? (r.status === "auto_closed" ? "النظام (تلقائي)" : "—")}</td>
                     <td className="p-3 text-center tabular-nums">{formatEGP(r.opening_cash)}</td>
                     <td className={`p-3 text-center tabular-nums font-semibold ${od != null && Math.abs(od) > 0.005 ? "text-destructive" : ""}`}
-                        title={od != null ? `أمين الصندوق عدّ ${formatEGP(Number(r.reported_opening_cash ?? 0))} — السيستم متوقع ${formatEGP(Number(r.expected_opening_cash ?? 0))}` : undefined}>
+                        title={od != null ? `أمين الصندوق عدّ ${formatEGP(Number(r.reported_opening_cash ?? 0))} — النظام متوقع ${formatEGP(Number(r.expected_opening_cash ?? 0))}` : undefined}>
                       {od == null ? <span className="text-muted-foreground">—</span> : formatEGP(od)}
                     </td>
                     <td className="p-3 text-center tabular-nums">{money(f.cash_sales)}</td>
@@ -307,12 +307,12 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
                         {r.status === "open" && isAdmin && (
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="قفل الوردية"
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="إغلاق الوردية"
                                 onClick={() => nav(`/branch/${r.branch_id}/shifts/close?shift=${r.id}`)}>
                                 <DoorClosed className="w-4 h-4" />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>قفل الوردية (تكتب الكاش الفعلي في الدرج)</TooltipContent>
+                            <TooltipContent>إغلاق الوردية (تكتب النقد الفعلي في الصندوق)</TooltipContent>
                           </Tooltip>
                         )}
                         {r.status === "open" && (
@@ -418,7 +418,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
                 <th className="p-2">إجمالي الفرق</th>
                 <th className="p-2">متوسط الفرق / وردية</th>
                 <th className="p-2">مرات عجز</th>
-                <th className="p-2">قفل تلقائي</th>
+                <th className="p-2">إغلاق تلقائي</th>
               </tr>
             </thead>
             <tbody>
@@ -468,7 +468,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
               <Textarea rows={2} className="mt-1.5" value={hoNotes} onChange={(e) => setHoNotes(e.target.value)} />
             </div>
             <div className="text-xs text-muted-foreground">
-              الوردية ستبقى مفتوحة وحساباتها زي ما هي — هذا إقرار استلام عهدة داخلي غير مبيعات ولا مصروف، وهيتبعت إشعار فوري للأونر.
+              الوردية ستبقى مفتوحة وحساباتها كما هي — هذا إقرار استلام عهدة داخلي غير مبيعات ولا مصروف، وهيتبعت إشعار فوري للأونر.
             </div>
           </div>
           <DialogFooter className="gap-2">

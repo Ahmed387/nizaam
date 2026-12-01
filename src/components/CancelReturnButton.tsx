@@ -44,7 +44,7 @@ export function CancelReturnButton({ kind, returnId, returnNumber, total, status
   return (
     <>
       {iconOnly ? (
-        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="إلغاء المردود — يعكس المخزون والخزينة والقيد (المردود يبقى في القايمة ملغي)" aria-label={`إلغاء المردود ${returnNumber}`} onClick={(e) => { e.stopPropagation(); request(); }}>
+        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="إلغاء المردود — يعكس المخزون والخزينة والقيد (المردود يبقى في القائمة ملغي)" aria-label={`إلغاء المردود ${returnNumber}`} onClick={(e) => { e.stopPropagation(); request(); }}>
           <Ban className="w-4 h-4" />
         </Button>
       ) : (
@@ -77,7 +77,7 @@ export function CancelReturnDialog({ target, onClose, onDone }: { target: Cancel
   const kind = target.type;
 
   const submit = async () => {
-    if (!reason.trim()) { toast.error("لازم تكتب سبب الإلغاء"); return; }
+    if (!reason.trim()) { toast.error("يجب أن تكتب سبب الإلغاء"); return; }
     setBusy(true);
     const fn = kind === "sale" ? "cancel_sale_return" : "cancel_purchase_return";
     const { data, error } = await supabase.rpc(fn as any, { _return_id: target.id, _reason: reason.trim() });
@@ -90,10 +90,10 @@ export function CancelReturnDialog({ target, onClose, onDone }: { target: Cancel
       description:
         (money > 0
           ? kind === "sale"
-            ? `رجع للخزينة: ${formatEGP(money)}`
+            ? `عاد للخزينة: ${formatEGP(money)}`
             : `خرج من الخزينة: ${formatEGP(money)}`
           : "لا توجد حركة خزينة") +
-        (debt > 0 ? ` • رجع الديْن: ${formatEGP(debt)}` : ""),
+        (debt > 0 ? ` • عاد الديْن: ${formatEGP(debt)}` : ""),
     });
     onClose();
     onDone?.();
@@ -109,27 +109,27 @@ export function CancelReturnDialog({ target, onClose, onDone }: { target: Cancel
               <div className="flex-1 min-w-0">
                 <div className="text-xl font-extrabold text-destructive">إلغاء المردود {target.returnNumber}؟</div>
                 <div className="mt-2 text-sm font-medium text-muted-foreground leading-relaxed">
-                  قيمة المردود {formatEGP(target.total)}. لما تلغيه سيحدث الآتي تلقائي:
+                  قيمة المردود {formatEGP(target.total)}. عندما تلغيه سيحدث الآتي تلقائي:
                   <ul className="list-disc pr-5 mt-2 space-y-1">
                     {kind === "sale" ? (
                       <>
-                        <li>الكمية التي رجعت سيتم سحبه تاني من المخزن</li>
-                        <li>الأموال الذي اترجعت للعميل ستدخل الخزينة تاني</li>
-                        <li>الديْن الذي تم خصمه سيعود على الفاتورة زي ما كان</li>
-                        <li>الكميات ستعود متاحة للإرجاع تاني على الفاتورة الأصلية</li>
+                        <li>الكمية التي عادت سيتم سحبه مرة أخرى من المخزن</li>
+                        <li>الأموال الذي أُعيدت للعميل ستدخل الخزينة مرة أخرى</li>
+                        <li>الديْن الذي تم خصمه سيعود على الفاتورة كما كان</li>
+                        <li>الكميات ستعود متاحة للإرجاع مرة أخرى على الفاتورة الأصلية</li>
                         <li>القيد المحاسبي للمردود سيتم إزالته</li>
                       </>
                     ) : (
                       <>
-                        <li>الكمية ستعود للمخزن تاني</li>
+                        <li>الكمية ستعود للمخزن آخر</li>
                         <li>الأموال الذي المورد ردّها ستخرج من الخزينة</li>
-                        <li>ذمة المورد ستعود زي ما كانت</li>
+                        <li>ذمة المورد ستعود كما كانت</li>
                         <li>القيد المحاسبي للمردود سيتم إزالته</li>
                       </>
                     )}
                   </ul>
                   <div className="mt-2 text-xs">
-                    السيستم هيرفض الإلغاء لو الكمية تم بيعها تاني، أو رصيد الخزينة غير كفاية، أو الشهر المحاسبي تم إغلاقه.
+                    النظام سيرفض الإلغاء لو الكمية تم بيعها مرة أخرى، أو رصيد الخزينة غير كفاية، أو الشهر المحاسبي تم إغلاقه.
                   </div>
                 </div>
               </div>
@@ -147,10 +147,10 @@ export function CancelReturnDialog({ target, onClose, onDone }: { target: Cancel
             </div>
             <div className="flex items-center gap-2 px-5 py-4 bg-muted/40 border-t border-border">
               <Button onClick={submit} disabled={busy} variant="destructive" className="flex-1 font-extrabold">
-                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Ban className="w-4 h-4" />} أيوه، الغي المردود
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Ban className="w-4 h-4" />} نعم، الغي المردود
               </Button>
               <Button onClick={onClose} disabled={busy} variant="outline" className="flex-1 font-extrabold">
-                لأ، ارجع
+                لا، ارجع
               </Button>
             </div>
       </div>

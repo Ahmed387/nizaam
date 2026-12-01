@@ -3,7 +3,7 @@ import { splitCompanyName } from "./ThermalReceiptPrint";
 
 describe("company name on the receipt", () => {
   it("the Latin brand at the end gets its own line", () => {
-    expect(splitCompanyName("شركة ايه اند ان للأجهزة الكهربائية A & N")).toEqual({ main: "شركة ايه اند ان للأجهزة الكهربائية", latin: "A & N" });
+    expect(splitCompanyName("شركة ماذا اند ان للأجهزة الكهربائية A & N")).toEqual({ main: "شركة ماذا اند ان للأجهزة الكهربائية", latin: "A & N" });
   });
   it("an Arabic-only name stays as it is", () => {
     expect(splitCompanyName("معرض الأمل  للأجهزة")).toEqual({ main: "معرض الأمل للأجهزة", latin: null });

@@ -61,7 +61,7 @@ export function useDocEditQuestions() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-warning" /> هذا المستند عليه مردود</DialogTitle>
             <DialogDescription>
-              عليه {opts.returns?.numbers.join("، ")}. هتلغي المردود ولا هتسيبه؟
+              عليه {opts.returns?.numbers.join("، ")}. ستلغي المردود ولا هتسيبه؟
             </DialogDescription>
           </DialogHeader>
           {(opts.returns?.effects.length ?? 0) > 0 && (
@@ -72,7 +72,7 @@ export function useDocEditQuestions() {
           )}
           <DialogFooter className="flex-wrap gap-2 sm:justify-start">
             <Button onClick={() => { answers.current.returnAction = "cancel"; next("returns"); }}>الغي المردود وكمّل</Button>
-            <Button variant="secondary" onClick={() => { answers.current.returnAction = "keep"; next("returns"); }}>سيب المردود وكمّل</Button>
+            <Button variant="secondary" onClick={() => { answers.current.returnAction = "keep"; next("returns"); }}>اترك المردود وكمّل</Button>
             {opts.returns?.onEditReturn && (
               <Button variant="outline" onClick={() => { finish(null); opts.returns?.onEditReturn?.(); }}>عدّل المردود</Button>
             )}
@@ -84,13 +84,13 @@ export function useDocEditQuestions() {
       <Dialog open={step === "excess"} onOpenChange={(o) => { if (!o) finish(null); }}>
         <DialogContent dir="rtl" className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{word} دافع أكتر من الإجمالي الجديد</DialogTitle>
+            <DialogTitle>{word} دافع أكثر من الإجمالي الجديد</DialogTitle>
             <DialogDescription>
-              الفرق {formatEGP(opts.excess?.amount ?? 0)}. يفضل على حسابه، ولا يرجعله الآن؟
+              الفرق {formatEGP(opts.excess?.amount ?? 0)}. يبقى على حسابه، ولا يرجعله الآن؟
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label>لو هيرجعله الآن: من أنهي وعاء</Label>
+            <Label>لو سيعيد له الآن: من أنهي وعاء</Label>
             <Select value={method} onValueChange={setMethod}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -103,7 +103,7 @@ export function useDocEditQuestions() {
           </div>
           <DialogFooter className="flex-wrap gap-2 sm:justify-start">
             <Button variant="secondary" onClick={() => { answers.current.excess = { action: "keep", amount: opts.excess!.amount }; finish(answers.current); }}>
-              يفضل على حسابه
+              يبقى على حسابه
             </Button>
             <Button onClick={() => { answers.current.excess = { action: "refund", amount: opts.excess!.amount, method }; finish(answers.current); }}>
               يرجعله {formatEGP(opts.excess?.amount ?? 0)} الآن

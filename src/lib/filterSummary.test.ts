@@ -19,7 +19,7 @@ describe("what the closed filter bar says", () => {
     expect(filterCount(f)).toBe(5);
   });
   it("screen fields without a label are counted too", () => {
-    expect(filterChips({ ...E, fromBranch: "out", partyId: "x" })).toEqual(["2 فلاتر تانية"]);
+    expect(filterChips({ ...E, fromBranch: "out", partyId: "x" })).toEqual(["2 فلاتر أخرى"]);
     expect(filterCount({ ...E, fromBranch: "out", partyId: "x" })).toBe(2);
   });
 });

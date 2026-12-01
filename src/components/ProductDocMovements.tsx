@@ -113,7 +113,7 @@ export function ProductDocMovements({ product, reloadKey }: { product: any; relo
   };
   const openChosen = () => {
     const list = chosen.map((l) => ({ path: pathOf(l), label: l.doc_number ?? l.kind })).filter((d): d is { path: string; label: string } => !!d.path);
-    if (!list.length) return toast.error("الحركات المحددة ملهاش مستند يتفتح");
+    if (!list.length) return toast.error("الحركات المحددة ليس لها مستند يتفتح");
     openDocs(list); toast.success(`تم فتح ${list.length} مستند فوق`);
   };
 

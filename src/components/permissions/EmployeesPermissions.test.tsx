@@ -61,7 +61,7 @@ describe("Employees permissions screen", () => {
     expect(screen.queryByRole("button", { name: /^المالك/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /المدير العام/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /مدير الفرع/ })).toBeNull(); // himself
-    expect(screen.getByText("المديرين والشركاء بيظبطهم صاحب الشركة بس.")).toBeInTheDocument();
+    expect(screen.getByText("المديرين والشركاء يضبطهم صاحب الشركة فقط.")).toBeInTheDocument();
   });
 
   it("the owner also sets the general manager (he starts with everything open)", async () => {
@@ -91,7 +91,7 @@ describe("Employees permissions screen", () => {
   it("toggling a page then saving sends ALL differences in one call", async () => {
     show("/admin/settings?tab=user-permissions&user=c1");
     fireEvent.click(await screen.findByRole("switch", { name: "إخفاء الرئيسية" }));
-    expect(screen.getByText(/فيه تغييرات لسه لم يتم حفظها/)).toBeInTheDocument();
+    expect(screen.getByText(/توجد تغييرات لم تُحفظ بعد/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_user_permissions", {
       p_user: "c1",
@@ -99,11 +99,11 @@ describe("Employees permissions screen", () => {
     }));
   });
 
-  it("«رجّعه للقالب» clears the differences, «فضّي التغييرات» brings back what is saved", async () => {
+  it("«أعده للقالب» clears the differences, «تفريغ التغييرات» brings back what is saved", async () => {
     show("/admin/settings?tab=user-permissions&user=c1");
-    fireEvent.click(await screen.findByRole("button", { name: /رجّعه للقالب/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /أعده للقالب/ }));
     expect(screen.getByText(/ممنوع استثناءً 0/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /فضّي التغييرات/ }));
+    fireEvent.click(screen.getByRole("button", { name: /تفريغ التغييرات/ }));
     expect(await screen.findByText(/ممنوع استثناءً 1/)).toBeInTheDocument();
   });
 
@@ -136,7 +136,7 @@ describe("Employees permissions screen", () => {
     fireEvent.click(await screen.findByRole("button", { name: /الحاج ناصر/ }));
     expect(screen.queryByRole("button", { name: /mohayassr07/ })).toBeNull();
     fireEvent.click(await screen.findByRole("tab", { name: /^العمليات/ }));
-    expect((await screen.findAllByRole("button", { name: /الشريك عرض بس/ }))[0]).toBeDisabled();
+    expect((await screen.findAllByRole("button", { name: /الشريك عرض فقط/ }))[0]).toBeDisabled();
   });
 
   it("a partner's login: new password through his partner record, and a link to his partner file", async () => {
@@ -153,22 +153,22 @@ describe("Employees permissions screen", () => {
   it("«حساب مراقبة جديد» lives in the employees list now", async () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: /حساب مراقبة جديد/ }));
-    expect(screen.getByLabelText("الإيميل")).toBeInTheDocument();
+    expect(screen.getByLabelText("البريد الإلكتروني")).toBeInTheDocument();
   });
 
   it("copies another employee through copy_user_permissions", async () => {
     show("/admin/settings?tab=user-permissions&user=c1");
-    fireEvent.click(await screen.findByRole("button", { name: /انسخ من موظف تاني/ }));
-    expect(screen.getByText("انسخ صلاحيات موظف تاني")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: /انسخ من موظف آخر/ }));
+    expect(screen.getByText("انسخ صلاحيات موظف آخر")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "انسخ" })).toBeDisabled();
   });
 
   it("per branch: hides the home page in سكة تلة only", async () => {
     show("/admin/settings?tab=user-permissions&user=c1");
-    const bar = await screen.findByRole("tablist", { name: "الفرع الذي بتظبطه" });
+    const bar = await screen.findByRole("tablist", { name: "الفرع الذي تضبطه" });
     expect(bar).toHaveTextContent("كل الفروع");
     fireEvent.click(screen.getByRole("tab", { name: /سكة تلة/ }));
-    expect(screen.getByText(/تضبط فرع «سكة تلة» بس/)).toBeInTheDocument();
+    expect(screen.getByText(/أنت تضبط فرع «سكة تلة» فقط/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("switch", { name: "إخفاء الرئيسية" }));
     expect(screen.getByRole("tab", { name: /سكة تلة · إدارة جزئية · 1 /u })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));

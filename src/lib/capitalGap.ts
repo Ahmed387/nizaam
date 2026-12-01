@@ -37,8 +37,8 @@ export function lineText(l: GapLine): string {
   switch (l.account_code) {
     case "3950": return "صافي الملك في الدفاتر يوم البداية — يتم نقل لرأس مال الشركاء";
     case "3100": return `${l.description || "رأس مال الشركاء"} (${side})`;
-    case "3800": return l.debit > 0 ? "خسائر قبل السيستم — يتم تسجيل تحت الأرباح المحتجزة بالسالب" : "أرباح محتجزة قبل السيستم (ربح قديم لسه متوزعش)";
-    case "3200": return l.description || "مسحوبات قبل السيستم";
+    case "3800": return l.debit >0 ? "خسائر قبل النظام — تُسجَّل تحت الأرباح المحتجزة بالسالب" : "أرباح محتجزة قبل النظام (ربح قديم لم يُوزَّع بعد)";
+    case "3200": return l.description || "مسحوبات قبل النظام";
     default: return l.description;
   }
 }

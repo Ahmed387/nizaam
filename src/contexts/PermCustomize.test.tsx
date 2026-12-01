@@ -69,7 +69,7 @@ describe("PermPart — customize on the page (owner)", () => {
     show("/branch/b1/dashboard?perm_for=u2");
     fireEvent.click(await screen.findByRole("button", { name: /إخفاء رصيد الخزينة عن mohayassr07/ }));
     expect(screen.getByText(/2 مخفي من 3/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "شوفها بعينه" }));
+    fireEvent.click(screen.getByRole("button", { name: "راجعها بعينه" }));
     expect(screen.queryByText("كارت رصيد الخزينة")).toBeNull();
     expect(screen.getByText("كارت مبيعات اليوم")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
@@ -86,12 +86,12 @@ describe("PermPart — customize on the page (owner)", () => {
   });
 });
 
-describe("per-branch customize («هذا الفرع بس»)", () => {
+describe("per-branch customize («هذا الفرع فقط»)", () => {
   beforeEach(() => { auth.isAdmin = true; auth.isOwner = true; rpc.mockReset(); rpc.mockResolvedValue({ data: 1, error: null }); sessionStorage.clear(); });
 
   it("with perm_scope=branch a hidden card is saved for this branch only", async () => {
     show("/branch/b1/dashboard?perm_for=u2&perm_scope=branch");
-    expect(await screen.findByRole("radio", { name: "هذا الفرع بس" })).toHaveAttribute("aria-checked", "true");
+    expect(await screen.findByRole("radio", { name: "هذا الفرع فقط" })).toHaveAttribute("aria-checked", "true");
     fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزينة عن mohayassr07/ }));
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_user_permissions", {
@@ -118,7 +118,7 @@ describe("customize a whole role on the page (owner 2026-10-25)", () => {
   it("?perm_role=cashier hides a card for every cashier — saved into the role", async () => {
     show("/branch/b1/dashboard?perm_role=cashier");
     expect(await screen.findByText(/تضبط دور «cashier» — يتم تطبيق على كل الموظفين الذين عليه/)).toBeInTheDocument();
-    expect(screen.queryByRole("radio", { name: "هذا الفرع بس" })).toBeNull(); // a role is for every branch
+    expect(screen.queryByRole("radio", { name: "هذا الفرع فقط" })).toBeNull(); // a role is for every branch
     fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزينة عن cashier/ }));
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
     await waitFor(() => expect(writes.find((w) => w.table === "role_permissions")).toMatchObject({

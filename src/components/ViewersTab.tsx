@@ -56,10 +56,10 @@ export function ViewersTab() {
 
   const create = async () => {
     const email = form.email.trim().toLowerCase();
-    if (!email || !form.password) return toast.error("ادخل الإيميل وكلمة المرور");
+    if (!email || !form.password) return toast.error("ادخل البريد الإلكتروني وكلمة المرور");
     if (form.password.length < 8 || !/[A-Za-z]/.test(form.password) || !/[0-9]/.test(form.password))
-      return toast.error("كلمة المرور لازم تكون 8 أحرف على الأقل وفيها حرف ورقم");
-    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return toast.error("اكتب إيميل صحيح زي name@company.com");
+      return toast.error("كلمة المرور يجب أن تكون 8 أحرف على الأقل وفيها حرف ورقم");
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return toast.error("اكتب بريد إلكتروني صحيح مثل name@company.com");
     setSaving(true);
     const { data, error } = await supabase.functions.invoke("manage-viewer", {
       body: { action: "create", email, password: form.password, name: form.name.trim() || email.split("@")[0] },
@@ -76,7 +76,7 @@ export function ViewersTab() {
   };
 
   const remove = async (userId: string, name: string) => {
-    if (!(await confirmAlert({ title: `حذف حساب المراقب "${name}"؟`, description: "هذه الخطوة غير هتترجع تاني — متأكد؟", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if (!(await confirmAlert({ title: `حذف حساب المراقب "${name}"؟`, description: "لا يمكن التراجع عن هذه الخطوة — هل أنت متأكد؟", confirmLabel: "نعم، امسح", cancelLabel: "لا، اتركها", tone: "danger" }))) return;
     const { data, error } = await supabase.functions.invoke("manage-viewer", {
       body: { action: "delete", user_id: userId },
     });
@@ -89,7 +89,7 @@ export function ViewersTab() {
 
   const changePwd = async () => {
     if (pwdDialog.password.length < 8 || !/[A-Za-z]/.test(pwdDialog.password) || !/[0-9]/.test(pwdDialog.password))
-      return toast.error("كلمة المرور لازم تكون 8 أحرف على الأقل وفيها حرف ورقم");
+      return toast.error("كلمة المرور يجب أن تكون 8 أحرف على الأقل وفيها حرف ورقم");
     const { data, error } = await supabase.functions.invoke("manage-viewer", {
       body: { action: "update_password", user_id: pwdDialog.userId, password: pwdDialog.password },
     });
@@ -107,8 +107,8 @@ export function ViewersTab() {
         <div>
           <h3 className="font-bold">حسابات المراقبة (Viewers)</h3>
           <p className="text-sm text-muted-foreground">
-            المراقب يقدر يشوف كل بيانات الشركة (الفواتير، المخزون، الخزينة، التقارير...) لكن غير سيستطيع يعدل أو يحذف أي شيء.
-            ممكن تضيف أكتر من حساب بإيميل وباسورد مختلف، ومجرد ما تحفظ يقدر يدخل علطول.
+            المراقب يقدر يرى كل بيانات الشركة (الفواتير، المخزون، الخزينة، التقارير...) لكن لن يستطيع يعدل أو يحذف أي شيء.
+يمكنك إضافة أكثر من حساب بعناوين بريد وكلمات مرور مختلفة، وبمجرد الحفظ يستطيع صاحب الحساب الدخول مباشرة.
           </p>
         </div>
       </div>
@@ -119,7 +119,7 @@ export function ViewersTab() {
           <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" placeholder="مثال: المحاسب القانوني" />
         </div>
         <div>
-          <Label>الإيميل *</Label>
+          <Label>البريد الإلكتروني *</Label>
           <Input dir="ltr" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5 text-right" placeholder="viewer@company.com" />
         </div>
         <div>
@@ -146,7 +146,7 @@ export function ViewersTab() {
               <thead className="bg-muted/40">
                 <tr>
                   <th className="text-right p-3">الاسم</th>
-                  <th className="text-right p-3">الإيميل</th>
+                  <th className="text-right p-3">البريد الإلكتروني</th>
                   <th className="text-right p-3">تاريخ الإنشاء</th>
                   <th className="text-right p-3 w-32">إجراءات</th>
                 </tr>

@@ -105,10 +105,10 @@ export function etaMessage(d: EtaPending, appUrl?: string): string {
     out.push("الأصناف:\n" + shown.join("\n"));
   }
   if ((d.type_name ?? "").toUpperCase() === "I") {
-    out.push(d.matched_number ? `في السيستم: ✅ مربوطة بفاتورة شراء ${esc(d.matched_number)}`
-      : d.match_mode === "ignore" ? "في السيستم: غير فاتورة شراء" : "في السيستم: ⚠️ غير متسجلة عندنا لسه");
+    out.push(d.matched_number ? `في النظام: ✅ مربوطة بفاتورة شراء ${esc(d.matched_number)}`
+      : d.match_mode === "ignore" ? "في النظام: غير فاتورة شراء" : "في النظام: ⚠️ غير مسجلة لدينا بعد");
   }
-  if (appUrl) out.push(`<a href="${esc(appUrl)}/admin/eta-invoices/${esc(d.id)}">افتحها في السيستم</a>`);
+  if (appUrl) out.push(`<a href="${esc(appUrl)}/admin/eta-invoices/${esc(d.id)}">افتحها في النظام</a>`);
   return out.join("\n");
 }
 
@@ -217,13 +217,13 @@ export function docCaption(p: DocPayload, appUrl?: string): string {
   } else {
     const { sum, text } = paidWith(p.payments);
     let line = `الإجمالي: <b>${money(p.total)}</b>`;
-    if (sum > 0) line += ` — ${p.doc_type === "sale_return" || p.doc_type === "purchase" ? "تم دفع" : "اتقبض"} معاه ${money(sum)} (${esc(text)})`;
+    if (sum > 0) line += ` — ${p.doc_type === "sale_return" || p.doc_type === "purchase" ? "تم دفع" : "قُبض"} معه ${money(sum)} (${esc(text)})`;
     if (p.doc_type === "sale" && Number(p.total ?? 0) - sum > 0.009) line += ` — آجل ${money(Number(p.total ?? 0) - sum)}`;
     out.push(line);
     if (p.extra?.on_invoice) out.push(`على فاتورة: ${esc(p.extra.on_invoice)}`);
   }
   out.push(`بواسطة: ${esc(p.employee ?? "—")} — ${dayText(p.date)} ${timeText(p.created_at)}`);
-  if (appUrl && p.link) out.push(`<a href="${esc(appUrl)}${esc(p.link)}">افتحه في السيستم</a>`);
+  if (appUrl && p.link) out.push(`<a href="${esc(appUrl)}${esc(p.link)}">افتحه في النظام</a>`);
   return out.join("\n");
 }
 
@@ -235,6 +235,6 @@ export function cancelMessage(p: DocPayload, appUrl?: string): string {
     `السبب: ${esc(p.cancel?.reason || "—")}`,
     `ألغاه: ${esc(p.cancel?.by ?? "—")} — ${dayText(p.cancel?.at)} ${timeText(p.cancel?.at)}`,
   ];
-  if (appUrl && p.link) out.push(`<a href="${esc(appUrl)}${esc(p.link)}">افتحه في السيستم</a>`);
+  if (appUrl && p.link) out.push(`<a href="${esc(appUrl)}${esc(p.link)}">افتحه في النظام</a>`);
   return out.join("\n");
 }

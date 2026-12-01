@@ -112,12 +112,12 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                   <tr className={`border-b border-border ${pick ? "cursor-pointer hover:bg-primary/5" : ""}`} data-testid={`card-channel-${v.method}`}
                     role={pick ? "button" : undefined} tabIndex={pick ? 0 : undefined} onClick={pick}
                     onKeyDown={pick ? (e) => { if (e.key === "Enter") pick(); } : undefined}
-                    title={`${v.meaning ?? `الذي دخل وطلع من ${name} في هذه الفترة`} — اضغط تشوف حركاته`}>
+                    title={`${v.meaning ?? `الذي دخل وطلع من ${name} في هذه الفترة`} — اضغط ترى حركاته`}>
                     <td className="px-2 py-2.5 font-semibold">
                       <span className="flex items-center gap-1.5">
                         {list.length > 0 ? (
                           <button type="button" aria-expanded={isOpen} data-testid={`vessel-toggle-${v.method}`} onClick={(e) => { stop(e); toggle(v.method); }}
-                            title={isOpen ? "اقفل الحسابات" : "افتح وشوف الأرقام الذي جوّا هذا الوعاء"} className="rounded p-0.5 hover:bg-muted">
+                            title={isOpen ? "أغلق الحسابات" : "افتح وشوف الأرقام الذي جوّا هذا الوعاء"} className="rounded p-0.5 hover:bg-muted">
                             <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? "" : "rotate-90"}`} />
                           </button>
                         ) : <span className="w-5" />}
@@ -126,7 +126,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                         <span onClick={stop}><MetricHint label={`شرح ${name}`}
                           meaning={v.meaning ?? `«${name}»: رصيده الآن، واللي دخل وطلع منه في الفترة التي فوق، وعمولاته.`}
                           source="حركات خزينة الفرع الذي طريقة دفعها هذا الوعاء، وحسابات الوعاء، وسطور العمولة."
-                          formula="صافي الفترة = دخل − خرج — الرصيد الآن من أول يوم ومش يتم تغييره بالفلتر" /></span>
+                          formula="صافي الفترة = المقبوضات − المدفوعات — أما الرصيد فمن أول يوم ولا يتغير بالفلتر" /></span>
                       </span>
                     </td>
                     <td className={`${cell} font-bold ${v.balance < 0 ? "text-destructive" : ""}`}>{formatEGP(v.balance)}</td>
@@ -148,7 +148,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                         <td colSpan={6} className="px-8 py-2">
                           <div className={`flex justify-between gap-2 ${pickRow ? "cursor-pointer rounded hover:bg-primary/5" : ""}`} role={pickRow ? "button" : undefined}
                             tabIndex={pickRow ? 0 : undefined} onClick={pickRow} onKeyDown={pickRow ? (e) => { if (e.key === "Enter") pickRow(); } : undefined}
-                            data-testid={`vessel-row-${r.vessel_account_id ?? `${v.method}-none`}`} title={pickRow ? "اضغط تشوف حركات هذا الرقم" : undefined}>
+                            data-testid={`vessel-row-${r.vessel_account_id ?? `${v.method}-none`}`} title={pickRow ? "اضغط ترى حركات هذا الرقم" : undefined}>
                             <span className="truncate">{r.holder_name}{r.account_number && <span className="text-xs text-muted-foreground" dir="ltr"> {r.account_number}</span>}</span>
                             <span className={`tabular-nums font-semibold ${Number(r.balance) < 0 ? "text-destructive" : ""}`}>{formatEGP(Number(r.balance))}</span>
                           </div>
@@ -182,8 +182,8 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
         </PermTable>
       </div>
       <p className="mt-2 text-[11px] text-muted-foreground" data-testid="vessels-hidden-note">
-        {hidden > 0 && `${hidden} ${hidden === 1 ? "وعاء غير ظاهر" : "أوعية غير ظاهرة"} لأن لا يوجد رصيد ولا حركة ولا عمولة — ستظهر لوحدها أول ما يبقى فيها رقم. `}
-        الرصيد هنا للفرع هذا بس، والليميت على مستوى الشركة كلها لأن الحساب واحد. العمولة يكتبها الذي بيعمل العملية، والكاش ملوش عمولة.
+        {hidden > 0 && `${hidden} ${hidden === 1 ? "وعاء غير ظاهر" : "أوعية غير ظاهرة"} لأن لا يوجد رصيد ولا حركة ولا عمولة — ستظهر تلقائياً بمجرد أن يبقى فيها رقم. `}
+        الرصيد هنا للفرع هذا فقط، والليميت على مستوى الشركة كلها لأن الحساب واحد. العمولة يكتبها الذي يعمل العملية، والنقد ليس له عمولة.
       </p>
       <VesselAccountsPdfDialog open={pdfOpen} onOpenChange={setPdfOpen} usage={usage} labels={labels} />
     </div></PermCard>

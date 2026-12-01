@@ -67,7 +67,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
     });
     setBusy(false);
     if (error) return toast.error(error.message);
-    toast.success(`تم تسجيل ${data?.return_number ?? ""}: ${t.lines} صنف رجع للمخزن، و ${formatEGP(t.price)} ${mode === "refund" ? "تم رد للعميل" : "اتحطت تحت حسابه"}`);
+    toast.success(`تم تسجيل ${data?.return_number ?? ""}: ${t.lines} صنف عاد للمخزن، و ${formatEGP(t.price)} ${mode === "refund" ? "تم رد للعميل" : "وُضعت تحت حسابه"}`);
     onDone?.();
     onClose();
   };
@@ -78,8 +78,8 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
         <DialogHeader>
           <DialogTitle>مردود فاتورة قبل 2026</DialogTitle>
           <DialogDescription>
-            للحاجة التي تم بيعها قبل 2026 (مالهاش فاتورة على السيستم). الصنف يعود للمخزن بالتكلفة التي هتكتبها، والفرق بين
-            السعر والتكلفة يتم احتسابه على أرباح السنين الذين فاتت — مبيعات وربح 2026 ما بيتغيروش.
+            للحاجة التي تم بيعها قبل 2026 (ليس لها فاتورة على النظام). الصنف يعود للمخزن بالتكلفة التي هتكتبها، والفرق بين
+            السعر والتكلفة يتم احتسابه على أرباح السنين الذين فاتت — مبيعات وربح 2026 ما لا يتغيرون.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -87,7 +87,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
           <div><Label>تاريخ المردود</Label><Input type="date" value={date} min="2026-01-01" max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} /></div>
         </div>
         <div className="space-y-2">
-          <Label>الأصناف الذي رجعت</Label>
+          <Label>الأصناف الذي عادت</Label>
           {lines.map((l, i) => {
             const hits = l.product_id ? [] : matchProducts(q[i] ?? "", products, 8);
             return (
@@ -126,13 +126,13 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
               </div>
             );
           })}
-          <Button variant="outline" size="sm" onClick={() => setLines((ls) => [...ls, { ...EMPTY }])}><Plus className="w-4 h-4 ml-1" /> صنف تاني</Button>
+          <Button variant="outline" size="sm" onClick={() => setLines((ls) => [...ls, { ...EMPTY }])}><Plus className="w-4 h-4 ml-1" /> صنف آخر</Button>
         </div>
         <div className="rounded-lg border p-3 space-y-2">
           <div className="text-sm font-semibold">الأموال ({formatEGP(t.price)})</div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant={mode === "refund" ? "default" : "outline"} onClick={() => setMode("refund")}>ترجعله الآن</Button>
-            <Button size="sm" variant={mode === "account" ? "default" : "outline"} onClick={() => setMode("account")}>تفضل تحت حسابه</Button>
+            <Button size="sm" variant={mode === "account" ? "default" : "outline"} onClick={() => setMode("account")}>تبقى تحت حسابه</Button>
           </div>
           <div className="max-w-xs">
             <Label className="text-xs">من / في أنهي وعاء</Label>

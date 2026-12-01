@@ -119,7 +119,7 @@ export function EditPaymentDialog({ open, onOpenChange, target, maxAllowed, invo
       toast.success(changes.length ? "تم تعديل الدفعة ✅" : "تم الحفظ (لا يوجد تغيير يُذكر)", {
         description: changes.length
           ? `${changes.join(" • ")} — الخزينة وحساب الطرف تم ضبطه تلقائي`
-          : "الحسابات زي ما هي",
+          : "الحسابات كما هي",
         duration: 8000,
       });
       onOpenChange(false);

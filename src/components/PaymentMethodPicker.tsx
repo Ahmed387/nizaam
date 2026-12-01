@@ -153,7 +153,7 @@ export function PaymentMethodPicker({
               )}
             </div>
             <div>
-              <Label>{direction === "in" ? "حسابنا الذي الأموال وصلت عليه" : direction === "both" ? "الحساب الذي هتوصل عليه (الفرع التاني)" : methodReceiverLabel(value.method)} *</Label>
+              <Label>{direction === "in" ? "حسابنا الذي الأموال وصلت عليه" : direction === "both" ? "الحساب الذي ستصل عليه (الفرع الآخر)" : methodReceiverLabel(value.method)} *</Label>
               {direction === "in" || direction === "both" ? (
                 <VesselAccountSelect disabled={disabled} method={value.method} className="mt-1.5"
                                      value={value.transfer_to_account}

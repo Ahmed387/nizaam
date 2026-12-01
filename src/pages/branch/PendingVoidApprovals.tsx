@@ -157,8 +157,8 @@ export default function PendingVoidApprovals() {
           <div className="space-y-2 text-sm">
             <p className="text-muted-foreground">
               {decision?.type === "approve"
-                ? "هيتم عكس الدفعة بالكامل من الخزينة والدفتر العام، والقسط سيعود معلّق."
-                : "الدفعة ستبقى زي ما هي والطلب سيتم إغلاقه كمرفوض."}
+                ? "سيتم عكس الدفعة بالكامل من الخزينة والدفتر العام، والقسط سيعود معلّق."
+                : "الدفعة ستبقى كما هي والطلب سيتم إغلاقه كمرفوض."}
             </p>
             <div className="rounded-md bg-surface-2 p-3">
               <span className="text-muted-foreground block text-xs mb-1">سبب أمين الصندوق</span>

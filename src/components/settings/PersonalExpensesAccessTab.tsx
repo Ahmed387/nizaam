@@ -91,8 +91,8 @@ export function PersonalExpensesAccessTab() {
   const revoke = async (d: Delegate) => {
     const ok = await confirmAlert({
       title: "إلغاء الصلاحية؟",
-      description: `هيتم سحب صلاحية «${d.full_name || d.email}» على المصاريف والإيداعات الشخصية فوراً.`,
-      confirmLabel: "أيوه، اسحب الصلاحية",
+      description: `سيتم سحب صلاحية «${d.full_name || d.email}» على المصاريف واليداعات الشخصية فوراً.`,
+      confirmLabel: "نعم، اسحب الصلاحية",
       tone: "danger",
     });
     if (!ok) return;
@@ -127,7 +127,7 @@ export function PersonalExpensesAccessTab() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-right">
             <ShieldCheck className="w-5 h-5 text-primary" />
-            منح صلاحية الوصول للمصاريف والإيداعات الشخصية
+            منح صلاحية الوصول للمصاريف واليداعات الشخصية
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">

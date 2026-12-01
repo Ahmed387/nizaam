@@ -26,13 +26,13 @@ describe("documentEdit (0141 / 0141b)", () => {
   it("sale kept return: 5 fridges, 2 back, edited to 1", () => {
     const m = returnEditEffect("sale", [{ name: "تلاجة", oldQty: 5, newQty: 1, returnedQty: 2 }], { newTotal: 10000, paid: 50000, returned: 20000 });
     expect(m[0]).toBe("سيعود للمخزن 1 «تلاجة» زيادة عن الذي تم بيعه");
-    expect(m[1]).toContain("العميل هيبقى له");
+    expect(m[1]).toContain("العميل سيصبح له");
   });
 
   it("purchase kept return: 10 screens, 4 back, stock 6, edited to 3 → stock −1, supplier owes 1,000", () => {
     const m = returnEditEffect("purchase", [{ name: "شاشة", oldQty: 10, newQty: 3, returnedQty: 4, stock: 6 }], { newTotal: 3000, paid: 0, returned: 4000 });
     expect(m[0]).toBe("المخزن سيقل 7 «شاشة» أيضاً ويبقى −1");
-    expect(m[1]).toContain("المورد هيبقى عليه لنا");
+    expect(m[1]).toContain("المورد سيصبح عليه لنا");
     expect(m[1]).toContain("1,000");
   });
 
@@ -70,7 +70,7 @@ describe("restore from «الملغاة» (0142)", () => {
     const p = restorePayload("invoice", "i1", { action: "collect", method: "cash" }, 1250);
     expect(p.rpc).toBe("restore_invoice");
     expect((p.args as any).p_money).toEqual({ action: "collect", method: "cash" });
-    expect(p.diff?.[1]).toContain("هيدفع");
+    expect(p.diff?.[1]).toContain("سيدفع");
     expect(restorePayload("voucher", "v1", null).args).toEqual({ p_voucher_id: "v1" });
   });
 });
@@ -90,7 +90,7 @@ describe("restore from «الملغاة» — returns and purchases (0146)", () 
   });
   it("the request card says what happens to the money", () => {
     expect(restorePayload("shipment", "s1", { action: "pay" }).diff).toContain("الأموال ستظهر للمورد اليوم");
-    expect(restorePayload("shipment", "s1", { action: "debt" }).diff).toContain("الأموال تفضل علينا للمورد");
+    expect(restorePayload("shipment", "s1", { action: "debt" }).diff).toContain("الأموال تبقى علينا للمورد");
   });
 });
 
@@ -102,12 +102,12 @@ describe("restore a purchase the supplier refunded — three choices, each with 
     expect(c.map((x) => x.action)).toEqual(["pay", "as_before", "keep"]);
     expect(c[0].effect).toContain("اليوم");
     expect(c[1].effect).toContain("يوم الاسترداد");
-    expect(c[2].effect).toMatch(/الخزينة زي ما هي/);
+    expect(c[2].effect).toMatch(/الخزينة كما هي/);
     expect(c[2].effect).toContain("علينا له");
     expect(c[2].effect).toContain("200");
     expect(c.every((x) => !x.disabled)).toBe(true);
   });
-  it("no supplier on the invoice → «تفضل علينا» is closed (nobody to owe)", async () => {
+  it("no supplier on the invoice → «تبقى علينا» is closed (nobody to owe)", async () => {
     const { restoreChoices } = await import("./documentEdit");
     const keep = restoreChoices("shipment", { ...po578, contact_id: null }).find((x) => x.action === "keep");
     expect(keep?.disabled).toBe(true);
@@ -116,7 +116,7 @@ describe("restore a purchase the supplier refunded — three choices, each with 
   it("the request card carries the choice and its effect; the server gets action 'keep'", () => {
     const p = restorePayload("shipment", "s1", { action: "keep" }, 0, po578);
     expect((p.args as any).p_money).toEqual({ action: "keep" });
-    expect(p.diff?.[1]).toContain("تفضل معانا وتبقى علينا له");
+    expect(p.diff?.[1]).toContain("تبقى معنا وتبقى علينا له");
     expect(p.diff?.[1]).toContain("علينا له");
   });
   it("void and sale invoice keep two choices with effects; nothing to ask = no choices", async () => {

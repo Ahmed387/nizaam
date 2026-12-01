@@ -93,7 +93,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
       let failed = 0;
       if (makesAdvance && repayMode !== "profit" && r.advance_id) {
         try { await setPartnerAdvanceRepay(r.advance_id, repayMode, Number(monthly || 0)); }
-        catch (e: any) { toast.error(`السحب تم تسجيله، بس طريقة السداد ماتسجلتش: ${e.message} — غيّرها من «السلف» في صفحته`); }
+        catch (e: any) { toast.error(`تم تسجيل السحب، لكن طريقة السداد لم تُسجَّل: ${e.message} — عدّلها من «السلف» في صفحته`); }
       }
       if (files.length) {
         const { data } = await supabase.from("partner_transactions").select("id").eq("related_treasury_id", r.treasury_id).order("created_at").limit(1);
@@ -103,7 +103,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
         }
       }
       toast.success(isIn ? `تم تسجيل مساهمة ${formatEGP(amt)} لـ ${name}` : `تم تسجيل سحب ${formatEGP(amt)}: ${withdrawalSentence(r)}`);
-      if (failed) toast.error(`${failed} مرفق مترفعش — ارفعه من زرار 📎 جنب الحركة`);
+      if (failed) toast.error(`${failed} مرفق لم يُرفع — ارفعه من زر 📎 بجانب الحركة`);
       onDone();
       onClose();
     } catch (e: any) {
@@ -115,7 +115,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
   const Icon = isIn ? ArrowUpCircle : ArrowDownCircle;
   const sources: { v: WithdrawSource; t: string; d: string }[] = [
-    { v: "profit", t: "من الربح", d: "نسبته تفضل زي ما هي. الذي فوق صافي ربحه يبقى سلفة لوحده." },
+    { v: "profit", t: "من الربح", d: "نسبته تبقى كما هي. الذي فوق صافي ربحه يبقى سلفة تلقائياً." },
     { v: "capital", t: "من رأس ماله", d: "رأس ماله ونسبته من الربح يقلوا من الشهر الذي تختاره." },
     { v: "split", t: "جزء وجزء", d: "جزء من رأس ماله والباقي من الربح." },
   ];
@@ -154,8 +154,8 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
           {!isIn && (
             <section>
-              <div className="text-sm font-semibold mb-2">هذا السحب من إيه؟</div>
-              <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="السحب من إيه">
+              <div className="text-sm font-semibold mb-2">هذا السحب من أي حساب؟</div>
+              <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="السحب من ماذا">
                 {sources.map((o) => (
                   <button key={o.v} type="button" role="radio" aria-checked={source === o.v} data-testid={`pm-source-${o.v}`} onClick={() => setSource(o.v)}
                     className={`rounded-xl border-2 p-3 text-right transition ${source === o.v ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}>
@@ -177,7 +177,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
           {makesAdvance && (
             <section className="rounded-xl border border-warning/40 bg-warning/5 p-3 space-y-2" data-testid="pm-repay">
-              <div className="text-sm font-semibold">هذا السحب هيعمل سلفة {formatEGP(split.advance)} — تتسد كيف؟</div>
+              <div className="text-sm font-semibold">هذا السحب سيعمل سلفة {formatEGP(split.advance)} — تتسد كيف؟</div>
               <RepayModeFields mode={repayMode} setMode={setRepayMode} monthly={monthly} setMonthly={setMonthly} remaining={split.advance} isEmployee={isEmployee} />
               {cards.partner.max_advance != null && <div className="text-[11px] text-muted-foreground">الحد الأقصى لسلفه {formatEGP(Number(cards.partner.max_advance))} — عليه الآن {formatEGP(advNow)}</div>}
             </section>

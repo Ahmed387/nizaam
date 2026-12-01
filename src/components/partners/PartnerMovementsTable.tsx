@@ -64,7 +64,7 @@ export function PartnerMovementsTable({ rows, branchName, methodName, canWrite, 
     <>
       <Tabs value={tab} onValueChange={(v) => setTab(v as "live" | "cancelled")}>
         <TabsList>
-          <TabsTrigger value="live">الشغالة ({split.live.length})</TabsTrigger>
+          <TabsTrigger value="live">النشطة ({split.live.length})</TabsTrigger>
           <TabsTrigger value="cancelled">الملغاة ({split.cancelled.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="live">{table(split.live, false)}</TabsContent>
@@ -75,11 +75,11 @@ export function PartnerMovementsTable({ rows, branchName, methodName, canWrite, 
         <ReasonDialog
           title={`إلغاء ${moveLabel(cancelling)} ${formatEGP(cancelling.amount)}`}
           description={cancelling.existing ? "الحركة يتم إزالته من حسابه — لا توجد خزينة ولا قيد يتعكس. ستجدها في «الملغاة»."
-            : "الأموال تعود للخزينة في نفس يوم الحركة، والقيد يتم عكسه. لو السحب عمل سلفة، السلفة يتم إلغاؤه معاه."}
+            : "الأموال تعود للخزينة في نفس يوم الحركة، والقيد يتم عكسه. لو السحب عمل سلفة، السلفة يتم إلغاؤه معه."}
           confirm="الغي الحركة"
           onClose={() => setCancelling(null)}
           onConfirm={async (reason) => {
-            try { await cancelPartnerTransaction(cancelling.id, reason); toast.success("اتلغت الحركة"); setCancelling(null); onChanged(); }
+            try { await cancelPartnerTransaction(cancelling.id, reason); toast.success("أُلغيت الحركة"); setCancelling(null); onChanged(); }
             catch (e: any) { toast.error(e.message); }
           }}
         />

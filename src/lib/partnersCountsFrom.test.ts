@@ -41,6 +41,6 @@ describe("delete / archive a partner (0295)", () => {
     expect(archiveProblem(zero)).toBeNull();
     expect(archiveProblem({ ...zero, capital: 5000 })).toContain("اسحبه");
     expect(archiveProblem({ ...zero, profit: -10 })).toContain("صفّيه");
-    expect(archiveProblem({ ...zero, advances: 1 })).toContain("اتسدّ");
+    expect(archiveProblem({ ...zero, advances: 1 })).toContain("سُدّد");
   });
 });

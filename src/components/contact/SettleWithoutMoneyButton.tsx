@@ -81,7 +81,7 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
     const problem = settleProblem(input, cairoTodayDay());
     if (problem) return toast.error(problem);
     if (direction && !directionAllowed(sd, direction, net)) return toast.error("هذا الاتجاه عكس رصيده في هذا الفرع");
-    if (isOver && !over) return toast.error("المبلغ أكبر من رصيده — اختر: لحد الصفر بس ولا كمّل ويقلب");
+    if (isOver && !over) return toast.error("المبلغ أكبر من رصيده — اختر: حتى الصفر فقط ولا كمّل ويقلب");
     const send = isOver && over === "zero" ? { ...input, amount: Math.abs(net) } : input;
     setBusy(true);
     try {
@@ -125,7 +125,7 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
             ) : (
               <>
                 <div>
-                  <Label>الفرع (الذي له فيه رصيد بس)</Label>
+                  <Label>الفرع (الذي له فيه رصيد فقط)</Label>
                   <div className="mt-1">
                     <BranchBalancePick prefix="swm" value={branchId} onPick={setBranchId} text={(n) => balanceText(sd, n)}
                       items={withBal.map((b) => ({ id: b.branch_id, name: b.branch, net: Number(b[sd]) }))} />
@@ -160,7 +160,7 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
                   <div className="rounded-md border border-warning/50 bg-warning/5 p-2 space-y-2" data-testid="swm-over">
                     <div className="font-semibold">المبلغ {formatEGP(amt)} أكبر من رصيده ({balanceText(sd, net)}) — أنت تقرر:</div>
                     <ChoiceCards prefix="swm-over" value={over} onPick={setOver} options={[
-                      { value: "zero", title: `سوّي لحد الصفر بس (${formatEGP(Math.abs(net))})`, note: "رصيده يبقى صفر، والباقي ما يتسجلش." },
+                      { value: "zero", title: `سوّي حتى الصفر فقط (${formatEGP(Math.abs(net))})`, note: "رصيده يبقى صفر، والباقي ما يتسجلش." },
                       { value: "flip", title: `كمّل بـ ${formatEGP(amt)} ويقلب`, note: `رصيده يبقى ${balanceText(sd, balanceAfter(net, amt))}.` },
                     ]} />
                   </div>

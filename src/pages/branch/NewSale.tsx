@@ -124,7 +124,7 @@ export default function NewSale() {
   const customersRef = useRef<any[]>([]);
   customersRef.current = customers;
   const [customerId, setCustomerId] = useState<string>("");
-  const [methodOptions, setMethodOptions] = useState<PaymentMethodOption[]>([{ value: "cash", label: "💵 كاش", is_builtin: true, is_enabled: true }]);
+  const [methodOptions, setMethodOptions] = useState<PaymentMethodOption[]>([{ value: "cash", label: "💵 نقدي", is_builtin: true, is_enabled: true }]);
 
 
   const [busy, setBusy] = useState(false);
@@ -249,7 +249,7 @@ export default function NewSale() {
       try {
         const s = await getOpenShift(branchId);
         if (!s) {
-          toast.error("لازم تفتح وردية قبل البدء في البيع");
+          toast.error("يجب أن تفتح وردية قبل البدء في البيع");
           nav(`/branch/${branchId}/shifts/open`, {
             replace: true,
             state: { returnTo: `/branch/${branchId}/sales/new` },
@@ -261,12 +261,12 @@ export default function NewSale() {
         const maxHrs = scheds[branchId]?.auto_close_hours ?? 16;
         const hrs = hoursOpen(s.opened_at);
         if (hrs >= maxHrs) {
-          toast.error(`الوردية مفتوحة من ${Math.floor(hrs)} ساعة — لازم تقفلها قبل ما تكمل بيع`);
+          toast.error(`الوردية مفتوحة من ${Math.floor(hrs)} ساعة — يجب أن تقفلها قبل أن تكمل بيع`);
           nav(`/branch/${branchId}/shifts/close`, { replace: true });
           return;
         }
         if ((s as any).opening_status && (s as any).opening_status !== "accepted") {
-          toast.error("العهدة لسه غير معتمدة من الإدارة — البيع متوقف");
+          toast.error("العهدة لم تُعتمد من الإدارة بعد — البيع متوقف");
           nav(`/branch/${branchId}/shifts/open`, { replace: true });
           return;
         }
@@ -308,7 +308,7 @@ export default function NewSale() {
 
   const addNewCustomer = async () => {
     if (!newCust.name.trim()) return toast.error("الاسم مطلوب");
-    if (!tenantId) return toast.error("لا يوجد حساب مرتبط — جرّب تعمل تسجيل خروج ودخول تاني");
+    if (!tenantId) return toast.error("لا يوجد حساب مرتبط — جرّب تعمل تسجيل خروج ودخول مرة أخرى");
     setSavingCust(true);
     const { data, error } = await saveContact(null, {
       type: "customer",
@@ -700,7 +700,7 @@ export default function NewSale() {
     setReservations((prev) => ({ ...prev, [p.id]: { reservation_id: res.reservation_id!, expires_at: res.expires_at! } }));
     if (res.negative) {
       toast.warning(`«${p.name}» غير موجود بالكمية هذه في المخزن — سيتم بيع بالسالب`, {
-        description: "التكلفة مؤقتاً بآخر سعر شراء، وبتتصحح لوحدها أول ما البضاعة توصل الفرع.", duration: 6000,
+        description: "التكلفة مؤقتاً بآخر سعر شراء، وبتتصحح تلقائياً بمجرد أن البضاعة توصل الفرع.", duration: 6000,
       });
     }
     if (existing) {
@@ -973,11 +973,11 @@ export default function NewSale() {
         const gate = await fetchSaleGate(branchId);
         if (!gate.allowed) {
           if (gate.reason === "handover_pending")
-            return toast.error("العهدة لسه غير معتمدة من الإدارة — غير هينفع تصدر فاتورة");
+            return toast.error("العهدة لم تُعتمد من الإدارة بعد — لا يمكن إصدار فاتورة");
           if (gate.reason === "soft_close")
-            return toast.error("الوردية قربت تخلص — البيع تم إيقافه، صفّي الدرج واقفل الوردية");
+            return toast.error("الوردية قاربت على النفاد — البيع تم إيقافه، سوِّ الصندوق وأغلق الوردية");
           if (gate.reason === "no_shift")
-            return toast.error("لازم تفتح وردية قبل البدء في البيع");
+            return toast.error("يجب أن تفتح وردية قبل البدء في البيع");
         }
       } catch { /* لو البوابة فشلت مانوقفش البيع */ }
     }
@@ -1077,7 +1077,7 @@ export default function NewSale() {
         p_total: total,
         p_payment_method: primaryMethod,
         p_items: items as any,
-        p_payments: payments.map(({ proof_files: _pf, ...p }) => ({ ...p, received_by_name: profile?.name ?? p.received_by_name })), // دائمًا قائمة (قد تكون فارغة) — لا افتراض كاش؛ المستلم = الحساب الذي داخل (السيرفر بيكتبه أيضاً)
+        p_payments: payments.map(({ proof_files: _pf, ...p }) => ({ ...p, received_by_name: profile?.name ?? p.received_by_name })), // دائمًا قائمة (قد تكون فارغة) — لا افتراض للدفع النقدي؛ المستلم = الحساب الذي داخل (السيرفر بيكتبه أيضاً)
         p_vat_rate: vatEnabled ? Number(vatRate) || 0 : 0,
         p_vat_amount: vatAmount,
         p_invoice_date: invoiceDate || null,
@@ -1229,7 +1229,7 @@ export default function NewSale() {
       }
       case "remove_last": { const k = lastItemKey(); if (k) updateQty(k, 0); return; }
       case "save": case "save_print":
-        if (!canSubmit) { toast.error(items.length ? "الفاتورة لسه غير جاهزة للحفظ — راجع المبالغ أو الخصم" : "أضف منتجات أولاً"); return; }
+        if (!canSubmit) { toast.error(items.length ? "الفاتورة غير جاهزة للحفظ بعد — راجع المبالغ أو الخصم" : "أضف منتجات أولاً"); return; }
         printAfterSaveRef.current = action === "save_print";
         submit();
         return;
@@ -1261,7 +1261,7 @@ export default function NewSale() {
           </Button>
           {myShiftOpen && (
             <Button variant="outline" onClick={() => nav(`/branch/${branchId}/shifts/close`)}>
-              <DoorClosed className="w-4 h-4 me-1" /> قفل الوردية
+              <DoorClosed className="w-4 h-4 me-1" /> إغلاق الوردية
             </Button>
           )}
         </>} />
@@ -1431,7 +1431,7 @@ export default function NewSale() {
 
               <TabsContent value="catalog" className="m-0 space-y-2">
                 <div className="text-xs text-muted-foreground">
-                  لو الصنف غير موجود في المخزن، ابحث في كتالوج الموردين واعمل حجز للعميل لحد ما البضاعة توصل.
+                  لو الصنف غير موجود في المخزن، ابحث في كتالوج الموردين واعمل حجز للعميل حتى البضاعة توصل.
                 </div>
                 <div className="relative">
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -1882,7 +1882,7 @@ export default function NewSale() {
 
             {payments.length === 0 ? (
               <div className="text-xs text-muted-foreground p-4 rounded-lg bg-surface-2 text-center border border-dashed border-border">
-                💵 الافتراضي: المبلغ كله كاش.<br/>
+                💵 الافتراضي: المبلغ كله نقداً.<br/>
                 اضغط <b>«إضافة دفعة»</b> لاختيار طريقة أخرى أو لتقسيم المبلغ.
               </div>
             ) : (
@@ -2170,7 +2170,7 @@ export default function NewSale() {
             {lossItems.length > 0 && (
               <div data-testid="below-cost-box" className={`mt-3 p-3 rounded-lg text-xs ${hasLoss ? "bg-destructive/10 border border-destructive/30 text-destructive" : "bg-warning/10 border border-warning/40 text-warning"}`}>
                 <div className="flex items-center gap-2 font-bold mb-1">
-                  <AlertTriangle className="w-4 h-4" /> {hasLoss ? "غير ممكن إصدار الفاتورة" : "بيع بأقل من سعر الشراء"}
+                  <AlertTriangle className="w-4 h-4" /> {hasLoss ? "لا يمكن إصدار الفاتورة" : "بيع بأقل من سعر الشراء"}
                 </div>
                 <div>المنتجات التالية يتم بيعه بأقل من سعر الشراء:</div>
                 <ul className="mt-1 list-disc list-inside">
@@ -2178,7 +2178,7 @@ export default function NewSale() {
                 </ul>
                 <div className="mt-1">{hasLoss
                   ? "عدّل السعر أو خفّض الخصم — البيع بأقل من سعر الشراء محتاج صلاحية يفتحها المالك."
-                  : "مسموحلك — والمالك هيوصله إشعار بالفاتورة هذه."}</div>
+                  : "مسموحلك — والمالك سيصله إشعار بالفاتورة هذه."}</div>
               </div>
             )}
 

@@ -22,7 +22,7 @@ const OPEN_EVENT = "nizam:global-search";
 /** The header button (mounted in both the mobile and the desktop header) — it only opens the one dialog. */
 export function GlobalSearchButton() {
   return (
-    <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))} title="بحث في السيستم كله (Ctrl+K)">
+    <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))} title="بحث في النظام كله (Ctrl+K)">
       <Search className="w-4 h-4" />
       <span className="hidden md:inline text-xs">بحث</span>
       <kbd className="hidden md:inline rounded border bg-muted px-1 text-[10px]" dir="ltr">Ctrl K</kbd>
@@ -84,7 +84,7 @@ export function GlobalSearch() {
     <>
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ(""); }}>
         <DialogContent className="overflow-hidden p-0 max-w-xl" dir="rtl">
-          <DialogTitle className="sr-only">بحث في السيستم كله</DialogTitle>
+          <DialogTitle className="sr-only">بحث في النظام كله</DialogTitle>
           <CommandPrimitive shouldFilter={false} className="flex flex-col" loop>
             <div className="flex items-center gap-2 border-b px-3">
               <Search className="w-4 h-4 text-muted-foreground shrink-0" />

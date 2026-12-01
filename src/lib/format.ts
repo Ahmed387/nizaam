@@ -129,7 +129,7 @@ export const balanceLabel = (
   balance: number | null | undefined,
 ): { label: string; amount: number; tone: "good" | "bad" | "neutral" } => {
   const v = Number(balance ?? 0);
-  if (v > 0) return { label: "لك رصيد عنده", amount: Math.abs(v), tone: "good" };
+  if (v > 0) return { label: "لك رصيد لديه", amount: Math.abs(v), tone: "good" };
   if (v < 0) return { label: "عليك له", amount: Math.abs(v), tone: "bad" };
   return { label: "لا توجد مديونية", amount: 0, tone: "neutral" };
 };

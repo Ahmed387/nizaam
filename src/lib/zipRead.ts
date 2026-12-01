@@ -29,7 +29,7 @@ export async function readZip(file: Blob): Promise<ZipEntry[]> {
   const dec = new TextDecoder();
   const out: ZipEntry[] = [];
   for (let n = 0; n < count; n++) {
-    if (u32(view, p) !== 0x02014b50) throw new Error("الـ zip فيه جزء بايظ");
+    if (u32(view, p) !== 0x02014b50) throw new Error("الـ zip فيه جزء تالف");
     const method = u16(view, p + 10);
     const csize = u32(view, p + 20);
     const size = u32(view, p + 24);

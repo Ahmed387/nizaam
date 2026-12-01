@@ -567,8 +567,8 @@ export default function HistoricalAnalytics({ embedded = false }: { embedded?: b
         ) : !invoices.length && !vouchers.length ? (
           <div className="rounded-2xl border border-dashed p-12 text-center space-y-3">
             <History className="w-10 h-10 mx-auto text-muted-foreground" />
-            <div className="font-semibold">الأرشيف فاضي</div>
-            <p className="text-sm text-muted-foreground">ارفع ملفات الإكسيل التاريخية لكل فرع لأن تشوف التحليلات.</p>
+            <div className="font-semibold">الأرشيف فارغ</div>
+            <p className="text-sm text-muted-foreground">ارفع ملفات الإكسيل التاريخية لكل فرع لأن ترى التحليلات.</p>
             <Button onClick={() => setUploadOpen(true)}><Upload className="w-4 h-4 ml-1" /> رفع أول ملف</Button>
           </div>
         ) : (

@@ -61,8 +61,8 @@ export default function SetupWizard() {
     }
     if (step === 3 && partners.length) {
       if (partners.some(p => !p.name.trim())) return "كل الشركاء محتاجين أسماء";
-      if (Math.abs(totalCap - 100) > 0.01) return `مجموع نسب رأس المال = ${totalCap}% (لازم = 100%)`;
-      if (Math.abs(totalOp - 100) > 0.01) return `مجموع نسب التشغيل = ${totalOp}% (لازم = 100%)`;
+      if (Math.abs(totalCap - 100) > 0.01) return `مجموع نسب رأس المال = ${totalCap}% (يجب = 100%)`;
+      if (Math.abs(totalOp - 100) > 0.01) return `مجموع نسب التشغيل = ${totalOp}% (يجب = 100%)`;
     }
     if (step === 4) {
       if (!admin.name.trim()) return "اسم المدير مطلوب";
@@ -218,7 +218,7 @@ export default function SetupWizard() {
                 ))}
               </div>
               <div className="text-sm text-muted-foreground bg-muted/40 rounded-lg p-3">
-                💡 هيتم إنشاء أكواد الفروع تلقائياً (FR-001, FR-002, …)
+                💡 سيتم إنشاء أكواد الفروع تلقائياً (FR-001, FR-002, …)
               </div>
             </div>
           )}
@@ -229,7 +229,7 @@ export default function SetupWizard() {
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-xl font-bold mb-1">الشركاء</h2>
-                  <p className="text-sm text-muted-foreground">اختياري — لو الشركة فرد واحد سيبها كما هي</p>
+                  <p className="text-sm text-muted-foreground">اختياري — لو الشركة فرد واحد اتركها كما هي</p>
                 </div>
                 <Button size="sm" onClick={() => setPartners([...partners, { name: "", capital_share: 0, operating_share: 0, initial_capital: 0 }])}>
                   <Plus className="w-4 h-4 ml-1" /> إضافة شريك
@@ -341,7 +341,7 @@ export default function SetupWizard() {
                 </div>
               </div>
               <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 text-sm">
-                <p className="font-semibold mb-2">💫 التوليد التلقائي هيشمل:</p>
+                <p className="font-semibold mb-2">💫 التوليد التلقائي سيشمل:</p>
                 <ul className="space-y-1 text-muted-foreground">
                   <li>✓ دليل حسابات كامل (60+ حساب) — Chart of Accounts</li>
                   <li>✓ {branches.length} فرع مع خزائن</li>

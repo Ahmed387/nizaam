@@ -186,7 +186,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
         <div className="mb-3 rounded-lg border border-warning/40 bg-warning/10 p-3 flex items-start gap-2">
           <CalendarOff className="w-5 h-5 text-warning shrink-0 mt-0.5" />
           <div className="text-sm">
-            <div className="font-bold">الفرع مقفول في هذا اليوم</div>
+            <div className="font-bold">الفرع مغلق في هذا اليوم</div>
             <div className="text-muted-foreground">{branchOff} — الغياب في هذا اليوم غير محسوب على الموظفين، واليوم هذا مستبعد من أيام العمل.</div>
           </div>
         </div>
@@ -197,7 +197,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
 
       <div className="mb-3 text-xs text-muted-foreground">
         أيام العمل الفعلية من بداية الشهر حتى {formatDate(date)}: <b className="text-foreground">{monthWorkingDays}</b> يوم
-        (بعد استبعاد الإجازات الأسبوعية والإغلاق الاستثنائي) — نسبة الالتزام محسوبة على هذه الأيام بس.
+        (بعد استبعاد الإجازات الأسبوعية والإغلاق الاستثنائي) — نسبة الالتزام محسوبة على هذه الأيام فقط.
       </div>
 
       <DataTable
@@ -259,7 +259,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
             },
           },
           {
-            key: "presence", header: "تواجد على السيستم (اليوم)",
+            key: "presence", header: "تواجد على النظام (اليوم)",
             render: (e: any) => {
               if (!e.user_id) return <span className="text-xs text-muted-foreground">بدون دخول</span>;
               const p = presence[e.user_id];
@@ -320,7 +320,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
                     <Button
                       size="icon" variant="ghost"
                       className="h-10 w-10 text-info hover:bg-info/10"
-                      title="استخدم وقت أول دخول للسيستم"
+                      title="استخدم وقت أول دخول للنظام"
                       onClick={() => upsert(e.id, { check_in: p!.last_login_at, status: computeLate(p!.last_login_at!, e) ?? "present" })}
                     >
                       <Zap className="w-6 h-6" />
@@ -395,7 +395,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
   if (embedded) return body;
   return (
     <BranchLayout>
-      <PageHeader title="الحضور والمرتبات" subtitle="سجّل حضور كل يوم من التقويم، والمرتب يتم احتسابه لوحده" />
+      <PageHeader title="الحضور والمرتبات" subtitle="سجّل حضور كل يوم من التقويم، والمرتب يتم احتسابه تلقائياً" />
       {body}
     </BranchLayout>
   );

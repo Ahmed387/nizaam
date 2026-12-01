@@ -49,12 +49,12 @@ export default function ArchivePage() {
   const restoreContact = async (r: any) => {
     const { error } = await (supabase.rpc as any)("restore_contact", { p_id: r.id });
     if (error) return toast.error(error.message);
-    toast.success(`رجع الحساب «${r.name}»`); load();
+    toast.success(`عاد الحساب «${r.name}»`); load();
   };
   const restoreProduct = async (r: any) => {
     const { error } = await (supabase.rpc as any)("restore_product", { _product_id: r.id });
     if (error) return toast.error(error.message);
-    toast.success(`رجع الصنف «${r.name}»`); load();
+    toast.success(`عاد الصنف «${r.name}»`); load();
   };
   const typeName = (t: string) => (t === "customer" ? "عميل" : t === "supplier" ? "مورد" : "عميل ومورد");
 
@@ -74,7 +74,7 @@ export default function ArchivePage() {
               { key: "type", header: "طبيعة الحساب", render: (r: any) => typeName(r.type) },
               { key: "phone", header: "التليفون", render: (r: any) => <span dir="ltr">{r.phone ?? "—"}</span> },
               { key: "branch", header: "الفرع", render: (r: any) => r.branches?.name ?? "—" },
-              { key: "why", header: "السبب", render: (r: any) => (r.merged_into ? "تم دمج في حساب تاني" : "أرشفة") },
+              { key: "why", header: "السبب", render: (r: any) => (r.merged_into ? "تم دمج في حساب آخر" : "أرشفة") },
               { key: "act", header: "الإجراءات", filter: false, render: (r: any) => (canInBranch("customers.delete", r.branch_id ?? null) && !r.merged_into ? (
                 <Button size="sm" variant="outline" className="h-8 gap-1 text-success border-success/40" onClick={() => restoreContact(r)}><ArchiveRestore className="w-4 h-4" /> استرجاع</Button>
               ) : null) },

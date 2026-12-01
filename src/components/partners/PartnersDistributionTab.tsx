@@ -70,7 +70,7 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
     } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
   };
   const cancel = async (reason: string) => {
-    try { await cancelPeriodShares(from, to, reason); toast.success("اتلغت مرتبات الفترة"); setAsking(false); await loadPreview(); load(); setStepKey((k) => k + 1); }
+    try { await cancelPeriodShares(from, to, reason); toast.success("أُلغيت مرتبات الفترة"); setAsking(false); await loadPreview(); load(); setStepKey((k) => k + 1); }
     catch (e: any) { toast.error(e.message); }
   };
 
@@ -122,7 +122,7 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
       <Card>
         <CardHeader>
           <CardTitle>خطوة 1: سجّل مرتبات الشركاء للفترة</CardTitle>
-          <p className="text-xs text-muted-foreground">يتم خصم من ربح الفترة الأول (مصروف مرتبات) — والتوزيع غير هيقبل فترة فيها مرتب شريك غير متسجل.</p>
+          <p className="text-xs text-muted-foreground">تُخصم من ربح الفترة أولاً (مصروف مرتبات) — ولا يقبل التوزيع فترةً فيها مرتب شريك غير مسجّل.</p>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid grid-cols-2 gap-3 max-w-md">
@@ -182,7 +182,7 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
         <CardHeader>
           <CardTitle>خطوة 2: وزّع الباقي على الشركا</CardTitle>
           <p className="text-xs text-muted-foreground">
-            النظام بيقترح النسب حسب رأس مال كل واحد في كل شهر — وانت تكتب النسبة أو المبلغ الذي تحبه لكل شريك. السلف المفتوحة يتم خصمه من نصيبه الأول.
+يقترح النظام النسب حسب رأس مال كل شريك في كل شهر — وتكتب أنت النسبة أو المبلغ الذي تريده لكل شريك. وتُخصم السلف المفتوحة من نصيبه أولاً.
           </p>
         </CardHeader>
         <CardContent><PeriodSplit from={from} to={to} reloadKey={stepKey} onDone={load} /></CardContent>

@@ -73,12 +73,12 @@ export function PackSizeButton({ product, onDone }: { product: any; onDone?: () 
   const [busy, setBusy] = useState(false);
   const save = async () => {
     const n = parseInt(size) || 0;
-    if (n < 1) return toast.error("عدد القطع لازم يكون 1 أو أكتر");
+    if (n < 1) return toast.error("عدد القطع يجب أن يكون 1 أو أكثر");
     setBusy(true);
     try {
       const { error } = await (supabase.rpc as any)("set_product_pack", { p_product: product.id, p_size: n, p_name: name.trim() || null, p_pack_price: Number(price) > 0 ? Number(price) : null });
       if (error) throw error;
-      toast.success(n > 1 ? `${name || "كرتونة"} «${product.name}» = ${n} قطعة` : "الصنف بقى بالقطعة بس");
+      toast.success(n > 1 ? `${name || "كرتونة"} «${product.name}» = ${n} قطعة` : "الصنف إذن بالقطعة فقط");
       setOpen(false); onDone?.();
     } catch (e: any) { toast.error(e?.message ?? "تعذر الحفظ"); } finally { setBusy(false); }
   };
@@ -93,17 +93,17 @@ export function PackSizeButton({ product, onDone }: { product: any; onDone?: () 
           <DialogHeader>
             <DialogTitle>وحدة الصنف</DialogTitle>
             <DialogDescription>
-              المخزون والأسعار والفواتير تبقى بالقطعة. هنا بتحدد الكرتونة فيها كام قطعة لأن الكميات تتعرض وتتكتب بالكرتونة أيضاً. يتم تطبيق على نفس الكود في كل الفروع.
+يبقى المخزون والأسعار والفواتير بالقطعة. هنا تحدد عدد القطع في الكرتونة لأن الكميات تُعرض وتُكتب بالكرتونة أيضاً. ويُطبَّق ذلك على الرمز نفسه في كل الفروع.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div><Label>اسم الوحدة الكبيرة</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="كرتونة" className="mt-1.5" /></div>
-            <div><Label>فيها كام قطعة (1 = بالقطعة بس)</Label><Input type="number" min={1} value={size} onChange={(e) => setSize(e.target.value)} className="mt-1.5" /></div>
+            <div><Label>فيها كام قطعة (1 = بالقطعة فقط)</Label><Input type="number" min={1} value={size} onChange={(e) => setSize(e.target.value)} className="mt-1.5" /></div>
             <div>
               <Label>سعر بيع ال{name || "كرتونة"} (اختياري)</Label>
               <Input type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} className="mt-1.5"
                 placeholder={`${((parseInt(size) || 1) * (Number(product?.selling_price) || 0)).toLocaleString("en-US")} — محسوب من سعر القطعة`} />
-              <p className="mt-1 text-[11px] text-muted-foreground">سعر القطعة {Number(product?.selling_price || 0).toLocaleString("en-US")}. سيبه فاضي والسيستم يحسب ال{name || "كرتونة"} = عدد القطع × سعر القطعة. اكتب سعر لو ال{name || "كرتونة"} لها سعر مخصوص.</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">سعر القطعة {Number(product?.selling_price || 0).toLocaleString("en-US")}. اتركه فارغ والنظام يحسب ال{name || "كرتونة"} = عدد القطع × سعر القطعة. اكتب سعر لو ال{name || "كرتونة"} لها سعر مخصوص.</p>
             </div>
           </div>
           <DialogFooter className="gap-2">

@@ -93,7 +93,7 @@ export default function AgingReport() {
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-lg flex items-center gap-2">
             {isD ? <ArrowDownLeft className="w-5 h-5 text-success" /> : <ArrowUpRight className="w-5 h-5 text-destructive" />}
-            {isD ? "حسابات مدينة — لنا عندهم" : "حسابات دائنة — علينا لهم"}
+            {isD ? "حسابات مدينة — لنا لديهم" : "حسابات دائنة — علينا لهم"}
             {sums.b4 > 0 && <Badge variant="destructive" className="mr-2"><AlertTriangle className="w-3 h-3 ml-1" />أكثر من 120 يوم</Badge>}
           </CardTitle></CardHeader>
           <CardContent>
@@ -139,7 +139,7 @@ export default function AgingReport() {
   return (
     <AdminLayout>
       <div dir="rtl" className="text-right space-y-6">
-        <PageHeader title={fin("aging")} subtitle={`رصيد كل حساب وبقاله قد إيه مدين أو دائن — ${asOf && asOf < cairoTodayDay() ? "حتى " + formatDate(asOf) : "اليوم"} — ${branchLabel}`} />
+        <PageHeader title={fin("aging")} subtitle={`رصيد كل حساب وبقاله قد ماذا مدين أو دائن — ${asOf && asOf < cairoTodayDay() ? "حتى " + formatDate(asOf) : "اليوم"} — ${branchLabel}`} />
 
         <Card>
           <CardContent className="pt-6 flex flex-wrap gap-4 items-end">
@@ -162,7 +162,7 @@ export default function AgingReport() {
               <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث..." />
             </div>
             <p className="text-xs text-muted-foreground w-full">
-              الرصيد = الحساب الجاري (نفس رصيد صفحة العملاء والموردين). «بقاله» = من آخر مرة الرصيد اتقلب أو اتصفّر لحد هذا التاريخ. اضغط على كارت المدة لأن تفلتر بيه.
+              الرصيد = الحساب الجاري (نفس رصيد صفحة العملاء والموردين). «بقاله» = من آخر مرة الرصيد اتقلب أو اتصفّر حتى هذا التاريخ. اضغط على كارت المدة لأن تفلتر بيه.
             </p>
           </CardContent>
         </Card>

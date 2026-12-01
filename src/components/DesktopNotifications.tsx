@@ -21,7 +21,7 @@ export default function DesktopNotifications() {
         <div className="flex-1 text-sm">
           <div className="font-bold">فعّل تنبيهات الورديات</div>
           <div className="text-muted-foreground text-xs mt-0.5">
-            سيصلك تنبيه على الجهاز مع صوت قبل قفل الوردية أو لو وردية تم إغلاقها تلقائيًا.
+            سيصلك تنبيه على الجهاز مع صوت قبل إغلاق الوردية أو لو وردية تم إغلاقها تلقائيًا.
           </div>
           <div className="flex gap-2 mt-2">
             <Button size="sm" onClick={request}>تفعيل</Button>

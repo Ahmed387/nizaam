@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { keepProductAdvice, levelToSend, monthLabel, movedLines, oldCodeNote } from "./productMerge";
 
-describe("«دمج صنف تاني» helpers (0298)", () => {
+describe("«دمج صنف آخر» helpers (0298)", () => {
   it("keeps the code with more documents, then more stock", () => {
     expect(keepProductAdvice({ documents: 80, quantity: 0 }, { documents: 3, quantity: 50 }).keepThis).toBe(true);
     expect(keepProductAdvice({ documents: 3, quantity: 50 }, { documents: 80, quantity: 0 }).keepThis).toBe(false);
@@ -20,7 +20,7 @@ describe("«دمج صنف تاني» helpers (0298)", () => {
       { key: "stock_movements", label: "حركات مخزون", count: 40 },
       { key: "invoice_items", label: "سطور فواتير بيع", count: 12 },
       { key: "new_table", label: "new_table", count: 2 },
-      { key: "renamed_rows", label: "فروع كان فيها الكود القديم بس (خد الكود الباقي)", count: 1 },
+      { key: "renamed_rows", label: "فروع كان فيها الكود القديم فقط (خذ الكود الباقي)", count: 1 },
     ]);
     expect(movedLines(null)).toEqual([]);
   });
@@ -36,8 +36,8 @@ describe("«دمج صنف تاني» helpers (0298)", () => {
   it("says where the old code goes (owner «ب» + «اقتراحك تمام»)", () => {
     const base = { from: { sku: "273", name: "a", rows: 3 } };
     expect(oldCodeNote({ ...base, after: { sku: "1412", name: "x", min_stock_level: 0, low_stock_alert: 0, old_code_in_legacy: true, legacy_rows: 3, legacy_full: 0 } }))
-      .toMatch(/273 هيتحط في خانة «الكود القديم»/);
+      .toMatch(/273 سيوضع في خانة «الكود القديم»/);
     expect(oldCodeNote({ ...base, after: { sku: "1412", name: "x", min_stock_level: 0, low_stock_alert: 0, old_code_in_legacy: false, legacy_rows: 1, legacy_full: 2 } }))
-      .toMatch(/مليانة في 2 فرع — الكود 273 سيتم تسجيله في سجل الدمج بس/);
+      .toMatch(/ممتلئة في 2 فرع — الكود 273 سيتم تسجيله في سجل الدمج فقط/);
   });
 });

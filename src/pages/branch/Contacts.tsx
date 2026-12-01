@@ -120,9 +120,9 @@ export default function Contacts() {
     setBalanceFilters((prev) => prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k]);
   // the account's ONE balance (owner 2026-11-12 «حساب جاري»): مدين / دائن / صفر — plus the instalments that are late
   const BALANCE_LABELS: Record<BalanceKey, string> = {
-    debit: "مدين (لنا عنده)", credit: "دائن (علينا له)", zero: "رصيده صفر", overdue: "عليهم أقساط متأخرة",
-    owe_us: "عملاء عليهم أموال لنا", customer_advance: "عملاء لهم مقدم عندنا", we_owe: "موردين لهم أموال علينا",
-    supplier_advance: "موردين لينا عندهم مقدم", settled: "حساباتهم مسددة",
+    debit: "مدين (لنا لديه)", credit: "دائن (علينا له)", zero: "رصيده صفر", overdue: "عليهم أقساط متأخرة",
+    owe_us: "عملاء عليهم أموال لنا", customer_advance: "عملاء لهم مقدم لدينا", we_owe: "موردين لهم أموال علينا",
+    supplier_advance: "موردين لنا لديهم مقدم", settled: "حساباتهم مسددة",
   };
   const isManager = hasRole("branch_manager");
   // 0262 (owner 2026-11-18): the buttons follow «العملاء والموردين» — يضيف / يعدل / يلغي — in this branch; the server checks
@@ -293,7 +293,7 @@ export default function Contacts() {
   const saveOpening = async (contactId: string) => {
     if (!canOpening || openingNow === null || !openingChanged(opening, openingNow)) return;
     const { error } = await saveContactOpening(contactId, opening);
-    if (error) toast.error(`الحساب تم حفظه، بس الرصيد الافتتاحي ماتسجلش: ${error}`);
+    if (error) toast.error(`تم حفظ الحساب، لكن الرصيد الافتتاحي لم يُسجَّل: ${error}`);
     else toast.success("تم تسجيل الرصيد الافتتاحي");
   };
 
@@ -306,12 +306,12 @@ export default function Contacts() {
     const { data } = await q;
     if (!data?.length) return true;
     return confirmAlert({
-      title: "هذا الرقم مستخدم قبل هكذا 📞",
+      title: "هذا الرقم مستخدم من قبل 📞",
       description: `فيه ${data.length === 1 ? "" : data.length + " "}${data.length === 1 ? "حساب" : "حسابات"} بنفس التليفون: ${data
         .map((c: any) => `${c.name} (${c.type === "supplier" ? "مورد" : "عميل"})`)
         .join("، ")}. تحب تكمّل الحفظ أيضاً؟`,
-      confirmLabel: "أيوه، كمّل",
-      cancelLabel: "لأ، هعدّله",
+      confirmLabel: "نعم، كمّل",
+      cancelLabel: "لا، هعدّله",
       tone: "warning",
     });
   };
@@ -438,7 +438,7 @@ export default function Contacts() {
           value={Math.abs((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0))}
           tone={netKind((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0)) === "credit" ? "destructive" : netKind((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0)) === "debit" ? "success" : "primary"}
           icon={<Wallet />}
-          metricHint={{ meaning: "الفرق بين الكارتين: مدين (أخضر) = لنا أكتر من الذي علينا، دائن (أحمر) = علينا أكتر.", source: "الكارتين الذين قبله.", formula: "إجمالي الدائن − إجمالي المدين" }}
+          metricHint={{ meaning: "الفرق بين الكارتين: مدين (أخضر) = لنا أكثر من الذي علينا، دائن (أحمر) = علينا أكثر.", source: "الكارتين الذين قبله.", formula: "إجمالي الدائن − إجمالي المدين" }}
         />
       </div>
 
@@ -518,7 +518,7 @@ export default function Contacts() {
             <Button size="sm" variant="outline" className="h-7 gap-1" onClick={() => {
               const list = selRows.slice(0, OPEN_DOCS_MAX).map((r) => ({ path: `/branch/${branchId}/contacts/${r.id}`, label: r.name }));
               openDocs(list);
-              if (selRows.length > OPEN_DOCS_MAX) toast.info(`تم فتح أول ${OPEN_DOCS_MAX} بس — أقصى عدد تابات`);
+              if (selRows.length > OPEN_DOCS_MAX) toast.info(`تم فتح أول ${OPEN_DOCS_MAX} فقط — أقصى عدد تابات`);
               if (list[0]) nav(list[0].path);
             }}><Layers className="h-3.5 w-3.5" />فتح الكل</Button>
             <Button size="sm" variant="outline" className="h-7 gap-1" onClick={async () => {
@@ -736,7 +736,7 @@ export default function Contacts() {
               <Input dir="ltr" className="text-right mt-1.5" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             </div>
             <div>
-              <Label>الإيميل <span className="text-xs text-muted-foreground">(اختياري — لإرسال الفواتير وكشف الحساب)</span></Label>
+              <Label>البريد الإلكتروني <span className="text-xs text-muted-foreground">(اختياري — لإرسال الفواتير وكشف الحساب)</span></Label>
               <Input type="email" dir="ltr" className="text-right mt-1.5" placeholder="name@example.com"
                 value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </div>

@@ -63,7 +63,7 @@ export function TwoFactorTab() {
   };
 
   const removeFactor = async (id: string) => {
-    if (!(await confirmAlert({ title: "تأكيد إلغاء المصادقة الثنائية؟ هذا سيقلّل من حماية حسابك.", description: "هذا سيقلّل حماية حسابك.", confirmLabel: "أيوه، الغيها", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if (!(await confirmAlert({ title: "تأكيد إلغاء المصادقة الثنائية؟ هذا سيقلّل من حماية حسابك.", description: "هذا سيقلّل حماية حسابك.", confirmLabel: "نعم، الغيها", cancelLabel: "لا، اتركها", tone: "danger" }))) return;
     const { error } = await supabase.auth.mfa.unenroll({ factorId: id });
     if (error) return toast.error(error.message);
     toast.success("تم إلغاء التفعيل");

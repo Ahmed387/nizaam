@@ -221,7 +221,7 @@ export default function NewSaleReturn() {
         .eq("id", editId).maybeSingle();
       if (!r) { toast.error("المردود غير موجود"); return; }
       if (!canEditReturn(r as any, canInBranch("returns.update", branchId!))) {
-        toast.error("هذا المردود لا يمكن يتعدل (ملغي، أو قبل 2026، أو غير معاك صلاحية «تعديل المردودات»)");
+        toast.error("هذا المردود لا يمكن يتعدل (ملغي، أو قبل 2026، أو غير معك صلاحية «تعديل المردودات»)");
         nav(`/branch/${branchId}/sale-returns/${editId}`);
         return;
       }
@@ -334,12 +334,12 @@ export default function NewSaleReturn() {
     }
     if (editId && !editReason.trim()) return toast.error("اكتب سبب التعديل");
     for (const l of activeLines) {
-      if (l.unit_refund < 0 || l.unit_refund > l.max_unit + 0.005) return toast.error(`سعر «${l.product_name}» لازم يبقى من 0 لحد سعره في الفاتورة (${formatEGP(l.max_unit)})`);
+      if (l.unit_refund < 0 || l.unit_refund > l.max_unit + 0.005) return toast.error(`سعر «${l.product_name}» يجب أن يبقى من 0 حتى سعره في الفاتورة (${formatEGP(l.max_unit)})`);
     }
     const fullDiff = editId && editOld ? fullEditDiff(oldAmounts.current, activeLines.map((l) => ({ product_id: l.product_id, product_name: l.product_name, quantity: l.quantity, unit: l.unit_refund })), formatEGP, Object.fromEntries(lines.map((l) => [l.product_id, l.product_name]))) : [];
-    if (editId && editOld && fullDiff.length === 0 && !window.confirm("الكميات والأسعار زي ما هي — تحفظ التعديل (السبب / الملاحظات / طريقة الرد) أيضاً؟")) return;
+    if (editId && editOld && fullDiff.length === 0 && !window.confirm("الكميات والأسعار كما هي — تحفظ التعديل (السبب / الملاحظات / طريقة الرد) أيضاً؟")) return;
     if (!asDraft) {
-      if (!mixedValid) return toast.error("مجموع التوزيع لازم يساوي إجمالي المردود");
+      if (!mixedValid) return toast.error("مجموع التوزيع يجب أن يساوي إجمالي المردود");
       const needsRef = refundMode === "transfer" || (refundMode === "mixed" && transferPart > 0);
       // 0244: رقم العملية optional; the company account is required when the vessel has accounts
       if (needsRef && methodRequiresReference(transferMethod)
@@ -347,7 +347,7 @@ export default function NewSaleReturn() {
         return toast.error("اختر حسابنا الذي الأموال تم تحويلها منه" );
       if (refundMode === "balance" && !customer) return toast.error("لا يمكن الإضافة لحساب العميل (الفاتورة نقدي)");
       if (refundMode === "mixed" && balancePart > 0 && !customer) return toast.error("لا يمكن الإضافة لحساب العميل (الفاتورة نقدي)");
-      if (refundMode === "mixed" && cashPart > 0 && transferPart > 0) return toast.error("الأموال الذي هتترجع بطريقة واحدة (كاش أو تحويل) — والباقي ينزل من حسابه");
+      if (refundMode === "mixed" && cashPart > 0 && transferPart > 0) return toast.error("الأموال الذي ستعود بطريقة واحدة (نقداً أو تحويلاً) — والباقي ينزل من حسابه");
 
       // Return-window policy (skipped when this call is already an approved owner override, and for an edit:
       // the return already exists and only the owner edits)
@@ -469,7 +469,7 @@ export default function NewSaleReturn() {
         description:
           `عدد الأصناف: ${activeLines.length}` +
           (appliedToDebt > 0 ? ` • تم خصمه من الدين: ${formatEGP(appliedToDebt)}` : "") +
-          (cashBack > 0 ? ` • تم رده كاش من الخزينة: ${formatEGP(cashBack)}` : ""),
+          (cashBack > 0 ? ` • تم ردّه نقداً من الخزينة: ${formatEGP(cashBack)}` : ""),
       });
       setSavedNumber(number);
       setPrintOpen(true);
@@ -565,8 +565,8 @@ export default function NewSaleReturn() {
 
       {editId && editOld && (
         <div dir="rtl" className="mb-4 rounded-xl border-2 border-primary/40 bg-primary/5 p-4 text-sm font-medium space-y-1">
-          <div className="font-extrabold text-primary">✏️ بتعدّل المردود {editOld.number} — قيمته {formatEGP(editOld.total)} — بتاريخ {formatDate(editOld.day)}</div>
-          <div>الذي سيحدث لما تحفظ: المردود القديم سيتم إلغاؤه (يبقى في القايمة ملغي) وهيتسجّل مردود جديد بنفس التاريخ وبنفس الفاتورة. في هذا اليوم الخزينة والمخزن والقيد هيبيّنوا الفرق بس.</div>
+          <div className="font-extrabold text-primary">✏️ تعدّل المردود {editOld.number} — قيمته {formatEGP(editOld.total)} — بتاريخ {formatDate(editOld.day)}</div>
+          <div>الذي سيحدث عندما تحفظ: المردود القديم سيتم إلغاؤه (يبقى في القائمة ملغي) وهيتسجّل مردود جديد بنفس التاريخ وبنفس الفاتورة. في هذا اليوم الخزينة والمخزن والقيد هيبيّنوا الفرق فقط.</div>
         </div>
       )}
 
@@ -639,7 +639,7 @@ export default function NewSaleReturn() {
             )}
             {invoice && (
               <div className="text-xs text-success flex items-center gap-1">
-                <Link2 className="w-3 h-3" /> مرتبط بفاتورة بيع — المنتجات والأسعار اتملت تلقائياً
+                <Link2 className="w-3 h-3" />مرتبط بفاتورة بيع — امتلأت المنتجات والأسعار تلقائياً
               </div>
             )}
           </div>
@@ -758,7 +758,7 @@ export default function NewSaleReturn() {
               <Label>{customer ? `العميل سيأخذ ${formatEGP(total)} أموال، ولا تنزل من حسابه؟ *` : "طريقة الاسترداد *"}</Label>
               {customer && accountNet != null && accountNet > 0.005 && refundMode !== "balance" && (cashPart + transferPart) > 0 && (
                 <div className="rounded-md border border-warning/50 bg-warning/10 p-2 text-xs flex flex-wrap items-center justify-between gap-2">
-                  <span>العميل عليه <b>{formatEGP(accountNet)}</b> — الأفضل تنزل المردود من حسابه بدل ما ترجعله أموال.</span>
+                  <span>العميل عليه <b>{formatEGP(accountNet)}</b> — الأفضل تنزل المردود من حسابه بدلاً من أن ترجعله أموال.</span>
                   <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => setRefundMode("balance")}>نزّلها من حسابه</Button>
                 </div>
               )}
@@ -856,11 +856,11 @@ export default function NewSaleReturn() {
                 {(() => {
                   const d = fullEditDiff(oldAmounts.current, lines.filter((l) => l.quantity > 0).map((l) => ({ product_id: l.product_id, product_name: l.product_name, quantity: l.quantity, unit: l.unit_refund })), formatEGP, Object.fromEntries(lines.map((l) => [l.product_id, l.product_name])));
                   return d.length === 0
-                    ? <div className="text-xs text-muted-foreground">الكميات والأسعار زي ما هي</div>
+                    ? <div className="text-xs text-muted-foreground">الكميات والأسعار كما هي</div>
                     : d.map((t) => <div key={t} className="text-xs" data-testid="return-edit-diff">{t}</div>);
                 })()}
                 <Label className="text-xs">سبب التعديل *</Label>
-                <Textarea rows={2} value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="مثال: العميل رجّع الكنكة بس والغسالة تم تسجيلها بالغلط" />
+                <Textarea rows={2} value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="مثال: العميل أعد الكنكة فقط والغسالة تم تسجيلها بالغلط" />
               </div>
             )}
             <div className="grid grid-cols-1 gap-2">

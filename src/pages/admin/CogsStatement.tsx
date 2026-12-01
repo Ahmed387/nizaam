@@ -76,7 +76,7 @@ export function CogsStatementView({ from, to, branch }: StatementProps) {
                 {n(d.other) !== 0 && line("حركات مخزون أخرى", n(d.other), { sign: "+" })}
                 {line("البضاعة المتاحة للبيع", n(d.available), { bold: true })}
                 {line("مخزون آخر المدة", -n(d.closing), { sign: "−" })}
-                {line("تكلفة البضاعة المباعة", n(d.cogs), { bold: true, note: `تكلفة التي تم بيعه ${formatEGP(n(d.sold_at_cost))} − تكلفة التي رجع من العملاء ${formatEGP(n(d.customer_returns))}` })}
+                {line("تكلفة البضاعة المباعة", n(d.cogs), { bold: true, note: `تكلفة التي تم بيعه ${formatEGP(n(d.sold_at_cost))} − تكلفة التي عاد من العملاء ${formatEGP(n(d.customer_returns))}` })}
               </TableBody>
             </Table>
           </CardContent>

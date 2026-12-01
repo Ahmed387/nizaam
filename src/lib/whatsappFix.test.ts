@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { phoneProblem, contactFixPath, fixParams, afterPhoneSaved, waReady, withoutWaReady } from "./whatsappFix";
 
-describe("زرار الواتساب لما الرقم غير موجود (owner 2026-11-19)", () => {
+describe("زر الواتساب عندما الرقم غير موجود (owner 2026-11-19)", () => {
   it("phoneProblem: none / missing / a landline that WhatsApp can't open", () => {
     expect(phoneProblem("01001234567")).toBeNull();
     expect(phoneProblem("٠١٠٠١٢٣٤٥٦٧")).toBeNull();

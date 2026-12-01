@@ -30,7 +30,7 @@ const Page = () => (
     <StatCard label="صافي الربح" value="10" icon={null} />
     <StatCard label="عدد الفواتير" value="3" icon={null} />
     <Tabs defaultValue="a">
-      <TabsList><TabsTrigger value="a">تاب أ</TabsTrigger><TabsTrigger value="b">تاب ب</TabsTrigger></TabsList>
+      <TabsList><TabsTrigger value="a">تبويب أ</TabsTrigger><TabsTrigger value="b">تبويب ب</TabsTrigger></TabsList>
       <TabsContent value="a">محتوى أ</TabsContent>
       <TabsContent value="b">محتوى ب</TabsContent>
     </Tabs>
@@ -42,7 +42,7 @@ const Page = () => (
     <Card><CardHeader><CardTitle>أعلى العملاء</CardTitle></CardHeader><CardContent>محتوى الكارت</CardContent></Card>
     {autoButtons(<div><Button>تصدير Excel</Button><Button>موظف جديد</Button></div>)}
     <PermPart page="dashboard" part="collections" group>
-      <PermCard label="وعاء كاش"><div>كارت الكاش</div></PermCard>
+      <PermCard label="وعاء نقدي"><div>كارت النقد</div></PermCard>
       <PermCard label="وعاء بنك"><div>كارت البنك</div></PermCard>
     </PermPart>
   </>
@@ -65,8 +65,8 @@ describe("every card, tab and column tags itself on a catalogue page", () => {
     show("/branch/b1/reports");
     expect(screen.queryByText("صافي الربح")).toBeNull();
     expect(screen.getByText("عدد الفواتير")).toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "تاب ب" })).toBeNull();
-    expect(screen.getByRole("tab", { name: "تاب أ" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "تبويب ب" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "تبويب أ" })).toBeInTheDocument();
     expect(screen.getByText("الاسم")).toBeInTheDocument();
     expect(screen.queryByText("التليفون")).toBeNull();
   });
@@ -92,7 +92,7 @@ describe("every card, tab and column tags itself on a catalogue page", () => {
   it("hides one card of a box without hiding the box", () => {
     hidden.add(`part.dashboard.${autoPartId("card", "وعاء بنك")}.view`);
     show("/branch/b1/dashboard");
-    expect(screen.getByText("كارت الكاش")).toBeInTheDocument();
+    expect(screen.getByText("كارت النقد")).toBeInTheDocument();
     expect(screen.queryByText("كارت البنك")).toBeNull();
   });
 
@@ -107,15 +107,15 @@ describe("every card, tab and column tags itself on a catalogue page", () => {
     show("/branch/b1/dashboard?perm_for=u2"); // the cashier template opens the dashboard, so all six start «ظاهر»
     await screen.findByRole("region", { name: "شريط تظبيط الصفحة" });
     expect(await screen.findByRole("button", { name: /إخفاء كارت «صافي الربح» عن mohayassr07/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /إخفاء تاب «تاب ب» عن mohayassr07/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /إخفاء تبويب «تبويب ب» عن mohayassr07/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /إخفاء عمود التليفون عن mohayassr07/ }));
     expect(screen.getByRole("button", { name: /إظهار عمود التليفون عن mohayassr07/ })).toBeInTheDocument();
     expect(screen.getByText(/1 مخفي من 14/)).toBeInTheDocument();
     // the page's buttons too
-    expect(screen.getByRole("button", { name: /إخفاء زرار «تصدير Excel» عن mohayassr07/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /إخفاء زرار «موظف جديد» عن mohayassr07/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /إخفاء زر «تصدير Excel» عن mohayassr07/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /إخفاء زر «موظف جديد» عن mohayassr07/ })).toBeInTheDocument();
     // a box of several cards: the box has a switch and every card inside has its own
-    expect(screen.getByRole("button", { name: /إخفاء كارت «وعاء كاش» عن mohayassr07/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /إخفاء كارت «وعاء نقدي» عن mohayassr07/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /إخفاء كارت «وعاء بنك» عن mohayassr07/ })).toBeInTheDocument();
     // a plain <table> and a titled Card get their switches too
     expect(await screen.findByRole("button", { name: /إخفاء عمود الأسعار عن mohayassr07/ })).toBeInTheDocument();

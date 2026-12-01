@@ -16,7 +16,7 @@ const FIX = "/branch/b1/contacts/c1?fix=phone&back=%2Fbranch%2Fb1%2Fsales%2Fi1";
 let open: ReturnType<typeof vi.fn>;
 beforeEach(() => { nav.mockReset(); open = vi.fn(); (window as any).open = open; });
 
-describe("زرار الواتساب — رقم غير موجود ← تنبيه ← صفحة الحساب (owner 2026-11-19)", () => {
+describe("زر الواتساب — رقم غير موجود ← تنبيه ← صفحة الحساب (owner 2026-11-19)", () => {
   it("a saved mobile opens WhatsApp at once", () => {
     render(<WhatsAppSendButton phone="01001234567" contactId="c1" canSavePhone fixPath={FIX} buildText={() => "hi"} />);
     fireEvent.click(screen.getByRole("button", { name: /أرسل للعميل واتساب/ }));
@@ -84,14 +84,14 @@ describe("زرار الواتساب — رقم غير موجود ← تنبيه 
       const text = decodeURIComponent(w.location.href.split("text=")[1]);
       expect(text).toContain("فاتورة IN1");
       expect(text).toContain("sale-i1.pdf?token=abc");
-      expect(text).toContain("الرابط شغال 7 أيام");
+      expect(text).toContain("الرابط نشط 7 أيام");
       expect(pdfLinkFor).toHaveBeenCalledWith(el, "t1", "sale", "i1");
       expect(w.opener).toBeNull();
     });
 
     it("the PDF fails: the message still goes, without the link, and the cashier is told", async () => {
       const w = fakeWin(); open.mockReturnValue(w);
-      pdfLinkFor.mockRejectedValue(new Error("ما قدرتش أرفع الـ PDF: quota"));
+      pdfLinkFor.mockRejectedValue(new Error("لم أستطع أرفع الـ PDF: quota"));
       render(<WhatsAppSendButton phone="01001234567" contactId="c1" canSavePhone fixPath={FIX} buildText={() => "hi"} pdf={pdf} />);
       fireEvent.click(screen.getByRole("button", { name: /أرسل للعميل واتساب/ }));
       await waitFor(() => expect(w.location.href).toBe("https://wa.me/201001234567?text=hi"));

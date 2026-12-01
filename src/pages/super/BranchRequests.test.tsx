@@ -51,7 +51,7 @@ describe("Platform owner — branch requests", () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: /موافقة — يبقى 4 فروع/ }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("super_decide_branch_request", { p_request: "r1", p_approve: true, p_new_limit: null }));
-    expect(toastSuccess).toHaveBeenCalledWith("تمت موافقة — الحد بقى 4 فروع");
+    expect(toastSuccess).toHaveBeenCalledWith("تمت موافقة — الحد إذن 4 فروع");
   });
 
   it("custom number is sent as the new limit", async () => {
@@ -68,7 +68,7 @@ describe("Platform owner — branch requests", () => {
     const input = await screen.findByLabelText("أو حدد العدد بنفسك");
     fireEvent.change(input, { target: { value: "3" } });
     fireEvent.click(screen.getByRole("button", { name: "موافقة بالعدد هذا" }));
-    expect(toastError).toHaveBeenCalledWith("العدد لازم يكون أكبر من 3");
+    expect(toastError).toHaveBeenCalledWith("العدد يجب أن يكون أكبر من 3");
     expect(rpc).not.toHaveBeenCalled();
   });
 

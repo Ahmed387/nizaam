@@ -34,7 +34,7 @@ export function PartnerHireDialog({ partnerId, partnerName, onClose, onDone }: {
     const { error } = await hirePartner(partnerId, f);
     setBusy(false);
     if (error) return toast.error(error);
-    toast.success(`${partnerName} بقى موظف وشريك`);
+    toast.success(`${partnerName} إذن موظف وشريك`);
     onDone(); onClose();
   };
 
@@ -44,7 +44,7 @@ export function PartnerHireDialog({ partnerId, partnerName, onClose, onDone }: {
       <DialogContent dir="rtl" className="text-right" data-testid="partner-hire-dialog">
         <DialogHeader>
           <DialogTitle>توظيف {partnerName}</DialogTitle>
-          <DialogDescription>هيبقى «موظف وشريك». لو عنده حساب دخول كشريك، الوظيفة هتستخدم نفس الحساب — لا يوجد حساب جديد.</DialogDescription>
+          <DialogDescription>سيصبح «موظف وشريك». لو لديه حساب دخول كشريك، الوظيفة ستستخدم نفس الحساب — لا يوجد حساب جديد.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="flex gap-2" role="radiogroup">

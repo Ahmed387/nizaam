@@ -20,13 +20,13 @@ export interface CancelPreview {
 export type MoneyChoice = "credit" | "refund" | "void";
 
 export const REFUND_METHODS = [
-  { value: "cash", label: "كاش" },
+  { value: "cash", label: "نقدي" },
   { value: "instapay", label: "إنستاباي" },
   { value: "vodafone", label: "فودافون كاش" },
   { value: "bank", label: "تحويل بنكي" },
 ];
 
-const METHOD_LABEL: Record<string, string> = { cash: "كاش", instapay: "إنستاباي", vodafone: "فودافون كاش", wallet: "محفظة", bank: "بنك" };
+const METHOD_LABEL: Record<string, string> = { cash: "نقدي", instapay: "إنستاباي", vodafone: "فودافون كاش", wallet: "محفظة", bank: "بنك" };
 
 interface Props {
   side: "customer" | "supplier";
@@ -56,20 +56,20 @@ export function CancelMoneyChoice({ side, direct, toAccount, preview, canCredit,
   const options: { key: MoneyChoice; icon: any; title: string; hint: string; disabled?: boolean; why?: string | null }[] = [
     {
       key: "credit", icon: Wallet,
-      title: side === "customer" ? "تتحط تحت حسابه" : "تفضل تحت حساب المورد",
-      hint: side === "customer" ? "الأموال دخلت فعلاً وهتفضل رصيد له يشتري بيه بعدين" : "الأموال اندفعت فعلاً وهتفضل رصيد لينا عنده",
+      title: side === "customer" ? "تتحط تحت حسابه" : "تبقى تحت حساب المورد",
+      hint: side === "customer" ? "الأموال دخلت فعلاً وهتفضل رصيد له يشتري بيه لاحقاً" : "الأموال اندفعت فعلاً وهتفضل رصيد لنا لديه",
       disabled: !canCredit, why: !canCredit ? "لا يوجد عميل مسجل على الفاتورة" : null,
     },
     {
       key: "refund", icon: Banknote,
-      title: side === "customer" ? "يسترد أمواله" : "المورد رجّع فلوسنا",
+      title: side === "customer" ? "يسترد أمواله" : "المورد أعد فلوسنا",
       hint: side === "customer" ? "سند صرف «رد» بتاريخ اليوم من الخزينة" : "سند قبض بتاريخ اليوم في الخزينة",
       disabled: onlyCredit || direct <= 0.005, why: onlyCredit ? "فاتورة قبل 2026" : direct <= 0.005 ? "لا يوجد أموال مدفوعة على هذه الفاتورة نفسها" : null,
     },
     {
       key: "void", icon: Ban,
-      title: "الفاتورة غلط ومفيش أموال تم دفعها",
-      hint: "الدفعات تتلغي على يومها الأصلي وسنداتها تروح «الملغاة» — من غير سند جديد",
+      title: "الفاتورة غلط ولا يوجد أموال تم دفعها",
+      hint: "تُلغى الدفعات في يومها الأصلي وتنتقل سنداتها إلى «الملغاة» — دون سند جديد",
       disabled: voidDisabled, why: onlyCredit ? "فاتورة قبل 2026" : preview?.void_block ?? null,
     },
   ];
@@ -77,7 +77,7 @@ export function CancelMoneyChoice({ side, direct, toAccount, preview, canCredit,
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-1 text-sm font-semibold">
-        <AlertCircle className="h-4 w-4 text-warning" /> المدفوع على هذه الفاتورة {formatEGP(direct)} — سيحدث فيه إيه؟
+        <AlertCircle className="h-4 w-4 text-warning" /> المدفوع على هذه الفاتورة {formatEGP(direct)} — سيحدث فيه ماذا؟
       </div>
       {toAccount > 0.005 && (
         <div className="rounded-md border border-primary/30 bg-primary/5 p-2 text-xs">

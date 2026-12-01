@@ -10,7 +10,7 @@ describe("whenLabel", () => {
     expect(whenLabel("2026-11-15T08:07:00Z", now)).toMatch(/^اليوم .*١٠:٠٧/);
     expect(whenLabel("2026-11-14T21:07:00Z", now)).toMatch(/^أمس .*١١:٠٧/);
     expect(whenLabel("2026-11-13T07:07:00Z", now)).toMatch(/^13\/11 — /);
-    expect(whenLabel(null, now)).toBe("لسه");
+    expect(whenLabel(null, now)).toBe("لم يحدث بعد");
   });
   it("uses Cairo day, not UTC day (23:30 UTC on 14/11 is 15/11 in Cairo)", () => {
     expect(whenLabel("2026-11-14T23:30:00Z", now)).toMatch(/^اليوم/);
@@ -42,7 +42,7 @@ describe("etaSyncView", () => {
   it("error wins over stale and explains", () => {
     const v = etaSyncView({ ...base, last_sync_at: "2026-11-15T05:07:00Z", last_error: "ETA search 503: down" }, now);
     expect(v.tone).toBe("error");
-    expect(v.problem?.reason).toMatch(/غير بترد/);
+    expect(v.problem?.reason).toMatch(/لا تستجيب/);
     expect(v.problem?.todo).toMatch(/١١:٠٧/);
   });
   it("off: tells the owner where to switch it on, a manager to ask the owner", () => {
@@ -50,7 +50,7 @@ describe("etaSyncView", () => {
     expect(etaSyncView({ ...base, enabled: false, is_owner: false, last_sync_at: null }, now).problem?.todo).toMatch(/مالك الشركة/);
   });
   it("never pulled yet", () => {
-    expect(etaSyncView({ ...base, last_sync_at: null }, now).problem?.reason).toMatch(/لسه محصلش/);
+    expect(etaSyncView({ ...base, last_sync_at: null }, now).problem?.reason).toMatch(/لم يتم سحب أي شيء/);
   });
 });
 
@@ -67,8 +67,8 @@ describe("etaErrorAdvice", () => {
     expect(etaErrorAdvice("ETA search 429: too many", n, true).todo).toMatch(/11:07/);
   });
   it("server down / unreachable → nothing for the user to do", () => {
-    expect(etaErrorAdvice("غير قادرين نوصل لسيرفر الضرائب الآن — جرّب تاني بعد قليلاً", n, true).reason).toMatch(/المشكلة عندهم/);
-    expect(etaErrorAdvice("ETA search 500: x", n, true).reason).toMatch(/المشكلة عندهم/);
+    expect(etaErrorAdvice("غير قادرين نوصل لسيرفر الضرائب الآن — جرّب آخر بعد قليلاً", n, true).reason).toMatch(/المشكلة لديهم/);
+    expect(etaErrorAdvice("ETA search 500: x", n, true).reason).toMatch(/المشكلة لديهم/);
   });
   it("unknown → show it as is and send it to support if it repeats", () => {
     const a = etaErrorAdvice("something odd", n, true);

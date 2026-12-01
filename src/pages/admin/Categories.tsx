@@ -81,7 +81,7 @@ export default function Categories({ embedded }: { embedded?: boolean } = {}) {
     if (kids > 0) return toast.error(`لا يمكن تمسح "${c.name}" لأن تحته ${kids} تصنيف فرعي — امسحهم الأول`);
     const { count } = await supabase.from("products").select("id", { head: true, count: "exact" }).eq("category_id", c.id);
     if ((count ?? 0) > 0) return toast.error(`لا يمكن تمسح "${c.name}" لأن فيه ${count} منتج مربوط بيه`);
-    if (!(await confirmAlert({ title: `تمسح تصنيف "${c.name}"؟`, description: "هذه الخطوة غير هتترجع تاني — متأكد؟", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if (!(await confirmAlert({ title: `تمسح تصنيف "${c.name}"؟`, description: "لا يمكن التراجع عن هذه الخطوة — هل أنت متأكد؟", confirmLabel: "نعم، امسح", cancelLabel: "لا، اتركها", tone: "danger" }))) return;
     const { error } = await supabase.from("categories").delete().eq("id", c.id);
     if (error) return toast.error(error.message.replace(/^.*?:\s*/, ""));
     toast.success("تم الحذف");
@@ -123,10 +123,10 @@ export default function Categories({ embedded }: { embedded?: boolean } = {}) {
       <div className="rounded-lg border border-primary/25 bg-primary/5 p-4 mb-4 text-sm leading-relaxed">
         <div className="font-semibold mb-1">كيف تبني الشجرة؟</div>
         <p className="text-muted-foreground">
-          الشجرة مستويين بس: <b>تصنيف رئيسي</b> وتحته <b>تصنيفات فرعية</b>. اضغط «إضافة تصنيف» وسيب خانة
-          «تصنيف رئيسي» على «— تصنيف رئيسي —» لأن تعمل الرئيسي (مثال: <b>تكييفات</b>)، وبعدين ضيف تاني
+          الشجرة مستويين فقط: <b>تصنيف رئيسي</b> وتحته <b>تصنيفات فرعية</b>. اضغط «إضافة تصنيف» وسيب خانة
+          «تصنيف رئيسي» على «— تصنيف رئيسي —» لأن تعمل الرئيسي (مثال: <b>تكييفات</b>)، وبعدين ضيف مرة أخرى
           واختار «تكييفات» كأب لأن تعمل الفرعي (<b>سبليت</b> / <b>شباك</b>). هذه التصنيفات مشتركة بين كل الفروع —
-          بتتعرّف مرة واحدة للشركة كلها.
+تُعرَّف مرة واحدة للشركة كلها.
         </p>
       </div>
 

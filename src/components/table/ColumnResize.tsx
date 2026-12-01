@@ -436,9 +436,9 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
               {group("أساسي", essential)}
               {group("تفاصيل", details)}
               <button type="button" data-testid="cols-reset-widths" disabled={!active} onClick={putAllBack}
-                title={active ? "كل الأعمدة ترجع لعرضها الأصلي — المخفي يفضل مخفي" : "لا يوجد ولا عمود تم تغييره مقاسه"}
+                title={active ? "كل الأعمدة تعود لعرضها الأصلي — المخفي يبقى مخفي" : "لا يوجد ولا عمود تم تغييره مقاسه"}
                 className="mt-1 block w-full rounded-md border-t px-2 py-1.5 text-right text-xs hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent">
-                رجّع المقاسات الافتراضية
+                أعد المقاسات الافتراضية
               </button>
               <div className="mt-1 flex justify-end border-t px-2 pt-1 text-xs">
                 <button type="button" className="underline" onClick={() => setMenu(null)}>تم</button>

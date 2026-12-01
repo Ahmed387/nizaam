@@ -88,14 +88,14 @@ export function ShiftAlertBar() {
       } else if (mins !== null && mins <= 0 && mins > -(sc?.close_grace_minutes ?? 60) - 240) {
         out.push({
           id: s.id, level: "danger", branchId: s.branch_id, mine,
-          title: `عدّى ميعاد قفل الفرع${branch}`,
-          body: `الفرع بيقفل ${sc?.close_time?.slice(0, 5)} — ${who} لسه مفتوحة من ${Math.floor(hrs)} ساعة.`,
+          title: `عدّى ميعاد إغلاق الفرع${branch}`,
+          body: `يُغلق الفرع في ${sc?.close_time?.slice(0, 5)} — ${who} ما زالت مفتوحة منذ ${Math.floor(hrs)} ساعة.`,
         });
       } else if (mins !== null && mins <= warnMins) {
         out.push({
           id: s.id, level: "warn", branchId: s.branch_id, mine,
-          title: `قرب ميعاد قفل الفرع${branch}`,
-          body: `فاضل ${mins} دقيقة على القفل (${sc?.close_time?.slice(0, 5)}) — جهّز قفل الوردية.`,
+          title: `قرب ميعاد إغلاق الفرع${branch}`,
+          body: `يتبقى ${mins} دقيقة على القفل (${sc?.close_time?.slice(0, 5)}) — جهّز إغلاق الوردية.`,
         });
       } else if (hrs >= remindAt) {
         out.push({
@@ -171,7 +171,7 @@ export function ShiftAlertBar() {
                 }
               >
                 <DoorClosed className="w-3.5 h-3.5 me-1" />
-                {main.mine ? "قفل الوردية" : "عرض الورديات"}
+                {main.mine ? "إغلاق الوردية" : "عرض الورديات"}
               </Button>
               {alerts.length > 1 && (
                 <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setCollapsed((c) => !c)}>

@@ -100,7 +100,7 @@ describe("Excel filter on the shared table (DataTable)", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "مسح الكل" })); });
     expect(numbers(table)).toEqual(SALES.map((s) => s.invoice_number)); // back to the original order
 
-    await pickValues("الملاحظات", ["(فاضي)"]);
+    await pickValues("الملاحظات", ["(فارغ)"]);
     expect(numbers(table)).toEqual(["IN04506", "IN04539", "IN04540", "IN04551"]);
   });
 
@@ -116,7 +116,7 @@ describe("Excel filter on the shared table (DataTable)", () => {
     expect(numbers(table)).toEqual(["IN04539", "IN04540"]);
   });
 
-  it("remembers the filters of the table on this device («زي ما سبتها»)", async () => {
+  it("remembers the filters of the table on this device («كما سبتها»)", async () => {
     const first = render(<DataTable columns={COLS as any} rows={SALES} getRowKey={(r: any) => r.id} />);
     await pickValues("العميل", ["جارحي"]);
     first.unmount();

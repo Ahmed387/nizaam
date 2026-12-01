@@ -141,7 +141,7 @@ export function categoryEmployeeKind(categoryId: string | null | undefined, cats
 export function salaryDuplicateWarning(employeeName: string, month: string, paid: { net_salary: number | null }[]): string | null {
   if (!paid.length) return null;
   const total = paid.reduce((s, r) => s + Number(r.net_salary || 0), 0);
-  return `${employeeName || "الموظف"} اتصرفله مرتب شهر ${month} من المرتبات قبل هكذا (${total.toLocaleString("en-US")} ج.م). لو هذا السند نفس المرتب سيتم احتسابه مرتين.`;
+  return `${employeeName || "الموظف"} صُرف له مرتب شهر ${month} من المرتبات من قبل (${total.toLocaleString("en-US")} ج.م). لو هذا السند نفس المرتب سيتم احتسابه مرتين.`;
 }
 
 /** The message when the party the category needs is missing (null = fine). */
@@ -149,6 +149,6 @@ export function partyRuleProblem(rule: PartyRule, categoryName: string, partyTyp
   if (!rule) return null;
   if (partyType === rule && partyId) return null;
   return rule === "employee"
-    ? `التصنيف «${categoryName}» لازم تختار الموظف من الموظفين الشغالين`
-    : `التصنيف «${categoryName}» لازم تختار له ${rule === "customer" ? "العميل" : "المورد"}`;
+    ? `التصنيف «${categoryName}» يجب أن تختار الموظف من الموظفين النشطين`
+    : `التصنيف «${categoryName}» يجب أن تختار له ${rule === "customer" ? "العميل" : "المورد"}`;
 }

@@ -39,8 +39,8 @@ export function branchesWithBalance(info: BranchBalance[], side: SettleSide): Br
 export function balanceText(side: SettleSide, net: number): string {
   if (Math.abs(net) < 0.01) return "لا يوجد رصيد";
   const x = formatEGP(Math.abs(net));
-  if (side === "customer") return net > 0 ? `عليه ${x}` : `له عندنا ${x}`;
-  return net > 0 ? `علينا له ${x}` : `عليه لينا ${x}`;
+  if (side === "customer") return net > 0 ? `عليه ${x}` : `له لدينا ${x}`;
+  return net > 0 ? `علينا له ${x}` : `عليه لنا ${x}`;
 }
 
 /** The direction has to match the balance (the server refuses the other one). */
@@ -81,17 +81,17 @@ export function toBalanceEffect(side: SettleSide, net: number, target: number, d
   if (!r) return "";
   const where = r.result === "loss" ? "على حساب «خسائر تسوية أرصدة» (يقلّل الربح)" : "على «إيرادات أخرى» (بيزوّد الربح)";
   return `الرصيد من ${balanceText(side, net)} لـ ${balanceText(side, target)} — الفرق ${r.result === "loss" ? "خسارة" : "ربح"} ${formatEGP(r.amount)} `
-    + `في ربح ${monthName(day)} ${where}. الخزن الحقيقية ما تتحركش.`;
+    + `في ربح ${monthName(day)} ${where}. ولا تتحرك الخزن الحقيقية.`;
 }
 
 export type ToBalanceInput = { branchId: string | null; net: number; target: number; date: string; reason: string };
 export function toBalanceProblem(i: ToBalanceInput, today: string): string | null {
   if (!i.branchId) return "اختر الفرع";
-  if (Math.abs(i.net) < 0.01) return "ملوش رصيد في هذا الفرع";
+  if (Math.abs(i.net) < 0.01) return "ليس له رصيد في هذا الفرع";
   if (!Number.isFinite(i.target)) return "اكتب الرصيد الذي اتفقتم عليه";
   if (Math.abs(i.net - i.target) < 0.01) return "هذا رصيده الآن — لا يوجد فرق يتسوّى";
-  if (!i.date || i.date < "2026-01-01") return "التاريخ لازم يكون 2026 أو بعده";
-  if (i.date > today) return "التاريخ لسه ماجاش";
+  if (!i.date || i.date < "2026-01-01") return "التاريخ يجب أن يكون 2026 أو بعده";
+  if (i.date > today) return "هذا التاريخ لم يأتِ بعد";
   if (!i.reason.trim()) return "اكتب السبب";
   return null;
 }
@@ -106,7 +106,7 @@ export function settleKindText(s: Pick<ContactSettlement, "side" | "direction"> 
 export function settleDirections(side: SettleSide): { value: SettleDirection; label: string }[] {
   return side === "supplier"
     ? [{ value: "we_owe_less", label: "نقلل الذي علينا له" }]
-    : [{ value: "he_owes_less", label: "نقلل الذي عليه" }, { value: "we_owe_less", label: "نقلل الذي له عندنا (تحت حسابه)" }];
+    : [{ value: "he_owes_less", label: "نقلل الذي عليه" }, { value: "we_owe_less", label: "نقلل الذي له لدينا (تحت حسابه)" }];
 }
 
 /** One line: what the settlement does, shown before saving. */
@@ -115,8 +115,8 @@ export function settleEffect(side: SettleSide, direction: SettleDirection | null
   const x = formatEGP(amount);
   const who = side === "supplier"
     ? `الذي علينا للمورد يقل ${x}`
-    : direction === "he_owes_less" ? `الذي على العميل يقل ${x}` : `الذي للعميل عندنا (تحت حسابه) يقل ${x}`;
-  return `${who} — الخزينة الحقيقية ما تتحركش، وربح 2026 ما يتغيرش (الفرق على «أرباح السنين الذين فاتت»)`;
+    : direction === "he_owes_less" ? `الذي على العميل يقل ${x}` : `الذي للعميل لدينا (تحت حسابه) يقل ${x}`;
+  return `${who} — لا تتحرك الخزينة الحقيقية، ولا يتغير ربح 2026 (ينعكس الفرق على «أرباح السنوات السابقة»)`;
 }
 
 /** The first problem with what was typed, or null. */
@@ -125,8 +125,8 @@ export function settleProblem(i: SettleInput, today: string): string | null {
   if (!i.direction) return "اختر: نقلل الذي علينا له ولا الذي عليه";
   if (i.side === "supplier" && i.direction === "he_owes_less") return "المورد لا يمكن «نقلل الذي عليه» هنا — هذا مردود شراء";
   if (!(i.amount > 0)) return "اكتب المبلغ";
-  if (!i.date || i.date < "2026-01-01") return "التاريخ لازم يكون 2026 أو بعده";
-  if (i.date > today) return "التاريخ لسه ماجاش";
+  if (!i.date || i.date < "2026-01-01") return "التاريخ يجب أن يكون 2026 أو بعده";
+  if (i.date > today) return "هذا التاريخ لم يأتِ بعد";
   if (!i.reason.trim()) return "اكتب السبب";
   return null;
 }

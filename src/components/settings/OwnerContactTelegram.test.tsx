@@ -50,8 +50,8 @@ describe("ربط تليجرام — easy for every company (owner 2026-11-18 «�
 
   it("group: steps, QR of the add-to-group link and «/link» typed in the group as a fallback", async () => {
     render(<OwnerContactTelegram />);
-    expect((await screen.findByTestId("tg-group-steps")).textContent).toContain("اختر الجروب");
-    fireEvent.click(screen.getByRole("button", { name: /اربط الجروب/ }));
+    expect((await screen.findByTestId("tg-group-steps")).textContent).toContain("اختر المجموعة");
+    fireEvent.click(screen.getByRole("button", { name: /اربط المجموعة/ }));
     const box = await screen.findByTestId("tg-invite-group");
     expect(screen.getByRole("link", { name: /افتح تليجرام/ }).getAttribute("href")).toBe(GROUP_URL);
     expect(box.textContent).toContain("/link 778899");
@@ -75,8 +75,8 @@ describe("ربط تليجرام — easy for every company (owner 2026-11-18 «�
     status = { owner_linked: false, group_linked: true, docs_enabled: true, docs_sent_today: 7, docs_failed: 0 };
     render(<OwnerContactTelegram />);
     const box = await screen.findByTestId("tg-docs");
-    expect(box.textContent).toContain("أرسل كل المستندات على الجروب");
-    expect(box.textContent).toContain("اتبعت اليوم: 7");
+    expect(box.textContent).toContain("أرسل كل المستندات على المجموعة");
+    expect(box.textContent).toContain("تم إرساله اليوم: 7");
     fireEvent.click(screen.getByRole("switch", { name: /أرسل كل المستندات/ }));
     await act(async () => { await Promise.resolve(); });
     expect(rpc).toHaveBeenCalledWith("tg_docs_set", { p_enabled: false });

@@ -149,11 +149,11 @@ export default function BankReconciliationDetail() {
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null }) as any[][];
       const parsed = parseStatementSheet(rows);
       const inside = parsed.filter((r) => r.txn_date >= stmt.period_start && r.txn_date <= stmt.period_end);
-      if (!parsed.length) { toast.error("ملقتش صفوف فيها تاريخ ومبلغ — تم تأكيد إن فيه عمود «التاريخ» وعمود مبلغ"); return; }
-      if (!inside.length) { toast.error(`الملف فيه ${parsed.length} صف، وكلهم بره فترة الكشف (${stmt.period_start} → ${stmt.period_end})`); return; }
+      if (!parsed.length) { toast.error("لم نجد صفوفاً فيها تاريخ ومبلغ — تأكد من وجود عمود «التاريخ» وعمود للمبلغ"); return; }
+      if (!inside.length) { toast.error(`الملف فيه ${parsed.length} صف، وكلهم خارج فترة الكشف (${stmt.period_start} → ${stmt.period_end})`); return; }
       const { error } = await supabase.from("bank_statement_lines" as any).insert(inside.map((r) => ({ ...r, statement_id: id, bank_account_id: stmt.bank_account_id })));
       if (error) throw error;
-      toast.success(`تمت إضافة ${inside.length} بند من الملف${parsed.length > inside.length ? ` — ${parsed.length - inside.length} صف بره الفترة اتسابوا` : ""}`);
+      toast.success(`تمت إضافة ${inside.length} بند من الملف${parsed.length > inside.length ? ` — ${parsed.length - inside.length} صف خارج الفترة اتسابوا` : ""}`);
       load();
     } catch (e: any) { toast.error(e?.message ?? "تعذر قراءة الملف"); }
   };
@@ -169,8 +169,8 @@ export default function BankReconciliationDetail() {
       if (!(await confirmAlert({
         title: "المبالغ غير متطابقة",
         description: `كشف الحساب ${fmt(sNet)} مقابل القيد ${fmt(jNet)}. تحب تكمّل المطابقة أيضاً؟`,
-        confirmLabel: "أيوه، كمّل",
-        cancelLabel: "لأ، ارجع",
+        confirmLabel: "نعم، كمّل",
+        cancelLabel: "لا، ارجع",
         tone: "warning",
       }))) return;
     }
@@ -329,7 +329,7 @@ export default function BankReconciliationDetail() {
 
           {/* Journal lines */}
           <Card>
-            <CardHeader><CardTitle>{byWallet ? "حركات الوعاء في السيستم" : "قيود الدفاتر"} ({journal.length})</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{byWallet ? "حركات الوعاء في النظام" : "قيود الدفاتر"} ({journal.length})</CardTitle></CardHeader>
             <CardContent className="overflow-x-auto">
               <Table>
                 <TableHeader><TableRow>

@@ -57,7 +57,7 @@ export function CancelPurchaseDialog({ open, onOpenChange, shipment, onDone }: P
   const submit = async () => {
     if (!shipment) return;
     if (!reason.trim()) return toast.error("اكتب سبب الإلغاء");
-    if (needsChoice && !choice) return toast.error("اختر سيحدث إيه في الأموال المدفوعة");
+    if (needsChoice && !choice) return toast.error("اختر سيحدث ماذا في الأموال المدفوعة");
     setBusy(true);
     if (isAdmin) {
       const proofSince = proofClock();
@@ -98,7 +98,7 @@ export function CancelPurchaseDialog({ open, onOpenChange, shipment, onDone }: P
             <div><span className="text-muted-foreground">المدفوع عليها: </span><b>{formatEGP(direct + toAccount)}</b></div>
           </div>
           <div className="space-y-1 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs leading-relaxed">
-            <div>• الفاتورة ستبقى ظاهرة بحالة «ملغاة» ومش سيتم حذفه.</div>
+            <div>• ستبقى الفاتورة ظاهرة بحالة «ملغاة» ولن تُحذف.</div>
             <div>• كميات الأصناف ستخرج من المخزن، وقيد اليومية سيتم عكسه بتاريخ اليوم.</div>
             <div>• الأقساط المتبقية سيتم إلغاؤه.</div>
             <div>• لو جزء من البضاعة تم بيعه أو تم تحويله، الإلغاء سيتم رفضه — أنشئ مردود شراء بدلاً منه.</div>
@@ -106,7 +106,7 @@ export function CancelPurchaseDialog({ open, onOpenChange, shipment, onDone }: P
           {isArchive && (
             <div className="space-y-1 rounded-md border border-primary/30 bg-primary/5 p-3 text-xs">
               <div className="font-semibold">فاتورة من قبل بداية الدفتر الموحد</div>
-              <div>• الباقي عليها يتم خصمه من رصيد المورد الافتتاحي (في حدود هذا الرصيد)، واللي تم دفعه عليها قبل 2026 بيبقى رصيد مقدم لينا عنده.</div>
+              <div>• الباقي عليها يتم خصمه من رصيد المورد الافتتاحي (في حدود هذا الرصيد)، واللي تم دفعه عليها قبل 2026 يصبح رصيد مقدم لنا لديه.</div>
             </div>
           )}
           <Textarea placeholder="سبب الإلغاء * (مطلوب)" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} />
@@ -126,7 +126,7 @@ export function CancelPurchaseDialog({ open, onOpenChange, shipment, onDone }: P
             />
           ) : toAccount > 0.005 ? (
             <div className="rounded-md bg-muted p-3 text-center text-xs text-muted-foreground">
-              {formatEGP(toAccount)} تم خصم عليها من فلوسنا عند المورد — سيعودون رصيد لينا عنده لوحدهم.
+              {formatEGP(toAccount)} تم خصم عليها من فلوسنا عند المورد — سيعودون رصيد لنا لديه لوحدهم.
             </div>
           ) : null}
           {asRequest && <div className="text-xs text-muted-foreground">الطلب سيذهب لمدير الشركة باختيارك، وبعد الموافقة الإلغاء يتم تنفيذه بنفس الخطوات.</div>}

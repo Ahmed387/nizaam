@@ -19,7 +19,7 @@ import Login from "./Login";
 
 const show = () => render(<HelmetProvider><MemoryRouter><Login /></MemoryRouter></HelmetProvider>);
 const fill = (login: string, pw = "abc12345") => {
-  fireEvent.change(screen.getByLabelText("الإيميل أو رقم الموبايل"), { target: { value: login } });
+  fireEvent.change(screen.getByLabelText("البريد الإلكتروني أو رقم الموبايل"), { target: { value: login } });
   fireEvent.change(screen.getByLabelText("كلمة السر"), { target: { value: pw } });
   fireEvent.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
 };

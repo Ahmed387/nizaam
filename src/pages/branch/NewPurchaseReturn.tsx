@@ -208,7 +208,7 @@ export default function NewPurchaseReturn() {
         .eq("id", editId).maybeSingle();
       if (!r) { toast.error("المردود غير موجود"); return; }
       if (!r.shipment_id || !canEditReturn(r, canInBranch("returns.update", branchId!))) {
-        toast.error("هذا المردود لا يمكن يتعدل (ملغي، أو قبل 2026، أو غير معاك صلاحية «تعديل المردودات»، أو غير مربوط بفاتورة)");
+        toast.error("هذا المردود لا يمكن يتعدل (ملغي، أو قبل 2026، أو غير معك صلاحية «تعديل المردودات»، أو غير مربوط بفاتورة)");
         nav(`/branch/${branchId}/purchase-returns/${editId}`);
         return;
       }
@@ -321,9 +321,9 @@ export default function NewPurchaseReturn() {
       if (!(l.unit_cost >= l.min_unit - 0.005)) return toast.error(`سعر مردود «${l.product_name}» لا يمكن يبقى أقل من سعره في فاتورة الشراء (${formatEGP(l.min_unit)})`);
     }
     const fullDiff = editId && editOld ? fullEditDiff(oldAmounts.current, activeLines.map((l) => ({ product_id: l.product_id, product_name: l.product_name, quantity: l.quantity, unit: l.unit_cost })), formatEGP, Object.fromEntries(lines.map((l) => [l.product_id, l.product_name]))) : [];
-    if (editId && editOld && fullDiff.length === 0 && !window.confirm("الكميات والأسعار زي ما هي — تحفظ التعديل (السبب / الملاحظات / طريقة الرد) أيضاً؟")) return;
+    if (editId && editOld && fullDiff.length === 0 && !window.confirm("الكميات والأسعار كما هي — تحفظ التعديل (السبب / الملاحظات / طريقة الرد) أيضاً؟")) return;
     if (!asDraft) {
-      if (!mixedValid) return toast.error("مجموع التوزيع لازم يساوي إجمالي المردود");
+      if (!mixedValid) return toast.error("مجموع التوزيع يجب أن يساوي إجمالي المردود");
       const needsRef = refundMode === "transfer" || (refundMode === "mixed" && transferPart > 0);
       // 0244: رقم العملية optional; the company account is required when the vessel has accounts
       if (needsRef && methodRequiresReference(transferMethod)
@@ -418,7 +418,7 @@ export default function NewPurchaseReturn() {
         description:
           `عدد الأصناف: ${activeLines.length}` +
           (appliedToDebt > 0 ? ` • تم خصمه من ذمة المورد: ${formatEGP(appliedToDebt)}` : "") +
-          (cashBack > 0 ? ` • دخل الخزينة كاش: ${formatEGP(cashBack)}` : ""),
+          (cashBack > 0 ? ` • دخل الخزينة نقداً: ${formatEGP(cashBack)}` : ""),
       });
       setSavedNumber(number);
       setPrintOpen(true);
@@ -483,8 +483,8 @@ export default function NewPurchaseReturn() {
 
       {editId && editOld && (
         <div dir="rtl" className="mb-4 rounded-xl border-2 border-primary/40 bg-primary/5 p-4 text-sm font-medium space-y-1">
-          <div className="font-extrabold text-primary">✏️ بتعدّل المردود {editOld.number} — قيمته {formatEGP(editOld.total)} — بتاريخ {formatDate(editOld.day)}</div>
-          <div>الذي سيحدث لما تحفظ: المردود القديم سيتم إلغاؤه (يبقى في القايمة ملغي) وهيتسجّل مردود جديد بنفس التاريخ وبنفس فاتورة الشراء. في هذا اليوم الخزينة والمخزن والقيد هيبيّنوا الفرق بس.</div>
+          <div className="font-extrabold text-primary">✏️ تعدّل المردود {editOld.number} — قيمته {formatEGP(editOld.total)} — بتاريخ {formatDate(editOld.day)}</div>
+          <div>الذي سيحدث عندما تحفظ: المردود القديم سيتم إلغاؤه (يبقى في القائمة ملغي) وهيتسجّل مردود جديد بنفس التاريخ وبنفس فاتورة الشراء. في هذا اليوم الخزينة والمخزن والقيد هيبيّنوا الفرق فقط.</div>
         </div>
       )}
 
@@ -557,7 +557,7 @@ export default function NewPurchaseReturn() {
             )}
             {shipment && (
               <div className="text-xs text-success flex items-center gap-1">
-                <Link2 className="w-3 h-3" /> مرتبط بفاتورة شراء — المنتجات والأسعار اتملت تلقائياً
+                <Link2 className="w-3 h-3" />مرتبط بفاتورة شراء — امتلأت المنتجات والأسعار تلقائياً
               </div>
             )}
           </div>
@@ -615,7 +615,7 @@ export default function NewPurchaseReturn() {
                         aria-label={`سعر الوحدة — ${l.product_name}`} className="h-8 text-center tabular-nums"
                         onChange={(e) => updateLine(i, { unit_cost: Number(e.target.value) || 0 })}
                         onBlur={() => { if (!(l.unit_cost >= l.min_unit)) updateLine(i, { unit_cost: l.min_unit }); }} />
-                      <div className="text-[10px] mt-0.5">سعره في الفاتورة {formatEGP(l.min_unit)} (أو أكتر)</div>
+                      <div className="text-[10px] mt-0.5">سعره في الفاتورة {formatEGP(l.min_unit)} (أو أكثر)</div>
                     </div>
                     <div className="col-span-2 text-sm text-center font-bold text-primary">
                       {formatEGP(l.quantity * l.unit_cost)}
@@ -768,11 +768,11 @@ export default function NewPurchaseReturn() {
                 {(() => {
                   const d = fullEditDiff(oldAmounts.current, lines.filter((l) => l.quantity > 0).map((l) => ({ product_id: l.product_id, product_name: l.product_name, quantity: l.quantity, unit: l.unit_cost })), formatEGP, Object.fromEntries(lines.map((l) => [l.product_id, l.product_name])));
                   return d.length === 0
-                    ? <div className="text-xs text-muted-foreground">الكميات والأسعار زي ما هي</div>
+                    ? <div className="text-xs text-muted-foreground">الكميات والأسعار كما هي</div>
                     : d.map((t) => <div key={t} className="text-xs" data-testid="return-edit-diff">{t}</div>);
                 })()}
                 <Label className="text-xs">سبب التعديل *</Label>
-                <Textarea rows={2} value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="مثال: المورد استلم 3 بس غير 5" />
+                <Textarea rows={2} value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="مثال: المورد استلم 3 فقط غير 5" />
               </div>
             )}
             <div className="grid grid-cols-1 gap-2">

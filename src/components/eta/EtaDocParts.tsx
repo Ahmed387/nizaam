@@ -35,10 +35,10 @@ export function EtaDocLines({ doc, canFetch }: { doc: EtaDoc; canFetch: boolean 
       const { data, error } = await supabase.rpc("eta_document_detail" as any, { p_doc: doc.id });
       if (error) { setBusy(false); setErr(rpcErrorText(error)); return; }
       if ((data as any)?.detail) { setDetail((data as any).detail); setBusy(false); return; }
-      if (!canFetch) { setBusy(false); setErr("البنود لسه ماتجابتش من المنظومة — المالك أو المدير يفتحها مرة وهتتحفظ"); return; }
+      if (!canFetch) { setBusy(false); setErr("لم تُجلب البنود من المنظومة بعد — يفتحها المالك أو المدير مرة واحدة ثم تُحفظ"); return; }
       const r = await supabase.functions.invoke("eta-sync", { body: { mode: "detail", uuid: doc.eta_uuid } });
       setBusy(false);
-      if (r.error || !(r.data as any)?.ok) { setErr((r.data as any)?.error ?? "مقدرناش نجيب البنود من المنظومة الآن — جرّب تاني"); return; }
+      if (r.error || !(r.data as any)?.ok) { setErr((r.data as any)?.error ?? "لم نستطع نجيب البنود من المنظومة الآن — حاول مرة أخرى"); return; }
       setDetail((r.data as any).detail);
     })();
   }, [doc.id]);
@@ -103,7 +103,7 @@ export function IssuerLinker({ issuer, branchId, onChanged }: { issuer: EtaIssue
             <button disabled={busy} onClick={() => save(ids.filter(x => x !== l.id))} title="شيل الربط"><X className="w-3 h-3" /></button>
           </Badge>
         ))}
-        {issuer.links.length === 0 && <span className="text-sm text-warning">هذا المورد غير مربوط بحساب مورد عندنا.</span>}
+        {issuer.links.length === 0 && <span className="text-sm text-warning">هذا المورد غير مربوط بحساب مورد لدينا.</span>}
       </div>
       {issuer.suggest.length > 0 && (
         <div className="flex flex-wrap gap-1 items-center">
@@ -145,14 +145,14 @@ export function LinkDialog({ doc, onClose, onLink }: { doc: EtaDoc | null; onClo
   return (
     <Dialog open={!!doc} onOpenChange={o => !o && onClose()}>
       <DialogContent dir="rtl" className="max-w-4xl">
-        <DialogHeader><DialogTitle>اربط {doc?.internal_id} ({fmt(doc?.total)}) بفاتورة شراء عندنا</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>اربط {doc?.internal_id} ({fmt(doc?.total)}) بفاتورة شراء لدينا</DialogTitle></DialogHeader>
         <div className="text-sm text-muted-foreground leading-6">
           {doc?.linked ? "هذه فواتير الشراء الخاصة الحسابات المربوطة بالمورد هذا" : "هذا المورد غير مربوط بحساب — هذه فواتير الشراء من كل الموردين"} في الفترة ± 60 يوم، الأقرب في المبلغ الأول.
-          الربط غير بيغيّر أي شيء في فاتورة الشراء ولا في الحسابات.
+          الربط لا يغيّر أي شيء في فاتورة الشراء ولا في الحسابات.
         </div>
         <div className="grid md:grid-cols-2 gap-2">
           <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="ابحث برقم فاتورة الشراء أو اسم المورد" />
-          <Input value={note} onChange={e => setNote(e.target.value)} placeholder="ملاحظة (اختياري) — مثلًا: تم تسجيل مع فاتورة تانية" />
+          <Input value={note} onChange={e => setNote(e.target.value)} placeholder="ملاحظة (اختياري) — مثلًا: تم تسجيل مع فاتورة أخرى" />
         </div>
         <div className="max-h-[50vh] overflow-auto">
           <Table noFilter>
@@ -161,13 +161,13 @@ export function LinkDialog({ doc, onClose, onLink }: { doc: EtaDoc | null; onClo
             </TableHeader>
             <TableBody>
               {busy && <TableRow><TableCell colSpan={7} className="text-center py-4"><Loader2 className="w-4 h-4 animate-spin inline" /></TableCell></TableRow>}
-              {!busy && rows.length === 0 && <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-4">لا توجد فواتير شراء قريبة — يمكن لسه ماتسجلتش</TableCell></TableRow>}
+              {!busy && rows.length === 0 && <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-4">لا توجد فواتير شراء قريبة — ربما لم تُسجَّل بعد</TableCell></TableRow>}
               {!busy && rows.map(r => (
                 <TableRow key={r.shipment_id}>
                   <TableCell className="font-mono">{r.number}</TableCell><TableCell>{r.contact}</TableCell><TableCell>{r.branch}</TableCell>
                   <TableCell>{day(r.date)}</TableCell><TableCell className="text-center font-mono tabular-nums whitespace-nowrap">{fmt(r.total)}</TableCell>
                   <TableCell className={`text-center font-mono tabular-nums whitespace-nowrap ${Math.abs(r.diff) < 1 ? "text-success" : ""}`}>{fmt(r.diff)}</TableCell>
-                  <TableCell>{r.taken ? <span className="text-xs text-muted-foreground">مربوطة بفاتورة تانية</span> : <Button size="sm" onClick={() => onLink(r.shipment_id, note)}>اربط</Button>}</TableCell>
+                  <TableCell>{r.taken ? <span className="text-xs text-muted-foreground">مربوطة بفاتورة أخرى</span> : <Button size="sm" onClick={() => onLink(r.shipment_id, note)}>اربط</Button>}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

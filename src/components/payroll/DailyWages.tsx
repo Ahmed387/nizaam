@@ -140,7 +140,7 @@ export function PayDailyDialog({ employeeId, name, day, branchId, onClose, onDon
       <DialogContent className="max-w-md max-h-[92vh] overflow-y-auto">
         <DialogHeader><DialogTitle>صرف يومية {name} — {dayText(day)}</DialogTitle></DialogHeader>
         {err && <div className="text-sm text-destructive">{err}</div>}
-        {!pv && !err && <div className="text-sm text-muted-foreground">بيحسب…</div>}
+        {!pv && !err && <div className="text-sm text-muted-foreground">يحسب…</div>}
         {pv && (
           <div className="space-y-3 text-sm">
             <div className="rounded-lg bg-surface-2 p-3 space-y-1">
@@ -161,7 +161,7 @@ export function PayDailyDialog({ employeeId, name, day, branchId, onClose, onDon
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>إغلاق</Button>
-          <Button onClick={submit} disabled={!pv || saving}>{saving ? "بيصرف…" : "صرف"}</Button>
+          <Button onClick={submit} disabled={!pv || saving}>{saving ? "يصرف…" : "صرف"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -182,10 +182,10 @@ export function DailyWagesHistory({ employeeId, canCancel, refreshKey }: { emplo
     if (!reason?.trim()) return;
     const { error } = await supabase.rpc("cancel_daily_wage" as any, { p_id: r.id, p_reason: reason.trim() } as any);
     if (error) return toast.error(error.message);
-    toast.success("اتلغت اليومية والفلوس رجعت للخزينة");
+    toast.success("أُلغيت اليومية والفلوس عادت للخزينة");
     load();
   };
-  if (!rows.length) return <div className="text-sm text-muted-foreground">لسه لا توجد يوميات تم صرفها.</div>;
+  if (!rows.length) return <div className="text-sm text-muted-foreground">لا توجد يوميات مصروفة حتى الآن.</div>;
   return (
     <div className="space-y-1 text-sm" data-testid="daily-history">
       {rows.map((r) => (

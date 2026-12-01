@@ -73,7 +73,7 @@ export function ShipmentPaymentsPanel({ shipmentId, canEdit, onChanged }: Props)
         p_plan_type: "open",
       });
       if (error) throw error;
-      toast.success("تم إنشاء خطة الدفع ✅", { description: "الآن تقدر تسجّل المدفوع وتعدّل طريقة الدفع" });
+      toast.success("تم إنشاء خطة الدفع ✅", { description: "الآن يمكنك أن تسجّل المدفوع وتعدّل طريقة الدفع" });
       await load();
       onChanged?.();
     } catch (e: any) {
@@ -113,7 +113,7 @@ export function ShipmentPaymentsPanel({ shipmentId, canEdit, onChanged }: Props)
         <div className="p-6 space-y-3">
           <div className="text-sm text-destructive font-bold">لا توجد خطة دفع مرتبطة بفاتورة هذه الشراء</div>
           <div className="text-xs text-muted-foreground">
-            فاتورة الشراء تم تسجيلها بس خطة الدفع مااتعملتش. أنشئ خطة دفع الآن لأن تقدر تسجّل المدفوع للمورد وتعدّل طريقة الدفع.
+سُجّلت فاتورة الشراء، لكن خطة الدفع لم تُنشأ. أنشئ خطة دفع الآن لتتمكن من تسجيل المدفوع للمورد وتعديل طريقة الدفع.
           </div>
           {canEdit && (
             <Button size="sm" onClick={createPlan} disabled={creating} className="gap-1">
@@ -141,7 +141,7 @@ export function ShipmentPaymentsPanel({ shipmentId, canEdit, onChanged }: Props)
 
           {active.length === 0 ? (
             <div className="px-4 pb-4 text-sm text-muted-foreground">
-              فاتورة هذه الشراء آجل ومفيش دفعات متسجلة حتى الآن.
+              فاتورة هذه الشراء آجل ولا يوجد دفعات متسجلة حتى الآن.
             </div>
           ) : (
             <div className="overflow-x-auto">

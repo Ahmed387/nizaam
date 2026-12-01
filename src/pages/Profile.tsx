@@ -110,7 +110,7 @@ export default function Profile() {
 
   const changePassword = async () => {
     if (pwd.next.length < 8 || !/[A-Za-z]/.test(pwd.next) || !/[0-9]/.test(pwd.next)) {
-      return toast.error("كلمة المرور لازم تكون 8 أحرف على الأقل وتحتوي على حرف ورقم");
+      return toast.error("كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف ورقم");
     }
     if (pwd.next !== pwd.confirm) return toast.error("كلمتا المرور غير متطابقتين");
     setSavingPwd(true);
@@ -150,9 +150,9 @@ export default function Profile() {
 
         {(user as any)?.user_metadata?.must_change_password === true && (
           <div className="mb-4 rounded-xl border border-warning/40 bg-warning/10 p-4">
-            <p className="font-bold text-warning">لازم تغيّر كلمة المرور الأول 🔐</p>
+            <p className="font-bold text-warning">يجب أن تغيّر كلمة المرور الأول 🔐</p>
             <p className="text-sm text-muted-foreground mt-1">
-              حسابك تم إنشاؤه بكلمة مرور مؤقتة. غيّرها من تحت لأن تقدر تدخل باقي الشاشات.
+              حسابك تم إنشاؤه بكلمة مرور مؤقتة. غيّرها من تحت لأن يمكنك أن تدخل باقي الشاشات.
             </p>
           </div>
         )}

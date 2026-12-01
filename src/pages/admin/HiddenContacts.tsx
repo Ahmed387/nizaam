@@ -49,7 +49,7 @@ export default function HiddenContacts() {
     const { error } = await supabase.rpc("set_contact_hidden" as any, { p_contact: r.contact_id, p_hidden: false, p_reason: null });
     setBusy("");
     if (error) { toast.error(rpcErrorText(error)); return; }
-    toast.success(`«${r.name}» رجع يظهر للكل`);
+    toast.success(`«${r.name}» عاد يظهر للكل`);
     load();
   };
 
@@ -57,14 +57,14 @@ export default function HiddenContacts() {
     <AdminLayout>
       <div dir="rtl" className="text-right space-y-5">
         <PageHeader title="الحسابات المخفية"
-          subtitle="الحسابات التي أنت مخفيها بكل فواتيرها وسنداتها عن أي حد غيرك — أموالها محسوبة في الخزينة والأرباح والإجماليات زي ما هي" />
+          subtitle="الحسابات التي أنت مخفيها بكل فواتيرها وسنداتها عن أي حد غيرك — أموالها محسوبة في الخزينة والأرباح والإجماليات كما هي" />
         {!isOwner ? (
-          <Card><CardContent className="py-10 text-center text-muted-foreground">هذه الصفحة لمالك الشركة بس.</CardContent></Card>
+          <Card><CardContent className="py-10 text-center text-muted-foreground">هذه الصفحة لمالك الشركة فقط.</CardContent></Card>
         ) : (
           <Card><CardContent className="p-0">
             <div className="p-3 text-sm text-muted-foreground leading-6">
-              لأن تخفي حساب: افتح ملف العميل أو المورد ودوس «إخفاء». الحساب المخفي لا يظهر لحد غيرك في القوايم ولا البحث ولا التقارير
-              ولا الخزينة، ومحدش غيرك يقدر يعمل له فاتورة أو سند.
+              لأن تخفي حساب: افتح ملف العميل أو المورد ودوس «إخفاء». الحساب المخفي لا يظهر لأي شخص غيرك في القوائم ولا البحث ولا التقارير
+              ولا الخزينة، ولا أحد غيرك يقدر يعمل له فاتورة أو سند.
             </div>
             <Table permTable="hidden_contacts" className="min-w-[900px]">
               <TableHeader>

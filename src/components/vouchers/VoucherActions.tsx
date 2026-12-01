@@ -81,7 +81,7 @@ export function useVoucherActions(onDone: () => void) {
           <DialogHeader><DialogTitle>تغيير تصنيف السند {catTarget?.voucher_number}</DialogTitle></DialogHeader>
           <div className="space-y-3 text-sm">
             <p className="text-muted-foreground">
-              المبلغ والتاريخ والخزينة ما بيتغيروش. لو التصنيف الجديد على حساب مختلف، يتم تسجيل قيد إعادة تبويب بتاريخ السند، وربح شهر السند يتم تغييره.
+              المبلغ والتاريخ والخزينة ما لا يتغيرون. لو التصنيف الجديد على حساب مختلف، يتم تسجيل قيد إعادة تبويب بتاريخ السند، وربح شهر السند يتم تغييره.
             </p>
             <div>التصنيف الحالي: <b>{catList.find((c) => c.id === catTarget?.category_id)?.name ?? "—"}</b> — المبلغ: <b>{formatEGP(Number(catTarget?.amount ?? 0))}</b></div>
             <div>
@@ -110,8 +110,8 @@ export function useVoucherActions(onDone: () => void) {
             <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs leading-relaxed">
               <b>إلغاء السند ≠ حذف السند.</b><br />
               السند سيبقى ظاهر في الجدول بحالة <b>«ملغي»</b> مع سبب الإلغاء واسم الذي ألغاه — للتدقيق والمراجعة.<br />
-              <b>أثره المحاسبي على الخزينة هيترجع تلقائياً</b> على يوم السند نفسه.<br />
-              لو هذا السند سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها سيتم إلغاؤه معاه</b> والفاتورة ترجع مفتوحة بالمبلغ هذا. ولو سند رد أموال فاتورة ملغاة، الأموال ترجع تحت حساب العميل.
+              <b>أثره المحاسبي على الخزينة سيعود تلقائياً</b> على يوم السند نفسه.<br />
+              لو هذا السند سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها سيتم إلغاؤه معه</b> والفاتورة تعود مفتوحة بالمبلغ هذا. ولو سند رد أموال فاتورة ملغاة، الأموال تعود تحت حساب العميل.
             </div>
             <Label>سبب الإلغاء *</Label>
             <Textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} />

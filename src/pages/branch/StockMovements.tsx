@@ -332,7 +332,7 @@ export default function StockMovements() {
         actions={
           <div className="flex flex-wrap gap-2">
             {/* the item's actions in ONE «⋮ إجراءات» (owner 2026-11-28): edit / price, pack, price history, archive — the
-                same dialogs as the inventory row (opened there by ?act=…&pid=…) + «دمج صنف تاني» (owner, 0298) */}
+                same dialogs as the inventory row (opened there by ?act=…&pid=…) + «دمج صنف آخر» (owner, 0298) */}
             {product && (
               <ActionsMenu testId="product-actions">
                 {canInBranch("inventory.update", branchId ?? null) && <Button variant="outline" onClick={() => nav(`/branch/${branchId}/inventory?act=edit&pid=${product.id}`)}><Pencil className="w-4 h-4 ml-1" /> تعديل البيانات والسعر</Button>}

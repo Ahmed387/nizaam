@@ -53,7 +53,7 @@ export function BulkLoginsDialog({
   const exportCsv = () => {
     downloadCsvRows(
       "employee-logins",
-      ["الاسم / Name", "الإيميل / Email", "كلمة المرور / Password", "الحالة / Status", "ملاحظة / Note"],
+      ["الاسم / Name", "البريد الإلكتروني / Email", "كلمة المرور / Password", "الحالة / Status", "ملاحظة / Note"],
       (results ?? []).map((r) => [r.name, r.email, r.password ?? "", r.status, r.reason ?? ""]),
     );
   };
@@ -78,8 +78,8 @@ export function BulkLoginsDialog({
 
         <div className="space-y-4">
           <p className="text-xs text-muted-foreground leading-6">
-            سيتم إنشاء حساب دخول لكل موظف نشط في الفرع <b>عنده إيميل ولسه مالوش حساب</b>. الذي عنده حساب أو لا يوجد
-            إيميل هيتساب زي ما هو من غير ما يتلمس.
+            سيتم إنشاء حساب دخول لكل موظف نشط في الفرع <b>لديه بريد إلكتروني وليس له حساب بعد</b>. الذي لديه حساب أو لا يوجد
+سيبقى البريد الإلكتروني كما هو دون تعديل.
           </p>
 
           <RadioGroup value={mode} onValueChange={(v) => setMode(v as any)} className="space-y-2">
@@ -87,14 +87,14 @@ export function BulkLoginsDialog({
               <RadioGroupItem value="random" className="mt-1" />
               <div>
                 <div className="font-semibold text-sm">كلمة مرور عشوائية لكل موظف</div>
-                <div className="text-xs text-muted-foreground">الأأمن — هتنزّل ملف فيه الباسوردات وتوزّعها.</div>
+                <div className="text-xs text-muted-foreground">الأأمن — هتنزّل ملف فيه كلمات المرور وتوزّعها.</div>
               </div>
             </label>
             <label className="flex items-start gap-2 rounded-lg border p-3 cursor-pointer">
               <RadioGroupItem value="fixed" className="mt-1" />
               <div className="flex-1">
                 <div className="font-semibold text-sm">كلمة مرور افتراضية واحدة للكل</div>
-                <div className="text-xs text-muted-foreground mb-2">أسهل في التوزيع — لازم يغيروها أول دخول.</div>
+                <div className="text-xs text-muted-foreground mb-2">أسهل في التوزيع — يجب أن يغيروها أول دخول.</div>
                 {mode === "fixed" && (
                   <Input dir="ltr" className="text-right" placeholder="Nizam@2026"
                     value={pwd} onChange={(e) => setPwd(e.target.value)} />
@@ -105,14 +105,14 @@ export function BulkLoginsDialog({
 
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={force} onCheckedChange={(v) => setForce(!!v)} />
-            إجبار الموظف على تغيير كلمة المرور أول ما يدخل
+            إجبار الموظف على تغيير كلمة المرور بمجرد أن يدخل
           </label>
 
           {results && (
             <div className="rounded-lg border max-h-64 overflow-y-auto">
               <table className="w-full text-xs">
                 <thead className="bg-surface-2 sticky top-0">
-                  <tr>{["الاسم", "الإيميل", "كلمة المرور", "الحالة"].map((h) => (
+                  <tr>{["الاسم", "البريد الإلكتروني", "كلمة المرور", "الحالة"].map((h) => (
                     <th key={h} className="px-2 py-2 font-bold">{h}</th>))}</tr>
                 </thead>
                 <tbody>
@@ -139,7 +139,7 @@ export function BulkLoginsDialog({
         <DialogFooter className="gap-2 flex-wrap">
           {created > 0 && (
             <>
-              <Button variant="outline" onClick={exportCsv}><Download className="w-4 h-4 ml-1" /> تنزيل الباسوردات</Button>
+              <Button variant="outline" onClick={exportCsv}><Download className="w-4 h-4 ml-1" /> تنزيل كلمات المرور</Button>
               <Button variant="outline" onClick={copyAll}><Copy className="w-4 h-4 ml-1" /> نسخ</Button>
             </>
           )}

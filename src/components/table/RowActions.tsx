@@ -17,7 +17,7 @@ const ICON_LABEL: [RegExp, string][] = [
   [/lucide-(printer)/, "طباعة"], [/lucide-(pencil|pen|square-pen|edit)/, "تعديل"], [/lucide-(eye)\b/, "عرض"],
   [/lucide-(ban|circle-x|x-circle|x\b)/, "إلغاء"], [/lucide-(trash)/, "حذف"], [/lucide-(file-text|external-link|arrow-up-left|square-arrow-out)/, "فتح"],
   [/lucide-(paperclip)/, "المرفقات"], [/lucide-(copy)/, "نسخ"], [/lucide-(download)/, "تحميل"], [/lucide-(rotate-ccw|undo)/, "استرجاع"],
-  [/lucide-(lock)/, "قفل"], [/lucide-(sticky-note|message-square|notebook-pen)/, "ملاحظات"], [/lucide-(share)/, "مشاركة"], [/lucide-(tags?)\b/, "تغيير البند"],
+  [/lucide-(lock)/, "إغلاق"], [/lucide-(sticky-note|message-square|notebook-pen)/, "ملاحظات"], [/lucide-(share)/, "مشاركة"], [/lucide-(tags?)\b/, "تغيير البند"],
 ];
 const DANGER_RE = /(^|\s)(إلغاء|الغي|حذف|امسح|مسح|أرشفة)/;
 

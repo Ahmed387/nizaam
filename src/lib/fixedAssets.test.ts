@@ -32,12 +32,12 @@ describe("fixed asset edit", () => {
 describe("cancel effect", () => {
   it("opening asset: books only, gap card comes back, depreciation reversed", () => {
     const t = cancelEffect(asset, 9000).join(" ");
-    expect(t).toContain("الخزينة غير بتتأثر");
+    expect(t).toContain("الخزينة لا تتأثر");
     expect(t).toContain("الفرق بين رأس المال والدفاتر");
     expect(t).toContain("9,000");
   });
   it("paid asset: money back to its vessel on its day", () => {
-    const t = cancelEffect({ ...asset, funding: "paid", payment_method: "cash" }, 0, () => "كاش").join(" ");
+    const t = cancelEffect({ ...asset, funding: "paid", payment_method: "cash" }, 0, () => "نقدي").join(" ");
     expect(t).toContain("ستعود الخزينة يوم 2026-01-15");
     expect(t).not.toContain("الإهلاك");
   });

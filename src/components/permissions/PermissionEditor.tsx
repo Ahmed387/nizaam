@@ -44,14 +44,14 @@ export function PermissionEditor({ bind, personalNote }: { bind: EditorBinding; 
       </div>
 
       {!q.trim() && (
-        <div role="tablist" aria-label="أقسام القايمة الجانبية" className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <div role="tablist" aria-label="أقسام القائمة الجانبية" className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {PERMISSION_CATALOG.map((s) => {
             const sel = s.id === tab;
             return (
               <button key={s.id} type="button" role="tab" aria-selected={sel} onClick={() => setTab(s.id)}
                 className={`flex flex-col items-center gap-0.5 rounded-xl border px-2 py-2.5 min-h-[60px] transition-colors ${sel ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:border-primary/50"}`}>
                 <span className="font-extrabold">{s.label}</span>
-                <span className="text-xs opacity-85">{s.id === "personal" ? "الخاصة بك أنت بس" : `${countOn(s)} من ${s.pages.length} ظاهرين`}</span>
+                <span className="text-xs opacity-85">{s.id === "personal" ? "الخاصة بك أنت فقط" : `${countOn(s)} من ${s.pages.length} ظاهرين`}</span>
               </button>
             );
           })}
@@ -62,15 +62,15 @@ export function PermissionEditor({ bind, personalNote }: { bind: EditorBinding; 
         <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-muted/40 border-b text-sm">
           <span className="font-extrabold">{q.trim() ? `نتايج البحث (${pages.length})` : `صفحات «${section.label}»`}</span>
           {bind.scopeNote && <span className="rounded-full bg-primary/10 text-primary px-2 py-0.5 text-xs font-bold">{bind.scopeNote}</span>}
-          <span className="text-muted-foreground">المفتاح يظهر الصفحة أو يخفيها · الأزرار الصغيرة هو يقدر يعمل إيه · «افتح الصفحة وظبطها» تشوف جواها وتخفي أي بوكس</span>
+          <span className="text-muted-foreground">المفتاح يُظهر الصفحة أو يُخفيها · الأزرار الصغيرة تحدد ما يستطيع فعله · «افتح الصفحة واضبطها» لترى محتواها وتُخفي أي بطاقة</span>
         </div>
 
         {!q.trim() && tab === "personal" && (
           <div className="p-5 flex items-start gap-3">
             <Lock className="w-5 h-5 text-warning shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
-              <div className="font-extrabold">المصاريف الشخصية الخاصة بك أنت بس</div>
-              <div className="text-sm text-muted-foreground leading-relaxed">{personalNote ?? "لا يتم فتحه من هنا. تختار مين يشوفها من تاب «المصاريف الشخصية» زي ما هي الآن."}</div>
+              <div className="font-extrabold">المصاريف الشخصية الخاصة بك أنت فقط</div>
+              <div className="text-sm text-muted-foreground leading-relaxed">{personalNote ?? "لا يتم فتحه من هنا. تختار مين يراها من تبويب «المصاريف الشخصية» كما هي الآن."}</div>
             </div>
           </div>
         )}
@@ -94,7 +94,7 @@ export function PermissionEditor({ bind, personalNote }: { bind: EditorBinding; 
                   {p.help && <div className="text-xs text-muted-foreground leading-relaxed">{p.help}</div>}
                 </div>
                 {on && p.actions.some((a) => `${p.key}.${a}` !== onKey) && (
-                  <div role="group" aria-label="يقدر يعمل إيه" className="flex flex-wrap gap-1.5">
+                  <div role="group" aria-label="يقدر يعمل ماذا" className="flex flex-wrap gap-1.5">
                     {p.actions.filter((a) => `${p.key}.${a}` !== onKey).map((a) => {
                       const k = `${p.key}.${a}`;
                       const why = bind.locked?.(k) ?? null;
@@ -112,7 +112,7 @@ export function PermissionEditor({ bind, personalNote }: { bind: EditorBinding; 
                 <div className="flex flex-wrap gap-1.5">
                   {changed && (
                     <Button type="button" variant="ghost" size="sm" onClick={() => bind.resetPage(p)} className="h-9 text-xs">
-                      <RotateCcw className="w-3.5 h-3.5 ml-1" /> رجّعها لـ{bind.resetWord}
+                      <RotateCcw className="w-3.5 h-3.5 ml-1" /> أعدها لـ{bind.resetWord}
                     </Button>
                   )}
                   <Button type="button" variant="ghost" size="sm" onClick={() => bind.allowAll(p)} className="h-9 text-xs">
@@ -126,8 +126,8 @@ export function PermissionEditor({ bind, personalNote }: { bind: EditorBinding; 
                 </div>
               </div>
               {on && p.children.length > 0 && (
-                <div role="group" aria-label={`التابات جوه ${p.label}`} className="px-4 pb-3 flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs text-muted-foreground ml-1">التابات جوه الصفحة:</span>
+                <div role="group" aria-label={`التابات داخل ${p.label}`} className="px-4 pb-3 flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-muted-foreground ml-1">التابات داخل الصفحة:</span>
                   {p.children.map((c) => {
                     const k = `${c.key}.view`;
                     const v = bind.get(k);

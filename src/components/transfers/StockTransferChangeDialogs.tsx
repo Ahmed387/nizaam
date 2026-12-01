@@ -34,7 +34,7 @@ export function EditStockTransferDialog({ row, onClose, onDone }: { row: any | n
   if (!row) return null;
   const save = async () => {
     const q = Math.trunc(Number(qty));
-    if (!(q > 0)) return toast.error("الكمية لازم تكون 1 أو أكتر — ولو تريد تشيله استخدم «إلغاء»");
+    if (!(q > 0)) return toast.error("الكمية يجب أن تكون 1 أو أكثر — ولو تريد تشيله استخدم «إلغاء»");
     if (!reason.trim()) return toast.error("اكتب سبب التعديل");
     setBusy(true);
     const { error } = await supabase.rpc("edit_stock_transfer" as any, { p_transfer_id: row.id, p_quantity: q, p_reason: reason.trim() } as any);
@@ -51,7 +51,7 @@ export function EditStockTransferDialog({ row, onClose, onDone }: { row: any | n
         <div className="space-y-3 text-sm">
           <div><Label>الكمية المرسلة</Label><Input type="number" min={1} step={1} value={qty} onChange={(e) => setQty(e.target.value)} className="mt-1.5" /></div>
           {row.status === "pending" && diff !== 0 && (
-            <p className="text-muted-foreground">{diff > 0 ? `هيخرج ${diff} أيضاً من مخزنك` : `سيعود ${-diff} لمخزنك`} — في يوم التحويل نفسه.</p>
+            <p className="text-muted-foreground">{diff > 0 ? `سيخرج ${diff} أيضاً من مخزنك` : `سيعود ${-diff} لمخزنك`} — في يوم التحويل نفسه.</p>
           )}
           <div><Label>سبب التعديل *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
         </div>
@@ -80,7 +80,7 @@ export function CancelStockTransferDialog({ target, onClose, onDone }: {
       : await supabase.rpc("cancel_stock_transfer" as any, { p_transfer_id: target.id, p_reason: reason.trim() } as any);
     setBusy(false);
     if (error) return toast.error(rpcErrorText(error));
-    toast.success("تم إلغاء التحويل — البضاعة رجعت لمخزنك");
+    toast.success("تم إلغاء التحويل — البضاعة عادت لمخزنك");
     onDone(); onClose();
   };
   return (
@@ -88,7 +88,7 @@ export function CancelStockTransferDialog({ target, onClose, onDone }: {
       <DialogContent className="max-w-md" dir="rtl">
         <DialogHeader><DialogTitle className="text-destructive">إلغاء {target.label}</DialogTitle></DialogHeader>
         <div className="space-y-3 text-sm">
-          <p>الكمية تعود لمخزنك في يوم التحويل نفسه، والفرع التاني يتم إبلاغه.</p>
+          <p>الكمية تعود لمخزنك في يوم التحويل نفسه، والفرع الآخر يتم إبلاغه.</p>
           <div><Label>سبب الإلغاء *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
         </div>
         <DialogFooter>

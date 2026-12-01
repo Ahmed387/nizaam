@@ -17,7 +17,7 @@ import { CheckCircle2, Circle, ExternalLink, Loader2, PlugZap, ShieldAlert, Info
 import { rpcErrorText } from "@/lib/rpcError";
 import { etaStepState, ETA_PORTAL, type EtaSettings } from "@/lib/etaWizard";
 
-const when = (s: string | null) => (s ? new Date(s).toLocaleString("en-GB", { timeZone: "Africa/Cairo" }) : "لسه");
+const when = (s: string | null) => (s ? new Date(s).toLocaleString("en-GB", { timeZone: "Africa/Cairo" }) : "لم يحدث بعد");
 
 function Tip({ children, tone = "info" }: { children: React.ReactNode; tone?: "info" | "warn" | "ok" | "err" }) {
   const cls = {
@@ -60,7 +60,7 @@ export function EtaConnectionWizard({ onChanged }: { onChanged?: () => void }) {
   useEffect(() => { if (tenantId) load(); }, [tenantId]);
 
   if (!s) return <div className="p-6 text-center text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin inline" /></div>;
-  if (!s.is_owner) return <Tip tone="warn">الربط مع منظومة الضرائب بيعمله مالك الشركة بس.</Tip>;
+  if (!s.is_owner) return <Tip tone="warn">الربط مع منظومة الضرائب بيعمله مالك الشركة فقط.</Tip>;
 
   const st = etaStepState(s, { portalOpened, erpDone });
   const portal = ETA_PORTAL[form.env];
@@ -80,7 +80,7 @@ export function EtaConnectionWizard({ onChanged }: { onChanged?: () => void }) {
     setBusy("test");
     const { data, error } = await supabase.functions.invoke("eta-sync", { body: { mode: "test" } });
     setBusy("");
-    if (error) toast.error("الاختبار ماكملش — جرّب تاني");
+    if (error) toast.error("الاختبار لم يكتمل — حاول مرة أخرى");
     else if ((data as any)?.ok) toast.success("الاتصال نجح ✓");
     else toast.error((data as any)?.error ?? "الاتصال فشل");
     load();
@@ -89,25 +89,25 @@ export function EtaConnectionWizard({ onChanged }: { onChanged?: () => void }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><PlugZap className="w-5 h-5" />الربط مع منظومة الفاتورة الإلكترونية (استقبال بس)</CardTitle>
+        <CardTitle className="flex items-center gap-2"><PlugZap className="w-5 h-5" />الربط مع منظومة الفاتورة الإلكترونية (استقبال فقط)</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <Tip>
-          هذا الربط بيخلي السيستم يشوف كل فاتورة مورد تم تسجيلها على منظومة الضرائب باسم شركتك، ويبعتلك إشعار بيها.
-          <b> السيستم لا يرسل أي شيء للضرائب</b> ومش بيغيّر خزينة ولا مخزون ولا حسابات. كل شركة على السيستم بتربط حسابها هي بس.
+يجعل هذا الربط النظام يرى كل فاتورة مورد سُجّلت على منظومة الضرائب باسم شركتك، ويرسل لك إشعاراً بها.
+          <b> النظام لا يرسل أي شيء للضرائب</b>ولا يغيّر الخزينة ولا المخزون ولا الحسابات. وتربط كل شركة حسابها هي فقط.
         </Tip>
 
         <Step n={1} title="ادخل بوابة الفاتورة الإلكترونية" done={st.done[1]} active={st.current === 1}>
           <div className="space-y-2">
-            <Label>هتربط على أنهي بيئة؟</Label>
+            <Label>ستربط على أنهي بيئة؟</Label>
             <RadioGroup value={form.env} onValueChange={v => setForm({ ...form, env: v as "prod" | "preprod" })} className="flex gap-6">
               <label className="flex items-center gap-2"><RadioGroupItem value="prod" />الحقيقية (الفواتير الفعلية)</label>
-              <label className="flex items-center gap-2"><RadioGroupItem value="preprod" />التجريبية (للتجربة بس)</label>
+              <label className="flex items-center gap-2"><RadioGroupItem value="preprod" />التجريبية (للتجربة فقط)</label>
             </RadioGroup>
           </div>
           <Tip>
             افتح البوابة وادخل بحساب الشركة التي عليه صلاحية <b>المسؤول (Admin)</b> — نفس الحساب الذي بتسجّل بيه الفواتير.
-            لو معندكش حساب، المحاسب أو المفوّض عن الشركة هو الذي معاه.
+            لو ليس لديك حساب، المحاسب أو المفوّض عن الشركة هو الذي معه.
           </Tip>
           <Button variant="outline" asChild onClick={() => setPortalOpened(true)}>
             <a href={portal} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4 ml-2" />افتح البوابة ({portal.replace("https://", "")})</a>
@@ -119,38 +119,38 @@ export function EtaConnectionWizard({ onChanged }: { onChanged?: () => void }) {
           <ol className="list-decimal pr-5 text-sm space-y-1 leading-6">
             <li>من فوق اضغط على اسم الشركة ← <b>بيانات الممول (Taxpayer Profile)</b>.</li>
             <li>افتح تبويب <b>أنظمة ERP</b> واضغط <b>تسجيل ERP (Register ERP)</b>.</li>
-            <li>اكتب اسم النظام: <b>نظام</b> — والمدة التي يفضل فيها شغّال (اختر أطول مدة متاحة).</li>
-            <li>احفظ، والبوابة هتظهرلك <b>Client ID</b> و <b>Client Secret</b>.</li>
+            <li>اكتب اسم النظام: <b>نظام</b> — والمدة التي يبقى فيها نشط (اختر أطول مدة متاحة).</li>
+            <li>احفظ، والبوابة ستظهر لك <b>Client ID</b> و <b>Client Secret</b>.</li>
           </ol>
           <Tip tone="warn">
-            الـ <b>Client Secret يظهر مرة واحدة بس</b> — انسخه فورًا. لو ضاع، من نفس الصفحة أنشئ «توليد سر جديد» (Regenerate) وحطّ الجديد هنا.
-            متبعتوش لحد في شات أو واتساب أو إيميل.
+            الـ <b>Client Secret يظهر مرة واحدة فقط</b> — انسخه فورًا. لو ضاع، من نفس الصفحة أنشئ «توليد سر جديد» (Regenerate) وحطّ الجديد هنا.
+لا ترسله إلى أحد عبر المحادثات أو واتساب أو البريد الإلكتروني.
           </Tip>
           {!st.done[2] && <Button variant="ghost" size="sm" onClick={() => setErpDone(true)}>معايا الـ Client ID والـ Secret ← الخطوة التي بعدها</Button>}
         </Step>
 
-        <Step n={3} title="حطّ Client ID و Client Secret هنا" done={st.done[3]} active={st.current === 3}>
+        <Step n={3} title="ضعّ Client ID و Client Secret هنا" done={st.done[3]} active={st.current === 3}>
           <div className="grid md:grid-cols-2 gap-3">
             <div><Label>Client ID</Label><Input dir="ltr" value={form.client_id} onChange={e => setForm({ ...form, client_id: e.target.value })} placeholder="مثال: 0a1b2c3d-…" /></div>
             <div>
-              <Label>Client Secret {s.has_secret && <span className="text-muted-foreground text-xs">(محفوظ — سيبه فاضي لو غير هتغيّره)</span>}</Label>
+              <Label>Client Secret {s.has_secret && <span className="text-muted-foreground text-xs">(محفوظ — اتركه فارغاً إذا لم ترغب في تغييره)</span>}</Label>
               <Input dir="ltr" type="password" autoComplete="new-password" value={form.client_secret} onChange={e => setForm({ ...form, client_secret: e.target.value })} />
             </div>
           </div>
-          <Tip>الـ Secret يتم حفظه مشفّر ومحدش يقدر يشوفه تاني ولا حتى من السيستم — يتم استخدام بس لأن نكلّم الضرائب.</Tip>
+          <Tip>الـ Secret يتم حفظه مشفّر ولا أحد يقدر يراه مرة أخرى ولا حتى من النظام — يتم استخدام فقط لأن نكلّم الضرائب.</Tip>
           <Button onClick={() => save(false, "save")} disabled={!!busy || !form.client_id || (!s.has_secret && !form.client_secret)}>
             {busy === "save" && <Loader2 className="w-4 h-4 ml-2 animate-spin" />}احفظ
           </Button>
         </Step>
 
         <Step n={4} title="اختبر الاتصال" done={st.done[4]} active={st.current === 4}>
-          <Tip>هنكلّم منظومة الضرائب بالبيانات التي حفظتها ونتأكد إن الدخول شغّال وإن النظام يقدر يقرا الفواتير الواردة. غير هيتسجّل أي شيء.</Tip>
+          <Tip>سنتصل بمنظومة الضرائب بالبيانات التي حفظتها ونتحقق من أن الدخول يعمل وأن النظام يستطيع قراءة الفواتير الواردة. ولن يُسجَّل أي شيء.</Tip>
           <Button onClick={test} disabled={!!busy}>{busy === "test" && <Loader2 className="w-4 h-4 ml-2 animate-spin" />}اختبر الاتصال</Button>
           {s.connection_ok_at && <Tip tone="ok">الاتصال نجح ({when(s.connection_ok_at)}).</Tip>}
           {!s.connection_ok_at && s.connection_error && (
             <Tip tone="err">
               <div>الاختبار فشل: {s.connection_error}</div>
-              <div className="text-foreground mt-1">راجع إن الـ Client ID والـ Secret منسوخين صح من غير مسافات، وإن البيئة (حقيقية / تجريبية) هي نفس الذي سجّلت فيها النظام، وبعدين احفظ واختبر تاني.</div>
+              <div className="text-foreground mt-1">راجع إن الـ Client ID والـ Secret منسوخين صح من غير مسافات، وإن البيئة (حقيقية / تجريبية) هي نفس الذي سجّلت فيها النظام، وبعدين احفظ واختبر مرة أخرى.</div>
             </Tip>
           )}
         </Step>
@@ -164,12 +164,12 @@ export function EtaConnectionWizard({ onChanged }: { onChanged?: () => void }) {
           </div>
           {s.enabled && (
             <Tip tone="ok">
-              شغّال. آخر تحديث: {when(s.last_sync_at)} — الفواتير التي وصلت: {s.documents}.
+              نشط. آخر تحديث: {when(s.last_sync_at)} — الفواتير التي وصلت: {s.documents}.
               {" "}<Link className="underline" to="/admin/eta-invoices">افتح الفواتير الواردة</Link>
               {s.last_error && <div className="text-destructive mt-1">آخر مشكلة في التحديث: {s.last_error}</div>}
             </Tip>
           )}
-          <Tip>أول مرة بيجيب فواتير آخر 30 يوم، وبعد ذلك كل ساعة بيجيب الجديد ويحدّث حالة التي اتلغت أو تم رفضها.</Tip>
+          <Tip>أول مرة يجلب فواتير آخر 30 يوم، وبعد ذلك كل ساعة يجلب الجديد ويحدّث حالة التي أُلغيت أو تم رفضها.</Tip>
         </Step>
       </CardContent>
     </Card>

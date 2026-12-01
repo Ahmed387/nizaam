@@ -155,16 +155,16 @@ export default function SaleReturnView() {
           const tot = Number(ret.total_refund ?? 0);
           return (
             <div className="mt-5 rounded-xl border border-border bg-surface-2 p-4">
-              <div className="font-extrabold mb-2">🧮 حصل إيه بالظبط في الأموال؟</div>
+              <div className="font-extrabold mb-2">🧮 ماذا حدث بالتحديد في الأموال؟</div>
               <div className="text-sm space-y-1.5">
                 <div className="flex justify-between"><span>إجمالي قيمة البضاعة المردودة</span><span className="font-bold">{formatEGP(tot)}</span></div>
                 <div className="flex justify-between"><span>تم خصم من الديْن الذي على العميل</span><span className="font-bold">{formatEGP(debt)}</span></div>
-                <div className="flex justify-between"><span>خرج كاش من الخزينة للعميل</span><span className="font-bold">{formatEGP(cash)}</span></div>
-                <div className="flex justify-between"><span>رجع تحويل (محفظة/بنك/انستاباي)</span><span className="font-bold">{formatEGP(trans)}</span></div>
+                <div className="flex justify-between"><span>خرج نقداً من الخزينة للعميل</span><span className="font-bold">{formatEGP(cash)}</span></div>
+                <div className="flex justify-between"><span>عاد تحويل (محفظة/بنك/انستاباي)</span><span className="font-bold">{formatEGP(trans)}</span></div>
                 <div className="flex justify-between border-t border-border pt-1.5 mt-1.5"><span className="font-bold">مجموع الذي اتسوّى</span><span className="font-extrabold text-success">{formatEGP(debt + cash + trans)}</span></div>
               </div>
               <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-                أي إيه؟ لو العميل كان لسه عليه أموال، المردود بيقفّل الديْن الأول، واللي يفضل بعد ذلك هو بس الذي يخرج من الخزينة كفلوس.
+أي: إذا كان على العميل أموال، فإن المردود يسدّد الدين أولاً، وما يتبقى بعد ذلك هو الذي يخرج من الخزينة فقط.
               </p>
             </div>
           );

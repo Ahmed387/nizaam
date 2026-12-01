@@ -91,7 +91,7 @@ export const DISTRIBUTION_TYPES = ["profit_share", "operating_share", "salary_sh
 
 /** the status cell: «شغال», or who edited / cancelled it, when and why (0288) — a box, not a pill (long text) */
 export function PartnerMoveStatus({ m }: { m: PartnerMovement }) {
-  if (!m.void && !m.replaces) return <span className="inline-block rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold">شغال</span>;
+  if (!m.void && !m.replaces) return <span className="inline-block rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold">نشط</span>;
   return (
     <div data-testid={`move-status-${m.id}`} className={`min-w-[190px] max-w-[260px] rounded-md border px-2 py-1 text-[11px] leading-5 ${m.void
       ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-primary/30 bg-primary/5 text-foreground"}`}>
@@ -138,8 +138,8 @@ function TillMoveEditDialog({ m, onClose, onDone }: { m: PartnerMovement; onClos
           <div><Label htmlFor="tm-amount">المبلغ الصح</Label><Input id="tm-amount" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></div>
           <CountsFromFields prefix="tm" dir={dir} day={date} onDay={setDate} month={month} onMonth={setMonth}
             touched={touched} onTouched={() => setTouched(true)} today={today} minDay="2026-01-01" />
-          <button type="button" className="text-xs text-primary underline justify-self-start" onClick={() => setMonth(suggestCountsFrom(dir, date))}>رجّع الشهر للقاعدة</button>
-          <div><Label htmlFor="tm-notes">البيان (سيبه فاضي = زي ما هو)</Label><Textarea id="tm-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
+          <button type="button" className="text-xs text-primary underline justify-self-start" onClick={() => setMonth(suggestCountsFrom(dir, date))}>أعد الشهر للقاعدة</button>
+          <div><Label htmlFor="tm-notes">البيان (اتركه فارغ = كما هو)</Label><Textarea id="tm-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
           <div><Label htmlFor="tm-reason">سبب التعديل (إجباري)</Label><Input id="tm-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: تمت كتابة يوم غلط" /></div>
           {changed && (
             <div className="rounded-lg bg-muted p-3 text-xs space-y-1" data-testid="till-edit-effect">

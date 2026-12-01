@@ -65,8 +65,8 @@ function settleCols(k: "sale" | "purchase"): Col[] {
   return [
     text("__class", "التصنيف", (r) => (live(r) ? CLASS_LABEL[r.__class === "cash" ? "cash" : "credit"] : null)),
     // owner 2026-11-14 «الغي التوزيع»: only the money paid ON the document; what is owed is the account's balance
-    money("__paid_rem", "المدفوع معاها", (r) => (live(r) ? n(r.__paid) : null)),
-    money("__b_cash", "كاش", (r) => pos(r.__byBucket?.cash)),
+    money("__paid_rem", "المدفوع معها", (r) => (live(r) ? n(r.__paid) : null)),
+    money("__b_cash", "نقدي", (r) => pos(r.__byBucket?.cash)),
     money("__b_instapay", "انستاباي", (r) => pos(r.__byBucket?.instapay)),
     money("__b_wallet", "محفظة", (r) => pos(r.__byBucket?.wallet)),
     money("__b_bank", "بنكي", (r) => pos(r.__byBucket?.bank)),
@@ -80,14 +80,14 @@ function returnCols(k: "sale_return" | "purchase_return"): Col[] {
     money("__refund_split", k === "sale_return" ? "تم رد له" : "رجعلنا", (r) => split(r)?.out ?? null, {
       total: (rows) => {
         const act = rows.filter(live).map(returnSplit);
-        return `${k === "sale_return" ? "تم رد" : "رجع"} ${fmt(act.reduce((s, x) => s + x.out, 0))} · حساب ${fmt(act.reduce((s, x) => s + x.account, 0))}`;
+        return `${k === "sale_return" ? "تم رد" : "عاد"} ${fmt(act.reduce((s, x) => s + x.out, 0))} · حساب ${fmt(act.reduce((s, x) => s + x.account, 0))}`;
       },
     }),
-    money("__m_cash", "كاش", (r) => pos(split(r)?.buckets.cash)),
+    money("__m_cash", "نقدي", (r) => pos(split(r)?.buckets.cash)),
     money("__m_instapay", "انستاباي", (r) => pos(split(r)?.buckets.instapay)),
     money("__m_wallet", "محفظة", (r) => pos(split(r)?.buckets.wallet)),
     money("__m_bank", "بنكي", (r) => pos(split(r)?.buckets.bank)),
-    money("__r_account", k === "sale_return" ? "على حسابه" : "على حسابنا عنده", (r) => pos(split(r)?.account)),
+    money("__r_account", k === "sale_return" ? "على حسابه" : "على حسابنا لديه", (r) => pos(split(r)?.account)),
   ];
 }
 

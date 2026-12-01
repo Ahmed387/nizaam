@@ -105,21 +105,21 @@ export function MergeProductButton({ sku, name, me, icon = false, onDone }: {
   return (
     <>
       {icon
-        ? <Button size="icon" variant="ghost" className="h-8 w-8" title="دمج صنف تاني" onClick={start}><GitMerge className="w-4 h-4" /></Button>
-        : <Button variant="outline" onClick={start}><GitMerge className="w-4 h-4 ml-1" /> دمج صنف تاني</Button>}
+        ? <Button size="icon" variant="ghost" className="h-8 w-8" title="دمج صنف آخر" onClick={start}><GitMerge className="w-4 h-4" /></Button>
+        : <Button variant="outline" onClick={start}><GitMerge className="w-4 h-4 ml-1" /> دمج صنف آخر</Button>}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto" dir="rtl">
           <DialogHeader>
             <DialogTitle>دمج صنفين في كود واحد</DialogTitle>
             <DialogDescription>
               كل فواتير وحركات الكود الذي سيتم إزالته يتم نقله للكود الباقي في كل فرع، والكمية يتم جمعه، والكود القديم يتم أرشفته (لا يتم حذفه).
-              بعدها تكلفة المبيعات يتم احتسابه تاني على تاريخها.
+              بعدها تكلفة المبيعات يتم احتسابه مرة أخرى على تاريخها.
             </DialogDescription>
           </DialogHeader>
 
           {!other ? (
             <div className="space-y-2">
-              <Label>اختر الصنف التاني</Label>
+              <Label>اختر الصنف الآخر</Label>
               <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="اكتب أي جزء من الاسم أو الكود — بأي ترتيب" />
               <div className="max-h-80 overflow-y-auto rounded border divide-y">
                 {mode === "similar" && hits.length > 0 && <div className="px-3 py-1.5 text-xs font-semibold bg-muted/50">أصناف اسمها قريب من «{name}»</div>}
@@ -137,7 +137,7 @@ export function MergeProductButton({ sku, name, me, icon = false, onDone }: {
                 ))}
                 {!searching && hits.length === 0 && (
                   <div className="px-3 py-4 text-sm text-muted-foreground">
-                    {q.trim().length === 0 ? "لا يوجد أصناف اسمها قريب — اكتب جزء من اسم الصنف التاني أو كوده" : q.trim().length === 1 ? "اكتب حرف أيضاً" : "لا يوجد صنف بالكلام هذا"}
+                    {q.trim().length === 0 ? "لا يوجد أصناف اسمها قريب — اكتب جزء من اسم الصنف الآخر أو كوده" : q.trim().length === 1 ? "اكتب حرف أيضاً" : "لا يوجد صنف بالكلام هذا"}
                   </div>
                 )}
               </div>
@@ -164,7 +164,7 @@ export function MergeProductButton({ sku, name, me, icon = false, onDone }: {
                     <label key={n} className="flex items-center gap-2 cursor-pointer">
                       <input type="radio" name="merge-product-name" checked={(nameChoice || keptName) === n}
                         onChange={() => { setNameChoice(n); setPreview(null); }} />
-                      <span>{n === "__custom" ? "اسم تاني" : n}</span>
+                      <span>{n === "__custom" ? "اسم آخر" : n}</span>
                     </label>
                   ))}
                   {nameChoice === "__custom" && (
@@ -174,18 +174,18 @@ export function MergeProductButton({ sku, name, me, icon = false, onDone }: {
                 <div className="space-y-1.5">
                   <Label>الحد الأدنى (قيمة واحدة لكل الفروع)</Label>
                   <Input inputMode="decimal" value={minText} onChange={(e) => { setMinText(e.target.value); setPreview(null); }}
-                    placeholder="فاضي = زي الكود الباقي" aria-label="الحد الأدنى" />
+                    placeholder="فارغ = مثل الكود الباقي" aria-label="الحد الأدنى" />
                   <Label>تنبيه النقص</Label>
                   <Input inputMode="decimal" value={lowText} onChange={(e) => { setLowText(e.target.value); setPreview(null); }}
-                    placeholder="فاضي = زي الكود الباقي" aria-label="تنبيه النقص" />
+                    placeholder="فارغ = مثل الكود الباقي" aria-label="تنبيه النقص" />
                   {levelsBad && <p className="text-xs text-destructive">اكتب رقم صفر أو أكبر.</p>}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => { setKeepThis((v) => !v); setNote(""); resetChoices(); }}>
-                  <ArrowLeftRight className="w-4 h-4 ml-1" /> اعكس (مين يفضل)
+                  <ArrowLeftRight className="w-4 h-4 ml-1" /> اعكس (مين يبقى)
                 </Button>
-                <Button variant="outline" size="sm" disabled={busy} onClick={() => { setOther(null); setPreview(null); }}>اختر صنف تاني</Button>
+                <Button variant="outline" size="sm" disabled={busy} onClick={() => { setOther(null); setPreview(null); }}>اختر صنف آخر</Button>
                 {!preview && <Button size="sm" className="btn-gradient" disabled={busy || !finalName || levelsBad} onClick={() => run(false)}>{busy ? "بحسب…" : "معاينة قبل الدمج"}</Button>}
               </div>
 
@@ -229,7 +229,7 @@ export function MergeProductButton({ sku, name, me, icon = false, onDone }: {
                   </div>
                   <div className="rounded border">
                     <div className="px-3 py-2 text-sm font-semibold bg-muted/50">الربح بعد إعادة حساب التكلفة على التاريخ</div>
-                    {preview.months.length === 0 ? <div className="px-3 py-2 text-sm text-muted-foreground">الربح غير سيتم تغييره في أي شهر.</div> : (
+                    {preview.months.length === 0 ? <div className="px-3 py-2 text-sm text-muted-foreground">لن يتغيّر الربح في أي شهر.</div> : (
                       <PermTable noFilter className="w-full text-sm">
                         <thead><tr className="text-xs text-muted-foreground"><th className="px-3 py-1 text-right">الشهر</th><th className="px-3 py-1 text-right">سطور تم تغييرها تكلفتها</th><th className="px-3 py-1 text-right">تغيير الربح</th></tr></thead>
                         <tbody>

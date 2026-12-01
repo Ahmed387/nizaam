@@ -14,7 +14,7 @@ describe("«تسوية رصيد بدون أموال» button (0148)", () => {
     const e = settleEffect("supplier", "we_owe_less", 661343.01);
     expect(e).toContain("الذي علينا للمورد يقل");
     expect(e).toContain("661,343.01");
-    expect(e).toContain("الخزينة الحقيقية ما تتحركش");
+    expect(e).toContain("لا تتحرك الخزينة الحقيقية");
     expect(settleEffect("customer", "he_owes_less", 58283.77)).toContain("الذي على العميل يقل");
     expect(settleEffect("customer", null, 10)).toBe("");
   });
@@ -25,7 +25,7 @@ describe("«تسوية رصيد بدون أموال» button (0148)", () => {
     expect(settleProblem({ ...kiriazi, direction: "he_owes_less" }, today)).toContain("مردود شراء");
     expect(settleProblem({ ...kiriazi, amount: 0 }, today)).toContain("المبلغ");
     expect(settleProblem({ ...kiriazi, date: "2025-12-31" }, today)).toContain("2026");
-    expect(settleProblem({ ...kiriazi, date: "2026-11-05" }, today)).toContain("ماجاش");
+    expect(settleProblem({ ...kiriazi, date: "2026-11-05" }, today)).toContain("لم يأتِ");
     expect(settleProblem({ ...kiriazi, reason: " " }, today)).toContain("السبب");
   });
 });
@@ -49,9 +49,9 @@ describe("0291: a settlement reads his balance in the branch", () => {
   });
   it("says the balance in words", () => {
     expect(balanceText("customer", 3600)).toBe("عليه 3,600 ج.م");
-    expect(balanceText("customer", -250)).toBe("له عندنا 250 ج.م");
+    expect(balanceText("customer", -250)).toBe("له لدينا 250 ج.م");
     expect(balanceText("supplier", 17100)).toBe("علينا له 17,100 ج.م");
-    expect(balanceText("supplier", -40)).toBe("عليه لينا 40 ج.م");
+    expect(balanceText("supplier", -40)).toBe("عليه لنا 40 ج.م");
     expect(balanceText("customer", 0)).toBe("لا يوجد رصيد");
   });
   it("only the direction that matches the balance is allowed", () => {
@@ -92,7 +92,7 @@ describe("0291: «تسوية برصيد» — the difference is a gain or a loss
     expect(e).toContain("خسارة 1,600 ج.م");
     expect(e).toContain("نوفمبر 2026");
     expect(e).toContain("خسائر تسوية أرصدة");
-    expect(e).toContain("الخزن الحقيقية ما تتحركش");
+    expect(e).toContain("لا تتحرك الخزن الحقيقية");
     expect(toBalanceEffect("supplier", 17100, 16000, "2026-11-20")).toContain("ربح 1,100 ج.م");
     expect(toBalanceEffect("supplier", 17100, 16000, "2026-11-20")).toContain("إيرادات أخرى");
   });
@@ -103,7 +103,7 @@ describe("0291: «تسوية برصيد» — the difference is a gain or a loss
     expect(toBalanceProblem({ ...ok, net: 0 }, "2026-11-26")).toContain("رصيد");
     expect(toBalanceProblem({ ...ok, target: 3600 }, "2026-11-26")).toContain("لا يوجد فرق");
     expect(toBalanceProblem({ ...ok, target: NaN }, "2026-11-26")).toContain("الرصيد");
-    expect(toBalanceProblem({ ...ok, date: "2026-11-27" }, "2026-11-26")).toContain("ماجاش");
+    expect(toBalanceProblem({ ...ok, date: "2026-11-27" }, "2026-11-26")).toContain("لم يأتِ");
     expect(toBalanceProblem({ ...ok, reason: "" }, "2026-11-26")).toContain("السبب");
   });
   it("the list says what each settlement did", () => {

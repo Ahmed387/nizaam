@@ -31,7 +31,7 @@ describe("BranchPaused screen", () => {
     rpc.mockResolvedValue({ data: [], error: null });
     show();
     await waitFor(() => expect(rpc).toHaveBeenCalled());
-    expect(screen.getByRole("heading", { name: "لا يوجد فرع شغال على حسابك" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "لا يوجد فرع نشط على حسابك" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "تسجيل خروج" })).toBeInTheDocument();
   });
 });

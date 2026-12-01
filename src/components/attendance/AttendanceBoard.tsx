@@ -146,7 +146,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
 
   const setKind = async (emp: any, kind: DayKind, hours?: number) => {
     if (!canEdit(emp)) return toast.error("غير مسموح لك تعدّل حضور هذا الموظف");
-    if (day > today) return toast.error("لا يمكن تسجّل حضور ليوم لسه مجاش");
+    if (day > today) return toast.error("لا يمكن تسجيل حضور ليوم لم يأتِ بعد");
     setBusy(emp.id);
     const patch: any = { status: kind, hours: kind === "hourly" ? (hours ?? (Number(dayRows.get(emp.id)?.hours) || 4)) : null };
     const existing = dayRows.get(emp.id);
@@ -165,7 +165,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
     const { error } = await supabase.from("attendance").update({ paid_extra: on } as any).eq("id", row.id);
     setBusy(null);
     if (error) return toast.error(error.message);
-    toast.success(on ? "تم احتساب يوم شغل زيادة" : "غير سيتم احتسابه يوم زيادة");
+    toast.success(on ? "تم احتساب يوم شغل زيادة" : "لن يُحتسب يوماً إضافياً");
     load();
   };
 
@@ -175,7 +175,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
     const days = targetDays.filter((d) => d <= today);
     const emps = employees.filter((e) => selEmps.has(e.id));
     if (!emps.length) return toast.error("اختر موظف واحد على الأقل");
-    if (!days.length) return toast.error(targetDays.length ? "لا يمكن تسجّل حضور لأيام لسه مجتش" : "اختر يوم واحد على الأقل من الكالندر");
+    if (!days.length) return toast.error(targetDays.length ? "لا يمكن تسجيل حضور لأيام لم تأتِ بعد" : "اختر يوم واحد على الأقل من الكالندر");
     const allowed = emps.filter((e) => canEdit(e));
     if (!allowed.length) return toast.error("غير مسموح لك تعدّل حضور الموظفين هؤلاء");
     const hours = kind === "hourly" ? Math.max(0, Math.min(24, Number(bulkHours) || 0)) : null;
@@ -201,7 +201,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
       }
       const label = KINDS.find((k) => k.key === kind)?.label ?? kind;
       const skipped = (emps.length - allowed.length) + (targetDays.length - days.length);
-      toast.success(`تم تسجيل «${label}» لـ ${allowed.length} موظف × ${days.length} يوم${skipped ? ` (اتخطى ${skipped} — غير مسموح أو أيام لسه مجتش)` : ""}`);
+      toast.success(`تم تسجيل «${label}» لـ ${allowed.length} موظف × ${days.length} يوم${skipped ? ` (اتخطى ${skipped} — غير مسموح أو أيام لا يزال مجتش)` : ""}`);
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -245,10 +245,10 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
         <div className="card-elevated p-4">
           <div className="flex flex-wrap items-center gap-2 mb-3 text-xs">
             <Button size="sm" variant={multi ? "default" : "outline"} onClick={() => { setMulti((v) => !v); setSelDays(new Set(multi ? [] : [day])); }}>
-              {multi ? "✓ تحديد أكتر من يوم" : "تحديد أكتر من يوم"}
+              {multi ? "✓ تحديد أكثر من يوم" : "تحديد أكثر من يوم"}
             </Button>
             {multi && <>
-              <Button size="sm" variant="ghost" onClick={selectWorkDaysToToday}>كل الشهر لحد اليوم</Button>
+              <Button size="sm" variant="ghost" onClick={selectWorkDaysToToday}>كل الشهر حتى اليوم</Button>
               <Button size="sm" variant="ghost" onClick={() => setSelDays(new Set())}>مسح</Button>
               <span className="text-muted-foreground">متحدد {selDays.size} يوم</span>
             </>}
@@ -289,7 +289,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
             <div className="font-extrabold">{multi
               ? `تسجيل جماعي — ${selDays.size} يوم`
               : `حضور يوم ${new Date(`${day}T00:00:00`).toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" })}`}</div>
-            <span className="text-xs text-muted-foreground">{multi ? "علّم على الموظفين وبعدين اختر الحالة تحت" : "اختر الحالة لكل موظف — أو علّم على أكتر من موظف وطبّق مرة واحدة"}</span>
+            <span className="text-xs text-muted-foreground">{multi ? "علّم على الموظفين وبعدين اختر الحالة تحت" : "اختر الحالة لكل موظف — أو علّم على أكثر من موظف وطبّق مرة واحدة"}</span>
           </div>
           {employees.length > 0 && (
             <div className="mb-3 rounded-lg border border-primary/30 bg-primary/5 p-2 flex flex-wrap items-center gap-2 text-xs">
@@ -339,7 +339,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
                   )}
                   {!multi && off && a && (k === "present" || k === "half_day" || k === "hourly") && (
                     <label className="flex items-center gap-1.5 text-xs cursor-pointer" data-testid={`paid-extra-${e.id}`}
-                      title="يوم إجازته واشتغل فيه: علّم لو هيتحسبله أجر يوم زيادة، أو سيبها وسجّله بونص">
+                      title="يوم إجازته واشتغل فيه: علّم لو سيُحتسب له أجر يوم زيادة، أو اتركها وسجّله بونص">
                       <Checkbox checked={!!a.paid_extra} disabled={!editable || busy === e.id}
                         onCheckedChange={(v) => setPaidExtra(e, a, !!v)} />
                       يتحسب يوم شغل زيادة
@@ -356,7 +356,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
       <div className="card-elevated overflow-hidden">
         <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
           <div className="font-extrabold">مرتبات شهر {ym}</div>
-          <div className="text-xs text-muted-foreground">المرتب محسوب من الحضور تلقائياً: أيام الشغل بس هي الذي يتم احتسابه (يوم الإجازة الأسبوعية لا يتم احتسابه إلا لو اشتغل وعلّمت «يتحسب يوم شغل زيادة»)، الإجازة مدفوعة، الغياب المسجّل بس هو الذي يتم خصمه، ونص اليوم والساعات بنسبتها. اليوم الذي مفيهوش تسجيل يتم احتسابه يوم عادي. البونص والجزاء المتسجلين على الشهر يتم إضافته / يتم خصمه وقت الصرف، وقسط السلف المستحق إجباري.</div>
+          <div className="text-xs text-muted-foreground">المرتب محسوب من الحضور تلقائياً: أيام العمل فقط هي الذي يتم احتسابه (يوم الإجازة الأسبوعية لا يتم احتسابه إلا لو اشتغل وعلّمت «يتحسب يوم شغل زيادة»)، الإجازة مدفوعة، الغياب المسجّل فقط هو الذي يتم خصمه، ونص اليوم والساعات بنسبتها. اليوم الذي ليس فيه تسجيل يتم احتسابه يوم بشكل طبيعي. البونص والجزاء المتسجلين على الشهر يتم إضافته / يتم خصمه وقت الصرف، وقسط السلف المستحق إجباري.</div>
         </div>
         <div className="overflow-x-auto">
           <PermTable noFilter className="w-full text-sm">
@@ -391,7 +391,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
                     <td className="px-2 py-2 tabular-nums font-extrabold text-primary">{formatEGP(gross - advance)}</td>
                     <td className="px-2 py-2">
                       {s ? <span className="inline-flex items-center gap-1 text-success text-xs font-bold"><CheckCircle2 className="w-4 h-4" /> تم صرف {formatEGP(s.net_salary)}</span>
-                        : <Button size="sm" className="gap-1" disabled={!canPay} title={canPay ? undefined : "صلاحية «صرف المرتبات» مقفولة عليك"} onClick={() => setPayFor(p)}><Wallet className="w-4 h-4" /> صرف</Button>}
+                        : <Button size="sm" className="gap-1" disabled={!canPay} title={canPay ? undefined : "صلاحية «صرف المرتبات» مغلقة عليك"} onClick={() => setPayFor(p)}><Wallet className="w-4 h-4" /> صرف</Button>}
                     </td>
                   </tr>
                 );
@@ -405,7 +405,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
       {hasDaily && (
         <div className="card-elevated p-4" data-testid="daily-pending-card">
           <div className="font-extrabold mb-1">اليوميات المستنية</div>
-          <div className="text-xs text-muted-foreground mb-3">الموظفين اليوميين بيقبضوا آخر كل يوم على الأيام التي حضروها (الإجازة ويوم الإجازة الأسبوعية لا يتم احتسابه إلا لو علّمت «يتحسب يوم شغل زيادة»). اليوم الذي حضوره غير متسجل يبقى مستني ومبيتصرفش.</div>
+          <div className="text-xs text-muted-foreground mb-3">يقبض الموظفون اليوميون أجرهم في نهاية كل يوم عن الأيام التي حضروها (لا تُحتسب الإجازة ولا يوم الإجازة الأسبوعية إلا إذا حدّدت «يُحتسب يوم عمل إضافي»). واليوم الذي لم يُسجَّل حضوره يبقى معلّقاً ولا يُصرف.</div>
           <DailyPendingList branchId={branchId} canPay={canPay} onPaid={load} />
         </div>
       )}

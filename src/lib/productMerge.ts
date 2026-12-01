@@ -36,10 +36,10 @@ export function keepProductAdvice(
 ): { keepThis: boolean; note: string } {
   if (me.documents !== other.documents) {
     const keepThis = me.documents > other.documents;
-    return { keepThis, note: "اقتراح: يفضل الكود الذي عليه مستندات أكتر — تقدر تعكس." };
+    return { keepThis, note: "اقتراح: يبقى الكود الذي عليه مستندات أكثر — يمكنك أن تعكس." };
   }
   if (me.quantity !== other.quantity) {
-    return { keepThis: me.quantity >= other.quantity, note: "اقتراح: يفضل الكود الذي رصيده أكبر — تقدر تعكس." };
+    return { keepThis: me.quantity >= other.quantity, note: "اقتراح: يبقى الكود الذي رصيده أكبر — يمكنك أن تعكس." };
   }
   return { keepThis: true, note: "" };
 }
@@ -70,7 +70,7 @@ const MOVED_LABEL: Record<string, string> = {
   inventory_reservations: "حجوزات قديمة",
   discount_approval_requests: "طلبات خصم",
   prior_year_returns: "مردودات فواتير قبل 2026",
-  renamed_rows: "فروع كان فيها الكود القديم بس (خد الكود الباقي)",
+  renamed_rows: "فروع كان فيها الكود القديم فقط (خذ الكود الباقي)",
 };
 export function movedLines(moved: Record<string, number> | null | undefined): { key: string; label: string; count: number }[] {
   return Object.entries(moved ?? {})
@@ -89,6 +89,6 @@ export function levelToSend(text: string): number | null | "bad" {
 
 /** What happens to the old code, in one line. */
 export function oldCodeNote(p: Pick<ProductMergePreview, "from" | "after">): string {
-  if (p.after.legacy_full === 0) return `الكود القديم ${p.from.sku} هيتحط في خانة «الكود القديم» — البحث بيه هيلاقي الصنف.`;
-  return `خانة «الكود القديم» مليانة في ${p.after.legacy_full} فرع — الكود ${p.from.sku} سيتم تسجيله في سجل الدمج بس.`;
+  if (p.after.legacy_full === 0) return `الكود القديم ${p.from.sku} سيوضع في خانة «الكود القديم» — البحث بيه سيجد الصنف.`;
+  return `خانة «الكود القديم» ممتلئة في ${p.after.legacy_full} فرع — الكود ${p.from.sku} سيتم تسجيله في سجل الدمج فقط.`;
 }

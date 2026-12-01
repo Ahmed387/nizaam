@@ -12,7 +12,7 @@ export function isMissingRpc(error: { code?: string; message?: string } | null |
 export function rpcErrorText(error: { code?: string; message?: string } | null | undefined, what = "هذا التقرير"): string {
   if (!error) return "";
   if (isMissingRpc(error)) {
-    return `${what} لسه غير متفعّل في قاعدة البيانات التي الموقع متوصل بيها — تحديثات قاعدة البيانات (migrations) الجديدة محتاجة تتطبّق عليها الأول. باقي السيستم شغال عادي.`;
+    return `${what} غير مُفعَّل بعد في قاعدة البيانات المتصلة بالموقع — يجب تطبيق تحديثات قاعدة البيانات (migrations) الجديدة عليها أولاً. وبقية النظام تعمل بشكل طبيعي.`;
   }
   return friendlyError(error.message, error.code);
 }

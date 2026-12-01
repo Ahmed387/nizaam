@@ -55,14 +55,14 @@ export function PlatformTelegramCard() {
         {st && <span className="text-xs text-muted-foreground">شركات مربوطة: {st.linked_companies}</span>}
       </div>
       <p className="text-sm text-muted-foreground">
-        أنشئ بوت من <span dir="ltr">@BotFather</span> على تليجرام (أمر <span dir="ltr">/newbot</span>)، انسخ المفتاح الذي بيديهولك
-        والزقه هنا. المفتاح يتم حفظه مشفر ومش يظهر تاني. بعدها كل صاحب شركة يربط تليجرامه من الإعدادات.
+        أنشئ بوت من <span dir="ltr">@BotFather</span> على تليجرام (أمر <span dir="ltr">/newbot</span>، انسخ المفتاح الذي يعطيه لك
+والصقه هنا. يُحفظ المفتاح مشفّراً ولا يظهر مرة أخرى. بعدها يربط كل صاحب شركة حساب تليجرام الخاص به من الإعدادات.
       </p>
       {st?.last_error && <div className="text-sm text-destructive">آخر محاولة: {st.last_error}</div>}
       <div className="flex gap-2 flex-wrap">
         <Input dir="ltr" type="password" autoComplete="off" className="max-w-md" placeholder="123456789:AA..." value={token} onChange={(e) => setToken(e.target.value)} />
         <Button onClick={save} disabled={!token.trim() || busy !== ""}>{busy === "save" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} حفظ وتجهيز</Button>
-        {st?.has_token && <Button variant="outline" onClick={setup} disabled={busy !== ""}>{busy === "setup" ? <Loader2 className="w-4 h-4 animate-spin" /> : null} جهّز البوت تاني</Button>}
+        {st?.has_token && <Button variant="outline" onClick={setup} disabled={busy !== ""}>{busy === "setup" ? <Loader2 className="w-4 h-4 animate-spin" /> : null} جهّز البوت مرة أخرى</Button>}
       </div>
     </div>
   );

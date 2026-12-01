@@ -54,7 +54,7 @@ export function saleMessage(m: SaleMessageInput): string {
   lines.push(`الإجمالي: ${n(m.total)}`);
   lines.push(`المدفوع: ${n(m.paid)}`);
   lines.push(m.remaining > 0.009 ? `الباقي عليك: ${n(m.remaining)}` : "الفاتورة مدفوعة بالكامل ✅");
-  lines.push(`شكرًا لتعاملك معانا${m.company ? ` — ${m.company}` : ""}`);
+  lines.push(`شكرًا لتعاملك معنا${m.company ? ` — ${m.company}` : ""}`);
   return lines.join("\n");
 }
 

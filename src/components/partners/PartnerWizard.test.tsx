@@ -32,15 +32,15 @@ describe("«شريك جديد» wizard (agreed steps)", () => {
     invoke.mockResolvedValue({ data: { ok: true }, error: null });
   });
 
-  it("step 1 «موظف وشريك» / «شريك بس», then the second choice", () => {
+  it("step 1 «موظف وشريك» / «شريك فقط», then the second choice", () => {
     render(<PartnerWizard onClose={() => {}} onDone={() => {}} />);
     expect(screen.getByText("موظف وشريك")).toBeInTheDocument();
-    expect(screen.getByText("شريك بس")).toBeInTheDocument();
+    expect(screen.getByText("شريك فقط")).toBeInTheDocument();
     expect(screen.queryByText("موظف موجود بالفعل")).toBeNull();
     pick("موظف وشريك");
     expect(screen.getByText("موظف موجود بالفعل")).toBeInTheDocument();
     expect(screen.getByText("موظف وشريك جديد")).toBeInTheDocument();
-    pick("شريك بس");
+    pick("شريك فقط");
     expect(screen.getByText("بحساب إلكتروني")).toBeInTheDocument();
     expect(screen.getByText("بدون حساب")).toBeInTheDocument();
   });
@@ -48,8 +48,8 @@ describe("«شريك جديد» wizard (agreed steps)", () => {
   it("«بحساب إلكتروني»: account details + the fields; saves the partner with «يتحاسب من», then makes his account", async () => {
     const done = vi.fn();
     render(<PartnerWizard onClose={() => {}} onDone={done} />);
-    pick("شريك بس"); pick("بحساب إلكتروني");
-    fireEvent.change(screen.getByLabelText("الإيميل"), { target: { value: "Naser@Gmail.com" } });
+    pick("شريك فقط"); pick("بحساب إلكتروني");
+    fireEvent.change(screen.getByLabelText("البريد الإلكتروني"), { target: { value: "Naser@Gmail.com" } });
     fireEvent.change(screen.getByLabelText("كلمة السر"), { target: { value: "abc12345" } });
     fireEvent.change(screen.getByLabelText("رقم الدخول"), { target: { value: "٠١٠١٢٣٤٥٦٧٨" } });
     fireEvent.change(screen.getByLabelText("الاسم في شاشة الشريك"), { target: { value: "الحاج ناصر" } });
@@ -64,8 +64,8 @@ describe("«شريك جديد» wizard (agreed steps)", () => {
 
   it("«بدون حساب» makes no account; «يتحاسب من» before the start is refused before anything is saved", async () => {
     render(<PartnerWizard onClose={() => {}} onDone={() => {}} />);
-    pick("شريك بس"); pick("بدون حساب");
-    expect(screen.queryByLabelText("الإيميل")).toBeNull();
+    pick("شريك فقط"); pick("بدون حساب");
+    expect(screen.queryByLabelText("البريد الإلكتروني")).toBeNull();
     fireEvent.change(screen.getByLabelText("الاسم في شاشة الشريك"), { target: { value: "س" } });
     fireEvent.change(screen.getByLabelText("بداية الشراكة"), { target: { value: "2026-05-01" } });
     fireEvent.change(screen.getByLabelText("يتحاسب من متى"), { target: { value: "2026-04-01" } });

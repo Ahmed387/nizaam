@@ -161,7 +161,7 @@ export function EmployeesPermissions() {
 
   const dirty = !!userId && (role !== saved.role || JSON.stringify(links) !== saved.links || JSON.stringify(overrides) !== saved.overrides);
   const pick = (uid: string) => {
-    if (dirty) return toast.error("فيه تغييرات لم يتم حفظها — احفظها أو اضغط «فضّي التغييرات» الأول");
+    if (dirty) return toast.error("توجد تغييرات لم تُحفظ بعد — احفظها أو اضغط «تفريغ التغييرات» أولاً");
     setScope(null);
     openUser(uid);
   };
@@ -193,22 +193,22 @@ export function EmployeesPermissions() {
   // partners and monitoring accounts are view only; a «عرض فقط» branch too (the server refuses any write there)
   const locked = (k: string): string | null => {
     // 0257: «تعديل المستندات» — صاحب الشركة بس اللي يفتحها
-    if (isOwnerOnlyKey(k) && !isOwner) return "صاحب الشركة بس الذي يفتح هذه الصلاحية";
+    if (isOwnerOnlyKey(k) && !isOwner) return "صاحب الشركة فقط الذي يفتح هذه الصلاحية";
     if (!isWriteKey(k)) return null;
-    if (kind === "partner") return "الشريك عرض بس";
-    if (kind === "staff" && role === "viewer") return "حساب المراقبة عرض بس";
+    if (kind === "partner") return "الشريك عرض فقط";
+    if (kind === "staff" && role === "viewer") return "حساب المراقبة عرض فقط";
     if (scope && links[scope]?.level === "read") return "هذا الفرع «عرض فقط»";
     return null;
   };
   const scopeLink = scope ? links[scope] : null;
-  const kindLabel = kind === "manager" ? "مدير عام — كل شيء مفتوحة لحد ما تقفل" : kind === "partner" ? "شريك — عرض بس لحد ما تقفل" : null;
+  const kindLabel = kind === "manager" ? "مدير عام — كل شيء مفتوحة حتى تغلق" : kind === "partner" ? "شريك — عرض فقط حتى تغلق" : null;
 
   const bind = {
     resetWord: "الدور",
     scopeNote: scope
-      ? `تضبط فرع «${branchName(scope)}» بس — ${scopeLink?.level === "full" ? "إدارة كاملة: كل شيء مفتوحة، واللي تقفله هنا يتم إغلاقه في هذا الفرع بس"
-        : scopeLink?.level === "read" ? "عرض فقط: يتفرج ومايعدّلش"
-        : scopeLink?.role ? `على قالب «${roleTitle(scopeLink.role)}»، واللي تغيّره هنا بيبقى للفرع هذا بس` : "الذي غير متعدّل هنا يأخذ من «كل الفروع»"}`
+      ? `أنت تضبط فرع «${branchName(scope)}» فقط — ${scopeLink?.level === "full" ? "إدارة كاملة: كل شيء مفتوح، وما تغلقه هنا يُغلق في هذا الفرع فقط"
+        : scopeLink?.level === "read" ? "عرض فقط: يشاهد ولا يعدّل شيئاً"
+        : scopeLink?.role ? `على قالب «${roleTitle(scopeLink.role)}»، وما تغيّره هنا يسري على هذا الفرع فقط` : "ما لم يُعدَّل هنا يؤخذ من «كل الفروع»"}`
       : undefined,
     get: (k: string) => !locked(k) && effective(effRoles, rolePermsX, overrides, k, scope, rules),
     changed: (k: string) => (scope ? `${k}@${scope}` : k) in overrides,
@@ -301,7 +301,7 @@ export function EmployeesPermissions() {
       tenant_id: tenantId, name: tplName.trim(), base_role: from ? from.base_role : role, perms: { ...(from?.perms ?? {}), ...base },
     } as any);
     if (error) return toast.error(rpcErrorText(error, "دور جديد"));
-    toast.success(`تم إنشاء دور «${tplName.trim()}» — تقدر تحط عليه موظفين من قايمة الدور`);
+    toast.success(`تم إنشاء دور «${tplName.trim()}» — يمكنك أن تحط عليه موظفين من قائمة الدور`);
     setTplOpen(false); setTplName("");
     load();
   };
@@ -310,20 +310,20 @@ export function EmployeesPermissions() {
   const strongPwd = (p: string) => p.length >= 8 && /[A-Za-z]/.test(p) && /[0-9]/.test(p);
   const createViewer = async () => {
     const email = viewerForm.email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return toast.error("اكتب إيميل صحيح زي name@company.com");
-    if (!strongPwd(viewerForm.password)) return toast.error("كلمة المرور لازم تكون 8 أحرف على الأقل وفيها حرف ورقم");
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return toast.error("اكتب بريد إلكتروني صحيح مثل name@company.com");
+    if (!strongPwd(viewerForm.password)) return toast.error("كلمة المرور يجب أن تكون 8 أحرف على الأقل وفيها حرف ورقم");
     setViewerBusy(true);
     const { data, error } = await supabase.functions.invoke("manage-viewer", {
       body: { action: "create", email, password: viewerForm.password, name: viewerForm.name.trim() || email.split("@")[0] },
     });
     setViewerBusy(false);
     if (error || (data as any)?.error) return toast.error((await edgeErrorMessage(error, data)) ?? "فشل الإنشاء");
-    toast.success((data as any)?.kept_existing_password ? "تمت إضافة صلاحية المراقب للحساب الموجود — كلمة مروره زي ما هي" : "تم إنشاء حساب المراقبة — ظبط هو يشوف إيه من هنا");
+    toast.success((data as any)?.kept_existing_password ? "تمت إضافة صلاحية المراقب للحساب الموجود — كلمة مروره كما هي" : "تم إنشاء حساب المراقبة — اضبط ما يستطيع رؤيته من هنا");
     setViewerOpen(false);
     await load();
   };
   const changeViewerPwd = async () => {
-    if (!userId || !strongPwd(newPwd)) return toast.error("كلمة المرور لازم تكون 8 أحرف على الأقل وفيها حرف ورقم");
+    if (!userId || !strongPwd(newPwd)) return toast.error("كلمة المرور يجب أن تكون 8 أحرف على الأقل وفيها حرف ورقم");
     // a partner's password goes through his partner record, a monitoring account's through manage-viewer
     const pid = kindOf(userId) === "partner" ? partnerByUser[userId] : null;
     const { data, error } = pid
@@ -335,7 +335,7 @@ export function EmployeesPermissions() {
   };
   const removeViewer = async () => {
     if (!userId || !person) return;
-    if (!(await confirmAlert({ title: `تمسح حساب المراقبة «${person.name || person.username}»؟`, description: "غير سيستطيع يدخل تاني، والخطوة هذه غير ستعود.", confirmLabel: "أيوه، امسح", cancelLabel: "لأ", tone: "danger" }))) return;
+    if (!(await confirmAlert({ title: `تمسح حساب المراقبة «${person.name || person.username}»؟`, description: "لن يتمكن من الدخول مرة أخرى، ولا يمكن التراجع عن هذه الخطوة.", confirmLabel: "نعم، امسح", cancelLabel: "لا", tone: "danger" }))) return;
     const { data, error } = await supabase.functions.invoke("manage-viewer", { body: { action: "delete", user_id: userId } });
     if (error || (data as any)?.error) return toast.error((await edgeErrorMessage(error, data)) ?? "فشل المسح");
     toast.success("تم حذف الحساب");
@@ -367,7 +367,7 @@ export function EmployeesPermissions() {
         {unassigned.length > 0 && (
           <div role="alert" className="text-xs rounded-lg border border-warning/40 bg-warning/10 p-2 leading-relaxed">
             <AlertTriangle className="w-3.5 h-3.5 inline ml-1" aria-hidden="true" />
-            {unassigned.length} موظف بدور شغّال ومش مربوط بأي فرع، فمش هيعرف يفتح أي شاشة فرع: <b>{unassigned.map((u) => u.name || u.username).join("، ")}</b>
+            {unassigned.length} موظف بدور نشط ومش مربوط بأي فرع، فمش هيعرف يفتح أي شاشة فرع: <b>{unassigned.map((u) => u.name || u.username).join("، ")}</b>
           </div>
         )}
         {shown.map((u) => {
@@ -375,7 +375,7 @@ export function EmployeesPermissions() {
           const k = kindOf(u.id);
           const r = managedRole(u.id);
           const bnames = Object.keys(linksByUser[u.id] ?? {}).map((b) => branches.find((x) => x.id === b)?.name).filter(Boolean);
-          const sub = k === "manager" ? "مدير عام · كل الفروع" : k === "partner" ? "شريك · كل الفروع" : r === "viewer" ? "حساب مراقبة · كل الفروع (عرض بس)" : `${roleTitle(r)} · ${bnames.length ? bnames.join("، ") : "غير مربوط بفرع"}`;
+          const sub = k === "manager" ? "مدير عام · كل الفروع" : k === "partner" ? "شريك · كل الفروع" : r === "viewer" ? "حساب مراقبة · كل الفروع (عرض فقط)" : `${roleTitle(r)} · ${bnames.length ? bnames.join("، ") : "غير مربوط بفرع"}`;
           return (
             <button key={u.id} type="button" onClick={() => pick(u.id)} aria-current={sel}
               className={`w-full flex items-center gap-2 rounded-lg p-2 text-right border ${sel ? "bg-primary/10 border-primary/40" : "border-transparent hover:bg-muted/50"}`}>
@@ -395,13 +395,13 @@ export function EmployeesPermissions() {
           </Button>
         )}
         <p className="text-xs text-muted-foreground leading-relaxed pt-1">
-          {isOwner ? "صاحب الشركة بس هو الذي لا يظهر هنا — عنده كل شيء مباشرة." : "المديرين والشركاء بيظبطهم صاحب الشركة بس."}
+          {isOwner ? "صاحب الشركة فقط هو الذي لا يظهر هنا — لديه كل شيء مباشرة." : "المديرين والشركاء يضبطهم صاحب الشركة فقط."}
         </p>
       </aside>
 
       <main className="flex-[999_1_600px] min-w-0 space-y-3">
         {!person ? (
-          <div className="rounded-xl border bg-card p-10 text-center text-muted-foreground">اختر حد من القايمة لأن تظبط الذي يظهرله.</div>
+          <div className="rounded-xl border bg-card p-10 text-center text-muted-foreground">اختر حد من القائمة لأن تظبط الذي يظهرله.</div>
         ) : (
           <>
             <section aria-label="بيانات الموظف" className="rounded-xl border bg-card p-4 space-y-3">
@@ -425,13 +425,13 @@ export function EmployeesPermissions() {
                     <Button variant="ghost" size="sm" className="text-destructive" onClick={removeViewer}><Trash2 className="w-4 h-4 ml-1" /> امسح حساب المراقبة</Button>
                   </>
                 )}
-                <Button variant="outline" size="sm" onClick={() => { setCopyFrom(""); setCopyOpen(true); }}><Copy className="w-4 h-4 ml-1" /> انسخ من موظف تاني</Button>
+                <Button variant="outline" size="sm" onClick={() => { setCopyFrom(""); setCopyOpen(true); }}><Copy className="w-4 h-4 ml-1" /> انسخ من موظف آخر</Button>
                 {kind === "staff" && <Button variant="outline" size="sm" onClick={() => setTplOpen(true)}><BookmarkPlus className="w-4 h-4 ml-1" /> احفظه كدور جديد</Button>}
                 <Button size="sm" onClick={save} disabled={saving || !dirty}>{saving ? <Loader2 className="w-4 h-4 animate-spin ml-1" /> : <Save className="w-4 h-4 ml-1" />} حفظ</Button>
               </div>
 
               {kindLabel ? (
-                <div className="text-sm rounded-lg bg-muted/50 px-3 py-2"><b>{kindLabel}.</b> {kind === "manager" ? "اقفل الذي غير تريد يشوفه، صفحة صفحة أو بوكس بوكس." : "الذي هتقفله بيختفي من عنده."}</div>
+                <div className="text-sm rounded-lg bg-muted/50 px-3 py-2"><b>{kindLabel}.</b> {kind === "manager" ? "أغلق الذي لا تريد يراه، صفحة صفحة أو بطاقة بطاقة." : "الذي ستغلقه يختفي من لديه."}</div>
               ) : (
                 <div className="grid gap-3 md:grid-cols-[220px_1fr]">
                   <div className="space-y-1">
@@ -451,10 +451,10 @@ export function EmployeesPermissions() {
                         )}
                       </SelectContent>
                     </Select>
-                    {tplNow && <p className="text-[11px] text-muted-foreground leading-relaxed">مربوط بدور «{tplNow.name}»: أي تعديل في هذا الدور يصله مباشرة. الذي هتغيّره هنا بيبقى له هو بس.</p>}
+                    {tplNow && <p className="text-[11px] text-muted-foreground leading-relaxed">مربوط بدور «{tplNow.name}»: أي تعديل في هذا الدور يصله مباشرة. الذي ستغيّره هنا يصبح له هو فقط.</p>}
                   </div>
                   <div className="space-y-2">
-                    <div className="text-sm font-medium">الفروع التي شغال فيها — اضغط على الفرع يتربط، واختار شغله فيه إيه</div>
+                    <div className="text-sm font-medium">الفروع التي يعمل فيها — اضغط على الفرع لربطه، واختر عمله فيه</div>
                     <div className="flex flex-wrap gap-2">
                       {branches.map((b) => {
                         const on = b.id in links;
@@ -483,7 +483,7 @@ export function EmployeesPermissions() {
                               <Select value={link.role ?? "__main"} onValueChange={(v) => put({ level: "partial", role: v === "__main" ? null : v })}>
                                 <SelectTrigger aria-label={`القالب في ${b.name}`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="__main">زي دوره ({roleTitle(role)})</SelectItem>
+                                  <SelectItem value="__main">مثل دوره ({roleTitle(role)})</SelectItem>
                                   <SelectGroup>
                                     <SelectLabel>الأدوار الجاهزة</SelectLabel>
                                     {MANAGED_ROLES.filter((r) => r !== "viewer" && (!hidden.has(r) || r === link.role)).map((r) => <SelectItem key={r} value={r}>{roleLabel(r)}</SelectItem>)}
@@ -511,7 +511,7 @@ export function EmployeesPermissions() {
             </section>
 
             {/* which branch are we setting? */}
-            <div role="tablist" aria-label="الفرع الذي بتظبطه" className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2">
+            <div role="tablist" aria-label="الفرع الذي تضبطه" className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2">
               <span className="flex items-center gap-1 text-sm font-bold px-2"><Building2 className="w-4 h-4" aria-hidden="true" /> الفرع:</span>
               {[{ id: null as string | null, name: "كل الفروع" }, ...scopeBranches].map((b) => {
                 const sel = scope === b.id;
@@ -531,11 +531,11 @@ export function EmployeesPermissions() {
                   <span className="font-bold">مختلف عن {kind === "staff" ? `دور «${roleTitle(role)}»` : "صلاحياته الكاملة"}:</span>
                   <button type="button" className="rounded-full px-2 py-0.5 bg-success/15 text-success text-xs font-bold" onClick={() => setShowDiff((s) => !s)}>مسموح زيادة {diff.extra.length}</button>
                   <button type="button" className="rounded-full px-2 py-0.5 bg-destructive/15 text-destructive text-xs font-bold" onClick={() => setShowDiff((s) => !s)}>ممنوع استثناءً {diff.revoked.length}</button>
-                  {dirty && <span className="text-xs font-bold">· فيه تغييرات لسه لم يتم حفظها</span>}
+                  {dirty && <span className="text-xs font-bold">· توجد تغييرات لم تُحفظ بعد</span>}
                   <span className="flex-1" />
-                  <Button size="sm" variant="outline" disabled={!diff.extra.length} onClick={() => setOverrides((o) => clearExtras(effRoles, rolePermsX, o, rules))}><RotateCcw className="w-3.5 h-3.5 ml-1" /> شيل الزيادة بس</Button>
-                  <Button size="sm" variant="outline" disabled={!Object.keys(overrides).length} onClick={() => setOverrides({})}><RotateCcw className="w-3.5 h-3.5 ml-1" /> رجّعه للقالب</Button>
-                  <Button size="sm" variant="ghost" disabled={!dirty} onClick={() => openUser(userId)}><Undo2 className="w-3.5 h-3.5 ml-1" /> فضّي التغييرات</Button>
+                  <Button size="sm" variant="outline" disabled={!diff.extra.length} onClick={() => setOverrides((o) => clearExtras(effRoles, rolePermsX, o, rules))}><RotateCcw className="w-3.5 h-3.5 ml-1" /> شيل الزيادة فقط</Button>
+                  <Button size="sm" variant="outline" disabled={!Object.keys(overrides).length} onClick={() => setOverrides({})}><RotateCcw className="w-3.5 h-3.5 ml-1" /> أعده للقالب</Button>
+                  <Button size="sm" variant="ghost" disabled={!dirty} onClick={() => openUser(userId)}><Undo2 className="w-3.5 h-3.5 ml-1" /> تفريغ التغييرات</Button>
                 </div>
                 {showDiff && (
                   <div className="grid gap-2 md:grid-cols-2">
@@ -554,7 +554,7 @@ export function EmployeesPermissions() {
       <Dialog open={copyOpen} onOpenChange={setCopyOpen}>
         <DialogContent dir="rtl">
           <DialogHeader>
-            <DialogTitle>انسخ صلاحيات موظف تاني</DialogTitle>
+            <DialogTitle>انسخ صلاحيات موظف آخر</DialogTitle>
             <DialogDescription>كل اختلافات {person?.name || person?.username} الحالية (في كل الفروع) سيتم إزالته، وهياخد اختلافات الموظف الذي هتختاره.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -576,11 +576,11 @@ export function EmployeesPermissions() {
         <DialogContent dir="rtl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><Eye className="w-5 h-5 text-primary" /> حساب مراقبة جديد</DialogTitle>
-            <DialogDescription>يرى بيانات الشركة في كل الفروع ومايعدّلش أي شيء. بعد ما يتعمل، اختاره من القايمة واقفل الذي غير تريد يشوفه.</DialogDescription>
+            <DialogDescription>يرى بيانات الشركة في كل الفروع ومايعدّلش أي شيء. بعد أن يتعمل، اختاره من القائمة وأغلق الذي لا تريد يراه.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1"><Label htmlFor="v-name">الاسم</Label><Input id="v-name" value={viewerForm.name} onChange={(e) => setViewerForm({ ...viewerForm, name: e.target.value })} /></div>
-            <div className="space-y-1"><Label htmlFor="v-email">الإيميل</Label><Input id="v-email" dir="ltr" type="email" value={viewerForm.email} onChange={(e) => setViewerForm({ ...viewerForm, email: e.target.value })} placeholder="viewer@company.com" /></div>
+            <div className="space-y-1"><Label htmlFor="v-email">البريد الإلكتروني</Label><Input id="v-email" dir="ltr" type="email" value={viewerForm.email} onChange={(e) => setViewerForm({ ...viewerForm, email: e.target.value })} placeholder="viewer@company.com" /></div>
             <div className="space-y-1"><Label htmlFor="v-pwd">كلمة المرور</Label><Input id="v-pwd" dir="ltr" type="password" value={viewerForm.password} onChange={(e) => setViewerForm({ ...viewerForm, password: e.target.value })} placeholder="8 أحرف على الأقل، فيها حرف ورقم" /></div>
           </div>
           <DialogFooter>
@@ -609,7 +609,7 @@ export function EmployeesPermissions() {
         <DialogContent dir="rtl">
           <DialogHeader>
             <DialogTitle>احفظ صلاحياته كدور جديد</DialogTitle>
-            <DialogDescription>الدور الجديد بيتبني على «{roleTitle(role)}» ومعاه اختلافاته في «كل الفروع». اختلافات فرع معين تبقى للموظف هذا بس.</DialogDescription>
+            <DialogDescription>الدور الجديد بيتبني على «{roleTitle(role)}» ومعاه اختلافاته في «كل الفروع». اختلافات فرع معين تبقى للموظف هذا فقط.</DialogDescription>
           </DialogHeader>
           <div className="space-y-1">
             <Label htmlFor="tpl-name">اسم الدور</Label>

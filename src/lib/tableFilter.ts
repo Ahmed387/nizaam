@@ -38,7 +38,7 @@ export const EMPTY_STATE: FilterState = { filters: {}, sort: null };
 
 /** the token a blank cell has in a values filter (Excel's «(Blanks)») */
 export const BLANK = "\u0000blank";
-export const BLANK_LABEL = "(فاضي)";
+export const BLANK_LABEL = "(فارغ)";
 
 const ARABIC_DIGITS = /[٠-٩۰-۹]/g;
 const toLatin = (s: string) =>

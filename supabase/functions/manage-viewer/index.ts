@@ -14,20 +14,20 @@ function friendlyAuthError(message: string): string {
     return "كلمة المرور ضعيفة أو مستخدمة بكثرة. اختر كلمة أقوى فيها حروف كبيرة وصغيرة وأرقام ورمز.";
   }
   if (v.includes("already been registered") || v.includes("already registered") || v.includes("duplicate")) {
-    return "هذا الإيميل مستخدم بالفعل في حساب تاني. جرّب إيميل مختلف.";
+    return "هذا البريد الإلكتروني مستخدم بالفعل في حساب آخر. جرّب بريد إلكتروني مختلف.";
   }
   if (v.includes("invalid email") || v.includes("email address")) {
-    return "الإيميل غير صالح. تأكد إنه إيميل حقيقي زي name@company.com";
+    return "البريد الإلكتروني غير صالح. تأكد إنه بريد إلكتروني حقيقي مثل name@company.com";
   }
   if (v.includes("password should be at least")) {
-    return "كلمة المرور قصيرة. لازم 8 أحرف على الأقل وتحتوي على حرف ورقم.";
+    return "كلمة المرور قصيرة. يجب 8 أحرف على الأقل وتحتوي على حرف ورقم.";
   }
   return message || "حصل خطأ غير متوقع";
 }
 
 function validatePassword(password: string): string | null {
   if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-    return "كلمة المرور لازم تكون 8 أحرف على الأقل وتحتوي على حرف ورقم";
+    return "كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف ورقم";
   }
   return null;
 }
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) return j({ error: "لازم تكون مسجل دخول" }, 401);
+    if (!authHeader?.startsWith("Bearer ")) return j({ error: "يجب تكون مسجل دخول" }, 401);
     const jwt = authHeader.slice(7);
 
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     const { data: claimsData, error: claimsErr } = await anon.auth.getClaims(jwt);
     const callerId = claimsData?.claims?.sub;
     if (claimsErr || typeof callerId !== "string") {
-      return j({ error: "الجلسة منتهية، سجّل دخول تاني" }, 401);
+      return j({ error: "الجلسة منتهية، سجّل دخول مرة أخرى" }, 401);
     }
 
     // Verify caller is admin / owner
@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
       const { data: t } = await admin.from("tenants").select("owner_user_id").eq("id", tenantId).maybeSingle();
       if (t?.owner_user_id === callerId) isAdmin = true;
     }
-    if (!isAdmin) return j({ error: "مسموح للمدير أو المالك بس" }, 403);
+    if (!isAdmin) return j({ error: "مسموح للمدير أو المالك فقط" }, 403);
     if (!tenantId) return j({ error: "حسابك غير مربوط بشركة" }, 403);
 
     const parsedBody = BodySchema.safeParse(await req.json().catch(() => ({})));
@@ -117,7 +117,7 @@ Deno.serve(async (req) => {
       if (usernameErr) return j({ error: "تعذر فحص البريد قبل إنشاء الحساب" }, 500);
 
       if (usernameProfile?.tenant_id && usernameProfile.tenant_id !== tenantId) {
-        return businessError("هذا الإيميل مستخدم بالفعل في شركة تانية. استخدم إيميل مختلف.");
+        return businessError("هذا البريد الإلكتروني مستخدم بالفعل في شركة أخرى. استخدم بريد إلكتروني مختلف.");
       }
 
       if (usernameProfile?.id) {
@@ -185,7 +185,7 @@ Deno.serve(async (req) => {
         // without a profile may still carry stale cross-tenant roles.
         const { data: prof } = await admin.from("profiles").select("tenant_id").eq("id", existingId).maybeSingle();
         if (prof?.tenant_id && prof.tenant_id !== tenantId) {
-          return businessError("هذا الإيميل مستخدم في شركة تانية.");
+          return businessError("هذا البريد الإلكتروني مستخدم في شركة أخرى.");
         }
         const { data: authRoles, error: authRolesErr } = await admin
           .from("user_roles")
@@ -196,7 +196,7 @@ Deno.serve(async (req) => {
           Boolean(row.tenant_id && row.tenant_id !== tenantId)
         );
         if (hasForeignTenantRole) {
-          return businessError("هذا الإيميل مرتبط بالفعل بشركة تانية. استخدم إيميل مختلف لحساب المراقبة.");
+          return businessError("هذا البريد الإلكتروني مرتبط بالفعل بشركة أخرى. استخدم بريد إلكتروني مختلف لحساب المراقبة.");
         }
         const { error: upErr } = await admin.auth.admin.updateUserById(existingId, { password, email_confirm: true });
         if (upErr) return businessError(friendlyAuthError(upErr.message));
@@ -238,7 +238,7 @@ Deno.serve(async (req) => {
       const { data: tRoles } = await admin.from("user_roles").select("role").eq("user_id", userId);
       const tRoleNames = (tRoles ?? []).map((r: any) => r.role);
       if (!tRoleNames.includes("viewer") || tRoleNames.includes("admin") || tRoleNames.includes("owner") || tRoleNames.includes("super_admin")) {
-        return businessError("الحسابات التي ممكن تتمسح من هنا هي حسابات المراقبة بس");
+        return businessError("الحسابات التي يمكن حذفها من هنا هي حسابات المراقبة فقط");
       }
       const otherRoles = tRoleNames.filter((role) => role !== "viewer");
       if (otherRoles.length > 0) {

@@ -131,8 +131,8 @@ export default function AuditLog({ embedded }: { embedded?: boolean } = {}) {
           <DialogHeader>
             <DialogTitle>مسح سجل العمليات كله</DialogTitle>
             <DialogDescription>
-              هذا السجل هو الذي يقول مين غيّر إيه وإمتى. بعد المسح لا يوجد أي عملية قديمة هتتعرف مين عملها، والمسح ما بيرجعش.
-              الفواتير والسندات والأرصدة نفسها ما بتتأثرش. صدّر Excel الأول لو تريد نسخة. اكتب كلمة «مسح» للتأكيد.
+يبيّن هذا السجل من غيّر ماذا ومتى. وبعد الحذف لن يُعرف من أجرى أي عملية قديمة، ولا يمكن التراجع عن الحذف.
+لا تتأثر الفواتير ولا السندات ولا الأرصدة نفسها. صدّر ملف Excel أولاً إن أردت نسخة. اكتب كلمة «مسح» للتأكيد.
             </DialogDescription>
           </DialogHeader>
           <Input value={purgeWord} onChange={(e) => setPurgeWord(e.target.value)} placeholder="مسح" />
@@ -143,7 +143,7 @@ export default function AuditLog({ embedded }: { embedded?: boolean } = {}) {
               try {
                 const { data, error } = await (supabase.rpc as any)("purge_audit_log", { p_confirm: purgeWord.trim() });
                 if (error) throw error;
-                toast.success(`تم حذف ${data?.rows ?? ""} سجل — المساحة التي رجعت ${data?.freed ?? ""}`);
+                toast.success(`تم حذف ${data?.rows ?? ""} سجل — المساحة التي عادت ${data?.freed ?? ""}`);
                 setPurgeOpen(false); whole.refresh(); load();
               } catch (e: any) { toast.error(e?.message ?? "تعذر المسح"); } finally { setPurging(false); }
             }}>{purging ? "بمسح…" : "مسح نهائي"}</Button>

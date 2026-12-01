@@ -167,7 +167,7 @@ export function SystemAuditWidgets() {
                 )}
                 {state.staleInvoices > 0 && (
                   <div className="rounded-lg border border-warning/30 bg-warning/5 p-2 text-xs">
-                    فيه <span className="font-bold">{state.staleInvoices}</span> فاتورة عدّى عليها أكتر من 48 ساعة ولسه من غير قيد يومي.
+                    فيه <span className="font-bold">{state.staleInvoices}</span>فاتورة مضى عليها أكثر من 48 ساعة وما زالت بلا قيد يومية.
                   </div>
                 )}
               </>

@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     // the company owner's password is changed only by himself (or the platform owner)
     const { data: targetIsOwner } = await admin.rpc('is_owner', { _user_id: link.user_id });
     if (targetIsOwner && !isSuperAdmin && link.user_id !== callerId) {
-      return new Response(JSON.stringify({ error: 'كلمة سر المالك بيغيرها المالك بنفسه بس' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ error: 'يغيّر المالك بنفسه فقط كلمة سره' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
     const { error: uErr } = await admin.auth.admin.updateUserById(link.user_id, { password: new_password });
     if (uErr) {

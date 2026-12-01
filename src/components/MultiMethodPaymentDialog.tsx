@@ -174,7 +174,7 @@ export function MultiMethodPaymentDialog({
       return toast.error(`مجموع السطور ${formatEGP(sumAmounts)} لا يساوي المطلوب ${formatEGP(effectiveRequired)}`);
     }
     for (const l of lines) {
-      if (Number(l.amount) <= 0) return toast.error("كل سطر لازم يكون مبلغه > 0");
+      if (Number(l.amount) <= 0) return toast.error("كل سطر يجب أن يكون مبلغه > 0");
       const err = validateTransferPayment(l);
       if (err) return toast.error(`سطر ${lines.indexOf(l) + 1}: ${err}`);
     }
@@ -268,7 +268,7 @@ export function MultiMethodPaymentDialog({
             <div className="card-elevated p-3 bg-warning/10 border-warning border-2 text-sm space-y-1">
               <div className="font-bold text-warning flex items-center gap-2">⚠️ تنبيه: دفعة زائدة</div>
               <div className="text-xs">
-                هتدفع <b>{formatEGP(overpayAmount)}</b> أكتر من المطلوب على جانب المورد. الزيادة يتم تسجيله في حسابه وبتبان في «الرصيد بعد السند».
+                هتدفع <b>{formatEGP(overpayAmount)}</b> أكثر من المطلوب على جانب المورد. الزيادة يتم تسجيله في حسابه وبتبان في «الرصيد بعد السند».
               </div>
             </div>
           )}

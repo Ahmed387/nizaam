@@ -81,7 +81,7 @@ export default function TenantDetail() {
 
   const save = async () => {
     if (!t) return;
-    if (!Number.isInteger(limitNum) || limitNum < 1) return toast.error("عدد الفروع لازم يكون رقم 1 أو أكتر");
+    if (!Number.isInteger(limitNum) || limitNum < 1) return toast.error("عدد الفروع يجب أن يكون رقم 1 أو أكثر");
     setSaving(true);
     const { error } = await supabase.rpc("super_update_tenant" as any, {
       p_tenant: t.id, p_name: form.name, p_business_type: form.business_type, p_max_branches: limitNum,
@@ -97,7 +97,7 @@ export default function TenantDetail() {
     const { error } = await supabase.rpc("super_set_branch_paused" as any, { p_branch: b.id, p_paused: paused, p_reason: reason ?? null } as any);
     setBusy(null);
     if (error) return toast.error(rpcErrorText(error, "إيقاف الفرع"));
-    toast.success(paused ? `تم إيقاف ${branchLabel(b.name)} — موظفينه غير سيستطيعون يدخلوه` : `${branchLabel(b.name)} اشتغل تاني`);
+    toast.success(paused ? `تم إيقاف ${branchLabel(b.name)} — ولن يستطيع موظفوه الدخول` : `${branchLabel(b.name)} اشتغل مرة أخرى`);
     setPauseTarget(null); setPauseReason("");
     load();
   };
@@ -122,7 +122,7 @@ export default function TenantDetail() {
       await logAudit({ userId: user.id, userName: profile.name, tenantId: t.id, action: "UPDATE", entity: "Tenant", entityId: t.id,
         details: { event: suspend ? "suspend" : "activate", reason: payload.suspension_reason, tenant: t.name } });
     }
-    toast.success(suspend ? "تم إيقاف الشركة — صاحبها وموظفينها غير سيستطيعون يدخلوا" : "الشركة اشتغلت تاني");
+    toast.success(suspend ? "تم إيقاف الشركة — ولن يستطيع صاحبها وموظفوها الدخول" : "الشركة اشتغلت مرة أخرى");
     setSuspendOpen(false); setSuspendReason("");
     load();
   };
@@ -139,13 +139,13 @@ export default function TenantDetail() {
 
   const setPassword = async () => {
     if (!pwdUser) return;
-    if (pwd.length < 8 || !/[A-Za-z]/.test(pwd) || !/[0-9]/.test(pwd)) return toast.error("الباسورد لازم 8 حروف على الأقل وفيه حرف ورقم");
+    if (pwd.length < 8 || !/[A-Za-z]/.test(pwd) || !/[0-9]/.test(pwd)) return toast.error("كلمة المرور يجب 8 حروف على الأقل وفيه حرف ورقم");
     setBusy("pwd");
     const { data, error } = await supabase.functions.invoke("super-set-password", { body: { user_id: pwdUser.id, new_password: pwd } });
     setBusy(null);
     if (error || (data as any)?.error) return toast.error((data as any)?.error ?? (await edgeErrorMessage(error, data)) ?? "حصل خطأ");
     try { await navigator.clipboard.writeText(pwd); } catch { /* the password stays on screen to copy by hand */ }
-    toast.success("اتغيّر الباسورد واتنسخ — ابعته لصاحب الشركة");
+    toast.success("اتغيّر كلمة المرور واتنسخ — أرسله لصاحب الشركة");
     setPwdUser(null); setPwd("");
   };
 
@@ -177,7 +177,7 @@ export default function TenantDetail() {
           <div className="grid gap-1">
             <Label htmlFor="t-limit">عدد الفروع المسموح</Label>
             <Input id="t-limit" type="number" min={Math.max(1, used)} dir="ltr" value={form.max_branches} onChange={(e) => setForm({ ...form, max_branches: e.target.value })} />
-            <span className="text-xs text-muted-foreground">عندها {used} فروع الآن — العدد ماينفعش يقل عن هكذا.</span>
+            <span className="text-xs text-muted-foreground">لديها {used} فروع الآن — لا يمكن أن يقل العدد عن ذلك.</span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -187,7 +187,7 @@ export default function TenantDetail() {
             <span key={o.id} className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3 py-1 text-sm font-bold">
               {o.name ?? o.email}
               <button type="button" className="inline-flex items-center gap-1 text-xs font-semibold underline-offset-2 hover:underline" onClick={() => { setPwdUser(o); setPwd(suggestPassword()); }}>
-                <KeyRound className="w-3.5 h-3.5" /> تغيير الباسورد
+                <KeyRound className="w-3.5 h-3.5" /> تغيير كلمة المرور
               </button>
             </span>
           ))}
@@ -216,7 +216,7 @@ export default function TenantDetail() {
             </thead>
             <tbody>
               {branches.length === 0 && (
-                <tr><td colSpan={5} className="p-6 text-center text-muted-foreground">لسه لا توجد فروع — صاحب الشركة هو الذي بيضيفها.</td></tr>
+                <tr><td colSpan={5} className="p-6 text-center text-muted-foreground">لا توجد فروع حتى الآن — صاحب الشركة هو الذي يضيفها.</td></tr>
               )}
               {branches.map((b) => (
                 <tr key={b.id} className="border-t">
@@ -226,14 +226,14 @@ export default function TenantDetail() {
                   <td className="p-3">
                     {b.platform_paused
                       ? <Badge className="bg-destructive text-destructive-foreground" title={b.platform_paused_reason ?? undefined}>موقوف مؤقتاً</Badge>
-                      : b.is_active ? <Badge className="bg-success text-success-foreground">شغّال</Badge>
+                      : b.is_active ? <Badge className="bg-success text-success-foreground">نشط</Badge>
                         : <Badge variant="outline">صاحب الشركة قافله</Badge>}
                   </td>
                   <td className="p-3">
                     <div className="flex justify-end gap-2">
                       {b.platform_paused ? (
                         <Button size="sm" className="bg-success text-success-foreground hover:bg-success/90" disabled={busy === b.id} onClick={() => setPaused(b, false)}>
-                          <PlayCircle className="w-4 h-4 ml-1" /> تشغيل تاني
+                          <PlayCircle className="w-4 h-4 ml-1" /> تشغيل مرة أخرى
                         </Button>
                       ) : (
                         <Button size="sm" variant="outline" disabled={busy === b.id} onClick={() => { setPauseTarget(b); setPauseReason(""); }}>
@@ -241,7 +241,7 @@ export default function TenantDetail() {
                         </Button>
                       )}
                       <Button size="sm" variant="outline" className="text-destructive border-destructive/40" disabled={busy === b.id}
-                        onClick={() => deleteBranch(b)} title="يتم حذف بس لو الفرع فاضي — غير هكذا يتوقف">
+                        onClick={() => deleteBranch(b)} title="يُحذف فقط إذا كان الفرع فارغاً — وإلا فيُوقَف">
                         <Trash2 className="w-4 h-4 ml-1" /> حذف
                       </Button>
                     </div>
@@ -251,15 +251,15 @@ export default function TenantDetail() {
             </tbody>
           </PermTable>
         </div>
-        <p className="text-sm text-muted-foreground">«حذف» يعمل بس لفرع لسه مافيهوش ولا فاتورة ولا أموال ولا موظفين. الذي فيه شغل يتم إيقافه بس، وتاريخه يبقى محفوظ.</p>
+        <p className="text-sm text-muted-foreground">«حذف» متاح فقط للفرع الذي لا توجد فيه فواتير ولا أموال ولا موظفون. أما الفرع الذي فيه نشاط فيُوقَف فقط، ويبقى تاريخه محفوظاً.</p>
       </section>
 
       <section className="rounded-xl border border-destructive/30 bg-destructive/5 p-5 grid gap-3">
         <h2 className="text-lg font-extrabold text-destructive">إيقاف أو حذف الشركة</h2>
-        <p className="text-sm text-muted-foreground">الإيقاف بيمنع صاحب الشركة وكل موظفينها من الدخول لحد ما تشغّلها تاني. البيانات كلها تبقى زي ما هي.</p>
+        <p className="text-sm text-muted-foreground">الإيقاف يمنع صاحب الشركة وكل موظفينها من الدخول حتى تشغّلها مرة أخرى. البيانات كلها تبقى كما هي.</p>
         <div className="flex flex-wrap gap-2">
           {t.is_suspended ? (
-            <Button className="bg-success text-success-foreground hover:bg-success/90" onClick={() => toggleSuspend(false)}><CheckCircle2 className="w-4 h-4 ml-1" /> تشغيل الشركة تاني</Button>
+            <Button className="bg-success text-success-foreground hover:bg-success/90" onClick={() => toggleSuspend(false)}><CheckCircle2 className="w-4 h-4 ml-1" /> تشغيل الشركة مرة أخرى</Button>
           ) : (
             <Button className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => setSuspendOpen(true)}><Power className="w-4 h-4 ml-1" /> إيقاف الشركة مؤقتاً</Button>
           )}
@@ -273,7 +273,7 @@ export default function TenantDetail() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>إيقاف فرع «{pauseTarget?.name}» مؤقتاً</DialogTitle>
-            <DialogDescription>موظفين هذا الفرع غير سيستطيعون يدخلوه، ومحدش سيستطيع يسجّل فيه شيء. صاحب الشركة سيبقى يشوف بياناته. الفروع التانية شغالة عادي.</DialogDescription>
+            <DialogDescription>لن يستطيع موظفو هذا الفرع الدخول إليه، ولن يستطيع أحد تسجيل أي شيء فيه. وسيبقى صاحب الشركة يرى بياناته. والفروع الأخرى تعمل بشكل طبيعي.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1"><Label htmlFor="p-reason">السبب (اختياري)</Label><Textarea id="p-reason" value={pauseReason} onChange={(e) => setPauseReason(e.target.value)} /></div>
           <DialogFooter>
@@ -287,7 +287,7 @@ export default function TenantDetail() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>إيقاف شركة «{t.name}»</DialogTitle>
-            <DialogDescription>كل المستخدمين سيتم إنشاؤه تسجيل خروج ومش سيستطيعون يدخلوا لحد ما تشغّلها تاني. البيانات تبقى محفوظة.</DialogDescription>
+            <DialogDescription>سيُسجَّل خروج جميع المستخدمين ولن يستطيعوا الدخول حتى تعيد تشغيلها. وتبقى البيانات محفوظة.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1"><Label htmlFor="s-reason">السبب (اختياري)</Label><Textarea id="s-reason" value={suspendReason} onChange={(e) => setSuspendReason(e.target.value)} /></div>
           <DialogFooter>
@@ -301,10 +301,10 @@ export default function TenantDetail() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>حذف شركة «{t.name}» نهائياً</DialogTitle>
-            <DialogDescription>الحذف لا يعود. يعمل بس لو الشركة لسه فاضية (مافيهاش فواتير ولا أموال ولا منتجات ولا موظفين). لو فيها شغل، وقّفها بدل الحذف.</DialogDescription>
+            <DialogDescription>لا يمكن التراجع عن الحذف. وهو متاح فقط إذا كانت الشركة فارغة (ليس فيها فواتير ولا أموال ولا منتجات ولا موظفون). وإذا كان فيها نشاط فأوقفها بدلاً من حذفها.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1">
-            <Label htmlFor="c-name">اكتب اسم الشركة بالظبط للتأكيد</Label>
+            <Label htmlFor="c-name">اكتب اسم الشركة كما هو تماماً للتأكيد</Label>
             <Input id="c-name" value={confirmName} onChange={(e) => setConfirmName(e.target.value)} placeholder={t.name} />
           </div>
           <DialogFooter>
@@ -319,14 +319,14 @@ export default function TenantDetail() {
       <Dialog open={!!pwdUser} onOpenChange={(o) => { if (!o) { setPwdUser(null); setPwd(""); } }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>باسورد جديد لـ {pwdUser?.name ?? pwdUser?.email}</DialogTitle>
+            <DialogTitle>كلمة مرور جديد لـ {pwdUser?.name ?? pwdUser?.email}</DialogTitle>
             <DialogDescription dir="ltr" className="text-right">{pwdUser?.email}</DialogDescription>
           </DialogHeader>
           <div className="flex gap-2">
             <Input dir="ltr" value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="new-password" />
             <Button type="button" variant="outline" onClick={() => setPwd(suggestPassword())}>اقتراح</Button>
           </div>
-          <p className="text-sm text-muted-foreground">الباسورد القديم هيبطل يشتغل. انسخ الجديد وابعته لصاحب الشركة — غير سيظهر تاني.</p>
+          <p className="text-sm text-muted-foreground">ستتوقف كلمة المرور القديمة عن العمل. انسخ الجديدة وأرسلها إلى صاحب الشركة — ولن تظهر مرة أخرى.</p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPwdUser(null)}>إلغاء</Button>
             <Button className="btn-gradient" disabled={busy === "pwd"} onClick={setPassword}>{busy === "pwd" && <Loader2 className="w-4 h-4 ml-1 animate-spin" />} حفظ ونسخ</Button>

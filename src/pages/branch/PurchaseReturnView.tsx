@@ -156,16 +156,16 @@ export default function PurchaseReturnView() {
           const tot = Number((ret as any).total_amount ?? 0);
           return (
             <div className="mt-5 rounded-xl border border-border bg-surface-2 p-4">
-              <div className="font-extrabold mb-2">🧮 حصل إيه بالظبط في الأموال؟</div>
+              <div className="font-extrabold mb-2">🧮 ماذا حدث بالتحديد في الأموال؟</div>
               <div className="text-sm space-y-1.5">
                 <div className="flex justify-between"><span>إجمالي قيمة البضاعة المردودة</span><span className="font-bold">{formatEGP(tot)}</span></div>
                 <div className="flex justify-between"><span>تم خصم من الذي نحن مدينينه للمورد</span><span className="font-bold">{formatEGP(debt)}</span></div>
-                <div className="flex justify-between"><span>رجع كاش ودخل الخزينة</span><span className="font-bold">{formatEGP(cash)}</span></div>
-                <div className="flex justify-between"><span>رجع تحويل (محفظة/بنك/انستاباي)</span><span className="font-bold">{formatEGP(trans)}</span></div>
+                <div className="flex justify-between"><span>عاد نقداً ودخل الخزينة</span><span className="font-bold">{formatEGP(cash)}</span></div>
+                <div className="flex justify-between"><span>عاد تحويل (محفظة/بنك/انستاباي)</span><span className="font-bold">{formatEGP(trans)}</span></div>
                 <div className="flex justify-between border-t border-border pt-1.5 mt-1.5"><span className="font-bold">مجموع الذي اتسوّى</span><span className="font-extrabold text-success">{formatEGP(debt + cash + trans)}</span></div>
               </div>
               <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-                أي إيه؟ لو كان لسه عليك أموال للمورد، قيمة المردود بتقفّل الديْن الأول، واللي يفضل بعد ذلك هو الذي بيرجعلك أموال فعلًا في الخزينة.
+أي: إذا كان عليك أموال للمورد، فإن قيمة المردود تسدّد الدين أولاً، وما يتبقى بعد ذلك هو الذي يعود إليك فعلاً في الخزينة.
               </p>
             </div>
           );

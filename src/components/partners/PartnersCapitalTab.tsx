@@ -51,11 +51,11 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
   const refresh = () => { load(); loadMoves(); };
   const split = splitMoves(moves);
   const movesTable = (rows: CapMove[], cancelled: boolean) => rows.length === 0
-    ? <div className="text-sm text-muted-foreground py-4">{cancelled ? "لا توجد حركات ملغاة." : "لا توجد حركات لسه."}</div>
+    ? <div className="text-sm text-muted-foreground py-4">{cancelled ? "لا توجد حركات ملغاة." : "لا توجد حركات حتى الآن."}</div>
     : (
       <div className="overflow-x-auto"><PermTable className="w-full text-sm" permTable={cancelled ? "capital_moves_cancelled" : "capital_moves"} data-testid={cancelled ? "cap-moves-cancelled" : "cap-moves-live"}>
         <thead className="bg-muted/40">
-          <tr className="text-right"><th className="p-2">التاريخ / يتم احتسابه من</th><th className="p-2">تم دفع / تم سحبها متى</th><th className="p-2">الشريك</th><th className="p-2">الحركة</th><th className="p-2">المبلغ</th><th className="p-2">{cancelled ? "اتلغت كيف" : "الحالة"}</th><th className="p-2">إجراءات</th></tr>
+          <tr className="text-right"><th className="p-2">التاريخ / يتم احتسابه من</th><th className="p-2">تم دفع / تم سحبها متى</th><th className="p-2">الشريك</th><th className="p-2">الحركة</th><th className="p-2">المبلغ</th><th className="p-2">{cancelled ? "أُلغيت كيف" : "الحالة"}</th><th className="p-2">إجراءات</th></tr>
         </thead>
         <tbody>
           {rows.map((m) => (
@@ -76,7 +76,7 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
     if (!cancelling) return;
     try {
       await cancelPartnerTransaction(cancelling.id, reason);
-      toast.success("اتلغت الحركة"); setCancelling(null); refresh();
+      toast.success("أُلغيت الحركة"); setCancelling(null); refresh();
     } catch (e: any) { toast.error(e.message); }
   };
 
@@ -84,8 +84,8 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
     <div className="space-y-5">
       {totalCapital <= 0 && (
         <div className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm" role="alert">
-          لسه لا يوجد رأس مال متسجل لأي شريك — التوزيع يتم تقسيمه على رأس المال، فمحدش سيأخذ شيء لحد ما تسجّل رأس مال كل شريك.
-          لو الأموال تم دفعها قبل هكذا اضغط «موجود بالفعل».
+          لا يوجد حتى الآن رأس مال متسجل لأي شريك — التوزيع يتم تقسيمه على رأس المال، فلا أحد سيأخذ شيء حتى تسجّل رأس مال كل شريك.
+          لو الأموال تم دفعها من قبل اضغط «موجود بالفعل».
         </div>
       )}
       <Card>
@@ -113,9 +113,9 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
                   <div className="grid grid-cols-5 gap-1 pt-2 border-t">
                     {canWrite && <>
                       <CapAction testId={`cap-act-existing-${r.partner.id}`} icon={<Archive className="w-5 h-5" />} label="موجود بالفعل" tone="success"
-                        hint="أموال دفعها قبل السيستم — بتزوّد رأس ماله ونسبته، من غير خزينة ولا قيد" onClick={() => setOldMoney({ kind: "in", cards: r })} />
-                      <CapAction testId={`cap-act-presys-${r.partner.id}`} icon={<History className="w-5 h-5" />} label="سحب قبل السيستم" tone="warning"
-                        hint="أموال سحبها قبل السيستم — من رأس ماله ولا من الربح، من غير خزينة ولا قيد" onClick={() => setOldMoney({ kind: "out", cards: r })} />
+                        hint="أموال دفعها قبل النظام — بتزوّد رأس ماله ونسبته، من غير خزينة ولا قيد" onClick={() => setOldMoney({ kind: "in", cards: r })} />
+                      <CapAction testId={`cap-act-presys-${r.partner.id}`} icon={<History className="w-5 h-5" />} label="سحب قبل النظام" tone="warning"
+                        hint="أموال سحبها قبل النظام — من رأس ماله ولا من الربح، من غير خزينة ولا قيد" onClick={() => setOldMoney({ kind: "out", cards: r })} />
                       <CapAction testId={`cap-act-in-${r.partner.id}`} icon={<ArrowUpCircle className="w-5 h-5" />} label="مساهمة" tone="primary"
                         hint="مساهمة الآن — تدخل خزينة فرع ووعاء تختارهم" onClick={() => setMoney({ kind: "contribution", cards: r })} />
                       <CapAction testId={`cap-act-out-${r.partner.id}`} icon={<ArrowDownCircle className="w-5 h-5" />} label="سحب" tone="destructive"
@@ -134,7 +134,7 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
             </div>
           </div>
           <p className="text-xs text-muted-foreground mt-3">
-            «موجود بالفعل» و«سحب قبل السيستم» يتم احتسابه من أول الشهر الذي تختاره. المساهمة والسحب من الخزينة يتم احتسابه من أول الشهر الذي بعدهم.
+            «موجود بالفعل» و«سحب قبل النظام» يتم احتسابه من أول الشهر الذي تختاره. المساهمة والسحب من الخزينة يتم احتسابه من أول الشهر الذي بعدهم.
           </p>
         </CardContent>
       </Card>
@@ -146,7 +146,7 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
         <CardContent>
           <Tabs value={movesTab} onValueChange={(v) => setMovesTab(v as "live" | "cancelled")}>
             <TabsList>
-              <TabsTrigger value="live" data-testid="moves-tab-live">الشغالة ({split.live.length})</TabsTrigger>
+              <TabsTrigger value="live" data-testid="moves-tab-live">النشطة ({split.live.length})</TabsTrigger>
               <TabsTrigger value="cancelled" data-testid="moves-tab-cancelled">الملغاة ({split.cancelled.length})</TabsTrigger>
             </TabsList>
             <TabsContent value="live">{movesTable(split.live, false)}</TabsContent>

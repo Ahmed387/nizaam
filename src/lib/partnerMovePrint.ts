@@ -18,7 +18,7 @@ export function partnerMoveReceiptHtml(m: PartnerMovement, partner: string, plac
       ${row("التاريخ", esc(m.date))}
       ${row("الفرع / الوعاء", esc(place))}
       ${row("البيان", esc(m.description ?? "—"))}
-      ${row("الحالة", esc(m.void || m.replaces ? moveStatusText(m) : "شغال"))}
+      ${row("الحالة", esc(m.void || m.replaces ? moveStatusText(m) : "نشط"))}
     </${"table"}>
     <p style="margin-top:28px;display:flex;justify-content:space-between"><span>توقيع الشريك: ..................</span><span>توقيع المسؤول: ..................</span></p>`;
 }

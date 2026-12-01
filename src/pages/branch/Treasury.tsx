@@ -365,7 +365,7 @@ export default function Treasury() {
   const transfer = async () => {
     if (!tForm.to || !tForm.amount) return toast.error("املأ البيانات");
     const amt = Number(tForm.amount);
-    if (amt <= 0) return toast.error("المبلغ لازم يكون أكبر من صفر");
+    if (amt <= 0) return toast.error("المبلغ يجب أن يكون أكبر من صفر");
     const tErr = (await import("@/lib/paymentMethods")).validateTransferPayment(tPayment);
     if (tErr) return toast.error(tErr);
     // also add transfer_from_account if set
@@ -411,7 +411,7 @@ export default function Treasury() {
     const toBr = branches.find((b) => b.id === tForm.to);
 
     toast.success(needsOwnerApproval(amt, limits.money, isOwnerUser)
-      ? `اتبعت لصاحب الشركة يوافق — لا يوجد أموال تم تحريكها لحد ما يوافق`
+      ? `تم إرساله لصاحب الشركة يوافق — لا يوجد أموال تم تحريكها حتى يوافق`
       : `تم تحويل ${formatEGP(amt)} لـ ${toBr?.name ?? "الفرع"}`);
     setOpenTransfer(false);
     setTForm({ to: "", amount: "", reason: "", date: cairoTodayDay() });
@@ -478,7 +478,7 @@ export default function Treasury() {
     const custom = [...new Set([...allVessels.filter((o) => (o.access ?? "use") !== "hidden").map((o) => o.value), ...periodRows.map((r) => String(r.payment_method ?? "cash"))])]
       .filter((m) => !isBuiltinVessel(m)).sort((a, b) => vesselWordOf(a).localeCompare(vesselWordOf(b), "ar"));
     return [
-      { method: "cash", label: "حركة الكاش (الدرج)", icon: Wallet, color: "text-success", meaning: vesselMeaning("cash", "كاش") },
+      { method: "cash", label: "حركة النقد (الصندوق)", icon: Wallet, color: "text-success", meaning: vesselMeaning("cash", "نقدي") },
       { method: "vodafone", label: "حركة فودافون كاش", icon: Smartphone, color: "text-destructive", meaning: vesselMeaning("vodafone", "محفظة") },
       { method: "instapay", label: "حركة انستاباي", icon: CreditCard, color: "text-primary", meaning: vesselMeaning("instapay", "انستاباي") },
       { method: "bank", label: "حركة الحساب البنكي", icon: Landmark, color: "text-primary", meaning: vesselMeaning("bank", "بنكي") },
@@ -665,11 +665,11 @@ export default function Treasury() {
         <PermPart page="treasury" part="pending_incoming"><div className="card-elevated p-4 mb-6 border border-warning/40 bg-warning/5">
           <div className="flex items-center gap-2 text-warning font-bold mb-1">
             <AlertTriangle className="w-5 h-5" />
-            فيه {pendingIncoming.length} تحويل وارد لسه محتاج تأكيد استلام
+            فيه {pendingIncoming.length} تحويل وارد لا يزال محتاج تأكيد استلام
           </div>
           <div className="text-sm text-muted-foreground">
             إجمالي <span className="font-bold text-foreground">{formatEGP(pendingIncomingTotal)}</span> —
-            هذه الأموال <span className="font-bold">لسه غير مضافة لرصيد الخزينة</span>، سيتم إضافة أول ما تأكد الاستلام من تبويب «تحويلات بين الفروع».
+            هذه الأموال <span className="font-bold">لم تُضف إلى رصيد الخزينة بعد</span>، سيتم إضافة بمجرد أن تأكد الاستلام من تبويب «تحويلات بين الفروع».
           </div>
         </div></PermPart>
       )}
@@ -699,15 +699,15 @@ export default function Treasury() {
         <TabsContent value={reversalView ? "reversals" : "movements"} className="mt-4">
           {reversalView && (
             <div className="card-elevated p-3 mb-4 text-xs text-muted-foreground leading-6">
-              هنا الحركات التي بتلغي حركة تانية بس: إلغاء سند، إلغاء مردود، رد أموال فاتورة ملغاة، إلغاء أو تعديل دفعة وعمولتها، وقيود التصحيح العكسية.
-              هي داخلة في رصيد الخزينة وفي الكروت فوق عادي — تمت إزالة من جدول «حركات الخزينة» لأن يفضل نضيف.
+              هنا الحركات التي تلغي حركة أخرى فقط: إلغاء سند، إلغاء مردود، رد أموال فاتورة ملغاة، إلغاء أو تعديل دفعة وعمولتها، وقيود التصحيح العكسية.
+              هي داخلة في رصيد الخزينة وفي الكروت فوق بشكل طبيعي — تمت إزالة من جدول «حركات الخزينة» لأن يبقى نضيف.
             </div>
           )}
           <div id="treasury-movements" className="scroll-mt-20" />
           {detailLabel && !reversalView && (
             <div data-testid="treasury-detail-banner" className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
               <span>تعرض: <b>{detailLabel}</b></span>
-              <span className="text-xs text-muted-foreground">— تقدر تدوّر جوّاها من البحث تحت</span>
+              <span className="text-xs text-muted-foreground">— يمكنك أن تدوّر جوّاها من البحث تحت</span>
               <Button size="sm" variant="outline" className="ms-auto" onClick={resetFilters}>اعرض الكل</Button>
             </div>
           )}
@@ -873,7 +873,7 @@ export default function Treasury() {
                       ["التاريخ", formatDateTime(r.created_at)], ["من", r.from_branch?.name ?? "—"], ["إلى", r.to_branch?.name ?? "—"],
                       ["المبلغ", formatEGP(r.amount)], ["الوعاء", vesselName(r.payment_method ?? "cash")],
                       ["العمولة", Number(r.fee_amount) > 0 ? formatEGP(r.fee_amount) : "—"],
-                      ["تم استلام", r.received_amount != null ? formatEGP(r.received_amount) : "—"], ["رجع للمرسل", Number(r.returned_amount) > 0 ? formatEGP(r.returned_amount) : "—"],
+                      ["تم استلام", r.received_amount != null ? formatEGP(r.received_amount) : "—"], ["عاد للمرسل", Number(r.returned_amount) > 0 ? formatEGP(r.returned_amount) : "—"],
                       ["الحالة", MONEY_TRANSFER_STATE_LABEL[moneyTransferState(r)] ?? "—"], ["رقم العملية", r.reference_number ?? "—"], ["السبب", r.reason ?? "—"],
                     ]} />
                   {r.from_branch_id === branchId && canTransfer && senderCanChange(r) && (
@@ -906,7 +906,7 @@ export default function Treasury() {
               {canSeeBalances && <> — المتاح: <b className="tabular-nums">{formatEGP(walletBalances[`${tPayment.method}_balance` as keyof WalletBalances])}</b></>})
               {" "}لفرع <b>{branches.find((b) => b.id === tForm.to)?.name ?? "— اختر الفرع —"}</b>.
               <div className="text-xs text-muted-foreground mt-1">
-                الأموال يتم خصمه من خزنتك مباشرة، ومش تدخل خزينة الفرع التاني غير لما يأكّد الاستلام. طول ما ما لم يتم استلامه تقدر تعدّله أو تلغيه.
+تُخصم الأموال من خزينتك مباشرة، ولا تدخل خزينة الفرع الآخر إلا عندما يؤكد الاستلام. وما دام لم يُستلم يمكنك تعديله أو إلغاؤه.
               </div>
             </div>
             {canSeeBalances && (
@@ -928,7 +928,7 @@ export default function Treasury() {
             <PaymentMethodPicker amount={Number(tForm.amount) || 0} value={tPayment} onChange={setTPayment} label="طريقة التنفيذ" direction="both" />
             {needsOwnerApproval(Number(tForm.amount) || 0, limits.money, isOwnerUser) && (
               <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="needs-approval">
-                المبلغ فوق {formatEGP(limits.money)} — التحويل سيذهب لصاحب الشركة يوافق عليه الأول، ومفيش أموال سيتم تحريكه لحد ما يوافق.
+                المبلغ فوق {formatEGP(limits.money)} — التحويل سيذهب لصاحب الشركة يوافق عليه الأول، ولا يوجد أموال سيتم تحريكه حتى يوافق.
               </div>
             )}
           </div>
@@ -1064,7 +1064,7 @@ function MovementDetailsRow({ r, branchId }: { r: any; branchId: string }) {
         <Item k="داخل / خارج">{r.type === "income" ? "داخل" : "خارج"} • {vesselWordOf(r.payment_method)}{r.reference_number ? ` • رقم العملية ${r.reference_number}` : ""}</Item>
         <Item k="تاريخ الحركة">{formatDate(r.transaction_date)}</Item>
         <Item k="تم تسجيل فعلياً">{formatDateTime(r.created_at)}</Item>
-        {l?.cancelled_voucher_number && <Item k="بتلغي">السند {l.cancelled_voucher_number}</Item>}
+        {l?.cancelled_voucher_number && <Item k="تلغي">السند {l.cancelled_voucher_number}</Item>}
       </div>
       {r.voucher_id && <RecordAttachments recordType="voucher" recordId={r.voucher_id} />}
     </div>
@@ -1079,16 +1079,16 @@ function TreasurySelectionBar({ rows, branchId, onSelectPage, onClear }: { rows:
   const withVoucher = rows.filter((r) => r.voucher_id);
   const openAll = () => {
     const list = withVoucher.slice(0, OPEN_DOCS_MAX).map((r) => ({ path: `/branch/${branchId}/vouchers/${r.voucher_id}`, label: r.voucher_number ?? "سند" }));
-    if (!list.length) return toast.info("الحركات المحددة مالهاش سندات تتفتح");
+    if (!list.length) return toast.info("الحركات المحددة ليس لها سندات تتفتح");
     openDocs(list);
-    if (withVoucher.length > OPEN_DOCS_MAX) toast.info(`تم فتح أول ${OPEN_DOCS_MAX} بس — أقصى عدد تابات`);
+    if (withVoucher.length > OPEN_DOCS_MAX) toast.info(`تم فتح أول ${OPEN_DOCS_MAX} فقط — أقصى عدد تابات`);
     nav(list[0].path);
   };
   const printAll = async (format: "a4" | "thermal") => {
     try {
       const rec = withVoucher.filter((r) => r.type === "income").map((r) => r.voucher_id);
       const pay = withVoucher.filter((r) => r.type !== "income").map((r) => r.voucher_id);
-      if (!rec.length && !pay.length) return toast.info("الحركات المحددة مالهاش سندات تتطبع");
+      if (!rec.length && !pay.length) return toast.info("الحركات المحددة ليس لها سندات تتطبع");
       if (rec.length) await printDocuments("income", rec, format);
       if (pay.length) await printDocuments("expense", pay, format);
     } catch (e: any) { toast.error(e?.message ?? "تعذر الطباعة"); }
@@ -1129,7 +1129,7 @@ function PageSums({ rows, wholeMode, testId, top }: { rows: any[]; wholeMode: bo
     <div data-testid={testId}
       className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2 text-sm ${top ? "mb-2 rounded-lg border border-border bg-surface-2" : ""}`}>
       <span className={top ? "text-xs font-semibold text-foreground" : "text-xs text-muted-foreground"}>
-        {wholeMode ? `«داخل / خارج» = مجموع كل الحركات التي بالفلتر (${rows.length} حركة)` : `«داخل / خارج» = مجموع الحركات التي في هذه الصفحة بس (${rows.length} حركة) — غير الفترة كلها`}
+        {wholeMode ? `«داخل / خارج» = مجموع كل الحركات التي بالفلتر (${rows.length} حركة)` : `«داخل / خارج» = مجموع الحركات التي في هذه الصفحة فقط (${rows.length} حركة) — غير الفترة كلها`}
       </span>
       <span className="flex flex-wrap items-center gap-4">
         <span>داخل: <b className="text-success tabular-nums">{formatEGP(inn)}</b></span>

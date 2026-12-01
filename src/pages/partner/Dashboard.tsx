@@ -53,7 +53,7 @@ export default function PartnerDashboard() {
         <PageHeader title={`أهلاً ${profile?.name ?? ""}`} subtitle="حسابك كشريك — رأس مالك وربحك وسلفك" />
 
         {partnerId === null ? (
-          <Card><CardContent className="p-6 text-center text-muted-foreground">حسابك لسه غير مربوط بشريك — تواصل مع الإدارة.</CardContent></Card>
+          <Card><CardContent className="p-6 text-center text-muted-foreground">حسابك غير مربوط بشريك بعد — تواصل مع الإدارة.</CardContent></Card>
         ) : !cards || !p ? (
           <div className="text-sm text-muted-foreground">جاري التحميل…</div>
         ) : (

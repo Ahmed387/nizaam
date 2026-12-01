@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
       if (authDelErr) {
         return json({
           ok: true,
-          warning: `تم حذف الموظف بس حساب الدخول لسه موجود: ${authDelErr.message}`,
+          warning: `تم حذف الموظف، لكن حساب الدخول ما زال موجوداً: ${authDelErr.message}`,
         });
       }
     }

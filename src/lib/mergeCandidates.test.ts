@@ -4,7 +4,7 @@ import { candidateNet, keepAdvice, mergeBranchOptions, mergeNameOptions, mergeNa
 const c = (o: Partial<MergeCandidate>): MergeCandidate => ({
   id: "x", name: "نقابة المعلمين", account_no: 629, phone: null, type: "customer", branch_id: "b2", branch_name: "عبدالمنعم",
   same_branch: false, customer_balance: 0, supplier_balance: 0, net: 0, opening_balance: 0, shared_words: 2, documents: 80,
-  can_merge: false, why_not: "في فرع تاني — الدمج جوه الفرع الواحد بس", ...o,
+  can_merge: false, why_not: "في فرع آخر — الدمج داخل الفرع الواحد فقط", ...o,
 });
 
 describe("splitCandidates", () => {
@@ -25,7 +25,7 @@ describe("merge name / branch choices (0229)", () => {
     expect(mergeBranchOptions({ id: "b4", name: "عبدالمنعم" }, { id: "b4", name: "عبدالمنعم" })).toHaveLength(1);
     expect(mergeBranchOptions({ id: null, name: null }, { id: "b3", name: "سكة" })).toEqual([{ id: "b3", name: "سكة" }]);
   });
-  it("sends the typed name only for «اسم تاني», spaces tidied", () => {
+  it("sends the typed name only for «اسم آخر», spaces tidied", () => {
     expect(mergeNameToSend("__custom", "  نقابة   المعلمين ")).toBe("نقابة المعلمين");
     expect(mergeNameToSend("احمد معتز", "x")).toBe("احمد معتز");
   });

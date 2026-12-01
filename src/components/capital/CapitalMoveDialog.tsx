@@ -87,7 +87,7 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent dir="rtl" className="max-w-lg">
-        <DialogHeader><DialogTitle>{mode === "allocate" ? "تحويل رأس مال لفرع" : "رجّع / انقل رأس مال"}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{mode === "allocate" ? "تحويل رأس مال لفرع" : "أعد / انقل رأس مال"}</DialogTitle></DialogHeader>
         <div className="space-y-3 text-sm">
           {mode === "out" && (
             <div>
@@ -100,7 +100,7 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
             </div>
           )}
           <div>
-            <Label>{mode === "allocate" ? "للفرع *" : "رايح فين *"}</Label>
+            <Label>{mode === "allocate" ? "للفرع *" : "رايح أين *"}</Label>
             <Select value={to} onValueChange={setTo}>
               <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر" /></SelectTrigger>
               <SelectContent>
@@ -126,7 +126,7 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
                 <VesselAccountSelect sending method={method} value={fromAcc} onChange={setFromAcc} className="mt-1" />
               </div>
               <div>
-                <Label className="text-xs">الحساب الذي هيوصل عليه *</Label>
+                <Label className="text-xs">الحساب الذي سيصل عليه *</Label>
                 <VesselAccountSelect method={method} value={toAcc} onChange={setToAcc} className="mt-1" />
               </div>
             </div>

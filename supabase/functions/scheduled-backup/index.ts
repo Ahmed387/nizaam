@@ -616,7 +616,7 @@ async function ensureDriveFolder(
   const created = await res.json().catch(() => ({}));
   const folderId = created?.id;
   if (!folderId) {
-    return { folder_id: null, folder_name: null, created: false, error: "لم يُرجع Google Drive معرّف المجلد" };
+    return { folder_id: null, folder_name: null, created: false, error: "لم يُعاد Google Drive معرّف المجلد" };
   }
 
   await admin.from("backup_settings").upsert({

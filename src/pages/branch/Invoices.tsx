@@ -546,7 +546,7 @@ export default function Invoices() {
           </button>
         ) : <ClassBadge value={r.__class} /> },
     // owner 2026-11-14 «الغي التوزيع»: a document shows only the money paid ON it; what is still owed is the account's balance
-    { key: "__paid_rem", header: "المدفوع معاها", align: "center", className: "min-w-[120px]", numeric: true, render: (r: any) => r.status !== "cancelled" ? (
+    { key: "__paid_rem", header: "المدفوع معها", align: "center", className: "min-w-[120px]", numeric: true, render: (r: any) => r.status !== "cancelled" ? (
       <span className="flex flex-col items-center gap-0.5 tabular-nums">
         <span className={Number(r.__paid) > 0 ? "font-bold text-success" : "text-muted-foreground"}>{formatEGP(r.__paid ?? 0)}</span>
         {Number(r.__after) > 0.01 && (
@@ -556,7 +556,7 @@ export default function Invoices() {
         )}
       </span>
     ) : <span className="text-muted-foreground">—</span> },
-    { key: "__b_cash", header: "كاش", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(r.__byBucket?.cash) },
+    { key: "__b_cash", header: "نقدي", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(r.__byBucket?.cash) },
     { key: "__b_instapay", header: "انستاباي", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(r.__byBucket?.instapay) },
     { key: "__b_wallet", header: "محفظة", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(r.__byBucket?.wallet) },
     { key: "__b_bank", header: "بنكي", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(r.__byBucket?.bank) },
@@ -567,7 +567,7 @@ export default function Invoices() {
     ? <span className="font-semibold text-destructive" title={r.cancel_reason ?? undefined}>ملغي</span>
     : <span>نشط</span>;
   const methodCols = (pick: (r: any) => Record<string, number>) => ([
-    { key: "__m_cash", header: "كاش", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(pick(r).cash) },
+    { key: "__m_cash", header: "نقدي", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(pick(r).cash) },
     { key: "__m_instapay", header: "انستاباي", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(pick(r).instapay) },
     { key: "__m_wallet", header: "محفظة", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(pick(r).wallet) },
     { key: "__m_bank", header: "بنكي", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(pick(r).bank) },
@@ -587,7 +587,7 @@ export default function Invoices() {
       return (
         <span className="flex flex-col items-center gap-1 text-xs tabular-nums leading-tight">
           <span className="inline-flex items-center gap-1 rounded-md bg-success/10 px-2 py-0.5 font-bold text-success">
-            <span className="text-[10px] font-extrabold text-muted-foreground">{k === "sale_return" ? "تم رد" : "رجع"}</span>{formatEGP(x.out)}
+            <span className="text-[10px] font-extrabold text-muted-foreground">{k === "sale_return" ? "تم رد" : "عاد"}</span>{formatEGP(x.out)}
           </span>
           <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-bold ${x.account > 0 ? "bg-warning/10 text-warning" : "text-muted-foreground"}`}>
             <span className="text-[10px] font-extrabold text-muted-foreground">حساب</span>{formatEGP(x.account)}
@@ -596,7 +596,7 @@ export default function Invoices() {
       );
     } },
     ...methodCols((r: any) => r.status === "cancelled" ? {} : returnSplit(r).buckets),
-    { key: "__r_account", header: k === "sale_return" ? "على حسابه" : "على حسابنا عنده", align: "center", className: "min-w-[110px]", numeric: true, render: (r: any) => bucketCell(r.status === "cancelled" ? 0 : returnSplit(r).account) },
+    { key: "__r_account", header: k === "sale_return" ? "على حسابه" : "على حسابنا لديه", align: "center", className: "min-w-[110px]", numeric: true, render: (r: any) => bucketCell(r.status === "cancelled" ? 0 : returnSplit(r).account) },
   ];
   const cfg = useMemo(() => {
     const base = `/branch/${branchId}`;
@@ -632,7 +632,7 @@ export default function Invoices() {
               render: (r: any) => r.status === "cancelled" || r.__gross == null ? <span className="text-muted-foreground">—</span>
                 : <span className={Number(r.__gross) < 0 ? "text-destructive" : "text-success"} title={`البيع ${formatEGP(r.__sales ?? 0)} − التكلفة ${formatEGP(r.__costFull ?? 0)}`}>{formatEGP(r.__gross)}</span> },
             { key: "__returned", header: "المردود", align: "center" as const, className: "min-w-[100px]", numeric: true,
-              render: (r: any) => Number(r.__returned) > 0 ? <span className="text-warning" title={`تكلفة التي رجع ${formatEGP(r.__returnedCost ?? 0)}`}>{formatEGP(r.__returned)}</span> : <span className="text-muted-foreground">—</span> },
+              render: (r: any) => Number(r.__returned) > 0 ? <span className="text-warning" title={`تكلفة التي عاد ${formatEGP(r.__returnedCost ?? 0)}`}>{formatEGP(r.__returned)}</span> : <span className="text-muted-foreground">—</span> },
             { key: "__profit", header: "صافي الربح بعد المردود", align: "center" as const, className: "min-w-[120px]", numeric: true,
               render: (r: any) => r.status === "cancelled" || r.__profit == null ? <span className="text-muted-foreground">—</span>
                 : <span className={`font-bold ${Number(r.__profit) < 0 ? "text-destructive" : "text-success"}`}>{formatEGP(r.__profit)}</span> },
@@ -873,7 +873,7 @@ export default function Invoices() {
                   <DocAnnotationsButton kind="voucher" id={r.id} recipient={r.recipient_name} notes={r.description} onSaved={() => load()} />
 <AttachmentsDialogButton recordType="voucher" recordId={r.id} count={attCounts[r.id] ?? 0} />
                   {canCancel && (
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-warning" title="إلغاء السند — يفضل ظاهر في السجلات كـ (ملغي) ويعكس أثره المحاسبي." onClick={() => setCancelVoucher(r)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-warning" title="إلغاء السند — يبقى ظاهر في السجلات كـ (ملغي) ويعكس أثره المحاسبي." onClick={() => setCancelVoucher(r)}>
                       <XCircle className="w-4 h-4" />
                     </Button>
                   )}
@@ -998,7 +998,7 @@ export default function Invoices() {
         if (settled && BUCKET_KEY[c.key]) { out[c.header] = Number(r.__byBucket?.[BUCKET_KEY[c.key]]) || 0; continue; }
         if (settled && c.key === "__class") { out[c.header] = r.status === "cancelled" ? "" : r.__class === "cash" ? "نقدي" : "آجل"; continue; }
         if (settled && c.key === "__paid_rem") {
-          out["المدفوع معاها"] = r.__paid ?? 0;
+          out["المدفوع معها"] = r.__paid ?? 0;
           if (statusAsOf) { out["تم دفع بعد الفترة"] = r.__after ?? 0; out["من يوم"] = r.__afterFrom ?? ""; }
           continue;
         }
@@ -1088,7 +1088,7 @@ export default function Invoices() {
   }, [tab, view]);
 
   const paymentOptions = [
-    { value: "cash", label: "كاش" },
+    { value: "cash", label: "نقدي" },
     { value: "instapay", label: "انستاباي" },
     { value: "wallet", label: "محفظة" },
     { value: "bank", label: "بنكي" },
@@ -1224,7 +1224,7 @@ export default function Invoices() {
               {v === "active" ? (tab === "transfer" ? "التحويلات" : "المستندات النشطة") : (tab === "transfer" ? "المرفوضة" : "الملغاة")}
             </button>
           ))}
-          {view === "cancelled" && <span className="text-xs text-muted-foreground">مستندات اتلغت وأثرها تم عكسه بالكامل — للمراجعة بس، ومش داخلة في أي رقم.</span>}
+          {view === "cancelled" && <span className="text-xs text-muted-foreground">مستندات أُلغيت وعُكس أثرها بالكامل — للمراجعة فقط، ولا تدخل في أي رقم.</span>}
         </div></PermPart>
       )}
 
@@ -1340,7 +1340,7 @@ export default function Invoices() {
               </div>
             }
             metricHint={{
-              meaning: "قيمة التحويلات المعروضة بتكلفة الفرع المرسل وقت التحويل (متوسط التكلفة)، ومقسومة: تم قبول، تم رفض ورجع، ولسه معلق.",
+              meaning: "قيمة التحويلات المعروضة بتكلفة الفرع المرسل وقت التحويل (متوسط التكلفة)، وهي مقسّمة إلى: مقبول، ومرفوض وعاد، وما زال معلّقاً.",
               source: "كل تحويلات المخزون المطابقة للفلاتر، وقيمتها من متوسط تكلفة الصنف في الفرع المرسل.",
               formula: "Σ الكمية × متوسط تكلفة الصنف عند المرسل وقت التحويل",
             }}
@@ -1389,7 +1389,7 @@ export default function Invoices() {
 
       {docKind && <UnifiedDocumentMetrics kind={docKind} metrics={docMetrics} loading={docMetricsLoading} selected={cardFilter} onSelect={setCardFilter} view={view} />}
       {statusAsOf && (docKind === "sale" || docKind === "purchase") && (
-        <div className="text-xs text-muted-foreground -mt-2 mb-3">المدفوع والمتبقي وحالة السداد وأعمدة طريقة الدفع والكروت محسوبين لحد {formatDate(statusAsOf)} (آخر يوم في الفترة)، غير لحد اليوم. الذي تم دفعه بعد ذلك ظاهر لوحده «تم دفع بعد الفترة».</div>
+        <div className="text-xs text-muted-foreground -mt-2 mb-3">المدفوع والمتبقي وحالة السداد وأعمدة طريقة الدفع والكروت محسوبين حتى {formatDate(statusAsOf)} (آخر يوم في الفترة)، غير حتى اليوم. الذي تم دفعه بعد ذلك ظاهر تلقائياً «تم دفع بعد الفترة».</div>
       )}
 
       <div ref={tableTopRef} className="scroll-mt-4" />
@@ -1494,8 +1494,8 @@ export default function Invoices() {
             <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs leading-relaxed">
               <b>إلغاء السند ≠ حذف السند.</b><br />
               السند سيبقى ظاهر بحالة <b>«ملغي»</b> مع سبب الإلغاء — للتدقيق.<br />
-              <b>أثره المحاسبي على الخزينة هيترجع تلقائياً</b> على يوم السند نفسه.<br />
-              لو هذا السند سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها سيتم إلغاؤه معاه</b> والفاتورة ترجع مفتوحة بالمبلغ هذا. ولو سند رد أموال فاتورة ملغاة، الأموال ترجع تحت حساب العميل.
+              <b>أثره المحاسبي على الخزينة سيعود تلقائياً</b> على يوم السند نفسه.<br />
+              لو هذا السند سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها سيتم إلغاؤه معه</b> والفاتورة تعود مفتوحة بالمبلغ هذا. ولو سند رد أموال فاتورة ملغاة، الأموال تعود تحت حساب العميل.
             </div>
             <Label>سبب الإلغاء *</Label>
             <Textarea value={cancelVoucherReason} onChange={(e) => setCancelVoucherReason(e.target.value)} rows={3} />

@@ -47,7 +47,7 @@ export default function BranchRequests() {
     } as any);
     setBusy(null);
     if (error) return toast.error(rpcErrorText(error, "الرد على الطلب"));
-    toast.success(approve ? `تمت موافقة — الحد بقى ${(data as any)?.new_limit} فروع` : "تم رفض الطلب");
+    toast.success(approve ? `تمت موافقة — الحد إذن ${(data as any)?.new_limit} فروع` : "تم رفض الطلب");
     load();
   };
 
@@ -91,7 +91,7 @@ export default function BranchRequests() {
                     <Button variant="outline" className="border-primary text-primary" disabled={busy === q.id}
                       onClick={() => {
                         const n = Number(val);
-                        if (!Number.isInteger(n) || n <= q.branches_at_request) return toast.error(`العدد لازم يكون أكبر من ${q.branches_at_request}`);
+                        if (!Number.isInteger(n) || n <= q.branches_at_request) return toast.error(`العدد يجب أن يكون أكبر من ${q.branches_at_request}`);
                         decide(q, true, n);
                       }}>موافقة بالعدد هذا</Button>
                   </div>

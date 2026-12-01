@@ -48,7 +48,7 @@ export function EmployeeAttendanceTab({ employee }: { employee: any }) {
       </div>
       <div className="flex flex-wrap gap-2 text-xs">
         {KINDS.map((k) => <span key={k.key} className={`rounded-md px-2 py-1 font-bold ${k.cls}`}>{k.label}: {counts[k.key]}</span>)}
-        <span className="rounded-md px-2 py-1 bg-muted">من غير تسجيل (يوم عادي): {counts.unrecorded}</span>
+        <span className="rounded-md px-2 py-1 bg-muted">من غير تسجيل (يوم بشكل طبيعي): {counts.unrecorded}</span>
         {loading && <span className="text-muted-foreground">...</span>}
       </div>
       <div className="grid grid-cols-7 gap-1.5 text-center">
@@ -68,7 +68,7 @@ export function EmployeeAttendanceTab({ employee }: { employee: any }) {
           );
         })}
       </div>
-      <p className="text-[11px] text-muted-foreground">التسجيل والتعديل من صفحة الحضور في الفرع (تقدر تختار أكتر من موظف وأكتر من يوم مرة واحدة).</p>
+      <p className="text-[11px] text-muted-foreground">التسجيل والتعديل من صفحة الحضور في الفرع (يمكنك أن تختار أكثر من موظف وأكتر من يوم مرة واحدة).</p>
     </div>
   );
 }

@@ -59,7 +59,7 @@ export default function PartnersList({ data }: { data: ReturnType<typeof usePart
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-xl font-extrabold">الشركاء</h2>
-          <p className="text-sm text-muted-foreground">رأس مال كل شريك ونصيبه من الربح ومرتبه — اضغط على أي شريك تشوف حركاته.</p>
+          <p className="text-sm text-muted-foreground">رأس مال كل شريك ونصيبه من الربح ومرتبه — اضغط على أي شريك ترى حركاته.</p>
         </div>
         {canWrite && (
           <div className="flex flex-wrap gap-2">
@@ -70,18 +70,18 @@ export default function PartnersList({ data }: { data: ReturnType<typeof usePart
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <StatCard label="رأس المال لحد اليوم" value={formatEGP(totals.capital)} icon={<ArrowUpCircle className="w-5 h-5" />} accent="primary"
-          metricHint={{ meaning: "رأس مال كل الشركاء الشغالين", source: "حركات الشركاء (partners_overview)", formula: "Σ (المساهمات − المسحوبات من رأس المال)" }} />
-        <StatCard label="صافي ربح الشركاء" value={formatEGP(totals.profit)} hint="اتحسبلهم ولسه ماسحبوهوش" icon={<Gift className="w-5 h-5" />} accent="success"
-          metricHint={{ meaning: "الربح الذي تم احتسابه للشركاء ولسه في الشركة", source: "حركات الشركاء (partners_overview)", formula: "Σ (نصيب + حصة تشغيل + مرتب من الربح − سحب من الربح − سداد سلف)" }} />
-        <StatCard label="السلف" value={formatEGP(totals.advances)} hint="يتم خصم من التوزيع الجاي" icon={<ArrowDownCircle className="w-5 h-5" />} accent={totals.advances > 0 ? "warning" : "secondary"}
-          metricHint={{ meaning: "الذي الشركاء سحبوه أكتر من ربحهم", source: "سلف الشركاء المفتوحة", formula: "Σ الباقي من كل سلفة مفتوحة" }} />
+        <StatCard label="رأس المال حتى اليوم" value={formatEGP(totals.capital)} icon={<ArrowUpCircle className="w-5 h-5" />} accent="primary"
+          metricHint={{ meaning: "رأس مال كل الشركاء النشطين", source: "حركات الشركاء (partners_overview)", formula: "Σ (المساهمات − المسحوبات من رأس المال)" }} />
+        <StatCard label="صافي ربح الشركاء" value={formatEGP(totals.profit)} hint="يُحتسب لهم ولم يسحبوه بعد" icon={<Gift className="w-5 h-5" />} accent="success"
+          metricHint={{ meaning: "الربح الذي احتُسب للشركاء وما زال في الشركة", source: "حركات الشركاء (partners_overview)", formula: "Σ (نصيب + حصة تشغيل + مرتب من الربح − سحب من الربح − سداد سلف)" }} />
+        <StatCard label="السلف" value={formatEGP(totals.advances)} hint="يتم خصم من التوزيع القادم" icon={<ArrowDownCircle className="w-5 h-5" />} accent={totals.advances > 0 ? "warning" : "secondary"}
+          metricHint={{ meaning: "الذي الشركاء سحبوه أكثر من ربحهم", source: "سلف الشركاء المفتوحة", formula: "Σ الباقي من كل سلفة مفتوحة" }} />
       </div>
 
       {loading ? (
         <div className="text-sm text-muted-foreground">جاري التحميل…</div>
       ) : shown.length === 0 ? (
-        <Card><CardContent className="p-6 text-center text-muted-foreground">لا يوجد شركاء لسه — اضغط «شريك جديد».</CardContent></Card>
+        <Card><CardContent className="p-6 text-center text-muted-foreground">لا يوجد شركاء حتى الآن — اضغط «شريك جديد».</CardContent></Card>
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
           {shown.map((r) => (
@@ -102,7 +102,7 @@ export default function PartnersList({ data }: { data: ReturnType<typeof usePart
                       <div className="text-xs text-muted-foreground">نصيبه من الربح</div>
                       <div className="text-2xl font-extrabold text-primary tabular-nums" data-testid="partner-share">{pct(shareOf[r.partner.id]?.share ?? 0)}</div>
                       {r.partner.is_active && !shareOf[r.partner.id]?.fromCapital && (
-                        <div className="text-[11px] text-warning">لسه لا يوجد رأس مال متسجل</div>
+                        <div className="text-[11px] text-warning">لا يوجد حتى الآن رأس مال متسجل</div>
                       )}
                     </div>
                   </div>
@@ -134,7 +134,7 @@ export default function PartnersList({ data }: { data: ReturnType<typeof usePart
           <Button variant="link" className="px-0" onClick={() => setShowOld((v) => v === "stopped" ? "none" : "stopped")}>{showOld === "stopped" ? "اخفي الموقوفين" : `اعرض الموقوفين (${stopped.length})`}</Button>
         )}
         {archivedRows.length > 0 && (
-          <Button variant="link" className="px-0" data-testid="show-archived" onClick={() => setShowOld((v) => v === "archived" ? "none" : "archived")}>{showOld === "archived" ? "ارجع للشركاء الشغالين" : `المؤرشفين (${archivedRows.length})`}</Button>
+          <Button variant="link" className="px-0" data-testid="show-archived" onClick={() => setShowOld((v) => v === "archived" ? "none" : "archived")}>{showOld === "archived" ? "ارجع للشركاء النشطين" : `المؤرشفين (${archivedRows.length})`}</Button>
         )}
       </div>
 

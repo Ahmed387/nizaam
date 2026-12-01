@@ -13,7 +13,7 @@ describe("whatsapp share", () => {
     expect(waPhone("")).toBeNull();
     expect(waPhone(null)).toBeNull();
   });
-  it("a field with two numbers takes the first mobile (owner 2026-11-18 «زرار الواتساب غير شغال»)", () => {
+  it("a field with two numbers takes the first mobile (owner 2026-11-18 «زر الواتساب غير نشط»)", () => {
     expect(waPhone("01001234567 / 01112223334")).toBe("201001234567");
     expect(waPhone("0862345678 - 01112223334")).toBe("201112223334");
     expect(waPhone("01001234567،01112223334")).toBe("201001234567");

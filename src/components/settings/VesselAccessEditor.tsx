@@ -24,7 +24,7 @@ function LevelChoice({ value, onChange, label, inherit }: { value: VesselLevel |
       {opts.map((o) => (
         <button key={o} type="button" role="radio" aria-checked={value === o} onClick={() => onChange(o)}
           className={`rounded-full border px-3 py-1 text-xs font-bold min-h-[32px] ${value === o ? (o === "inherit" ? "border-primary bg-primary/10 text-primary" : TONE[o]) : "border-border bg-background text-muted-foreground"}`}>
-          {o === "inherit" ? `زي الوعاء (${LEVEL_LABEL[inherit!]})` : LEVEL_LABEL[o]}
+          {o === "inherit" ? `مثل الوعاء (${LEVEL_LABEL[inherit!]})` : LEVEL_LABEL[o]}
         </button>
       ))}
     </div>
@@ -80,8 +80,8 @@ export function VesselAccessEditor() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Wallet className="w-5 h-5 text-primary" /> الأوعية لكل شخص</CardTitle>
         <p className="text-xs text-muted-foreground">
-          لكل شخص: كل وعاء «يشوف ويستخدم» أو «يشوف بس مايدفعش» أو «مخفي خالص» — والوعاء الذي فيه أكتر من رقم تقدر تحدد كل رقم لوحده.
-          أنت كصاحب الشركة بتشوف كل الأوعية دايماً.
+          لكل شخص: كل وعاء «يرى ويستخدم» أو «يرى فقط لا يدفع» أو «مخفي تماماً» — والوعاء الذي فيه أكثر من رقم يمكنك أن تحدد كل رقم تلقائياً.
+بصفتك صاحب الشركة، ترى كل الأوعية دائماً.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -109,7 +109,7 @@ export function VesselAccessEditor() {
                   {accs.length > 0 && (
                     <>
                       <Button type="button" variant="ghost" size="sm" className="gap-1 px-1" onClick={() => setOpen({ ...open, [m.value]: !open[m.value] })}>
-                        {open[m.value] ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />} كل رقم لوحده ({accs.length})
+                        {open[m.value] ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />} كل رقم تلقائياً ({accs.length})
                       </Button>
                       {open[m.value] && (
                         <div className="space-y-2 border-r-2 pr-3">

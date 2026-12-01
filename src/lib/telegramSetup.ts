@@ -27,30 +27,30 @@ const NO_BOT = "جهّز البوت الأول من «نظرة عامة»";
 export function tgSetupSteps(s: TgSetupState): TgStep[] {
   return [
     {
-      key: "group", title: "اربط جروب الشركة", done: s.group_linked,
-      detail: s.group_linked ? `مربوط: «${s.group_title ?? "الجروب"}»` : "غير مربوط",
+      key: "group", title: "اربط مجموعة الشركة", done: s.group_linked,
+      detail: s.group_linked ? `مربوط: «${s.group_title ?? "المجموعة"}»` : "غير مربوط",
       blocked: s.bot_ready ? null : NO_BOT,
-      hint: "أنشئ جروب على تليجرام وضيف فيه صاحب الشركة، وبعدين أنشئ الكود وصوّر الـQR بموبايلك واختار الجروب.",
+      hint: "أنشئ مجموعة على تليجرام وضيف فيه صاحب الشركة، وبعدين أنشئ الكود وصوّر الـQR بموبايلك واختار المجموعة.",
     },
     {
       key: "owner", title: "اربط تليجرام صاحب الشركة", done: s.tg_linked,
       detail: s.tg_linked ? `تم ربط${s.tg_username ? ` @${s.tg_username}` : ""}` : "غير مربوط",
       blocked: s.bot_ready ? null : NO_BOT,
       hint: s.owner_phone
-        ? `أنشئ الرابط وابعته واتساب على ${s.owner_phone} — هو يفتحه ويدوس Start، والكارت هيكتب «تم ربط» لوحده.`
-        : "لا يوجد موبايل متسجل لصاحب الشركة — الواتساب هيسألك تبعته لمين (أو سجّل موبايله من إعدادات الشركة).",
+        ? `أنشئ الرابط وابعته واتساب على ${s.owner_phone} — هو يفتحه ويدوس Start، والكارت سيكتب «تم ربط» تلقائياً.`
+        : "لا يوجد موبايل متسجل لصاحب الشركة — الواتساب سيسألك تبعته لمين (أو سجّل موبايله من إعدادات الشركة).",
     },
     {
-      key: "docs", title: "أرسل كل المستندات على الجروب", done: s.docs_enabled,
-      detail: s.docs_enabled ? "شغال" : "مقفول",
-      blocked: s.group_linked ? null : "اربط الجروب الأول",
-      hint: "كل فاتورة ومردود وسند ينقص في الجروب PDF في خلال دقيقة أو اتنين، والإلغاء ينقص «تم إلغاء».",
+      key: "docs", title: "أرسل كل المستندات على المجموعة", done: s.docs_enabled,
+      detail: s.docs_enabled ? "نشط" : "مغلق",
+      blocked: s.group_linked ? null : "اربط المجموعة الأول",
+      hint: "كل فاتورة ومردود وسند ينقص في المجموعة PDF في خلال دقيقة أو اثنان، والإلغاء ينقص «تم إلغاء».",
     },
     {
       key: "daily", title: "التقرير اليومي لصاحب الشركة", done: s.daily_report_enabled,
-      detail: s.daily_report_enabled ? "شغال (11:15 بالليل)" : "مقفول",
-      blocked: !s.tg_linked ? "اربط تليجرام صاحب الشركة الأول" : !s.plan_daily_report ? "باقة الشركة مافيهاش التقرير اليومي" : null,
-      hint: "PDF بكل موظف عمل إيه — لصاحب الشركة بس، ولو لا يوجد نشاط غير بيتبعت.",
+      detail: s.daily_report_enabled ? "نشط (11:15 بالليل)" : "مغلق",
+      blocked: !s.tg_linked ? "اربط تليجرام صاحب الشركة الأول" : !s.plan_daily_report ? "باقة الشركة ليس فيها التقرير اليومي" : null,
+      hint: "ملف PDF بما أنجزه كل موظف — لصاحب الشركة فقط، ولا يُرسل إذا لم يوجد نشاط.",
     },
   ];
 }

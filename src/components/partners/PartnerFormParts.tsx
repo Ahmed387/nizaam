@@ -48,7 +48,7 @@ export function CountsFromFields({ dir, day, onDay, month, onMonth, touched, onT
     <section className="space-y-2">
       <div className="grid gap-4 sm:grid-cols-2">
         <DayField id={`${prefix}-day`} label={dayLabel ?? (dir === "in" ? "تم دفع متى" : "تم سحب متى")} value={day} min={minDay} max={today} onChange={setDay}
-          hint={`اليوم الذي الأموال ${dir === "in" ? "دخلت" : "طلعت"} فيه فعلاً`} />
+          hint={`اليوم الذي الأموال ${dir === "in" ? "دخلت" : "خرجت"} فيه فعلاً`} />
         <div>
           <Label htmlFor={`${prefix}-month`} className="text-sm font-semibold">يتحسب من بداية شهر</Label>
           <Select value={month} onValueChange={(v) => { onTouched(); onMonth(v); }}>
@@ -74,7 +74,7 @@ export function EffectRow({ label, before, after, changed, note, warn }: { label
       <span className="text-muted-foreground w-28">{label}</span>
       <b className="tabular-nums">{before}</b>
       {changed && <><ArrowLeft className="w-4 h-4 text-muted-foreground" /><b className={`tabular-nums ${warn ? "text-destructive" : "text-primary"}`}>{after}</b></>}
-      {!changed && <span className="text-xs text-muted-foreground">(زي ما هو)</span>}
+      {!changed && <span className="text-xs text-muted-foreground">(كما هو)</span>}
       {note && changed && <span className="text-[11px] text-muted-foreground">{note}</span>}
     </div>
   );
@@ -85,7 +85,7 @@ export function ProofPicker({ files, setFiles, oldCount, testId }: { files: File
   const ref = useRef<HTMLInputElement>(null);
   const pick = (list: FileList | null) => {
     const ok = Array.from(list ?? []).filter((f) => {
-      if (!isSupportedAttachment(f)) { toast.error(`«${f.name}» — صورة أو PDF بس`); return false; }
+      if (!isSupportedAttachment(f)) { toast.error(`«${f.name}» — صورة أو PDF فقط`); return false; }
       return true;
     });
     setFiles((p) => [...p, ...ok]);

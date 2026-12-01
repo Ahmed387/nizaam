@@ -142,7 +142,7 @@ export default function BranchProfile() {
       { البيان: "إجمالي المردودات", القيمة: stats.totalRefunds },
       { البيان: "إجمالي فواتير الشراء", القيمة: stats.totalShipments },
       { البيان: "إجمالي المصاريف", القيمة: stats.totalExpenses },
-      { البيان: "الإيداعات في الخزينة", القيمة: stats.cashIn },
+      { البيان: "اليداعات في الخزينة", القيمة: stats.cashIn },
       { البيان: "السحوبات من الخزينة", القيمة: stats.cashOut },
       { البيان: "رصيد الخزينة الحالي", القيمة: stats.safeBalance },
       { البيان: "إجمالي المدين — لنا (الفرع)", القيمة: position?.debit ?? 0 },

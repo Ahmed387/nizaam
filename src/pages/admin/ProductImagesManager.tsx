@@ -92,7 +92,7 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
       ]);
       setProds(p); setFiles(f);
     } catch (e: any) {
-      toast.error(e?.message ?? "مقدرتش أقرا الصور");
+      toast.error(e?.message ?? "لم أستطع أقرا الصور");
     } finally { setLoading(false); }
   }, [tenantId]);
   useEffect(() => { void load(); }, [load, reloadKey]);
@@ -155,7 +155,7 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
       URL.revokeObjectURL(preview.url); setPreview(null); setPicked(null); setQ("");
       await load();
     } catch (e: any) {
-      toast.error(e?.message ?? "مقدرتش أربط الصورة");
+      toast.error(e?.message ?? "لم أستطع أربط الصورة");
     } finally { setBusy(false); }
   };
 
@@ -183,14 +183,14 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
     }
     setSel(new Set());
     if (ok) toast.success(`تم حذف ${ok} صورة`);
-    if (failed.length) toast.error(`مقدرتش أمسح: ${failed.join("، ")}`);
+    if (failed.length) toast.error(`لم أستطع أمسح: ${failed.join("، ")}`);
     await load(); setBusy(false);
   };
 
   const fixMissing = async () => {
     setBusy(true);
     try { await setImage(missing, null); toast.success(`اتصلّح ${missing.length} منتج`); await load(); }
-    catch (e: any) { toast.error(e?.message ?? "مقدرتش أصلّحهم"); }
+    catch (e: any) { toast.error(e?.message ?? "لم أستطع أصلّحهم"); }
     finally { setBusy(false); }
   };
 
@@ -207,14 +207,14 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
         <StatCard label="أكبر صورة" value={stats.max.size ? kb(stats.max.size) : "—"} hint={stats.max.path ? nameOf(stats.max.path) : undefined} icon={<Maximize2 className="w-5 h-5" />} accent="secondary"
           metricHint={{ meaning: "أكبر ملف صورة واسم منتجه", source: "مخزن الصور product-images", formula: "أكبر حجم ملف" }} />
         <StatCard label="منتجات من غير صورة" value={stats.noImgGroups} hint={`${stats.noImgProducts} في كل الفروع`} icon={<ImageOff className="w-5 h-5" />} accent={stats.noImgGroups ? "warning" : "success"}
-          metricHint={{ meaning: "منتجات مالهاش صورة في أي فرع — غير بتبعت أي طلب للسيرفر", source: "المنتجات (غير المؤرشفة)", formula: "منتج = كل صفوف الفروع بنفس الكود؛ يتعد لو لا يوجد ولا فرع له صورة" }} />
+          metricHint={{ meaning: "منتجات ليس لها صورة في أي فرع — لا ترسل أي طلب للسيرفر", source: "المنتجات (غير المؤرشفة)", formula: "منتج = كل صفوف الفروع بنفس الكود؛ يتعد لو لا يوجد ولا فرع له صورة" }} />
         <StatCard label="منتجات صورتها مفقودة" value={missing.length} icon={<AlertTriangle className="w-5 h-5" />} accent={missing.length ? "destructive" : "success"}
-          metricHint={{ meaning: "منتج متسجل عليه صورة والملف غير موجود — يرسل طلب ضايع في كل شاشة. لازم يفضل 0", source: "المنتجات + مخزن الصور", formula: "منتجات خانة صورتها مليانة والملف غير في المخزن" }} />
+          metricHint={{ meaning: "منتج متسجل عليه صورة والملف غير موجود — يرسل طلب ضايع في كل شاشة. يجب أن يبقى 0", source: "المنتجات + مخزن الصور", formula: "منتجات خانة صورتها ممتلئة والملف غير في المخزن" }} />
       </div>
       {canEdit && missing.length > 0 && (
         <div className="card-elevated p-3 flex flex-wrap items-center gap-2 border-destructive/40">
           <AlertTriangle className="w-4 h-4 text-destructive" />
-          <span className="text-sm">{missing.length} منتج متسجل عليهم صورة غير موجودة. «صلّحهم» يفضّي خانة الصورة فيهم بس.</span>
+          <span className="text-sm">{missing.length} منتج متسجل عليهم صورة غير موجودة. «صلّحهم» يفضّي خانة الصورة فيهم فقط.</span>
           <Button size="sm" variant="outline" onClick={fixMissing} disabled={busy}><Wrench className="w-4 h-4 ml-1" /> صلّحهم</Button>
         </div>
       )}
@@ -244,11 +244,11 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
             </button>
           ))}
           {!shown.length && <div className="p-4 text-sm text-muted-foreground text-center">لا يوجد منتج بالاسم هذا</div>}
-          {shown.length > 100 && <div className="p-2 text-xs text-muted-foreground text-center">ظاهر أول 100 من {shown.length} — اكتب أكتر لأن تضيّق</div>}
+          {shown.length > 100 && <div className="p-2 text-xs text-muted-foreground text-center">ظاهر أول 100 من {shown.length} — اكتب أكثر لأن تضيّق</div>}
         </div>
         {picked && (
           <div className="rounded-lg border p-3 flex flex-wrap items-center gap-3 bg-muted/20">
-            <div className="text-sm flex-1 min-w-[200px]">المنتج: <b>{picked.name}</b> — هتتحط في <b>{picked.products.length} فرع</b>{picked.image ? " (هتستبدل الصورة الحالية)" : ""}</div>
+            <div className="text-sm flex-1 min-w-[200px]">المنتج: <b>{picked.name}</b> — ستوضع في <b>{picked.products.length} فرع</b>{picked.image ? " (ستستبدل الصورة الحالية)" : ""}</div>
             {preview && (
               <div className="flex items-center gap-2">
                 <img src={preview.url} alt="معاينة" className="w-16 h-16 rounded object-cover border" />
@@ -313,7 +313,7 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
             <AlertDialogTitle>تمسح {selFiles.length} صورة؟</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm">
-                <p>سيتم حذف {selFiles.length} صورة ({kb(selFiles.reduce((s, f) => s + f.size, 0))}) من {selProducts.length} منتج، <b>ومش ستعود</b>. المنتجات ستبقى من غير صورة لحد ما تربطلها صورة جديدة.</p>
+                <p>سيتم حذف {selFiles.length} صورة ({kb(selFiles.reduce((s, f) => s + f.size, 0))}) من {selProducts.length} منتج، <b>ولن تعود</b>. المنتجات ستبقى من غير صورة حتى تربطلها صورة جديدة.</p>
                 <ul className="max-h-40 overflow-y-auto list-disc pr-5 text-xs">
                   {selFiles.map((f) => <li key={f.path}>{nameOf(f.path)} — {kb(f.size)}</li>)}
                 </ul>
@@ -322,7 +322,7 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>لا</AlertDialogCancel>
-            <AlertDialogAction onClick={removeSelected} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">أيوه امسح</AlertDialogAction>
+            <AlertDialogAction onClick={removeSelected} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">نعم امسح</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

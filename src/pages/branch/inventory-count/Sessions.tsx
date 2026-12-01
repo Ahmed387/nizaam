@@ -58,8 +58,8 @@ export default function Sessions({ embedded }: { embedded?: boolean } = {}) {
   const cancelSession = async (sessionId: string) => {
     const ok = await confirmAlert({
       title: "تلغي هذا الجرد؟",
-      description: "الجرد لسه ما اتعتمدش، فمفيش أي كمية سيتم تغييره. سيبقى في القائمة «ملغي».",
-      confirmLabel: "أيوه ألغيه",
+      description: "الجرد لم لم يُعتمد، فلا يوجد أي كمية سيتم تغييره. سيبقى في القائمة «ملغي».",
+      confirmLabel: "نعم ألغيه",
       tone: "danger",
     });
     if (!ok) return;
@@ -72,8 +72,8 @@ export default function Sessions({ embedded }: { embedded?: boolean } = {}) {
   const cancelApproved = async (sessionId: string) => {
     const ok = await confirmAlert({
       title: "إلغاء جرد معتمد؟",
-      description: "هيتم إرجاع الكميات والدفعات لحالتها قبل الاعتماد وعكس القيد المحاسبي. لو حصلت أي حركة بيع أو شراء على نفس المنتجات بعد الاعتماد، العملية سيتم رفضه.",
-      confirmLabel: "أيوه ألغي الجرد",
+      description: "سيتم إرجاع الكميات والدفعات لحالتها قبل الاعتماد وعكس القيد المحاسبي. لو حصلت أي حركة بيع أو شراء على نفس المنتجات بعد الاعتماد، العملية سيتم رفضه.",
+      confirmLabel: "نعم ألغي الجرد",
       tone: "danger",
     });
     if (!ok) return;
@@ -112,7 +112,7 @@ export default function Sessions({ embedded }: { embedded?: boolean } = {}) {
       <UnifiedDocumentFilters
         title="جلسات الجرد" noun="جلسة" shown={{ from: shown.length ? 1 : 0, to: shown.length, total: shown.length }}
         value={af} onChange={setAf} onReset={() => setAf(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(af)}
-        searchLabel="بحث (اسم أو كود صنف جوه الجلسة)" searchPlaceholder="اسم الصنف أو كوده..."
+        searchLabel="بحث (اسم أو كود صنف داخل الجلسة)" searchPlaceholder="اسم الصنف أو كوده..."
         showAmount showNotes recipientOptions={userOpts} recipientLabel="الذي عمل الجلسة"
         statusOptions={Object.entries(INV_STATUS_LABELS).map(([value, label]) => ({ value, label }))} />
       <DataTable
@@ -164,7 +164,7 @@ export default function Sessions({ embedded }: { embedded?: boolean } = {}) {
       />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-6 text-sm text-muted-foreground">
-        <div className="card-elevated p-4 flex gap-3 items-start"><ClipboardList className="w-5 h-5 text-blue-500" /><div><div className="font-semibold text-foreground">١ — أمين المخزن أو المدير</div>يفتح الجرد ويدخّل الكميات التي على الرف (من غير ما يشوف كميات السيستم) ويسلّمه.</div></div>
+        <div className="card-elevated p-4 flex gap-3 items-start"><ClipboardList className="w-5 h-5 text-blue-500" /><div><div className="font-semibold text-foreground">١ — أمين المخزن أو المدير</div>يفتح الجرد ويدخّل الكميات التي على الرف (من غير ما يرى كميات النظام) ويسلّمه.</div></div>
         <div className="card-elevated p-4 flex gap-3 items-start"><ClipboardCheck className="w-5 h-5 text-amber-500" /><div><div className="font-semibold text-foreground">٢ — المدير</div>يراجع الفروق ويكتب سبب كل فرق ويبعته للاعتماد (أو يرجّعه للعد).</div></div>
         <div className="card-elevated p-4 flex gap-3 items-start"><ShieldCheck className="w-5 h-5 text-emerald-500" /><div><div className="font-semibold text-foreground">٣ — صاحب الشركة</div>يعتمد، فالكميات تتظبط وفرق الجرد يتسجل في الحسابات بمتوسط التكلفة.</div></div>
       </div>

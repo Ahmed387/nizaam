@@ -26,7 +26,7 @@ export function SettlementList({ list, branchName, onChanged }: {
     setBusy(true);
     try {
       await cancelContactSettlement(row.id, reason);
-      toast.success(`اتلغت التسوية ${row.settlement_number} في يومها`);
+      toast.success(`أُلغيت التسوية ${row.settlement_number} في يومها`);
       setRow(null); setReason("");
       onChanged();
     } catch (e: any) {
@@ -54,7 +54,7 @@ export function SettlementList({ list, branchName, onChanged }: {
               </td>
               <td>{formatEGP(s.amount)}</td>
               <td>{branchName(s.branch_id)}</td>
-              <td>{s.status === "active" ? "شغالة" : "ملغية"}</td>
+              <td>{s.status === "active" ? "نشطة" : "ملغية"}</td>
               <td>{s.status === "active" && (
                 <Button size="sm" variant="ghost" className="h-7 text-destructive" data-testid={`settle-cancel-${s.settlement_number}`}
                   onClick={() => { setRow(s); setReason(""); }}>إلغاء</Button>
@@ -71,8 +71,8 @@ export function SettlementList({ list, branchName, onChanged }: {
             <DialogTitle>إلغاء التسوية {row?.settlement_number}</DialogTitle>
             <DialogDescription>
               {pl
-                ? `الرصيد يرجع زي ما كان، و${row?.result === "gain" ? "الربح" : "الخسارة"} (${formatEGP(row?.amount ?? 0)}) تتشال من ربح شهرها. الخزن الحقيقية ما تتحركش. لو فترة يومها مقفولة الإلغاء سيتم رفضه.`
-                : "الرصيد يرجع زي ما كان، والإلغاء يتم تسجيله في يوم التسوية نفسه. الخزن الحقيقية ما تتحركش."}
+                ? `يعود الرصيد كما كان، و${row?.result === "gain" ? "الربح" : "الخسارة"} (${formatEGP(row?.amount ?? 0)}) تُسحب من ربح شهرها. ولا تتحرك الخزن الحقيقية. وإذا كانت فترة يومها مقفلة فسيُرفض الإلغاء.`
+                : "يعود الرصيد كما كان، ويُسجَّل الإلغاء في يوم التسوية نفسه. ولا تتحرك الخزن الحقيقية."}
             </DialogDescription>
           </DialogHeader>
           <Textarea rows={2} placeholder="سبب الإلغاء" data-testid="settle-cancel-reason" value={reason} onChange={(e) => setReason(e.target.value)} />

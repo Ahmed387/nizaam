@@ -235,7 +235,7 @@ export default function FixedAssets() {
   return (
     <AdminLayout>
       <div dir="rtl" className="text-right space-y-6">
-        <PageHeader title="الأصول الثابتة" subtitle="الإهلاك يتم احتسابه لوحده كل شهر (من الشهر الذي بعد الشراء) — لو لا يوجد أصول لا يوجد إهلاك" />
+        <PageHeader title="الأصول الثابتة" subtitle="الإهلاك يتم احتسابه تلقائياً كل شهر (من الشهر الذي بعد الشراء) — لو لا يوجد أصول لا يوجد إهلاك" />
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <Card>
@@ -265,7 +265,7 @@ export default function FixedAssets() {
                       <Label>الشهر</Label>
                       <Input type="month" value={runMonth} onChange={e => setRunMonth(e.target.value)} />
                     </div>
-                    <p className="text-sm text-muted-foreground">الإهلاك بيترحّل لوحده كل يوم لأي شهر خلص. هذا الزرار بس لو تريد ترحّل شهر خلص حالًا. الشهر الحالي غير بيترحّل قبل ما يخلص، ومفيش شهر بيترحّل مرتين.</p>
+                    <p className="text-sm text-muted-foreground">الإهلاك بيترحّل تلقائياً كل يوم لأي شهر انتهى. هذا الزر فقط لو تريد ترحّل شهر انتهى حالًا. الشهر الحالي لا يترحّل قبل أن ينتهي، ولا يوجد شهر بيترحّل مرتين.</p>
                   </div>
                   <DialogFooter>
                     <Button onClick={runDepreciation} disabled={running}>
@@ -298,7 +298,7 @@ export default function FixedAssets() {
                       <Select value={form.funding} onValueChange={v => setForm({ ...form, funding: v as "opening" | "paid" })}>
                         <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="opening">كان عندنا قبل السيستم (رصيد افتتاحي — لا يوجد أموال تظهر)</SelectItem>
+                          <SelectItem value="opening">كان لدينا قبل النظام (رصيد افتتاحي — لا يوجد أموال تظهر)</SelectItem>
                           <SelectItem value="paid">اشتريناه ودفعنا من خزينة الفرع</SelectItem>
                         </SelectContent>
                       </Select>
@@ -320,13 +320,13 @@ export default function FixedAssets() {
                       </div>
                     )}
                     {editing && !moneyChanged && (
-                      <div className="col-span-2 p-2 rounded bg-muted text-sm">الاسم / الفئة / الملاحظات بس — لا شيء يتم تحريكه في الدفاتر.</div>
+                      <div className="col-span-2 p-2 rounded bg-muted text-sm">الاسم / الفئة / الملاحظات فقط — لا شيء يتم تحريكه في الدفاتر.</div>
                     )}
                     {!editing && form.funding && Number(form.cost) > 0 && (
                       <div className="col-span-2 p-2 rounded bg-muted text-sm">
                         {form.funding === "paid"
-                          ? `سيظهر ${fmt(Number(form.cost))} من ${methodLabel(form.method)} في ${branchName(form.branch_id)} يوم ${form.acquisition_date}، والأصل يدخل الدفاتر بنفس المبلغ (المصروفات والربح غير بيتأثروا يوم الشراء).`
-                          : `الأصل يدخل الدفاتر بـ ${fmt(Number(form.cost))} كرصيد افتتاحي — الخزينة غير بتتأثر.`}
+                          ? `سيظهر ${fmt(Number(form.cost))} من ${methodLabel(form.method)} في ${branchName(form.branch_id)} يوم ${form.acquisition_date}، والأصل يدخل الدفاتر بنفس المبلغ (المصروفات والربح لا يتأثروا يوم الشراء).`
+                          : `الأصل يدخل الدفاتر بـ ${fmt(Number(form.cost))} كرصيد افتتاحي — الخزينة لا تتأثر.`}
                         {monthly > 0 && ` بعد ذلك كل شهر ${fmt(monthly)} مصروف إهلاك (يقلّل الربح) لمدة ${form.useful_life_months} شهر.`}
                       </div>
                     )}
@@ -423,12 +423,12 @@ export default function FixedAssets() {
             <DialogHeader><DialogTitle>إلغاء التخلص من {undoOpen?.code} — {undoOpen?.name}</DialogTitle></DialogHeader>
             {undoOpen && (
               <div className="space-y-3 text-sm">
-                <p>الأصل يرجع «نشط» كأنه ما لم يتم بيعه. {Number(undoOpen.disposal_amount) > 0 ? `الـ ${fmt(Number(undoOpen.disposal_amount))} الذي دخلت من البيع ستظهر من نفس الخزينة يوم ${undoOpen.disposal_date}.` : "مكانش فيه أموال دخلت."} والإهلاك يكمل من بعد ذلك.</p>
+                <p>الأصل يرجع «نشط» كأنه ما لم يتم بيعه. {Number(undoOpen.disposal_amount) > 0 ? `الـ ${fmt(Number(undoOpen.disposal_amount))} الذي دخلت من البيع ستظهر من نفس الخزينة يوم ${undoOpen.disposal_date}.` : "لم تدخل أي أموال."} والإهلاك يكمل من بعد ذلك.</p>
                 <div><Label>السبب *</Label><Input value={actionReason} onChange={e => setActionReason(e.target.value)} /></div>
               </div>
             )}
             <DialogFooter>
-              <Button disabled={acting} onClick={() => undoOpen && runAction("undo_fixed_asset_disposal", { p_asset: undoOpen.id, p_reason: actionReason }, `${undoOpen.code} رجع نشط`)}>
+              <Button disabled={acting} onClick={() => undoOpen && runAction("undo_fixed_asset_disposal", { p_asset: undoOpen.id, p_reason: actionReason }, `${undoOpen.code} عاد نشط`)}>
                 {acting ? "جاري..." : "تأكيد"}
               </Button>
             </DialogFooter>

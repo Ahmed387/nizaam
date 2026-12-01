@@ -782,7 +782,7 @@ export default function Inventory() {
 
         {initialTab === "products" && otherView && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="inventory-other-store">
-            <span>تعرض مخزن <b>{viewName}</b> — <b>للعرض بس</b>. الإضافة والتعديل والأرشفة من الفرع نفسه.</span>
+            <span>تعرض مخزن <b>{viewName}</b> — <b>للعرض فقط</b>. الإضافة والتعديل والأرشفة من الفرع نفسه.</span>
             <Button size="sm" variant="outline" className="ms-auto" onClick={() => { setPicked(new Set()); setViewBranch(branchId); }}>ارجع لمخزن هذا الفرع</Button>
           </div>
         )}
@@ -1054,10 +1054,10 @@ export default function Inventory() {
         if (!o) {
           const dirty = !!(form.name || form.cost_price || form.selling_price || form.market_price || form.image || (form.quantity && form.quantity !== "0") || form.category_id);
           if (dirty && !(await confirmAlert({
-            title: "لسه فيه بيانات منتج غير متسجلة",
-            description: "لو قفلت الآن هتضيع كل الذي كتبته.",
-            confirmLabel: "أيوه، اقفل",
-            cancelLabel: "لأ، كمّل",
+            title: "توجد بيانات منتج غير مسجلة بعد",
+            description: "لو قفلت الآن ستضيع كل الذي كتبته.",
+            confirmLabel: "نعم، أغلق",
+            cancelLabel: "لا، كمّل",
             tone: "warning",
           }))) return;
         }
@@ -1322,7 +1322,7 @@ export default function Inventory() {
                           <Textarea value={editForm.qty_notes} onChange={(e) => setEditForm({ ...editForm, qty_notes: e.target.value })} rows={2} placeholder="سبب تعديل الكمية…" />
                         </div>
                         <div className="text-[11px] text-warning bg-warning/10 border border-warning/30 rounded px-3 py-2 leading-relaxed">
-                          ⚠️ هيتم تسجيل تسوية مخزون رسمية — FIFO عند النقص، دفعة جديدة عند الزيادة.
+                          ⚠️ سيتم تسجيل تسوية مخزون رسمية — FIFO عند النقص، دفعة جديدة عند الزيادة.
                         </div>
                       </>
                     )}
@@ -1463,7 +1463,7 @@ export default function Inventory() {
                       </div>
 
                       <div className="rounded-lg border border-success/30 bg-success/5 p-4 text-sm leading-relaxed text-foreground">
-                        <span className="font-extrabold text-success">الحل الآمن: أرشفة المنتج</span> — هيختفي من المخزون ومن شاشة البيع (الشاشة التي أمين الصندوق بيعمل منها فواتير البيع للعملاء)، والفواتير القديمة ستبقى سليمة ويمكن استرجاعه من تبويب المؤرشفة.
+                        <span className="font-extrabold text-success">الحل الآمن: أرشفة المنتج</span>— سيختفي من المخزون ومن شاشة البيع (الشاشة التي ينشئ منها أمين الصندوق فواتير البيع للعملاء)، وستبقى الفواتير القديمة سليمة ويمكن استرجاعه من تبويب المؤرشفة.
                       </div>
 
                       {hasActiveReservations && (
@@ -1484,7 +1484,7 @@ export default function Inventory() {
                       )}
                       {!canHardDelete && (
                         <div className="rounded-lg border border-warning/30 bg-warning/10 p-4 text-sm text-foreground">
-                          الحذف النهائي متاح لصاحب الشركة فقط. تقدر تأرشف المنتج بدلاً منه.
+                          الحذف النهائي متاح لصاحب الشركة فقط. يمكنك أن تأرشف المنتج بدلاً منه.
                         </div>
                       )}
                       {canHardDelete && deleteTarget && (
@@ -1498,7 +1498,7 @@ export default function Inventory() {
                               تأكيد الاسم
                             </Button>
                           </div>
-                          <p className="mt-2 text-xs text-muted-foreground">لو الاسم تمت كتابته بشكل مختلف، اضغط حذف نهائي مرة واحدة وهيجهّز الاسم، واضغطه مرة تانية للتأكيد.</p>
+                          <p className="mt-2 text-xs text-muted-foreground">لو الاسم تمت كتابته بشكل مختلف، اضغط حذف نهائي مرة واحدة وهيجهّز الاسم، واضغطه مرة أخرى للتأكيد.</p>
                         </div>
                       )}
                     </>
@@ -1702,7 +1702,7 @@ function AdjustmentsList({ branchId }: { branchId: string }) {
       <UnifiedDocumentFilters
         title="التسويات" noun="تسوية" shown={{ from: shown.length ? 1 : 0, to: shown.length, total: shown.length }}
         value={af} onChange={setAf} onReset={() => setAf(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(af)}
-        searchLabel="بحث (رقم التسوية، السبب، اسم صنف جوه التسوية)" searchPlaceholder="رقم التسوية أو السبب أو اسم الصنف..."
+        searchLabel="بحث (رقم التسوية، السبب، اسم صنف داخل التسوية)" searchPlaceholder="رقم التسوية أو السبب أو اسم الصنف..."
         showNotes recipientOptions={userOpts} recipientLabel="الذي عمل التسوية" />
       <DataTable
         loading={loading}

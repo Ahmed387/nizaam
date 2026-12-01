@@ -42,7 +42,7 @@ export function bucketOf(method: string | null | undefined): CollectionBucket {
 }
 
 export const BUCKET_LABELS: Record<CollectionBucket, string> = {
-  cash: "كاش",
+  cash: "نقدي",
   instapay: "انستاباي",
   wallet: "محفظة",
   bank: "بنكي",

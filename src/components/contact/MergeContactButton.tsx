@@ -137,7 +137,7 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
 
   return (
     <>
-      <Button variant="outline" onClick={start}><GitMerge className="w-4 h-4 ml-1" /> دمج حساب تاني</Button>
+      <Button variant="outline" onClick={start}><GitMerge className="w-4 h-4 ml-1" /> دمج حساب آخر</Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl">
           <DialogHeader>
@@ -149,10 +149,10 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
 
           {!other ? (
             <div className="space-y-2">
-              <Label>اختر الحساب التاني</Label>
+              <Label>اختر الحساب الآخر</Label>
               <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="اكتب أي جزء من الاسم أو التليفون أو رقم الحساب — بأي ترتيب" />
               <p className="text-xs text-muted-foreground">
-                البحث غير بيفرّق بين ة وه ولا ى وي ولا أ وا. ينفع تدمج مع حساب في نفس الفرع أو في فرع تاني — كل مستند يبقى في فرعه.
+                البحث لا يفرّق بين ة وه ولا ى وي ولا أ وا. ينفع تدمج مع حساب في نفس الفرع أو في فرع آخر — كل مستند يبقى في فرعه.
               </p>
               <div className="max-h-80 overflow-y-auto rounded border">
                 {mode === "similar" && hits.length > 0 && <div className="px-3 py-1.5 text-xs font-semibold bg-muted/50">حسابات اسمها قريب من «{contactName}»</div>}
@@ -160,13 +160,13 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
                 {!searching && sameBranch.length > 0 && <div className="divide-y">{sameBranch.map((h) => row(h, h.can_merge))}</div>}
                 {!searching && elsewhere.length > 0 && (
                   <>
-                    <div className="px-3 py-1.5 text-xs font-semibold bg-muted/50 border-t">في فروع تانية</div>
+                    <div className="px-3 py-1.5 text-xs font-semibold bg-muted/50 border-t">في فروع أخرى</div>
                     <div className="divide-y">{elsewhere.map((h) => row(h, h.can_merge))}</div>
                   </>
                 )}
                 {!searching && hits.length === 0 && (
                   <div className="px-3 py-4 text-sm text-muted-foreground">
-                    {q.trim().length === 0 ? "لا توجد حسابات اسمها قريب — اكتب جزء من اسم الحساب التاني" : q.trim().length === 1 ? "اكتب حرف أيضاً" : "لا يوجد حساب بالكلام هذا"}
+                    {q.trim().length === 0 ? "لا توجد حسابات اسمها قريب — اكتب جزء من اسم الحساب الآخر" : q.trim().length === 1 ? "اكتب حرف أيضاً" : "لا يوجد حساب بالكلام هذا"}
                   </div>
                 )}
               </div>
@@ -191,7 +191,7 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
                     <label key={n} className="flex items-center gap-2 cursor-pointer">
                       <input type="radio" name="merge-name" checked={(nameChoice || keptName) === n}
                         onChange={() => { setNameChoice(n); setPreview(null); }} />
-                      <span>{n === "__custom" ? "اسم تاني" : n}</span>
+                      <span>{n === "__custom" ? "اسم آخر" : n}</span>
                     </label>
                   ))}
                   {(nameChoice === "__custom") && (
@@ -199,7 +199,7 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <Label>الفرع الذي الحساب هيبقى تابع له</Label>
+                  <Label>الفرع الذي الحساب سيصبح تابع له</Label>
                   {branchOptions.map((b) => (
                     <label key={b.id} className="flex items-center gap-2 cursor-pointer">
                       <input type="radio" name="merge-branch" checked={finalBranch === b.id}
@@ -207,14 +207,14 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
                       <span>{b.name}</span>
                     </label>
                   ))}
-                  <p className="text-xs text-muted-foreground">كل فاتورة وسند يبقون في فرعهم — هذا فرع الحساب بس.</p>
+                  <p className="text-xs text-muted-foreground">كل فاتورة وسند يبقون في فرعهم — هذا فرع الحساب فقط.</p>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => { setKeepThis((v) => !v); resetChoices(); }}>
-                  <ArrowLeftRight className="w-4 h-4 ml-1" /> اعكس (مين يفضل)
+                  <ArrowLeftRight className="w-4 h-4 ml-1" /> اعكس (مين يبقى)
                 </Button>
-                <Button variant="outline" size="sm" disabled={busy} onClick={() => { setOther(null); setPreview(null); }}>اختر حساب تاني</Button>
+                <Button variant="outline" size="sm" disabled={busy} onClick={() => { setOther(null); setPreview(null); }}>اختر حساب آخر</Button>
                 {!preview && <Button size="sm" className="btn-gradient" disabled={busy || !finalName} onClick={() => run(false)}>{busy ? "بحسب…" : "معاينة قبل الدمج"}</Button>}
               </div>
 

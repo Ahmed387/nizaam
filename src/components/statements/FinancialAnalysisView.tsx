@@ -105,7 +105,7 @@ export function FinancialAnalysisView({ from, to, branch, cmpFrom, cmpTo }: Stat
 
       {/* what needs attention */}
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-base">الخلاصة — إيه الذي محتاج انتباه</CardTitle></CardHeader>
+        <CardHeader className="pb-2"><CardTitle className="text-base">الخلاصة — ما الذي محتاج انتباه</CardTitle></CardHeader>
         <CardContent className="space-y-2 text-sm">
           {attention.length === 0 ? <div className="text-success">لا شيء مقلقة في النسب في هذه الفترة.</div> : attention.map((r) => (
             <div key={r.key} className="flex flex-wrap items-start gap-2">
@@ -127,7 +127,7 @@ export function FinancialAnalysisView({ from, to, branch, cmpFrom, cmpTo }: Stat
                 <TableHead className="text-center whitespace-nowrap">هذه الفترة</TableHead>
                 <TableHead className="text-center whitespace-nowrap">الفترة التي قبلها</TableHead>
                 <TableHead className="text-center whitespace-nowrap">الحكم</TableHead>
-                <TableHead>أي إيه وبتتحسب كيف</TableHead>
+                <TableHead>أي: وكيف تُحتسب</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -196,7 +196,7 @@ export function FinancialAnalysisView({ from, to, branch, cmpFrom, cmpTo }: Stat
       {/* balance: both ends */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">المركز المالي — آخر هذه الفترة قصاد آخر الفترة التي قبلها (ونسبة كل بند من الأصول)</CardTitle>
+          <CardTitle className="text-base">المركز المالي — آخر هذه الفترة مقابل آخر الفترة التي قبلها (ونسبة كل بند من الأصول)</CardTitle>
         </CardHeader>
         <CardContent className="p-0 sm:p-2">
           <Table noFilter>

@@ -206,7 +206,7 @@ export default function AllSuppliers() {
   const saveOpening = async (contactId: string) => {
     if (!canOpening || openingNow === null || !openingChanged(opening, openingNow)) return;
     const { error } = await saveContactOpening(contactId, opening);
-    if (error) toast.error(`الحساب تم حفظه، بس الرصيد الافتتاحي ماتسجلش: ${error}`);
+    if (error) toast.error(`تم حفظ الحساب، لكن الرصيد الافتتاحي لم يُسجَّل: ${error}`);
     else toast.success("تم تسجيل الرصيد الافتتاحي");
   };
 
@@ -460,7 +460,7 @@ export default function AllSuppliers() {
         <PermCard label="الصافي (دائن − مدين)"><div className="text-right p-4 rounded-lg border bg-primary/5 border-primary/30">
           <div className="text-xs text-primary">الصافي (دائن − مدين)</div>
           <FinancialAmount value={Math.abs((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0))} size="md" className={`mt-1 justify-start ${netTone((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0))}`} />
-          <div className="text-[11px] text-muted-foreground">{netLabel((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0))} — مدين (أخضر) لنا أكتر، دائن (أحمر) علينا أكتر</div>
+          <div className="text-[11px] text-muted-foreground">{netLabel((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0))} — مدين (أخضر) لنا أكثر، دائن (أحمر) علينا أكثر</div>
         </div></PermCard>
       </div>
 
@@ -487,7 +487,7 @@ export default function AllSuppliers() {
           <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">كل الحالات</SelectItem>
-            <SelectItem value="debit">مدين (لنا عنده)</SelectItem>
+            <SelectItem value="debit">مدين (لنا لديه)</SelectItem>
             <SelectItem value="credit">دائن (علينا له)</SelectItem>
             <SelectItem value="zero">رصيده صفر</SelectItem>
           </SelectContent>

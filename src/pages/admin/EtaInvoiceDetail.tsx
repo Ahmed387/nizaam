@@ -59,7 +59,7 @@ export default function EtaInvoiceDetail() {
     if (!doc) return false;
     const { error } = await supabase.rpc("eta_set_match" as any, { p_doc: doc.id, p_action: action, p_shipment: shipment ?? null, p_note: note ?? null });
     if (error) { toast.error(rpcErrorText(error)); return false; }
-    toast.success(action === "link" ? "تم ربط بفاتورة الشراء" : action === "ignore" ? "اتعلّمت إنها غير فاتورة شراء" : "اتفكّ الربط");
+    toast.success(action === "link" ? "تم ربط بفاتورة الشراء" : action === "ignore" ? "اتعلّمت إنها غير فاتورة شراء" : "فُكّ الربط");
     load();
     return true;
   };
@@ -118,7 +118,7 @@ export default function EtaInvoiceDetail() {
         </Card>
 
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-base">في السيستم</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-base">في النظام</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`px-2 py-0.5 rounded text-xs ${ETA_STATE[es].tone}`}>{ETA_STATE[es].label}</span>
@@ -127,7 +127,7 @@ export default function EtaInvoiceDetail() {
                   فاتورة الشراء <Link className="underline font-mono" to={`/branch/${doc.match.branch_id}/shipments/${doc.match.shipment_id}`}>{doc.match.number}</Link>
                   {" "}— {doc.match.branch} — {day(doc.match.date)} — {fmt(doc.match.total)}
                   {Math.abs(doc.match.diff) >= 0.01 && <span className="text-muted-foreground"> (فرق {fmt(doc.match.diff)})</span>}
-                  {doc.match_mode === "auto" && <span className="text-muted-foreground"> · تم ربطها لوحدها</span>}
+                  {doc.match_mode === "auto" && <span className="text-muted-foreground"> · تم ربطها تلقائياً</span>}
                 </span>
               )}
               {doc.match_note && doc.match_note !== ETA_STATE[es].label && <span className="text-muted-foreground">{doc.match_note}</span>}
@@ -149,9 +149,9 @@ export default function EtaInvoiceDetail() {
 
             {canWrite && issuer && (
               <div className="rounded-md border p-3 space-y-2">
-                <div className="font-medium">هذا المورد عندنا</div>
+                <div className="font-medium">هذا المورد لدينا</div>
                 <div className="text-xs text-muted-foreground">
-                  اربط المورد بحساب المورد عندنا مرة واحدة، والسيستم هيدوّر لوحده على فاتورة الشراء الذي بنفس المبلغ — للفاتورة هذه ولكل فواتيره الجاية.
+                  اربط المورد بحساب المورد لدينا مرة واحدة، والنظام هيدوّر تلقائياً على فاتورة الشراء الذي بنفس المبلغ — للفاتورة هذه ولكل فواتيره الجاية.
                 </div>
                 <IssuerLinker issuer={issuer} branchId={branches[0]?.id ?? null} onChanged={load} />
               </div>

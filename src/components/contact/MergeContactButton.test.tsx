@@ -35,7 +35,7 @@ describe("«دمج حسابين» search (migration 0223, owner answer «ب»)",
 
   it("opens on similar names before anything is typed; another branch's account can be picked (0229)", async () => {
     show();
-    fireEvent.click(screen.getByRole("button", { name: /دمج حساب تاني/ }));
+    fireEvent.click(screen.getByRole("button", { name: /دمج حساب آخر/ }));
     expect(await screen.findByText(/حسابات اسمها قريب من «النقابة المعلمين»/)).toBeInTheDocument();
     expect(rpc).toHaveBeenCalledWith("merge_contact_candidates", { p_contact: "me", p_query: null });
     const other = screen.getByRole("button", { name: /نقابة المعلمين/ });
@@ -43,17 +43,17 @@ describe("«دمج حسابين» search (migration 0223, owner answer «ب»)",
     expect(within(other).getByText(/250,622.75/)).toBeInTheDocument();
     expect(within(other).getByText(/مدين/)).toBeInTheDocument();
     expect(within(other).getByText(/رقم 629/)).toBeInTheDocument();
-    expect(screen.getByText("في فروع تانية")).toBeInTheDocument();
+    expect(screen.getByText("في فروع أخرى")).toBeInTheDocument();
   });
 
   it("across branches: the owner picks the name and the branch, both are sent to merge_contacts", async () => {
     show();
-    fireEvent.click(screen.getByRole("button", { name: /دمج حساب تاني/ }));
+    fireEvent.click(screen.getByRole("button", { name: /دمج حساب آخر/ }));
     fireEvent.click(await screen.findByRole("button", { name: /نقابة المعلمين/ }));
     // the other account carries the opening → it is the one kept; its name and branch come first
     expect(await screen.findByText("الاسم الذي سيظهر بيه الحساب")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("معرض سكة تلة"));
-    fireEvent.click(screen.getByLabelText("اسم تاني"));
+    fireEvent.click(screen.getByLabelText("اسم آخر"));
     fireEvent.change(screen.getByLabelText("الاسم الجديد"), { target: { value: "نقابة  المعلمين بسوهاج" } });
     fireEvent.click(screen.getByRole("button", { name: "معاينة قبل الدمج" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("merge_contacts", {
@@ -63,7 +63,7 @@ describe("«دمج حسابين» search (migration 0223, owner answer «ب»)",
 
   it("searches on the server with what was typed and lets a same-branch account be picked", async () => {
     show();
-    fireEvent.click(screen.getByRole("button", { name: /دمج حساب تاني/ }));
+    fireEvent.click(screen.getByRole("button", { name: /دمج حساب آخر/ }));
     await screen.findByText(/حسابات اسمها قريب/);
     fireEvent.change(screen.getByPlaceholderText(/اكتب أي جزء/), { target: { value: "نقابه" } });
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("merge_contact_candidates", { p_contact: "me", p_query: "نقابه" }));
@@ -74,7 +74,7 @@ describe("«دمج حسابين» search (migration 0223, owner answer «ب»)",
 
   it("one letter waits; nothing is sent for it", async () => {
     show();
-    fireEvent.click(screen.getByRole("button", { name: /دمج حساب تاني/ }));
+    fireEvent.click(screen.getByRole("button", { name: /دمج حساب آخر/ }));
     await screen.findByText(/حسابات اسمها قريب/);
     rpc.mockClear();
     fireEvent.change(screen.getByPlaceholderText(/اكتب أي جزء/), { target: { value: "ن" } });

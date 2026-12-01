@@ -217,11 +217,11 @@ export default function OpeningBalances() {
 
       <Card className="mb-4 border-primary/30 bg-primary/5">
         <CardContent className="p-4 text-sm space-y-1">
-          <div>• كل حساب رصيده الافتتاحي يتم تسجيله في <b>فرعه</b> (العمود «الفرع»)، وبيظهر في رصيد الحساب في هذا الفرع بس — زي «سهل».</div>
-          <div>• الرصيد يا إما <b className="text-success">مدين</b> (لنا عنده) يا إما <b className="text-destructive">دائن</b> (علينا له)، والقيد بيانتقل إلى حساب العملاء أو الموردين مباشرة (لا يوجد حساب مقدمات).</div>
+          <div>• كل حساب رصيده الافتتاحي يتم تسجيله في <b>فرعه</b> (العمود «الفرع»)، وبيظهر في رصيد الحساب في هذا الفرع فقط — مثل «سهل».</div>
+          <div>• الرصيد يا إما <b className="text-success">مدين</b> (لنا لديه) يا إما <b className="text-destructive">دائن</b> (علينا له)، والقيد بيانتقل إلى حساب العملاء أو الموردين مباشرة (لا يوجد حساب مقدمات).</div>
           <div>• نقدية كل فرع يتم تسجيله في خزينة الفرع نفسه.</div>
-          <div>• إعادة الترحيل غير بتمسح شيء: القيود السابقة يتم عكسه بقيود عكسية، والنقدية يتم تسجيله في خزينة كل فرع.</div>
-          {invLocked && <div className="text-warning font-semibold">• مخزون أول المدة تم بيعه أو تم تحويله منه بالفعل، فمش هيتعاد ترحيله — أي تعديل في الكميات يبقى بتسوية مخزون.</div>}
+          <div>• إعادة الترحيل لا تحذف شيء: القيود السابقة يتم عكسه بقيود عكسية، والنقدية يتم تسجيله في خزينة كل فرع.</div>
+          {invLocked && <div className="text-warning font-semibold">• مخزون أول المدة بيع أو حُوِّل منه بالفعل، فلن يُعاد ترحيله — وأي تعديل في الكميات يكون بتسوية مخزون.</div>}
         </CardContent>
       </Card>
 
@@ -291,7 +291,7 @@ export default function OpeningBalances() {
                   onChange={e => setContactSearch(e.target.value)} />
               </div>
               <p className="text-xs text-muted-foreground">
-                اكتب المبلغ واختار <b className="text-success">مدين</b> (لنا عنده) أو <b className="text-destructive">دائن</b> (علينا له)، واختار الفرع الذي هذا الحساب رصيده فيه.
+                اكتب المبلغ واختار <b className="text-success">مدين</b> (لنا لديه) أو <b className="text-destructive">دائن</b> (علينا له)، واختار الفرع الذي هذا الحساب رصيده فيه.
               </p>
             </CardHeader>
             <CardContent className="p-0">
@@ -416,12 +416,12 @@ export default function OpeningBalances() {
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-start">
                 <p>سيتم إنشاء قيود افتتاحية بتاريخ <strong>{openingDate}</strong>، والقيود الافتتاحية السابقة سيتم عكسه بقيود عكسية (لا يوجد حذف).</p>
-                <p className="text-warning">لو شغل 2025 متسجل على السيستم، أرصدة العملاء والموردين موجودة في قيوده بالفعل — بعد الحفظ راجع كارت «مطابقة القيود مع الدفتر» فوق واضغط «طابق» لأن الفرق بس يتظبط ولا شيء تتحسب مرتين.</p>
+                <p className="text-warning">لو شغل 2025 متسجل على النظام، أرصدة العملاء والموردين موجودة في قيوده بالفعل — بعد الحفظ راجع كارت «مطابقة القيود مع الدفتر» فوق واضغط «طابق» لأن الفرق فقط يتظبط ولا شيء تتحسب مرتين.</p>
                 <ul className="text-sm space-y-1">
                   <li>نقدية الخزن: <strong>{fmt(cashTotal)}</strong></li>
                   <li>مديونية العملاء: <strong>{fmt(sideTotals.ar)}</strong> · مقدمات العملاء: <strong>{fmt(sideTotals.cAdv)}</strong></li>
                   <li>مستحقات الموردين: <strong>{fmt(sideTotals.ap)}</strong> · مقدماتنا عند الموردين: <strong>{fmt(sideTotals.sAdv)}</strong></li>
-                  <li>قيمة المخزون: <strong>{fmt(invTotal)}</strong>{invLocked ? " (غير هيتعاد ترحيلها)" : ""}</li>
+                  <li>قيمة المخزون: <strong>{fmt(invTotal)}</strong>{invLocked ? " (لن يُعاد ترحيلها)" : ""}</li>
                   <li>صافي حقوق الملكية: <strong>{fmt(equityTotal)}</strong></li>
                 </ul>
               </div>
