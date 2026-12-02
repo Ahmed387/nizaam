@@ -192,10 +192,10 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
               );
             })}
           </tbody>
-          {allOpen && shown.length > 0 && (
+          {allShown.length > 0 && (
             <tfoot>
               <tr className="bg-muted/40 font-bold">
-                <td className="px-2 py-2.5">المجموع</td>
+                <td className="px-2 py-2.5">{allOpen ? "المجموع" : "مجموع كل الأوعية"}</td>
                 <td className={`${cell} ${total.balance < 0 ? "text-destructive" : ""}`}>{formatEGP(total.balance)}</td>
                 <td className={`${cell} text-success`}>{formatEGP(total.income)}</td>
                 <td className={`${cell} text-destructive`}>{formatEGP(total.expense)}</td>
