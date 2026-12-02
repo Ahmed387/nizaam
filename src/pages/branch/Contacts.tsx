@@ -4,6 +4,7 @@ import { useInternalAccounts } from "@/components/contact/InternalBranchBadge";
 import { netOf, netText, netTone, netLabel, netKind } from "@/lib/netBalance";
 import { InternalBranchBadge } from "@/components/contact/InternalBranchBadge";
 import { useEffect, useState, useMemo, useRef } from "react";
+import { useSelectionTools } from "@/components/table/selectionTools";
 import { PermTable } from "@/components/PermTable";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useListFilter, useRememberedFilter } from "@/hooks/useListFilter";
@@ -196,6 +197,11 @@ export default function Contacts() {
   useEffect(() => { setSelected(new Map()); }, [debouncedSearch, filter, balanceFilters, hideZero, branchId, colSig]);
   const toggleSel = (r: any) => setSelected((prev) => { const n = new Map(prev); if (n.has(r.id)) n.delete(r.id); else n.set(r.id, r); return n; });
   const selRows = Array.from(selected.values());
+  const selBarRef = useRef<HTMLDivElement>(null);
+  useSelectionTools(selBarRef, {
+    onSelectPage: () => setSelected((prev) => { const n = new Map(prev); filtered.forEach((r: any) => n.set(r.id, r)); return n; }),
+    selectedCount: selRows.length, onClear: () => setSelected(new Map()),
+  });
   const exportSelected = () => exportToExcel("جهات-محددة", [{
     name: "الجهات",
     rows: selRows.map((r, i) => {
@@ -510,7 +516,7 @@ export default function Contacts() {
         </div>
       </div>
 
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+      <div ref={selBarRef} className="mb-2 flex flex-wrap items-center gap-2 text-xs">
         <Button size="sm" variant="ghost" className="h-7" onClick={() => setSelected((prev) => { const n = new Map(prev); filtered.forEach((r: any) => n.set(r.id, r)); return n; })}>تحديد كل الصفحة</Button>
         {selRows.length > 0 && (
           <div className="sticky top-2 z-10 flex flex-wrap items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 shadow-sm">

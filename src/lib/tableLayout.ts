@@ -58,6 +58,26 @@ export function scaleWidths(widths: Record<string, number>, savedBox: number | u
   return out;
 }
 
+/**
+ * «عرض ثابت» (owner 2026-12-02 «الأعمدة لها حد ثابت حتى رؤوس العناوين»): every column gets the width of its widest cell or
+ * title but never more than a ceiling by its kind; whatever is longer is cut with «…» — titles and cells alike — and its whole
+ * text shows on hover. Check boxes and the actions column keep their natural width.
+ */
+export const FIXED_CAP: Record<ColKind, number> = { check: 56, actions: 96, number: 150, date: 130, text: 220 };
+export function fixedWidth(kind: ColKind, natural: number): number {
+  if (kind === "check" || kind === "actions") return Math.max(16, Math.round(natural));
+  return Math.max(KIND_MIN[kind], Math.min(FIXED_CAP[kind], Math.round(natural)));
+}
+
+/** how a table shows its columns: the page's own widths, fixed widths cut with «…», or text wrapped on several lines */
+export type TableMode = "auto" | "fixed" | "wrap";
+export const TABLE_MODES: { id: TableMode; label: string; hint: string }[] = [
+  { id: "auto", label: "تلقائي", hint: "عرض الأعمدة كما تضبطه الصفحة" },
+  { id: "fixed", label: "عرض ثابت", hint: "كل عمود له حدّ أقصى، والأطول يُقصّ بـ «…» في العنوان والخلايا" },
+  { id: "wrap", label: "التفاف النص", hint: "النص الطويل يظهر كاملاً على عدة أسطر" },
+];
+export const isTableMode = (v: unknown): v is TableMode => v === "auto" || v === "fixed" || v === "wrap";
+
 /** the table's minimum width: every shown column at its width (the flexible one at its own width as its floor) */
 export const tableMinWidth = (order: string[], width: (label: string) => number, hidden: string[] = []) =>
   order.reduce((s, l) => s + (hidden.includes(l) ? 0 : width(l)), 0);

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MoreHorizontal } from "lucide-react";
-import { avgLen, colKind, isEssential, KIND_MIN, matchCol, pickFlex, pinOffsets, scaleWidths, shortView, tableMinWidth, type ColKind } from "@/lib/tableLayout";
+import { avgLen, colKind, fixedWidth, isEssential, isTableMode, KIND_MIN, matchCol, pickFlex, pinOffsets, scaleWidths, shortView, TABLE_MODES, tableMinWidth, type ColKind, type TableMode } from "@/lib/tableLayout";
+import { selectionToolsFor, subscribeSelectionTools } from "@/components/table/selectionTools";
 import { RowActionsLayer } from "@/components/table/RowActions";
 import { setColumnTools } from "@/components/table/columnTools";
 import { headLabel, holderOf } from "@/components/table/holder";
@@ -90,6 +91,22 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
   const hideKey = `colh:v1:${pathname}:${storageId ?? "t"}`;
   const pinKey = `colp:v1:${pathname}:${storageId ?? "t"}`;
   const [hidden, setHidden] = useState<string[]>([]);
+  // display mode of this table (owner 2026-12-02): «تلقائي» (the page's own widths) / «عرض ثابت» (every column has a ceiling, titles
+  // and cells are cut with «…» the same way) / «التفاف النص»; and compact rows. Saved per table in the browser like the widths.
+  const modeKey = `colm:v1:${pathname}:${storageId ?? "t"}`;
+  const [mode, setMode] = useState<TableMode>("auto");
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    try { const v = JSON.parse(localStorage.getItem(modeKey) || "{}"); setMode(isTableMode(v?.mode) ? v.mode : "auto"); setCompact(v?.compact === true); } catch { setMode("auto"); setCompact(false); }
+  }, [modeKey]);
+  const saveMode = (m: TableMode, c: boolean) => {
+    setMode(m); setCompact(c);
+    try { if (m === "auto" && !c) localStorage.removeItem(modeKey); else localStorage.setItem(modeKey, JSON.stringify({ mode: m, compact: c })); } catch { /* private mode */ }
+  };
+  const fixedOn = mode === "fixed";
+  // the ⋯ menu also offers «تحديد كل الصفحة / كل النتائج» of the bar above the table
+  const [, setSelTick] = useState(0);
+  useEffect(() => subscribeSelectionTools(() => setSelTick((n) => n + 1)), []);
   const [pinned, setPinned] = useState<string[]>([]);
   useEffect(() => { setHidden(loadList(hideKey)); }, [hideKey]);
   useEffect(() => { setPinned(loadList(pinKey)); }, [pinKey]);
@@ -186,6 +203,7 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
   const kindOf = (label: string): ColKind => kinds[label]?.kind ?? "text";
   const minOf = (label: string) => KIND_MIN[kindOf(label)];
   const active = heads.some((h) => widths[h.label] != null);
+  const sized = active || fixedOn;   // our sheet is on: a column was resized, or «عرض ثابت»
   // natural widths of the columns that were not resized: ALWAYS measured with our widths switched off for a moment (auto
   // layout, as the page made them) — measuring under our own sheet froze whatever it showed, e.g. a reload before the rows
   // arrived cut every number with «…» (owner PDF review 2026-11-28). Re-measured whenever the rows / header change.
@@ -205,11 +223,11 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
   }, [heads, measureAll]);
   useEffect(() => { natural.current = {}; }, [sig]);
   useEffect(() => {
-    if (!active || !heads.length) return;
+    if (!sized || !heads.length) return;
     measureAll();
     setTick((t) => t + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kinds, sig, hidden.join("|")]);
+  }, [kinds, sig, hidden.join("|"), mode]);
   const naturalAgain = (label: string) => {
     const sheet = styleRef.current?.sheet;
     if (sheet) sheet.disabled = true;
@@ -219,9 +237,9 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
   };
 
   // the flexible column: the text column with the longest content fills what is left of the frame (owner decision 1)
-  const flex = useMemo(() => pickFlex(heads.map((h) => ({ label: h.label, kind: kindOf(h.label), avg: kinds[h.label]?.avg ?? 0, hidden: hidden.includes(h.label), resized: widths[h.label] != null }))),
+  const flex = useMemo(() => fixedOn ? null : pickFlex(heads.map((h) => ({ label: h.label, kind: kindOf(h.label), avg: kinds[h.label]?.avg ?? 0, hidden: hidden.includes(h.label), resized: widths[h.label] != null }))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sig, kinds, hidden, widths]);
+    [sig, kinds, hidden, widths, fixedOn]);
   // option ج: widths saved on a wider frame shrink in proportion on a narrower one
   const shown = useMemo(() => {
     const stored: Record<string, number> = {};
@@ -231,10 +249,15 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
     return scaleWidths(stored, widths[BOX], box, mins);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [widths, box, sig, kinds]);
-  const widthOf = (h: Head) => Math.max(16, Math.round(shown[h.label] ?? natural.current[h.label] ?? h.el.getBoundingClientRect().width));
+  const widthOf = (h: Head) => {
+    const own = shown[h.label];
+    if (own != null) return Math.max(16, Math.round(own));
+    const nat = natural.current[h.label] ?? h.el.getBoundingClientRect().width;
+    return Math.max(16, Math.round(fixedOn ? fixedWidth(kindOf(h.label), nat) : nat));
+  };
 
   const css = useMemo(() => {
-    if (!active) return "";
+    if (!sized) return "";
     const order = heads.map((h) => h.label);
     const total = tableMinWidth(order, (l) => widthOf(heads.find((h) => h.label === l)!), hidden);
     const rules = heads.map((h) => {
@@ -248,7 +271,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
     const tableWidth = flex ? `width: 100% !important; min-width: ${total}px !important;` : `width: ${total}px !important; min-width: ${total}px !important;`;
     return `[data-cr="${uid}"] { table-layout: fixed !important; ${tableWidth} max-width: none !important; }\n${rules.join("\n")}`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, shown, sig, uid, tick, hidden, flex]);
+  }, [sized, shown, sig, uid, tick, hidden, flex]);
   const hideCss = heads.filter((h) => hidden.includes(h.label))
     .map((h) => `[data-cr="${uid}"] > * > tr > :nth-child(${h.idx}):not([colspan]) { display: none !important; }`).join("\n");
   // pinned columns stick at the start edge (RTL: the right), each after the pinned ones before it
@@ -292,7 +315,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
 
   // a cell cut with «…» shows its whole text on hover (only cells with no title of their own)
   useEffect(() => {
-    if (!table || !active) return;
+    if (!table || !sized) return;
     const over = (e: MouseEvent) => {
       const cell = (e.target as HTMLElement).closest?.("td, th") as HTMLElement | null;
       if (!cell || !table.contains(cell)) return;
@@ -302,7 +325,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
     };
     table.addEventListener("mouseover", over);
     return () => table.removeEventListener("mouseover", over);
-  }, [table, active]);
+  }, [table, sized]);
 
   const saveWidths = (w: Record<string, number>) => { const n = { ...w, [BOX]: box || w[BOX] || 0 }; save(key, n); return n; };
   const start = (h: Head, e: React.PointerEvent) => {
@@ -404,6 +427,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
     );
   };
   const menuHead = colMenu ? heads.find((h) => h.label === colMenu.label) : undefined;
+  const sel = selectionToolsFor(table);
   return (
     <>
       {css && <style ref={styleRef}>{css}</style>}
@@ -425,6 +449,25 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
           </button>
           {menu && createPortal(
             <div className="fixed z-[100] max-h-80 w-60 overflow-y-auto overscroll-contain rounded-lg border bg-popover p-1.5 text-[13px] shadow-lg" dir="rtl" style={{ top: menu.top, right: menu.right, maxHeight: menu.maxH }} data-testid="cols-menu" data-cols-menu data-xf-ignore onPointerDown={(e) => e.stopPropagation()}>
+              {sel && (sel.onSelectPage || sel.onSelectAll) && (
+                <div className="mb-1 border-b pb-1" data-testid="cols-selection">
+                  <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">التحديد{sel.selectedCount ? ` — المحدد ${sel.selectedCount.toLocaleString("en-US")}` : ""}</div>
+                  {sel.onSelectPage && <button type="button" data-testid="cols-select-page" onClick={() => sel.onSelectPage?.()} className="block w-full rounded px-2 py-1 text-right hover:bg-muted">تحديد كل الصفحة</button>}
+                  {sel.onSelectAll && (sel.totalCount ?? 0) > 0 && <button type="button" data-testid="cols-select-all" onClick={() => { void sel.onSelectAll?.(); }} className="block w-full rounded px-2 py-1 text-right hover:bg-muted">تحديد كل النتائج ({(sel.totalCount ?? 0).toLocaleString("en-US")})</button>}
+                  {!!sel.selectedCount && sel.onClear && <button type="button" data-testid="cols-select-clear" onClick={() => sel.onClear?.()} className="block w-full rounded px-2 py-1 text-right hover:bg-muted">إلغاء التحديد</button>}
+                </div>
+              )}
+              <div className="mb-1 border-b pb-1" data-testid="cols-modes">
+                <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">نمط العرض</div>
+                <div className="flex flex-wrap gap-1 px-0.5">
+                  {TABLE_MODES.map((m) => (
+                    <button key={m.id} type="button" data-testid={`cols-mode-${m.id}`} title={m.hint} aria-pressed={mode === m.id} onClick={() => saveMode(m.id, compact)}
+                      className={`rounded-md border px-2 py-0.5 text-[11px] ${mode === m.id ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{m.label}</button>
+                  ))}
+                  <button type="button" data-testid="cols-mode-compact" title="صفوف أقل ارتفاعاً" aria-pressed={compact} onClick={() => saveMode(mode, !compact)}
+                    className={`rounded-md border px-2 py-0.5 text-[11px] ${compact ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>مضغوط</button>
+                </div>
+              </div>
               <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن عمود" data-testid="cols-search"
                 className="mb-1 h-7 w-full rounded-md border bg-background px-2 text-xs outline-none focus:ring-1 focus:ring-primary" />
               <div className="flex gap-1 px-0.5 pb-1">
@@ -454,7 +497,10 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
   [data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) [class*="flex-wrap"] { flex-wrap: nowrap !important; }
 }
 [data-cr="${uid}"] > thead > tr:last-child > *:hover [data-cr-more], [data-cr="${uid}"] [data-cr-more][aria-expanded="true"] { opacity: 1; }
-@media (hover: none) { [data-cr="${uid}"] [data-cr-more] { opacity: .6; } }${active || pinned.length ? `\n*:has(> [data-cr="${uid}"]) { overflow-x: auto !important; }` : ""}`}</style>
+@media (hover: none) { [data-cr="${uid}"] [data-cr-more] { opacity: .6; } }${sized || pinned.length ? `\n*:has(> [data-cr="${uid}"]) { overflow-x: auto !important; }` : ""}${mode === "wrap" ? `
+[data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) { white-space: normal !important; max-width: none !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
+[data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) :is(div, p, span, a) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; max-width: none !important; }` : ""}${compact ? `
+[data-cr="${uid}"] > * > tr > :is(td, th) { padding-top: 0.2rem !important; padding-bottom: 0.2rem !important; }` : ""}`}</style>
       {heads.map((h, i) => {
         // the border between this title and the one before it is grabbable from this side too (it resizes the one before)
         const prev = heads.slice(0, i).reverse().find((x) => !hidden.includes(x.label));

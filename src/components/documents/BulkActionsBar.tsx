@@ -1,4 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useSelectionTools } from "@/components/table/selectionTools";
 import { PermTable } from "@/components/PermTable";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -41,6 +42,7 @@ export function BulkActionsBar({ kind, branchId, rows, onSelectPage, onSelectAll
   const isManager = hasRole("branch_manager");
   const label = BULK_LABEL[kind];
   const [busyAll, setBusyAll] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
   const [printOpen, setPrintOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -88,8 +90,11 @@ export function BulkActionsBar({ kind, branchId, rows, onSelectPage, onSelectAll
     onDone();
   };
 
+  // the same actions are offered in the ⋯ button of the table below (it moves with the scroll)
+  useSelectionTools(barRef, { onSelectPage, onSelectAll: onSelectAll ? selectAll : undefined, totalCount, selectedCount: rows.length, onClear });
+
   return (
-    <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+    <div ref={barRef} className="mb-2 flex flex-wrap items-center gap-2 text-xs">
       <Button size="sm" variant="ghost" className="h-7" onClick={onSelectPage}>تحديد كل الصفحة</Button>
       {onSelectAll && totalCount > 0 && (
         <Button size="sm" variant="ghost" className="h-7" disabled={busyAll} onClick={selectAll}>

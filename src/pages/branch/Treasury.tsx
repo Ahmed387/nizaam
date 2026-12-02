@@ -13,7 +13,8 @@ import { NumberedPagination } from "@/components/NumberedPagination";
 const PAGE_SIZE = 50;
 /** Strip PostgREST or()/ilike metacharacters from free text. */
 const safeLike = (s: string) => s.replace(/[,()%*\\]/g, " ").trim();
-import { useEffect, useState, useMemo, type ReactNode } from "react";
+import { useEffect, useState, useMemo, useRef, type ReactNode } from "react";
+import { useSelectionTools } from "@/components/table/selectionTools";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useListFilter, useRememberedFilter } from "@/hooks/useListFilter";
@@ -1074,6 +1075,8 @@ function MovementDetailsRow({ r, branchId }: { r: any; branchId: string }) {
 /** Selection bar of the till table: totals in / out, open the vouchers as tabs, print them, export the rows. */
 function TreasurySelectionBar({ rows, branchId, onSelectPage, onClear }: { rows: any[]; branchId: string; onSelectPage: () => void; onClear: () => void }) {
   const nav = useNavigate();
+  const barRef = useRef<HTMLDivElement>(null);
+  useSelectionTools(barRef, { onSelectPage, selectedCount: rows.length, onClear });
   const inSum = rows.filter((r) => r.type === "income").reduce((x, r) => x + Number(r.amount || 0), 0);
   const outSum = rows.filter((r) => r.type !== "income").reduce((x, r) => x + Number(r.amount || 0), 0);
   const withVoucher = rows.filter((r) => r.voucher_id);
@@ -1103,7 +1106,7 @@ function TreasurySelectionBar({ rows, branchId, onSelectPage, onClear }: { rows:
     })),
   }]);
   return (
-    <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+    <div ref={barRef} className="mb-2 flex flex-wrap items-center gap-2 text-xs">
       <Button size="sm" variant="ghost" className="h-7" onClick={onSelectPage}>تحديد كل الصفحة</Button>
       {rows.length > 0 && (
         <div className="sticky top-2 z-10 flex flex-wrap items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 shadow-sm">
