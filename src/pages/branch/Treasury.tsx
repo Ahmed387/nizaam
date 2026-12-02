@@ -118,7 +118,7 @@ export default function Treasury() {
   const { id: branchId } = useParams<{ id: string }>();
   const tabOn = usePartVisible("treasury");
   const [searchParams, setSearchParams] = useSearchParams();
-  const TABS = ["movements", "reversals", "receipts", "payments", "transfers"] as const;
+  const TABS = ["movements", "receipts", "payments", "transfers", "reversals"] as const;
   const askedTab = (searchParams.get("tab") as (typeof TABS)[number] | null) ?? "movements";
   // a tab hidden for this person (permissions 0114) falls back to the first one he can see
   const initialTab = tabOn(`tab_${askedTab}`) ? askedTab : (TABS.find((t) => tabOn(`tab_${t}`)) ?? askedTab);
@@ -694,12 +694,12 @@ export default function Treasury() {
       <Tabs value={initialTab} onValueChange={(v) => setSearchParams((p) => { p.set("tab", v); return p; }, { replace: true })}>
         <TabsList>
           <TabsTrigger value="movements">حركات الخزنة</TabsTrigger>
-          <TabsTrigger value="reversals">الحركات العكسية والإلغاءات</TabsTrigger>
           <TabsTrigger value="receipts">سندات القبض</TabsTrigger>
           <TabsTrigger value="payments">سندات الصرف</TabsTrigger>
           <TabsTrigger value="transfers">تحويلات بين الفروع ({transfers.length})</TabsTrigger>
           <TabsTrigger value="vessel_transfers">تحويلات بين الأوعية</TabsTrigger>
           <TabsTrigger value="vessel_counts">تسويات الأوعية{vesselBoard?.counts.some((c) => c.status === "pending") ? ` (${vesselBoard.counts.filter((c) => c.status === "pending").length} مستنية)` : ""}</TabsTrigger>
+          <TabsTrigger value="reversals" data-testid="tab-reversals">الحركات العكسية والإلغاءات</TabsTrigger>
         </TabsList>
 
         <TabsContent value="receipts" className="mt-4">
