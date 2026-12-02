@@ -1,7 +1,7 @@
 import type { TreasuryDetail } from "@/lib/treasuryVessels";
 import { useMemo } from "react";
 import { PermCard } from "@/contexts/PermCustomize";
-import { ArrowDownCircle, ArrowUpCircle, Scale } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, Landmark, Scale } from "lucide-react";
 import { FinancialAmount } from "@/components/FinancialAmount";
 import { MetricHint } from "@/components/ui/MetricHint";
 
@@ -62,6 +62,8 @@ export function usePeriodTotals(rows: PeriodTransaction[], channels: TreasuryCha
 
 interface Props {
   cumulativeBalance: number;
+  /** the balance when the period starts; null = still loading / unknown (the card is not drawn) */
+  openingBalance?: number | null;
   periodRows: PeriodTransaction[];
   channels: TreasuryChannel[];
   loading?: boolean;
@@ -73,7 +75,7 @@ interface Props {
   showChannels?: boolean;
 }
 
-export function TreasuryMetricsGrid({ cumulativeBalance, periodRows, channels, loading, lowThresholdAlert, onPick, afterBalance, showChannels = true }: Props) {
+export function TreasuryMetricsGrid({ cumulativeBalance, openingBalance, periodRows, channels, loading, lowThresholdAlert, onPick, afterBalance, showChannels = true }: Props) {
   const pick = (p: TreasuryPick) => (onPick ? () => onPick(p) : undefined);
   const { overall, byChannel } = usePeriodTotals(periodRows, channels);
 
@@ -98,7 +100,12 @@ export function TreasuryMetricsGrid({ cumulativeBalance, periodRows, channels, l
       {afterBalance}
 
       {/* 2. Period summary — follows all filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {openingBalance !== undefined && (
+          <PeriodCard testId="card-opening" title="الرصيد الافتتاحي" tone="text-primary" icon={<Landmark className="w-5 h-5" />}
+            value={openingBalance ?? 0} loading={loading || openingBalance === null}
+            hint={{ meaning: "رصيد الخزنة (كل الأوعية) في أول يوم من الفترة المختارة، قبل أي حركة فيها.", source: "رصيد الخزنة دلوقتي ناقص صافي كل الحركات من أول يوم في الفترة لحد دلوقتي.", formula: "الرصيد الافتتاحي = رصيد دلوقتي − (دخل − خرج) من أول الفترة" }} />
+        )}
         <PeriodCard onPick={pick({ kind: "income" })} pickTitle="اضغط تشوف حركات الدخل بس في الفترة دي" testId="card-income"
           title="إجمالي اللي دخل الخزنة في الفترة (+)" tone="text-success" icon={<ArrowDownCircle className="w-5 h-5" />}
           value={overall.income} loading={loading}

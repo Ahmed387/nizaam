@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 
 /** how far from the end / the start of the page the arrow shows up (px) */
@@ -12,13 +12,37 @@ export function arrowFor(top: number, height: number, viewport: number): ArrowDi
   return top > SCROLL_ARROW_FAR * 1.5 ? "up" : null;
 }
 
+/** the per-device choice «إظهار سهم النزول» (Profile → تفضيلات العرض); "off" = hidden, anything else = shown */
+export const SCROLL_ARROW_KEY = "ui:scrollArrow:v1";
+const SCROLL_ARROW_EVENT = "ui:scrollArrow";
+export function readScrollArrowEnabled(): boolean {
+  try { return localStorage.getItem(SCROLL_ARROW_KEY) !== "off"; } catch { return true; }
+}
+export function useScrollArrowEnabled(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(readScrollArrowEnabled);
+  useEffect(() => {
+    const sync = () => setOn(readScrollArrowEnabled());
+    window.addEventListener(SCROLL_ARROW_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => { window.removeEventListener(SCROLL_ARROW_EVENT, sync); window.removeEventListener("storage", sync); };
+  }, []);
+  const set = useCallback((v: boolean) => {
+    try { if (v) localStorage.removeItem(SCROLL_ARROW_KEY); else localStorage.setItem(SCROLL_ARROW_KEY, "off"); } catch { /* private mode */ }
+    setOn(v);
+    window.dispatchEvent(new Event(SCROLL_ARROW_EVENT));
+  }, []);
+  return [on, set];
+}
+
 /**
  * One round arrow at the middle bottom of every page (owner 2026-12-02, like Claude's «انزل لآخر المحادثة»): down to the end of a
  * long page, and back up to its start once the end is near. Never printed; sits under dialogs (z-40).
  */
 export function ScrollArrow() {
   const [dir, setDir] = useState<ArrowDir>(null);
+  const [enabled] = useScrollArrowEnabled();
   useEffect(() => {
+    if (!enabled) return;
     const read = () => {
       const el = document.scrollingElement || document.documentElement;
       setDir(arrowFor(el.scrollTop, el.scrollHeight, el.clientHeight || window.innerHeight));
@@ -28,8 +52,8 @@ export function ScrollArrow() {
     window.addEventListener("resize", read);
     const timer = window.setInterval(read, 1000);   // the page grows while its data arrives
     return () => { window.removeEventListener("scroll", read); window.removeEventListener("resize", read); window.clearInterval(timer); };
-  }, []);
-  if (!dir) return null;
+  }, [enabled]);
+  if (!enabled || !dir) return null;
   const go = () => {
     const el = document.scrollingElement || document.documentElement;
     window.scrollTo({ top: dir === "down" ? el.scrollHeight : 0, behavior: "smooth" });

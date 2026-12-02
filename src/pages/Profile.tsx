@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { useScrollArrowEnabled } from "@/components/ScrollArrow";
 import { toast } from "sonner";
-import { Loader2, ArrowRight, User as UserIcon, Phone, Mail, MapPin, Briefcase, KeyRound, Eye, EyeOff } from "lucide-react";
+import { Loader2, ArrowRight, User as UserIcon, Phone, Mail, MapPin, Briefcase, KeyRound, Eye, EyeOff, ArrowDownCircle } from "lucide-react";
 import { formatEGP, formatDate } from "@/lib/format";
 
 export default function Profile() {
@@ -128,6 +130,8 @@ export default function Profile() {
       setSavingPwd(false);
     }
   };
+
+  const [arrowOn, setArrowOn] = useScrollArrowEnabled();
 
   if (loading || loadingEmp) {
     return (
@@ -254,6 +258,18 @@ export default function Profile() {
               </Button>
             </div>
           </div>
+        </Card>
+
+        {/* display preferences — kept on this device only */}
+        <Card className="p-5 mb-4">
+          <h2 className="text-lg font-bold mb-4 flex items-center gap-2"><ArrowDownCircle className="w-5 h-5" /> تفضيلات العرض</h2>
+          <label className="flex items-center justify-between gap-3 cursor-pointer">
+            <span>
+              <span className="block font-semibold">إظهار سهم النزول لآخر الصفحة</span>
+              <span className="block text-xs text-muted-foreground">الدائرة اللي بتظهر في منتصف أسفل الصفحات الطويلة. الاختيار ده على الجهاز ده بس.</span>
+            </span>
+            <Switch checked={arrowOn} onCheckedChange={setArrowOn} aria-label="إظهار سهم النزول لآخر الصفحة" data-testid="pref-scroll-arrow" />
+          </label>
         </Card>
 
         {/* Change password */}

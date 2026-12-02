@@ -141,7 +141,11 @@ export default function Treasury() {
   // Excel filters of «حركات الخزنة» (owner 2026-10-26), remembered per tab. The bar's period and wallet ARE the
   // «التاريخ» / «طريقة الدفع» column filters (both stay, linked).
   const { pathname } = useLocation();
-  const [colState, setColState] = useRememberedFilter(`xf:v1:${pathname}:${reversalView ? "reversals" : "movements"}`);
+  const [colState, setColState] = useRememberedFilter(
+    `xf:v1:${pathname}:${reversalView ? "reversals" : "movements"}`,
+    // owner 2026-12-02: with nothing remembered the movements start on «اليوم»
+    () => { const d = cairoTodayDay(); return withPeriod(EMPTY_STATE, "transaction_date", d, d); },
+  );
   // every vessel's name (0287: PayMob / الخزينة … no longer show as «كاش»); a re-render once they load
   const [allVessels, setAllVessels] = useState<PaymentMethodOption[]>([]);
   useEffect(() => { loadAllPaymentMethods().then((m) => {
@@ -195,6 +199,8 @@ export default function Treasury() {
   const [totalCount, setTotalCount] = useState(0);
   const [periodRows, setPeriodRows] = useState<PeriodTransaction[]>([]);
   const [periodLoading, setPeriodLoading] = useState(true);
+  /** «الرصيد الافتتاحي»: the till's balance the moment the period starts (null while loading) */
+  const [openingBalance, setOpeningBalance] = useState<number | null>(null);
   useEffect(() => { const t = setTimeout(() => setSearch(searchText.trim()), 300); return () => clearTimeout(t); }, [searchText]);
   useEffect(() => { const t = setTimeout(() => setNotesSearch(notesText.trim()), 300); return () => clearTimeout(t); }, [notesText]);
   const colStateSig = JSON.stringify(colState);
@@ -246,8 +252,16 @@ export default function Treasury() {
         applyFilters(supabase.from("treasury").select("id,type,payment_method,amount")).order("transaction_date").order("id"));
       setPeriodRows(data);
     } finally { setPeriodLoading(false); }
+    // opening balance = balance now − the net of EVERY movement from the period's first day on (no other filter applies)
+    try {
+      let oq: any = supabase.from("treasury").select("id,type,amount").eq("branch_id", branchId!);
+      if (fromDate) oq = oq.gte("transaction_date", fromDate);
+      const after = await fetchAllRows<PeriodTransaction>(() => oq.order("id"));
+      const net = after.reduce((t, r) => t + (r.type === "income" ? 1 : -1) * (Number(r.amount) || 0), 0);
+      setOpeningBalance(Math.round((Number(walletBalances.total_balance) - net) * 100) / 100);
+    } catch { setOpeningBalance(null); }
   };
-  useEffect(() => { if (branchId) loadPeriod(); }, [branchId, fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, createdBy, accSig]);
+  useEffect(() => { if (branchId) loadPeriod(); }, [branchId, fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, createdBy, accSig, walletBalances.total_balance]);
 
   /** what the table shows beyond the till row: its voucher / invoice, the till after it (0097) and its account / source (0099) */
   const enrichMovements = async (movements: any[], signal?: AbortSignal): Promise<any[]> => {
@@ -635,6 +649,7 @@ export default function Treasury() {
         <TreasuryMetricsGrid
           cumulativeBalance={Number(walletBalances.total_balance)}
           periodRows={periodRows}
+          openingBalance={openingBalance}
           channels={channels}
           loading={periodLoading}
           onPick={showDetails}

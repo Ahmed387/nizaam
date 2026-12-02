@@ -21,3 +21,14 @@ describe("زر السهم", () => {
     expect(btn.getAttribute("data-no-print")).toBe("");
   });
 });
+
+describe("hiding the arrow from the settings", () => {
+  it("is shown by default and hidden once the preference is off", async () => {
+    const { readScrollArrowEnabled, SCROLL_ARROW_KEY } = await import("./ScrollArrow");
+    localStorage.removeItem(SCROLL_ARROW_KEY);
+    expect(readScrollArrowEnabled()).toBe(true);
+    localStorage.setItem(SCROLL_ARROW_KEY, "off");
+    expect(readScrollArrowEnabled()).toBe(false);
+    localStorage.removeItem(SCROLL_ARROW_KEY);
+  });
+});
