@@ -1,10 +1,10 @@
 import { AlertCircle, PackageOpen, RefreshCw } from "lucide-react";
-import { PermTable } from "@/components/PermTable";
+import { ItemsSubTable } from "@/components/items/ItemsSubTable";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { formatEGP } from "@/lib/format";
-import { useInvoiceItems } from "@/hooks/useInvoiceItems";
+import { useDocLines } from "@/hooks/useDocLines";
 import { cn } from "@/lib/utils";
 
 interface InvoiceItemsAccordionProps {
@@ -15,14 +15,9 @@ interface InvoiceItemsAccordionProps {
 }
 
 export function InvoiceItemsAccordion({ tenantId, branchId, invoiceId, expanded }: InvoiceItemsAccordionProps) {
-  const { data: items = [], isLoading, isError, error, refetch, isFetching } = useInvoiceItems(
-    tenantId,
-    branchId,
-    invoiceId,
-    expanded,
-  );
+  const { data: items = [], isLoading, isError, error, refetch, isFetching } = useDocLines("sale", invoiceId, expanded);
 
-  const totalQuantity = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+  const totalQuantity = items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
   const totalAmount = items.reduce((sum, item) => sum + Number(item.total || 0), 0);
 
   const Container = ({ children, className }: { children: React.ReactNode; className?: string }) => (
@@ -73,52 +68,7 @@ export function InvoiceItemsAccordion({ tenantId, branchId, invoiceId, expanded 
   return (
     <Container>
       <div className="overflow-x-auto p-3 md:p-4">
-        <PermTable className="w-full min-w-[620px] text-sm">
-          <thead>
-            <tr className="bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-              <th className="rounded-tr-lg p-2.5 text-right font-bold">#</th>
-              <th className="p-2.5 text-right font-bold">المنتج</th>
-              <th className="p-2.5 text-center font-bold">الكمية</th>
-              <th className="p-2.5 text-center font-bold">سعر الوحدة</th>
-              <th className="p-2.5 text-center font-bold">الخصم</th>
-              <th className="rounded-tl-lg p-2.5 text-left font-bold">الإجمالي</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-            {items.map((item, index) => (
-              <tr key={item.id} className="transition-colors hover:bg-blue-50/40 dark:hover:bg-blue-950/20">
-                <td className="p-2.5 align-middle">
-                  <Badge
-                    variant="secondary"
-                    className="h-6 w-6 justify-center rounded-full border border-slate-300/60 bg-slate-100 p-0 text-xs font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                  >
-                    {index + 1}
-                  </Badge>
-                </td>
-                <td className="p-2.5 text-right align-middle">
-                  <div className="font-semibold text-foreground">{item.product_name}</div>
-                </td>
-                <td className="p-2.5 text-center align-middle">
-                  <Badge
-                    variant="outline"
-                    className="border-blue-200 bg-blue-50/70 px-2.5 text-xs font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300"
-                  >
-                    {item.quantity}
-                  </Badge>
-                </td>
-                <td className="p-2.5 text-center align-middle tabular-nums text-foreground">
-                  {formatEGP(item.selling_price)}
-                </td>
-                <td className="p-2.5 text-center align-middle tabular-nums text-destructive">
-                  {Number(item.line_discount) > 0 ? `- ${formatEGP(item.line_discount)}` : "—"}
-                </td>
-                <td className="p-2.5 text-left align-middle font-bold tabular-nums text-foreground">
-                  {formatEGP(item.total)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </PermTable>
+        <ItemsSubTable lines={items} title="أصناف فاتورة بيع" />
       </div>
 
       {/* Summary highlight bar */}

@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { PermTable } from "@/components/PermTable";
+import { ItemsSubTable } from "@/components/items/ItemsSubTable";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInvoiceItems } from "@/hooks/useInvoiceItems";
 import { useDocumentItems } from "@/hooks/useDocumentItems";
-import { formatEGP } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Row = { id: string; name: string; qty: number; price: number | null; total: number };
@@ -21,28 +20,8 @@ function PreviewTable({ rows, loading, error }: { rows: Row[]; loading: boolean;
     );
   if (error) return <div className="p-3 text-center text-xs text-destructive">تعذر تحميل الأصناف</div>;
   if (!rows.length) return <div className="p-3 text-center text-xs text-muted-foreground">لا توجد أصناف</div>;
-  return (
-    <PermTable noFilter className="w-full text-xs">
-      <thead>
-        <tr className="bg-muted text-muted-foreground">
-          <th className="p-1.5 text-right font-semibold">اسم الصنف</th>
-          <th className="p-1.5 text-center font-semibold">الكمية</th>
-          <th className="p-1.5 text-center font-semibold">السعر</th>
-          <th className="p-1.5 text-left font-semibold">الإجمالي</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-border">
-        {rows.map((r) => (
-          <tr key={r.id}>
-            <td className="p-1.5 text-right text-foreground">{r.name}</td>
-            <td className="p-1.5 text-center tabular-nums">{r.qty}</td>
-            <td className="p-1.5 text-center tabular-nums">{r.price != null ? formatEGP(r.price) : "—"}</td>
-            <td className="p-1.5 text-left font-semibold tabular-nums">{formatEGP(r.total)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </PermTable>
-  );
+  const lines = rows.map((r) => ({ id: r.id, productId: null, name: r.name, qty: r.qty, price: r.price, total: r.total, profit: null, after: null }));
+  return <ItemsSubTable lines={lines} title="أصناف المستند" withProfit={false} withAfter={false} compact className="p-1.5" />;
 }
 
 function SaleBody({ branchId, docId }: { branchId: string; docId: string }) {
