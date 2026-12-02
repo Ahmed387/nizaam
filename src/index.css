@@ -595,10 +595,11 @@ table td .h-9 { height: 2rem; }
   }
 }
 
+/* owner 2026-12-02: the «⋯» of a column and of the table stay faintly visible (they were hidden until the header was hovered, so after scrolling nobody saw them); full strength on hover.
 /* ONE «⋯» per column title (owner 2026-11-28): the Excel filter's button (`data-xf-more`) shows when the title is hovered /
    focused / open, and stays shown (coloured) while the column is filtered or sorted (`data-on`); a phone (no hover) sees
    it faint. The column layer's own ⋯ (`data-cr-more`) only serves titles with no filter. */
-[data-xf-more]:not([data-on]):not([aria-expanded="true"]) { opacity: 0; }
+[data-xf-more]:not([data-on]):not([aria-expanded="true"]) { opacity: .6; }
 th:hover [data-xf-more], th:focus-within [data-xf-more], [data-xf-more]:focus-visible { opacity: 1 !important; }
 @media (hover: none) { [data-xf-more]:not([data-on]) { opacity: .6; } }
 th:has([data-xf-more]) [data-cr-more] { display: none !important; }

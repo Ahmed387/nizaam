@@ -633,7 +633,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
                   setColMenu({ label: h.label, top: Math.round(r.bottom + 2), right: Math.round(Math.max(4, window.innerWidth - r.right)) });
                 }}
                 onMouseDown={(e) => e.stopPropagation()} draggable={false}
-                className="dots-btn print:hidden absolute top-1/2 -translate-y-1/2 z-[11] h-7 w-7 !rounded-[9px] opacity-0"
+                className="dots-btn print:hidden absolute top-1/2 -translate-y-1/2 z-[11] h-7 w-7 !rounded-[9px] opacity-60"
                 style={{ insetInlineEnd: 9 }}><MoreHorizontal className="h-4 w-4" strokeWidth={3} aria-hidden="true" /></button>
             )}
             {grip(h, "end", 7)}
