@@ -150,7 +150,8 @@ export function VesselTransfersTable({ branchId, canCancel, onPeriod }: { branch
   const shown = useMemo(() => rows.filter((r) =>
     searchHas([r.doc_number], af.q) && dayIn(r.transfer_date, af.from, af.to) && amountIn(r.amount, af.amountMin, af.amountMax)
     && searchHas([r.notes], af.notes) && (!af.fromBranch || r.from_method === af.fromBranch) && (!af.toBranch || r.to_method === af.toBranch)
-    && (!af.status || r.status === af.status) && (!af.recipient || r.created_by === af.recipient)), [rows, af]);
+    && (!af.status || r.status === af.status) && (!af.recipient || r.created_by === af.recipient)
+    && (!af.settleClass || (af.settleClass === "fee") === (Number(r.fee_amount || 0) > 0))), [rows, af]);
   useEffect(() => { load(); loadAllPaymentMethods().then((m) => setLabels(Object.fromEntries(m.map((x) => [x.value, x.label])))); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [branchId]);
   useRealtimeRefresh(["vessel_transfers"], load);
   const attIds = useMemo(() => rows.map((r) => r.id as string), [rows]);
@@ -176,6 +177,11 @@ export function VesselTransfersTable({ branchId, canCancel, onPeriod }: { branch
         searchLabel="بحث برقم المستند" searchPlaceholder="VT00012" showAmount showNotes
         statusOptions={[{ value: "active", label: "تم" }, { value: "cancelled", label: "ملغي" }]}
         recipientOptions={userOpts} recipientLabel="اللي سجّل التحويل"
+        extraFields={(d, set) => (
+          <UnifiedDocumentFilters.Field label="العمولة">
+            <UnifiedDocumentFilters.Select value={d.settleClass} options={[{ value: "fee", label: "بعمولة" }, { value: "nofee", label: "بدون عمولة" }]} onChange={(v) => set({ settleClass: v })} ariaLabel="العمولة" />
+          </UnifiedDocumentFilters.Field>
+        )}
         customField={(d, set) => (<>
           <UnifiedDocumentFilters.Field label="من وعاء"><UnifiedDocumentFilters.Select value={d.fromBranch} options={vesselOpts} onChange={(v) => set({ fromBranch: v })} ariaLabel="من وعاء" /></UnifiedDocumentFilters.Field>
           <UnifiedDocumentFilters.Field label="إلى وعاء"><UnifiedDocumentFilters.Select value={d.toBranch} options={vesselOpts} onChange={(v) => set({ toBranch: v })} ariaLabel="إلى وعاء" /></UnifiedDocumentFilters.Field>

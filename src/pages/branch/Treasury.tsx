@@ -205,6 +205,17 @@ export default function Treasury() {
   const [notesSearch, setNotesSearch] = useState("");
   // unified filter (2026-11-18): «اللي سجّل الحركة» = treasury.created_by
   const [createdBy, setCreatedBy] = useState("");
+  // «التصنيف» of the movements filter: the category column of the till row (what the table shows through treasuryCategoryLabel)
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [categoryOptions, setCategoryOptions] = useState<{ value: string; label: string }[]>([]);
+  useEffect(() => {
+    if (!branchId) return;
+    (supabase.from("treasury") as any).select("category").eq("branch_id", branchId).not("category", "is", null).limit(3000)
+      .then(({ data }: any) => {
+        const seen = Array.from(new Set(((data ?? []) as any[]).map((r) => String(r.category)).filter(Boolean)));
+        setCategoryOptions(seen.map((v) => ({ value: v, label: treasuryCategoryLabel(v) })).sort((a, b) => a.label.localeCompare(b.label, "ar")));
+      });
+  }, [branchId]);
   const recordedByOptions = docUserOptions(useDocUsers(branchId), "id");
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -216,19 +227,19 @@ export default function Treasury() {
   useEffect(() => { const t = setTimeout(() => setNotesSearch(notesText.trim()), 300); return () => clearTimeout(t); }, [notesText]);
   const colStateSig = JSON.stringify(colState);
   const accSig = accountFilter ? `acc:${accountFilter.id ?? "none"}` : "";
-  useEffect(() => { setPage(1); setSelected(new Map()); }, [fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, reversalView, colStateSig, createdBy, accSig]);
+  useEffect(() => { setPage(1); setSelected(new Map()); }, [fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, reversalView, colStateSig, createdBy, categoryFilter, accSig]);
   const resetFilters = () => {
     setColState(EMPTY_STATE); setSearchText(""); setNotesText(""); setSearch(""); setNotesSearch("");
-    setMinAmount(""); setMaxAmount(""); setTab("all"); setCreatedBy(""); setAccountFilter(null); setDetailLabel("");
+    setMinAmount(""); setMaxAmount(""); setTab("all"); setCreatedBy(""); setCategoryFilter(""); setAccountFilter(null); setDetailLabel("");
   };
   /** the unified filter's applied values ↔ this page's state (period and wallet live in the column filters) */
   const barValue: DocumentFilters = {
     ...EMPTY_DOCUMENT_FILTERS, q: search, from: fromDate, to: toDate, status: tab === "all" ? "" : tab,
-    payment: methodFilter === "all" ? "" : methodFilter, amountMin: minAmount, amountMax: maxAmount, notes: notesSearch, recipient: createdBy,
+    payment: methodFilter === "all" ? "" : methodFilter, amountMin: minAmount, amountMax: maxAmount, notes: notesSearch, recipient: createdBy, categoryId: categoryFilter,
   };
   const applyBar = (n: DocumentFilters) => {
     setSearchText(n.q); setSearch(n.q.trim()); setNotesText(n.notes); setNotesSearch(n.notes.trim());
-    setMinAmount(n.amountMin); setMaxAmount(n.amountMax); setTab((n.status || "all") as any); setCreatedBy(n.recipient);
+    setMinAmount(n.amountMin); setMaxAmount(n.amountMax); setTab((n.status || "all") as any); setCreatedBy(n.recipient); setCategoryFilter(n.categoryId);
     let st = withPeriod(colState, "transaction_date", n.from, n.to);
     st = withSingleValue(st, "payment_method", n.payment ? vesselWordOf(n.payment) : "");
     setColState(st);
@@ -254,6 +265,7 @@ export default function Treasury() {
       if (minAmount !== "" && !isNaN(Number(minAmount))) tq = tq.gte("amount", Number(minAmount));
       if (maxAmount !== "" && !isNaN(Number(maxAmount))) tq = tq.lte("amount", Number(maxAmount));
       if (createdBy) tq = tq.eq("created_by", createdBy);
+      if (categoryFilter) tq = tq.eq("category", categoryFilter);
     }
     return tq;
   };
@@ -275,7 +287,7 @@ export default function Treasury() {
       setOpeningBalance(Math.round((Number(walletBalances.total_balance) - net) * 100) / 100);
     } catch { setOpeningBalance(null); }
   };
-  useEffect(() => { if (branchId) loadPeriod(); }, [branchId, ownFilter, fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, createdBy, accSig, walletBalances.total_balance]);
+  useEffect(() => { if (branchId) loadPeriod(); }, [branchId, ownFilter, fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, createdBy, categoryFilter, accSig, walletBalances.total_balance]);
 
   /** what the table shows beyond the till row: its voucher / invoice, the till after it (0097) and its account / source (0099) */
   const enrichMovements = async (movements: any[], signal?: AbortSignal): Promise<any[]> => {
@@ -370,7 +382,7 @@ export default function Treasury() {
   // like the page — and pages it here; otherwise the database pages it as before. The wallet stays out of that read
   // (applied in memory like any column filter) so its arrow still lists every wallet with its count, as in Excel; it
   // is in the signature only because the running balance is per wallet.
-  const wholeSig = `${branchId}|${reversalView}|${fromDate}|${toDate}|${search}|${notesSearch}|${minAmount}|${maxAmount}|${tab}|${methodFilter}|${createdBy}|${accSig}`;
+  const wholeSig = `${branchId}|${reversalView}|${fromDate}|${toDate}|${search}|${notesSearch}|${minAmount}|${maxAmount}|${tab}|${methodFilter}|${createdBy}|${categoryFilter}|${accSig}`;
   const whole = useWholeList<any>(wholeSig, async (signal) => {
     const all = await readAll<any>(() => applyFilters(supabase.from("treasury").select("*"), true, false)
       .order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false }), signal);
@@ -380,7 +392,7 @@ export default function Treasury() {
     rows: whole.rows, columns: MOVE_COLS, state: colState, onChange: setColState, ensureRows: whole.ensure,
   });
   const wholeMode = needsWholeTill(colEff);
-  useEffect(() => { load(); }, [branchId, fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, createdBy, wholeMode ? 0 : page, reversalView, accSig]);
+  useEffect(() => { load(); }, [branchId, fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, createdBy, categoryFilter, wholeMode ? 0 : page, reversalView, accSig]);
   useRealtimeRefresh(["vouchers", "treasury", "treasury_transfers"], () => { load(); loadPeriod(); whole.refresh(); });
 
   const filtered = wholeMode ? (listRes ? listRes.rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) : []) : rows;
@@ -492,6 +504,8 @@ export default function Treasury() {
     searchHas([r.reference_number, r.reason, r.from_branch?.name, r.to_branch?.name], tf.q) && dayIn(r.created_at, tf.from, tf.to)
     && amountIn(r.amount, tf.amountMin, tf.amountMax) && methodMatches(r.payment_method ?? "cash", tf.payment)
     && (!tf.status || transferState(r) === tf.status) && (!tf.recipient || r.transferred_by === tf.recipient)
+    && (!tf.toBranch || (r.from_branch_id === branchId ? r.to_branch_id : r.from_branch_id) === tf.toBranch)
+    && (!tf.settleClass || (tf.settleClass === "fee") === (Number(r.fee_amount ?? 0) > 0))
     && (!tf.fromBranch || (tf.fromBranch === "out" ? r.from_branch_id === branchId : r.to_branch_id === branchId))), [transfers, tf, branchId]);
   const transferAttCounts = useAttachmentCounts("treasury_transfer", useMemo(() => transfers.map((t: any) => t.id), [transfers]));
   // «إيصال التحويل» of each till movement lives on its voucher
@@ -632,6 +646,11 @@ export default function Treasury() {
       customField={(d, set) => (
         <UnifiedDocumentFilters.Field label="النوع">
           <UnifiedDocumentFilters.Select value={d.status} options={[{ value: "income", label: "دخول" }, { value: "expense", label: "خروج" }]} onChange={(v) => set({ status: v })} />
+        </UnifiedDocumentFilters.Field>
+      )}
+      extraFields={(d, set) => (
+        <UnifiedDocumentFilters.Field label="التصنيف">
+          <UnifiedDocumentFilters.Select value={d.categoryId} options={categoryOptions} onChange={(v) => set({ categoryId: v })} ariaLabel="التصنيف" />
         </UnifiedDocumentFilters.Field>
       )}
       paymentOptions={[
@@ -866,6 +885,14 @@ export default function Treasury() {
             showAmount paymentOptions={MOVEMENT_PAYMENT_OPTIONS.filter((o) => o.value !== "credit")}
             statusOptions={(["pending", "waiting", "confirmed", "rejected", "refused", "cancelled"] as const).map((v) => ({ value: v, label: MONEY_TRANSFER_STATE_LABEL[v] }))}
             recipientOptions={transferUsers} recipientLabel="اللي سجّل التحويل"
+            extraFields={(d, set) => (<>
+              <UnifiedDocumentFilters.Field label="الفرع الآخر">
+                <UnifiedDocumentFilters.Select value={d.toBranch} options={otherBranches.map((b) => ({ value: b.id, label: b.name }))} onChange={(v) => set({ toBranch: v })} ariaLabel="الفرع الآخر" />
+              </UnifiedDocumentFilters.Field>
+              <UnifiedDocumentFilters.Field label="العمولة">
+                <UnifiedDocumentFilters.Select value={d.settleClass} options={[{ value: "fee", label: "بعمولة" }, { value: "nofee", label: "بدون عمولة" }]} onChange={(v) => set({ settleClass: v })} ariaLabel="العمولة" />
+              </UnifiedDocumentFilters.Field>
+            </>)}
             customField={(d, set) => (
               <UnifiedDocumentFilters.Field label="الاتجاه">
                 <UnifiedDocumentFilters.Select value={d.fromBranch} options={[{ value: "out", label: "↗ صادر" }, { value: "in", label: "↘ وارد" }]} onChange={(v) => set({ fromBranch: v })} ariaLabel="الاتجاه" />
