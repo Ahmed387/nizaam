@@ -7,9 +7,20 @@ import { isTableMode, type TableMode } from "@/lib/tableLayout";
 
 export type Density = "auto" | "tight" | "loose";
 export type Lines = "auto" | "none" | "h" | "all";
-export type TableView = { mode: TableMode; density: Density; lines: Lines; zebra: boolean; hover: boolean };
+export type Cancelled = "all" | "hide" | "only";
+export type TableView = {
+  mode: TableMode; density: Density; lines: Lines; zebra: boolean; hover: boolean;
+  numbering: boolean;   // a running number before the first column's text
+  split: boolean;       // a line where the date changes between two rows
+  state: boolean;       // cancelled rows muted, late rows tinted
+  cancelled: Cancelled; // show all / hide the cancelled / only the cancelled
+  selOnly: boolean;     // only the ticked rows
+  shiftRange: boolean;  // Shift + click a tick-box ticks everything between it and the last one
+  keys: boolean;        // arrows move between rows, Space ticks the row
+  dbl: boolean;         // double-click a row shows its whole text
+};
 
-export const DEFAULT_VIEW: TableView = { mode: "auto", density: "auto", lines: "auto", zebra: false, hover: false };
+export const DEFAULT_VIEW: TableView = { mode: "auto", density: "auto", lines: "auto", zebra: false, hover: false, numbering: false, split: false, state: false, cancelled: "all", selOnly: false, shiftRange: false, keys: false, dbl: false };
 
 export const DENSITIES: { id: Density; label: string; hint: string }[] = [
   { id: "tight", label: "مضغوط", hint: "صفوف أقل ارتفاعاً" },
@@ -23,21 +34,25 @@ export const LINES: { id: Lines; label: string; hint: string }[] = [
   { id: "all", label: "كاملة", hint: "خطوط أفقية وعمودية" },
 ];
 
-export const isDefaultView = (v: TableView) =>
-  v.mode === "auto" && v.density === "auto" && v.lines === "auto" && !v.zebra && !v.hover;
+export const isDefaultView = (v: TableView) => JSON.stringify(v) === JSON.stringify(DEFAULT_VIEW);
 
 /** reads what was saved; the first version of this setting kept `{ mode, compact }` — `compact` becomes «مضغوط» */
 export function parseView(raw: unknown): TableView {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const density: Density = o.density === "tight" || o.density === "loose" ? o.density : o.compact === true ? "tight" : "auto";
   const lines: Lines = o.lines === "none" || o.lines === "h" || o.lines === "all" ? o.lines : "auto";
-  return { mode: isTableMode(o.mode) ? o.mode : "auto", density, lines, zebra: o.zebra === true, hover: o.hover === true };
+  const b = (k: string) => o[k] === true;
+  return {
+    mode: isTableMode(o.mode) ? o.mode : "auto", density, lines, zebra: b("zebra"), hover: b("hover"),
+    numbering: b("numbering"), split: b("split"), state: b("state"), cancelled: o.cancelled === "hide" || o.cancelled === "only" ? o.cancelled : "all",
+    selOnly: b("selOnly"), shiftRange: b("shiftRange"), keys: b("keys"), dbl: b("dbl"),
+  };
 }
 
 const PAD: Record<Exclude<Density, "auto">, string> = { tight: "0.2rem", loose: "0.85rem" };
 
 /** the CSS of the view for the table marked `data-cr="uid"` ("" when nothing was changed) */
-export function viewCss(uid: string, v: TableView): string {
+export function viewCss(uid: string, v: TableView, ctx: { numCol?: number } = {}): string {
   const t = `[data-cr="${uid}"]`;
   const body = `${t} > tbody > tr:not([data-xf-detail])`;
   const out: string[] = [];
@@ -50,5 +65,21 @@ export function viewCss(uid: string, v: TableView): string {
   if (v.lines === "h" || v.lines === "all") out.push(`${t} > * > tr > :is(td, th) { border-bottom: 1px solid hsl(var(--border)) !important; border-inline: ${v.lines === "all" ? "1px solid hsl(var(--border))" : "0"} !important; }`);
   if (v.zebra) out.push(`${body}:nth-child(even) > td:not(.sticky) { background-color: hsl(var(--muted) / 0.45); }`);
   if (v.hover) out.push(`${body}:hover > td:not(.sticky) { background-color: hsl(var(--muted) / 0.7); }`);
+  if (v.numbering && ctx.numCol) {
+    out.push(`${t} > tbody { counter-reset: crrow; }\n${body} { counter-increment: crrow; }\n${body} > :nth-child(${ctx.numCol}):not([colspan])::before { content: counter(crrow) "\\00a0\\00b7\\00a0"; color: hsl(var(--muted-foreground)); font-size: 0.8em; }`);
+  }
+  if (v.split) out.push(`${t} > tbody > tr[data-cr-split] > td { border-top: 2px solid hsl(var(--primary) / 0.35) !important; }`);
+  if (v.state) {
+    out.push(`${t} > tbody > tr[data-cr-state="cancelled"] > td { color: hsl(var(--muted-foreground)) !important; background-color: hsl(var(--muted) / 0.5); }`);
+    out.push(`${t} > tbody > tr[data-cr-state="late"] > td { background-color: hsl(var(--warning, 45 93% 47%) / 0.14); }`);
+  }
+  if (v.cancelled === "hide") out.push(`${t} > tbody > tr[data-cr-state="cancelled"] { display: none !important; }`);
+  if (v.cancelled === "only") out.push(`${t} > tbody > tr:not([data-xf-detail]):not([data-cr-state="cancelled"]) { display: none !important; }`);
+  if (v.selOnly) out.push(`${t} > tbody > tr:not([data-xf-detail]):not([data-cr-sel]) { display: none !important; }`);
+  if (v.keys) out.push(`${body}:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: -2px; }`);
+  if (v.dbl) {
+    out.push(`${t} > tbody > tr[data-cr-open] > td:not([colspan]) { white-space: normal !important; max-width: none !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }`);
+    out.push(`${t} > tbody > tr[data-cr-open] > td:not([colspan]) :is(div, p, span, a) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; max-width: none !important; }`);
+  }
   return out.join("\n");
 }

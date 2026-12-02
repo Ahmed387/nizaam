@@ -17,7 +17,7 @@ describe("tableView", () => {
     expect(parseView({ mode: "bad", density: "x", lines: 3 })).toEqual(DEFAULT_VIEW);
   });
   it("كل خيار يولّد قاعدته على الجدول المعني فقط", () => {
-    const css = viewCss("u1", { mode: "wrap", density: "loose", lines: "all", zebra: true, hover: true });
+    const css = viewCss("u1", { ...DEFAULT_VIEW, mode: "wrap", density: "loose", lines: "all", zebra: true, hover: true });
     expect(css).toContain('[data-cr="u1"]');
     expect(css).toMatch(/padding-top: 0\.85rem/);
     expect(css).toMatch(/nth-child\(even\)/);

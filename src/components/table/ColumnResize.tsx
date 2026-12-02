@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { MoreHorizontal } from "lucide-react";
 import { avgLen, colKind, fixedWidth, isEssential, KIND_MIN, matchCol, pickFlex, pinOffsets, scaleWidths, shortView, TABLE_MODES, tableMinWidth, type ColKind } from "@/lib/tableLayout";
 import { DEFAULT_VIEW, DENSITIES, LINES, isDefaultView, parseView, viewCss, type TableView } from "@/lib/tableView";
+import { useRowGestures, useRowMarks } from "@/components/table/rowTools";
 import { selectionToolsFor, subscribeSelectionTools } from "@/components/table/selectionTools";
 import { RowActionsLayer } from "@/components/table/RowActions";
 import { setColumnTools } from "@/components/table/columnTools";
@@ -204,6 +205,14 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
 
   const kindOf = (label: string): ColKind => kinds[label]?.kind ?? "text";
   const minOf = (label: string) => KIND_MIN[kindOf(label)];
+  // columns the row tools read: the «الحالة» column, the first date column, the first column that can carry a running number
+  const statusIdx = heads.find((h) => /^\s*(ال)?حالة\s*$/.test(h.label))?.idx;
+  const dateIdx = heads.find((h) => kindOf(h.label) === "date")?.idx;
+  const hasTick = heads.some((h) => kindOf(h.label) === "check");
+  const hasHash = heads.some((h) => h.label === "#" || /^#\d+$/.test(h.label));
+  const numCol = hasHash ? undefined : heads.find((h) => !["check", "actions"].includes(kindOf(h.label)) && !hidden.includes(h.label))?.idx;
+  useRowMarks(table, view, { status: statusIdx, date: dateIdx });
+  useRowGestures(table, view);
   const active = heads.some((h) => widths[h.label] != null);
   const sized = active || fixedOn;   // our sheet is on: a column was resized, or «عرض ثابت»
   // natural widths of the columns that were not resized: ALWAYS measured with our widths switched off for a moment (auto
@@ -497,7 +506,27 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
                   <div className="flex flex-wrap gap-1 px-0.5 pb-1.5">
                     {chip(view.zebra, "تظليل متناوب", "لون مختلف لكل صف زوجي", "cols-zebra", () => saveView({ zebra: !view.zebra }))}
                     {chip(view.hover, "إبراز عند التمرير", "يظلّل الصف تحت المؤشر", "cols-hover", () => saveView({ hover: !view.hover }))}
+                    {numCol !== undefined && chip(view.numbering, "ترقيم الصفوف", "رقم تسلسلي قبل أول عمود", "cols-numbering", () => saveView({ numbering: !view.numbering }))}
+                    {dateIdx !== undefined && chip(view.split, "فاصل عند تغيّر التاريخ", "خط بين يوم ويوم", "cols-split", () => saveView({ split: !view.split }))}
+                    {statusIdx !== undefined && chip(view.state, "تلوين حسب الحالة", "الملغي باهت والمتأخر مظلّل", "cols-state", () => saveView({ state: !view.state }))}
+                    {chip(view.dbl, "توسيع بنقرتين", "نقرتان على الصف تعرضان نصّه كاملاً", "cols-dbl", () => saveView({ dbl: !view.dbl }))}
                   </div>
+                  {statusIdx !== undefined && (<>
+                    <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">الصفوف الملغاة</div>
+                    <div className="flex flex-wrap gap-1 px-0.5 pb-1.5">
+                      {chip(view.cancelled === "all", "الكل", "إظهار الملغي مع غيره", "cols-cancelled-all", () => saveView({ cancelled: "all" }))}
+                      {chip(view.cancelled === "hide", "إخفاء الملغي", "يخفي الصفوف الملغاة من العرض فقط", "cols-cancelled-hide", () => saveView({ cancelled: "hide" }))}
+                      {chip(view.cancelled === "only", "الملغي فقط", "يعرض الصفوف الملغاة وحدها", "cols-cancelled-only", () => saveView({ cancelled: "only" }))}
+                    </div>
+                  </>)}
+                  {hasTick && (<>
+                    <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">التحديد</div>
+                    <div className="flex flex-wrap gap-1 px-0.5 pb-1.5">
+                      {chip(view.selOnly, "المحدد فقط", "يعرض الصفوف المحددة وحدها لمراجعتها", "cols-selonly", () => saveView({ selOnly: !view.selOnly }))}
+                      {chip(view.shiftRange, "نطاق بالشيفت", "Shift + نقرة على مربع التحديد يحدّد ما بينه وبين آخر مربع", "cols-shift", () => saveView({ shiftRange: !view.shiftRange }))}
+                      {chip(view.keys, "لوحة المفاتيح", "الأسهم للتنقل بين الصفوف والمسافة للتحديد", "cols-keys", () => saveView({ keys: !view.keys }))}
+                    </div>
+                  </>)}
                 </div>
               )}
               {tabNow === "columns" && (
@@ -543,7 +572,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
   [data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) [class*="flex-wrap"] { flex-wrap: nowrap !important; }
 }
 [data-cr="${uid}"] > thead > tr:last-child > *:hover [data-cr-more], [data-cr="${uid}"] [data-cr-more][aria-expanded="true"] { opacity: 1; }
-@media (hover: none) { [data-cr="${uid}"] [data-cr-more] { opacity: .6; } }${sized || pinned.length ? `\n*:has(> [data-cr="${uid}"]) { overflow-x: auto !important; }` : ""}${viewCss(uid, view)}`}</style>
+@media (hover: none) { [data-cr="${uid}"] [data-cr-more] { opacity: .6; } }${sized || pinned.length ? `\n*:has(> [data-cr="${uid}"]) { overflow-x: auto !important; }` : ""}${viewCss(uid, view, { numCol })}`}</style>
       {heads.map((h, i) => {
         // the border between this title and the one before it is grabbable from this side too (it resizes the one before)
         const prev = heads.slice(0, i).reverse().find((x) => !hidden.includes(x.label));
