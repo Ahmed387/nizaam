@@ -126,7 +126,10 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
     if (!table?.parentElement) { setHost(null); return; }
     const el = document.createElement("div");
     el.setAttribute("data-no-print", ""); el.setAttribute("data-xf-ignore", ""); el.setAttribute("data-cols-host", "");
-    el.className = "print:hidden relative z-30 flex justify-end h-0 overflow-visible";
+    // sticky to the top of the table's scroll box: while the rows scroll the button stays on the (also sticky) title row, so it is
+    // reachable from anywhere and its menu opens right under it (owner video 2026-12-02: scrolled down, the ⋯ was gone and
+    // its list opened off-screen at the top)
+    el.className = "print:hidden sticky top-0 z-30 flex justify-end h-0 overflow-visible";
     table.parentElement.insertBefore(el, table);
     const fit = () => {
       el.style.width = `${Math.max(table.offsetWidth, 1)}px`;
@@ -409,7 +412,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
     const below = window.innerHeight - r.bottom - 10, above = r.top - 10;
     const up = below < 220 && above > below;
     const maxH = Math.max(160, Math.min(320, up ? above : below));
-    const next = { top: Math.round(up ? Math.max(8, r.top - 2 - maxH) : r.bottom + 2), maxH: Math.round(maxH),
+    const next = { top: Math.round(Math.min(Math.max(8, up ? r.top - 2 - maxH : r.bottom + 2), window.innerHeight - 168)), maxH: Math.round(maxH),
       right: Math.round(Math.min(Math.max(4, window.innerWidth - r.left - 240), Math.max(4, window.innerWidth - r.right))) };
     setMenu((m) => (m && m.top === next.top && m.right === next.right && m.maxH === next.maxH ? m : next));
   }, []);
@@ -633,7 +636,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
                   setColMenu({ label: h.label, top: Math.round(r.bottom + 2), right: Math.round(Math.max(4, window.innerWidth - r.right)) });
                 }}
                 onMouseDown={(e) => e.stopPropagation()} draggable={false}
-                className="dots-btn print:hidden absolute top-1/2 -translate-y-1/2 z-[11] h-7 w-7 !rounded-[9px] opacity-60"
+                className="dots-btn print:hidden absolute top-1/2 -translate-y-1/2 z-[11] h-7 w-7 !rounded-[9px] opacity-0"
                 style={{ insetInlineEnd: 9 }}><MoreHorizontal className="h-4 w-4" strokeWidth={3} aria-hidden="true" /></button>
             )}
             {grip(h, "end", 7)}
