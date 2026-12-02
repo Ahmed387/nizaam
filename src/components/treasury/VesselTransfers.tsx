@@ -19,6 +19,7 @@ import { rpcErrorText } from "@/lib/rpcError";
 import { loadAllPaymentMethods, vesselTransferFee, type PaymentMethodOption } from "@/lib/paymentMethods";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { Repeat } from "lucide-react";
+import { FilterPortal } from "@/components/documents/FilterPortal";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { amountIn, dayIn, hasAny, searchHas } from "@/lib/listFilter";
 import { useUserOptions } from "@/lib/docUsers";
@@ -133,7 +134,7 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
   );
 }
 
-export function VesselTransfersTable({ branchId, canCancel, onPeriod }: { branchId: string; canCancel: boolean; onPeriod?: (from: string, to: string) => void }) {
+export function VesselTransfersTable({ branchId, canCancel, onPeriod, filterSlot }: { branchId: string; canCancel: boolean; onPeriod?: (from: string, to: string) => void; filterSlot?: HTMLElement | null }) {
   const [rows, setRows] = useState<any[]>([]);
   const [labels, setLabels] = useState<Record<string, string>>({});
   const [cancelRow, setCancelRow] = useState<any | null>(null);
@@ -171,7 +172,7 @@ export function VesselTransfersTable({ branchId, canCancel, onPeriod }: { branch
   return (
     <div className="space-y-2">
       {total > 0 && <div className="text-xs text-muted-foreground">إجمالي عمولات التحويل بين الأوعية: <b className="text-warning">{formatEGP(total)}</b></div>}
-      <UnifiedDocumentFilters
+      <FilterPortal slot={filterSlot}><UnifiedDocumentFilters
         title="التحويلات بين الأوعية" noun="تحويل" shown={{ from: shown.length ? 1 : 0, to: shown.length, total: shown.length }}
         value={af} onChange={setAf} onReset={() => setAf(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(af)}
         searchLabel="بحث برقم المستند" searchPlaceholder="VT00012" showAmount showNotes
@@ -185,7 +186,7 @@ export function VesselTransfersTable({ branchId, canCancel, onPeriod }: { branch
         customField={(d, set) => (<>
           <UnifiedDocumentFilters.Field label="من وعاء"><UnifiedDocumentFilters.Select value={d.fromBranch} options={vesselOpts} onChange={(v) => set({ fromBranch: v })} ariaLabel="من وعاء" /></UnifiedDocumentFilters.Field>
           <UnifiedDocumentFilters.Field label="إلى وعاء"><UnifiedDocumentFilters.Select value={d.toBranch} options={vesselOpts} onChange={(v) => set({ toBranch: v })} ariaLabel="إلى وعاء" /></UnifiedDocumentFilters.Field>
-        </>)} />
+        </>)} /></FilterPortal>
       <DataTable rows={shown} empty={hasAny(af) ? "مفيش تحويلات بالفلتر ده" : "مفيش تحويلات بين الأوعية"}
         columns={[
           { key: "doc_number", header: "الرقم", render: (r: any) => <span className="font-mono text-primary">{r.doc_number ?? "—"}</span> },

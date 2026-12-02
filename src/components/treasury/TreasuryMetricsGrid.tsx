@@ -1,7 +1,10 @@
 import type { TreasuryDetail } from "@/lib/treasuryVessels";
 import { useMemo } from "react";
 import { PermCard } from "@/contexts/PermCustomize";
-import { ArrowDownCircle, ArrowUpCircle, Landmark, Scale } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, ChevronDown, Landmark, Scale } from "lucide-react";
+import { useState } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FinancialAmount } from "@/components/FinancialAmount";
 import { MetricHint } from "@/components/ui/MetricHint";
 
@@ -73,9 +76,19 @@ interface Props {
   afterBalance?: React.ReactNode;
   /** false = the vessel cards are not drawn here (the branch till shows them in the one «الأوعية» card) */
   showChannels?: boolean;
+  /** each vessel with its balance now: the arrow beside the balance title picks which ones the big number adds up (default: the cash drawer) */
+  vesselBalances?: { value: string; label: string; balance: number }[];
 }
 
-export function TreasuryMetricsGrid({ cumulativeBalance, openingBalance, periodRows, channels, loading, lowThresholdAlert, onPick, afterBalance, showChannels = true }: Props) {
+export function TreasuryMetricsGrid({ cumulativeBalance, openingBalance, periodRows, channels, loading, lowThresholdAlert, onPick, afterBalance, showChannels = true, vesselBalances }: Props) {
+  const [picked, setPicked] = useState<string[]>(["cash"]);
+  const choices = vesselBalances ?? [];
+  const allPicked = choices.length > 0 && choices.every((c) => picked.includes(c.value));
+  const chosen = choices.filter((c) => picked.includes(c.value));
+  const shownBalance = !choices.length || allPicked ? cumulativeBalance : Math.round(chosen.reduce((t, c) => t + c.balance, 0) * 100) / 100;
+  const heroLabel = !choices.length || allPicked ? "رصيد الخزنة دلوقتي (كل الأوعية)"
+    : chosen.length === 1 ? `رصيد الخزنة — ${chosen[0].label}${chosen[0].value === "cash" ? " (الدرج)" : ""}` : chosen.length === 0 ? "رصيد الخزنة — لا وعاء" : `رصيد الخزنة — ${chosen.length} أوعية`;
+  const toggle = (v: string) => setPicked((p) => (p.includes(v) ? p.filter((x) => x !== v) : [...p, v]));
   const pick = (p: TreasuryPick) => (onPick ? () => onPick(p) : undefined);
   const { overall, byChannel } = usePeriodTotals(periodRows, channels);
 
@@ -84,7 +97,29 @@ export function TreasuryMetricsGrid({ cumulativeBalance, openingBalance, periodR
       {/* 1. Global cumulative balance — independent of filters */}
       <PermCard label="رصيد الخزنة دلوقتي (كل الأوعية)"><Clickable onPick={pick({ kind: "balance" })} title="اضغط تشوف كل حركات الخزنة من أول يوم" testId="card-balance"><div className="card-elevated p-6 text-center">
         <div className="text-sm text-muted-foreground mb-1 flex items-center justify-center gap-1 flex-wrap">
-          رصيد الخزنة دلوقتي (كل الأوعية)
+          {heroLabel}
+          {choices.length > 0 && (
+            <span onClick={stop} onKeyDown={stop}>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button type="button" data-testid="balance-vessels" aria-label="اختيار الأوعية اللي يتحسب رصيدها" className="inline-flex h-6 w-6 items-center justify-center rounded-md border bg-background hover:bg-muted"><ChevronDown className="h-4 w-4" /></button>
+                </PopoverTrigger>
+                <PopoverContent align="center" className="w-64 p-2" dir="rtl">
+                  <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 font-bold hover:bg-muted" data-testid="balance-vessel-all">
+                    <Checkbox checked={allPicked} onCheckedChange={(c) => setPicked(c ? choices.map((x) => x.value) : [])} />
+                    <span className="flex-1">جميع الأوعية</span><FinancialAmount value={cumulativeBalance} size="sm" />
+                  </label>
+                  <div className="my-1 border-t" />
+                  {choices.map((c) => (
+                    <label key={c.value} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 hover:bg-muted" data-testid={`balance-vessel-${c.value}`}>
+                      <Checkbox checked={picked.includes(c.value)} onCheckedChange={() => toggle(c.value)} />
+                      <span className="flex-1">{c.label}</span><FinancialAmount value={c.balance} size="sm" />
+                    </label>
+                  ))}
+                </PopoverContent>
+              </Popover>
+            </span>
+          )}
           <span onClick={stop}><MetricHint
             label="شرح رصيد الخزنة دلوقتي"
             meaning="صافي النقدية المتبقية فعليًا بكل أوعية هذا الفرع حتى اللحظة، ولا يتأثر بأي فلتر. الرقم السالب يعني أن المصروفات وسندات الصرف والتحويلات الصادرة المسجلة تجاوزت المقبوضات المسجلة للفرع."
@@ -93,7 +128,7 @@ export function TreasuryMetricsGrid({ cumulativeBalance, openingBalance, periodR
           /></span>
           <span className="text-xs">(من أول يوم — الفلاتر مش بتغيّره)</span>
         </div>
-        <FinancialAmount value={cumulativeBalance} size="hero" className="gradient-text font-extrabold" />
+        <FinancialAmount value={shownBalance} size="hero" className="gradient-text font-extrabold" />
         {lowThresholdAlert}
       </div></Clickable></PermCard>
 

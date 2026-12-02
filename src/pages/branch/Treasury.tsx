@@ -1,6 +1,7 @@
 import { ActionsMenu } from "@/components/table/ActionsMenu";
 import { cairoTodayDay, addDaysDay, monthStartDay } from "@/lib/cairoDate";
 import { loadMyVesselRules, methodLevel, myVesselRulesCache } from "@/lib/vesselAccess";
+import { FilterPortal } from "@/components/documents/FilterPortal";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { useDocUsers, docUserOptions, useUserOptions } from "@/lib/docUsers";
 import { amountIn, dayIn, hasAny, searchHas } from "@/lib/listFilter";
@@ -206,6 +207,8 @@ export default function Treasury() {
   // unified filter (2026-11-18): «اللي سجّل الحركة» = treasury.created_by
   const [createdBy, setCreatedBy] = useState("");
   // «التصنيف» of the movements filter: the category column of the till row (what the table shows through treasuryCategoryLabel)
+  // the page's ONE filter box: the active tab's filter is drawn in this slot (movements' own, or the tab's via FilterPortal)
+  const [filterSlot, setFilterSlot] = useState<HTMLElement | null>(null);
   const [categoryFilter, setCategoryFilter] = useState("");
   const [categoryOptions, setCategoryOptions] = useState<{ value: string; label: string }[]>([]);
   useEffect(() => {
@@ -664,6 +667,8 @@ export default function Treasury() {
     /></PermPart>
   );
 
+  const filterBox = <div><div>{ownFilter ? null : movementFilters}</div><div ref={setFilterSlot} /></div>;
+
   return (
     <BranchLayout>
       <PageHeader title="الخزينة" subtitle="عرض فقط — كل الحركات تتم عبر سندات القبض والصرف"
@@ -696,12 +701,13 @@ export default function Treasury() {
       {canSeeBalances ? (
         <TreasuryMetricsGrid
           cumulativeBalance={Number(walletBalances.total_balance)}
+          vesselBalances={channels.map((c) => ({ value: c.method, label: c.label, balance: c.method === "cash" ? Number(walletBalances.cash_balance) || 0 : Number((walletBalances as any)[`${c.method}_balance`]) || 0 }))}
           periodRows={periodRows}
           openingBalance={openingBalance}
           channels={channels}
           loading={periodLoading}
           onPick={showDetails}
-          afterBalance={ownFilter ? null : movementFilters}
+          afterBalance={filterBox}
           showChannels={false}
           lowThresholdAlert={lowThreshold > 0 && walletBalances.total_balance < lowThreshold ? (
             <div className="mt-4 flex items-center justify-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive border border-destructive/30">
@@ -715,7 +721,7 @@ export default function Treasury() {
           <div className="card-elevated p-6 mb-6 text-center text-muted-foreground">
             أرصدة الخزينة غير متاحة لدورك. يمكنك تسجيل الحركات فقط.
           </div>
-          {ownFilter ? null : movementFilters}
+          {filterBox}
         </>
       )}
 
@@ -751,11 +757,11 @@ export default function Treasury() {
         </TabsList>
 
         <TabsContent value="receipts" className="mt-4">
-          <VouchersTable branchId={branchId} type="receipt" newInHeader onPeriod={(f, t) => setVoucherPeriod((p) => (p && p.from === f && p.to === t ? p : { from: f, to: t }))} />
+          <VouchersTable branchId={branchId} type="receipt" newInHeader filterSlot={filterSlot} onPeriod={(f, t) => setVoucherPeriod((p) => (p && p.from === f && p.to === t ? p : { from: f, to: t }))} />
         </TabsContent>
 
         <TabsContent value="payments" className="mt-4">
-          <VouchersTable branchId={branchId} type="payment" newInHeader onPeriod={(f, t) => setVoucherPeriod((p) => (p && p.from === f && p.to === t ? p : { from: f, to: t }))} />
+          <VouchersTable branchId={branchId} type="payment" newInHeader filterSlot={filterSlot} onPeriod={(f, t) => setVoucherPeriod((p) => (p && p.from === f && p.to === t ? p : { from: f, to: t }))} />
         </TabsContent>
 
 
@@ -878,7 +884,7 @@ export default function Treasury() {
         </TabsContent>
 
         <TabsContent value="transfers" className="mt-4">
-          <UnifiedDocumentFilters
+          <FilterPortal slot={filterSlot}><UnifiedDocumentFilters
             title="التحويلات بين الفروع" noun="تحويل" shown={{ from: transfersShown.length ? 1 : 0, to: transfersShown.length, total: transfersShown.length }}
             value={tf} onChange={setTf} onReset={() => setTf(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(tf)}
             searchLabel="بحث (رقم العملية، السبب، الفرع)" searchPlaceholder="رقم العملية أو السبب..."
@@ -897,7 +903,7 @@ export default function Treasury() {
               <UnifiedDocumentFilters.Field label="الاتجاه">
                 <UnifiedDocumentFilters.Select value={d.fromBranch} options={[{ value: "out", label: "↗ صادر" }, { value: "in", label: "↘ وارد" }]} onChange={(v) => set({ fromBranch: v })} ariaLabel="الاتجاه" />
               </UnifiedDocumentFilters.Field>
-            )} />
+            )} /></FilterPortal>
           <DataTable permPage="treasury" permTable="transfers" loading={loading} rows={transfersShown} indexColumn
             onRowClick={(r: any) => setViewTransfer(r)}
             columns={[
@@ -960,7 +966,7 @@ export default function Treasury() {
             ]} />
         </TabsContent>
         <TabsContent value="vessel_transfers" className="mt-4">
-          {branchId && <VesselTransfersTable branchId={branchId} canCancel={canInBranch("vessel_transfers.create", branchId)} onPeriod={(f, t) => setVoucherPeriod((p) => (p && p.from === f && p.to === t ? p : { from: f, to: t }))} />}
+          {branchId && <VesselTransfersTable filterSlot={filterSlot} branchId={branchId} canCancel={canInBranch("vessel_transfers.create", branchId)} onPeriod={(f, t) => setVoucherPeriod((p) => (p && p.from === f && p.to === t ? p : { from: f, to: t }))} />}
         </TabsContent>
 
         <TabsContent value="vessel_counts" className="mt-4">

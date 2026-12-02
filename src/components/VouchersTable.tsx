@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { FilterPortal } from "@/components/documents/FilterPortal";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { useDocUsers, docUserOptions } from "@/lib/docUsers";
 import { PermCard, PermPart } from "@/contexts/PermCustomize";
@@ -49,6 +50,8 @@ const METHOD_KEY: Record<string, string> = { كاش: "cash", محفظة: "vodafo
 interface Props {
   /** tells the page the period of this table's filter (the Treasury cards follow it) */
   onPeriod?: (from: string, to: string) => void;
+  /** the page's single filter slot: the filter is drawn there instead of above this table */
+  filterSlot?: HTMLElement | null;
   branchId?: string;
   type?: VoucherType; // undefined => show all
   adminAllBranches?: boolean;
@@ -61,7 +64,7 @@ interface Props {
   newInHeader?: boolean;
 }
 
-export function VouchersTable({ branchId, type, adminAllBranches, tenantId, initialFrom, initialTo, onlyDeductedFromProfit, newInHeader, onPeriod }: Props) {
+export function VouchersTable({ branchId, type, adminAllBranches, tenantId, initialFrom, initialTo, onlyDeductedFromProfit, newInHeader, onPeriod, filterSlot }: Props) {
   const { isAdmin, user, profile, isOwner, can } = useAuth();
   const [rows, setRows] = useState<Voucher[]>([]);
   const [cats, setCats] = useState<VoucherCategory[]>([]);
@@ -380,8 +383,8 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
         </div>
       )}
 
-      <div className="card-elevated p-4 space-y-3">
-        {part("filters", (
+      <div className={filterSlot ? "space-y-3" : "card-elevated p-4 space-y-3"}>
+        <FilterPortal slot={filterSlot}>{part("filters", (
         <UnifiedDocumentFilters
           title={type === "receipt" ? "سندات القبض" : type === "payment" ? "سندات الصرف" : "السندات"}
           noun="سند"
@@ -429,7 +432,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
               </UnifiedDocumentFilters.Field>
             )}
           </>)}
-        />))}
+        />))}</FilterPortal>
         {canAdd && !newInHeader && (
           <div className="flex justify-end pt-2 border-t">
             <Button size="sm" onClick={() => setDialogOpen(true)} className="gap-2">
