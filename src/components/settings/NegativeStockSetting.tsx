@@ -14,14 +14,14 @@ export function NegativeStockSetting() {
     const { error } = await supabase.from("branches").update({ allow_negative_stock: v } as any).eq("id", id);
     if (error) return toast.error(error.message);
     setRows((r) => r.map((x) => (x.id === id ? { ...x, allow_negative_stock: v } : x)));
-    toast.success(v ? "مسموح البيع بالسالب في الفرع ده" : "البيع بالسالب اتقفل في الفرع ده");
+    toast.success(v ? "مسموح البيع بالسالب في هذا الفرع" : "البيع بالسالب تم إغلاقه في هذا الفرع");
   };
   return (
     <div className="space-y-2">
-      <div className="font-bold">البيع بالسالب (من بضاعة مورد مجاور لحد ما بضاعة الفرع توصل)</div>
+      <div className="font-bold">البيع بالسالب (من بضاعة مورد مجاور حتى بضاعة الفرع توصل)</div>
       <p className="text-xs text-muted-foreground">
-        لو مسموح: الفاتورة بتتعمل والكمية بتبقى بالسالب، والتكلفة بتتحسب مؤقتاً بآخر سعر شراء للصنف.
-        أول ما البضاعة توصل (فاتورة شراء أو تحويل)، السالب بيتسوّى لوحده والتكلفة والربح بيتصححوا على سعر الشراء الفعلي.
+إذا كان مسموحاً: تُنشأ الفاتورة وتصبح الكمية بالسالب، وتُحتسب التكلفة مؤقتاً بآخر سعر شراء للصنف.
+        بمجرد أن البضاعة توصل (فاتورة شراء أو تحويل)، السالب بيتسوّى تلقائياً والتكلفة والربح يتم تصحيحه على سعر الشراء الفعلي.
       </p>
       {rows.map((b) => (
         <label key={b.id} className="flex items-center justify-between rounded-lg border border-border px-3 py-2">

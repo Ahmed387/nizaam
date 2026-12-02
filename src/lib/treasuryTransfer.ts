@@ -8,7 +8,7 @@ export function receiveSplit(sent: number, received: number | string, note = "")
   const s = Math.round((Number(sent) || 0) * 100) / 100;
   const r = Math.round((Number(received) || 0) * 100) / 100;
   const returned = Math.round((s - r) * 100) / 100;
-  if (!(r >= 0) || r > s) return { received: r, returned, error: `المبلغ لازم يكون بين 0 و ${s}`, needsNote: false };
+  if (!(r >= 0) || r > s) return { received: r, returned, error: `المبلغ يجب أن يكون بين 0 و ${s}`, needsNote: false };
   const needsNote = returned > 0;
   return { received: r, returned, error: needsNote && !note.trim() ? "اكتب سبب الفرق" : null, needsNote };
 }
@@ -26,7 +26,7 @@ export function moneyTransferState(r: {
   return "pending";
 }
 export const MONEY_TRANSFER_STATE_LABEL: Record<MoneyTransferState, string> = {
-  waiting: "مستني موافقة المالك", refused: "المالك رفضه", cancelled: "اتلغى من المرسل",
+  waiting: "مستني موافقة المالك", refused: "المالك رفضه", cancelled: "تم إلغاء من المرسل",
   rejected: "مرفوض", confirmed: "مؤكد", pending: "بانتظار الاستلام",
 };
 /** the sender may still edit / cancel it (0285): not received, not refused, not cancelled */

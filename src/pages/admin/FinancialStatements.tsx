@@ -78,8 +78,8 @@ export default function FinancialStatements({ embedded }: { embedded?: boolean }
               </select>
             </div>
             <div className="flex flex-wrap gap-1">
-              <Button size="sm" variant="ghost" onClick={() => preset(monthStart(today), today)}>الشهر ده</Button>
-              <Button size="sm" variant="ghost" onClick={() => preset(lastMonth.from, lastMonth.to)}>الشهر اللي فات</Button>
+              <Button size="sm" variant="ghost" onClick={() => preset(monthStart(today), today)}>هذا الشهر</Button>
+              <Button size="sm" variant="ghost" onClick={() => preset(lastMonth.from, lastMonth.to)}>الشهر الذي فات</Button>
               <Button size="sm" variant="ghost" onClick={() => preset(`${today.slice(0, 4)}-01-01`, today)}>من أول السنة</Button>
             </div>
             {tab === "analysis" && (
@@ -87,7 +87,7 @@ export default function FinancialStatements({ embedded }: { embedded?: boolean }
                 <div className="space-y-1">
                   <Label>قارن بـ</Label>
                   <select className="h-10 rounded-md border bg-background px-3 text-sm" value={cmpMode} onChange={(e) => setCmpMode(e.target.value as any)}>
-                    <option value="prev">الفترة اللي قبلها ({prev.from} → {prev.to})</option>
+                    <option value="prev">الفترة التي قبلها ({prev.from} → {prev.to})</option>
                     <option value="custom">فترة أنا أختارها</option>
                   </select>
                 </div>
@@ -99,7 +99,7 @@ export default function FinancialStatements({ embedded }: { embedded?: boolean }
                 )}
               </div>
             )}
-            {!valid && <div className="w-full text-sm text-destructive">الفترة غلط — «من» لازم يكون قبل «إلى».</div>}
+            {!valid && <div className="w-full text-sm text-destructive">الفترة خطأ — «من» يجب أن يكون قبل «إلى».</div>}
           </CardContent>
         </Card>
 

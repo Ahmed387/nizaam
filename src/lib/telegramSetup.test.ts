@@ -22,13 +22,13 @@ describe("tgSetupSteps — the platform owner's 4 steps for one company", () => 
   });
 
   it("documents need the group: blocked until it is linked", () => {
-    expect(tgSetupSteps(base)[2].blocked).toBe("اربط الجروب الأول");
+    expect(tgSetupSteps(base)[2].blocked).toBe("اربط المجموعة الأول");
     expect(tgSetupSteps({ ...base, group_linked: true })[2].blocked).toBeNull();
   });
 
   it("the daily report needs the owner's Telegram and the plan", () => {
     expect(tgSetupSteps(base)[3].blocked).toBe("اربط تليجرام صاحب الشركة الأول");
-    expect(tgSetupSteps({ ...base, tg_linked: true, plan_daily_report: false })[3].blocked).toBe("باقة الشركة مافيهاش التقرير اليومي");
+    expect(tgSetupSteps({ ...base, tg_linked: true, plan_daily_report: false })[3].blocked).toBe("باقة الشركة ليس فيها التقرير اليومي");
     expect(tgSetupSteps({ ...base, tg_linked: true })[3].blocked).toBeNull();
   });
 
@@ -39,7 +39,7 @@ describe("tgSetupSteps — the platform owner's 4 steps for one company", () => 
   });
 
   it("no saved mobile: the owner step says so (WhatsApp will ask whom to send to)", () => {
-    expect(tgSetupSteps({ ...base, owner_phone: null })[1].hint).toContain("مفيش موبايل");
+    expect(tgSetupSteps({ ...base, owner_phone: null })[1].hint).toContain("لا يوجد موبايل");
     expect(tgSetupSteps(base)[1].hint).toContain("01012345678");
   });
 

@@ -47,7 +47,7 @@ export function useVoucherActions(onDone: () => void) {
     try {
       const { data, error } = await (supabase.rpc as any)("change_voucher_category", { p_voucher: catTarget.id, p_category: catNew, p_reason: catReason.trim() || null });
       if (error) throw error;
-      toast.success(`اتغير تصنيف ${data?.voucher ?? ""} من «${data?.from ?? "—"}» إلى «${data?.to ?? ""}»${data?.entry ? " — واتسجل قيد إعادة التبويب" : ""}`);
+      toast.success(`تم تغيير تصنيف ${data?.voucher ?? ""} من «${data?.from ?? "—"}» إلى «${data?.to ?? ""}»${data?.entry ? " — وسُجّل قيد إعادة التبويب" : ""}`);
       setCatTarget(null);
       onDone();
     } catch (e: any) { toast.error(e?.message ?? "تعذر تغيير التصنيف"); } finally { setCatBusy(false); }
@@ -81,13 +81,13 @@ export function useVoucherActions(onDone: () => void) {
           <DialogHeader><DialogTitle>تغيير تصنيف السند {catTarget?.voucher_number}</DialogTitle></DialogHeader>
           <div className="space-y-3 text-sm">
             <p className="text-muted-foreground">
-              المبلغ والتاريخ والخزنة ما بيتغيروش. لو التصنيف الجديد على حساب مختلف، بيتسجل قيد إعادة تبويب بتاريخ السند، وربح شهر السند بيتغير.
+              المبلغ والتاريخ والخزينة ما لا يتغيرون. لو التصنيف الجديد على حساب مختلف، يتم تسجيل قيد إعادة تبويب بتاريخ السند، وربح شهر السند يتم تغييره.
             </p>
             <div>التصنيف الحالي: <b>{catList.find((c) => c.id === catTarget?.category_id)?.name ?? "—"}</b> — المبلغ: <b>{formatEGP(Number(catTarget?.amount ?? 0))}</b></div>
             <div>
               <Label>التصنيف الجديد</Label>
               <Select value={catNew} onValueChange={setCatNew}>
-                <SelectTrigger><SelectValue placeholder="اختار التصنيف" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="اختر التصنيف" /></SelectTrigger>
                 <SelectContent>
                   {catList.filter((c) => (c as any).is_active !== false && c.id !== catTarget?.category_id).map((c) => (
                     <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
@@ -109,9 +109,9 @@ export function useVoucherActions(onDone: () => void) {
           <div className="space-y-2 py-2">
             <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs leading-relaxed">
               <b>إلغاء السند ≠ حذف السند.</b><br />
-              السند هيفضل ظاهر في الجدول بحالة <b>«ملغي»</b> مع سبب الإلغاء واسم اللي ألغاه — للتدقيق والمراجعة.<br />
-              <b>أثره المحاسبي على الخزينة هيترجع تلقائياً</b> على يوم السند نفسه.<br />
-              لو السند ده سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها هتتلغي معاه</b> والفاتورة ترجع مفتوحة بالمبلغ ده. ولو سند رد فلوس فاتورة ملغاة، الفلوس ترجع تحت حساب العميل.
+              السند سيبقى ظاهر في الجدول بحالة <b>«ملغي»</b> مع سبب الإلغاء واسم من ألغاه — للتدقيق والمراجعة.<br />
+              <b>أثره المحاسبي على الخزينة سيعود تلقائياً</b> على يوم السند نفسه.<br />
+              لو هذا السند سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها سيتم إلغاؤه معه</b> والفاتورة تعود مفتوحة بهذا المبلغ. ولو سند رد أموال فاتورة ملغاة، الأموال تعود تحت حساب العميل.
             </div>
             <Label>سبب الإلغاء *</Label>
             <Textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} />

@@ -54,7 +54,7 @@ export function InternalBranchBadge({ id, name, className = "" }: { id?: string 
   if (!br) return null;
   return (
     <span className={`ms-1 inline-flex shrink-0 items-center rounded-full border border-primary/40 bg-primary/10 px-1.5 py-0 text-[10px] font-bold leading-4 text-primary align-middle whitespace-nowrap ${className}`}
-          title={`حساب فرع من فروعنا: ${br} — بيعه بيتحسب «بين الفروع» في تقرير الشركة`} data-testid="internal-badge">
+          title={`حساب فرع من فروعنا: ${br} — بيعه يتم احتسابه «بين الفروع» في تقرير الشركة`} data-testid="internal-badge">
       فرع داخلي
     </span>
   );

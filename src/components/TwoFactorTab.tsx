@@ -63,7 +63,7 @@ export function TwoFactorTab() {
   };
 
   const removeFactor = async (id: string) => {
-    if (!(await confirmAlert({ title: "تأكيد إلغاء المصادقة الثنائية؟ ده هيقلل من حماية حسابك.", description: "ده هيقلل حماية حسابك.", confirmLabel: "أيوه، الغيها", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if (!(await confirmAlert({ title: "تأكيد إلغاء المصادقة الثنائية؟ هذا سيقلّل من حماية حسابك.", description: "هذا سيقلّل حماية حسابك.", confirmLabel: "نعم، الغيها", cancelLabel: "لا، اتركها", tone: "danger" }))) return;
     const { error } = await supabase.auth.mfa.unenroll({ factorId: id });
     if (error) return toast.error(error.message);
     toast.success("تم إلغاء التفعيل");
@@ -109,7 +109,7 @@ export function TwoFactorTab() {
       ) : qrDataUrl ? (
         <div className="space-y-4 p-4 rounded-lg bg-surface-2">
           <div className="text-center">
-            <p className="text-sm mb-3">١) امسح الكود ده بتطبيق المصادقة على موبايلك:</p>
+            <p className="text-sm mb-3">١) امسح هذا الكود بتطبيق المصادقة على موبايلك:</p>
             <img src={qrDataUrl} alt="QR Code" className="mx-auto rounded bg-white p-2" />
             <details className="mt-2 text-xs text-muted-foreground">
               <summary className="cursor-pointer">أو اكتب المفتاح يدويًا</summary>
@@ -117,7 +117,7 @@ export function TwoFactorTab() {
             </details>
           </div>
           <div>
-            <Label>٢) اكتب الكود اللي ظاهر في التطبيق</Label>
+            <Label>٢) اكتب الكود الذي ظاهر في التطبيق</Label>
             <Input
               dir="ltr"
               maxLength={6}

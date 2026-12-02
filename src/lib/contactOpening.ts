@@ -31,8 +31,8 @@ export function openingValueOf(form: OpeningForm): number {
 export function openingProblem(form: OpeningForm): string | null {
   if (form.amount.trim() === "") return null;
   const a = num(form.amount);
-  if (!Number.isFinite(a)) return "الرصيد الافتتاحي لازم يكون رقم";
-  if (a < 0) return "اكتب المبلغ من غير سالب واختار مدين أو دائن";
+  if (!Number.isFinite(a)) return "الرصيد الافتتاحي يجب أن يكون رقم";
+  if (a < 0) return "اكتب المبلغ دون إشارة سالب، واختر مدين أو دائن";
   return null;
 }
 
@@ -41,14 +41,14 @@ export function openingChanged(form: OpeningForm, current: number | null | undef
 }
 
 const sideText = (v: number, fmt: (n: number) => string) =>
-  v === 0 ? "صفر" : `${fmt(Math.abs(v))} ${v > 0 ? "مدين (لنا عنده)" : "دائن (علينا له)"}`;
+  v === 0 ? "صفر" : `${fmt(Math.abs(v))} ${v > 0 ? "مدين (لنا لديه)" : "دائن (علينا له)"}`;
 
 /** one line under the field: what will be posted */
 export function openingEffect(form: OpeningForm, current: number | null | undefined, fmt: (n: number) => string): string | null {
   if (openingProblem(form) || !openingChanged(form, current)) return null;
   const now = Number(current ?? 0) || 0;
   const next = openingValueOf(form);
-  return `${sideText(now, fmt)} ← ${sideText(next, fmt)} — هيتسجل الفرق بس: ${fmt(Math.abs(next - now))}`;
+  return `${sideText(now, fmt)} ← ${sideText(next, fmt)} — سيتم تسجيل الفرق فقط: ${fmt(Math.abs(next - now))}`;
 }
 
 export async function saveContactOpening(contactId: string, form: OpeningForm): Promise<{ error: string | null }> {

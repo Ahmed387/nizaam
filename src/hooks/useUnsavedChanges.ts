@@ -49,10 +49,10 @@ export function useUnsavedChanges(isDirty: boolean, message: string) {
       e.preventDefault();
       e.stopPropagation();
       void confirmAlert({
-        title: "لسه فيه بيانات مش متسجلة",
+        title: "توجد بيانات غير مسجلة بعد",
         description: message,
-        confirmLabel: "أيوه، اخرج وسيبها",
-        cancelLabel: "لأ، كمّل شغلي",
+        confirmLabel: "نعم، اخرج وسيبها",
+        cancelLabel: "لا، كمّل شغلي",
         tone: "warning",
       }).then((ok) => {
         if (!ok) return;

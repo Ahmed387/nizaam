@@ -677,7 +677,7 @@ function BulkEditDialog({ open, onClose, selectedIds, cats, onSaved }: {
 
           {(fields.use_cost || fields.use_selling || fields.use_market) && (
             <div className="p-3 rounded-md border border-warning/40 bg-warning/5">
-              <Label className="text-sm">سبب تعديل الأسعار (10 أحرف على الأقل — بيتسجل في سجل الأسعار)</Label>
+              <Label className="text-sm">سبب تعديل الأسعار (10 أحرف على الأقل — يتم تسجيل في سجل الأسعار)</Label>
               <Input value={fields.reason} onChange={(e) => setFields({ ...fields, reason: e.target.value })} placeholder="مثال: زيادة أسعار المورد" className="mt-1.5" />
             </div>
           )}

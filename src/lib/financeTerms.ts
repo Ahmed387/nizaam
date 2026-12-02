@@ -15,7 +15,7 @@ export const FINANCE_TERMS = {
   receivables: { ar: "الذمم المدينة", en: "Accounts Receivable" },
   payables: { ar: "الذمم الدائنة", en: "Accounts Payable" },
   cash: { ar: "النقدية", en: "Cash" },
-  distributableCash: { ar: "الكاش المتاح للتوزيع", en: "Distributable Cash" },
+  distributableCash: { ar: "النقد المتاح للتوزيع", en: "Distributable Cash" },
   equity: { ar: "حقوق الملكية", en: "Equity" },
   capital: { ar: "رأس المال", en: "Capital" },
   drawings: { ar: "المسحوبات", en: "Drawings" },

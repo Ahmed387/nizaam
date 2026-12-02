@@ -60,7 +60,7 @@ export default function AccountsDebitCredit() {
     <ConditionalLayout variant={branchId ? "branch" : "admin"}>
       <PageHeader
         title="أرصدة الحسابات — مدين / دائن"
-        subtitle="رصيد كل حساب (صافي العميل والمورد) آخر يوم التاريخين — زي تقرير «أرصدة الحسابات بتاريخ سابق» في سهل"
+        subtitle="رصيد كل حساب (صافي العميل والمورد) آخر يوم التاريخين — مثل تقرير «أرصدة الحسابات بتاريخ سابق» في سهل"
         actions={<Button variant="outline" onClick={exportExcel} disabled={!rows.length}><FileSpreadsheet className="w-4 h-4 ml-1" /> تصدير Excel</Button>}
       />
       <div className="mb-3 flex flex-wrap items-end gap-3">

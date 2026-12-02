@@ -15,7 +15,7 @@ async function decode(blob: Blob): Promise<{ draw: (ctx: CanvasRenderingContext2
   }
   const url = URL.createObjectURL(blob);
   try {
-    const img: HTMLImageElement = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("الصورة دي مش بتتفتح")); i.src = url; });
+    const img: HTMLImageElement = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("هذه الصورة لا يتم فتحها")); i.src = url; });
     return { w: img.naturalWidth, h: img.naturalHeight, draw: (c, w, h) => c.drawImage(img, 0, 0, w, h) };
   } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
 }
@@ -26,7 +26,7 @@ const encode = (canvas: HTMLCanvasElement, type: string, q: number) =>
 /** Shrink a photo to the product policy. Returns a .webp (or .jpg) File named after the original. */
 export async function shrinkProductImage(input: Blob, name = "image"): Promise<File> {
   const src = await decode(input);
-  if (!src.w || !src.h) throw new Error("الصورة فاضية");
+  if (!src.w || !src.h) throw new Error("الصورة فارغة");
   let dim: number = PRODUCT_IMAGE.maxDim;
   let best: Blob | null = null;
   let type = "image/webp";
@@ -36,7 +36,7 @@ export async function shrinkProductImage(input: Blob, name = "image"): Promise<F
     const canvas = document.createElement("canvas");
     canvas.width = w; canvas.height = h;
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("المتصفح مش قادر يصغّر الصورة");
+    if (!ctx) throw new Error("المتصفح غير قادر يصغّر الصورة");
     ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); // transparent PNG → white, not black (JPEG fallback)
     src.draw(ctx, w, h);
     for (let q: number = PRODUCT_IMAGE.quality; q >= PRODUCT_IMAGE.minQuality - 1e-9; q -= 0.1) {
@@ -46,7 +46,7 @@ export async function shrinkProductImage(input: Blob, name = "image"): Promise<F
     }
     dim = Math.round(dim * 0.75);
   }
-  if (!best) throw new Error("الصورة لسه كبيرة بعد التصغير");
+  if (!best) throw new Error("ما زالت الصورة كبيرة بعد التصغير");
   const base = name.replace(/^.*[\\/]/, "").replace(/\.[^.]+$/, "") || "image";
   return new File([best], `${base}.${type === "image/webp" ? "webp" : "jpg"}`, { type: best.type, lastModified: Date.now() });
 }

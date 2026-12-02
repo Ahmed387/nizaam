@@ -16,13 +16,13 @@ describe("partial count (0271)", () => {
   it("labels the count in the sessions list", () => {
     expect(scopeLabel(null)).toBe("جرد كامل");
     expect(scopeLabel({ mode: "words", words: "غسالة", count: 40 })).toBe("جرد جزئي: «غسالة» — 40 صنف");
-    expect(scopeLabel({ mode: "moved", from: "2026-11-14", to: "2026-11-19", count: 60 })).toBe("جرد جزئي: اتحركت من 2026-11-14 لـ 2026-11-19 — 60 صنف");
+    expect(scopeLabel({ mode: "moved", from: "2026-11-14", to: "2026-11-19", count: 60 })).toBe("جرد جزئي: تم تحريك من 2026-11-14 لـ 2026-11-19 — 60 صنف");
     expect(scopeLabel({ mode: "items", count: 5 })).toBe("جرد جزئي: أصناف مختارة — 5 صنف");
   });
   it("refuses an empty choice", () => {
     expect(partialProblem("words", [], { words: "" })).toContain("اكتب");
     expect(partialProblem("moved", ["1"], { from: "2026-11-19", to: "2026-11-14" })).toContain("قبل");
-    expect(partialProblem("items", [], {})).toContain("مفيش أصناف");
+    expect(partialProblem("items", [], {})).toContain("لا توجد أصناف");
     expect(partialProblem("items", ["1"], {})).toBeNull();
   });
 });

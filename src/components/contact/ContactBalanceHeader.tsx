@@ -17,7 +17,7 @@ export function ContactBalanceHeader({ customer, supplier, scopeLabel }: { custo
         <div className="text-sm text-muted-foreground">الرصيد الحالى{scopeLabel ? ` — ${scopeLabel}` : ""}</div>
         <div className="mt-1 text-3xl font-extrabold tabular-nums" dir="ltr">{kind === "zero" ? "0" : formatEGP(Math.abs(net))}</div>
       </div>
-      <div className={`text-lg font-bold ${netTone(net)}`}>{kind === "zero" ? "مسدد" : kind === "debit" ? "مدين — لنا عنده" : "دائن — علينا له"}</div>
+      <div className={`text-lg font-bold ${netTone(net)}`}>{kind === "zero" ? "مسدد" : kind === "debit" ? "مدين — لنا لديه" : "دائن — علينا له"}</div>
     </div>
   );
 }

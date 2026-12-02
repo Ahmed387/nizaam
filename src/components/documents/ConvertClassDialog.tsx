@@ -27,9 +27,9 @@ interface PlanRow {
   voucher_id?: string | null;
 }
 
-const REASONS = ["اتسجلت غلط وقت الإدخال", "الدفع اتأجل", "الفلوس اتدفعت يوم الفاتورة فعلاً", "تصحيح بعد مراجعة الخزنة"];
+const REASONS = ["تم تسجيل خطأ وقت الإدخال", "الدفع تأجّل", "الأموال تم دفعها يوم الفاتورة فعلاً", "تصحيح بعد مراجعة الخزينة"];
 const n = (v: unknown) => Number(v) || 0;
-const methodLabel = (m?: string | null) => (PAYMENT_METHOD_LABELS as Record<string, string>)[m ?? "cash"] ?? m ?? "كاش";
+const methodLabel = (m?: string | null) => (PAYMENT_METHOD_LABELS as Record<string, string>)[m ?? "cash"] ?? m ?? "نقدي";
 
 /**
  * «تحويل لنقدي / تحويل لآجل» (owner decision 2026-10-16, migration 0093). The class is what the money says, so the
@@ -146,20 +146,20 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
           </DialogTitle>
           <DialogDescription>
             {target === "cash"
-              ? "الفاتورة تتسدد كلها فلوس بتاريخها: الدفعات اللي اتسجلت عليها بعدين تتنقل ليومها، والباقي دفعة جديدة يوم الفاتورة."
-              : "دفعات يوم الفاتورة تتلغي على يومها (السند يروح «الملغاة» بسببه)، والمبلغ يبقى على الحساب."}
+              ? "الفاتورة تُسدَّد كلها أموال بتاريخها: الدفعات التي تم تسجيلها عليها لاحقاً تُنقل ليومها، والباقي دفعة جديدة يوم الفاتورة."
+              : "دفعات يوم الفاتورة تُلغى في يومها (ويذهب السند إلى «الملغاة» بسببها)، ويبقى المبلغ على الحساب."}
           </DialogDescription>
         </DialogHeader>
 
         {loading && !rows ? (
-          <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> بنحسب اللي هيحصل...</div>
+          <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> جارٍ حساب ما سيحدث...</div>
         ) : (
           <div className="space-y-3">
             {!single && rows && (
               <div className="flex flex-wrap gap-2 text-xs">
-                <span className="rounded-full bg-success/10 text-success px-2 py-0.5 font-bold">{ok.length} هتتحول</span>
+                <span className="rounded-full bg-success/10 text-success px-2 py-0.5 font-bold">{ok.length} سيتم تحويل</span>
                 {skipped.length > 0 && <span className="rounded-full bg-muted px-2 py-0.5">{skipped.length} هي أصلاً {target === "cash" ? "نقدي" : "آجل"}</span>}
-                {errors.length > 0 && <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 font-bold">{errors.length} مينفعش</span>}
+                {errors.length > 0 && <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 font-bold">{errors.length} لا يمكن</span>}
               </div>
             )}
 
@@ -172,12 +172,12 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
                 <div className="font-bold">الإجمالي</div>
                 {target === "cash" ? (
                   <>
-                    {totals.moved > 0 && <Line label="دفعات تتنقل ليوم الفاتورة (نفس السند)" value={totals.moved} />}
+                    {totals.moved > 0 && <Line label="دفعات تُنقل ليوم الفاتورة (نفس السند)" value={totals.moved} />}
                     {totals.newAmount > 0 && <Line label="دفعات جديدة بتاريخ الفاتورة" value={totals.newAmount} strong />}
-                    {totals.fee > 0 && <Line label="عمولة التحويل (مصروف — بتقلل الربح)" value={totals.fee} warn />}
+                    {totals.fee > 0 && <Line label="عمولة التحويل (مصروف — تقلّل الربح)" value={totals.fee} warn />}
                   </>
                 ) : (
-                  <Line label="دفعات تتلغي على يومها" value={totals.voided} strong />
+                  <Line label="دفعات تُلغى على يومها" value={totals.voided} strong />
                 )}
               </div>
             )}
@@ -186,7 +186,7 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
               <div className="rounded-lg border p-3">
                 <PaymentMethodPicker amount={totals.newAmount} value={pay} onChange={setPay} showTransferFrom label="طريقة الدفعة الجديدة" direction={docType === "invoice" ? "in" : "out"} />
                 {!single && pay.method !== "cash" && (
-                  <p className="mt-2 text-[11px] text-muted-foreground">إيصال التحويل لكل فاتورة يترفع بعد كده من 📎 على سندها.</p>
+                  <p className="mt-2 text-[11px] text-muted-foreground">إيصال التحويل لكل فاتورة يُرفع بعد ذلك من 📎 على سندها.</p>
                 )}
               </div>
             )}
@@ -196,17 +196,17 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
                 <div>
                   <Label>السبب *</Label>
                   <Select value={reasonPick} onValueChange={setReasonPick}>
-                    <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختار السبب" /></SelectTrigger>
+                    <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر السبب" /></SelectTrigger>
                     <SelectContent>
                       {REASONS.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}
-                      <SelectItem value="__other">سبب تاني…</SelectItem>
+                      <SelectItem value="__other">سبب آخر…</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 {reasonPick === "__other" && (
                   <div>
                     <Label>اكتب السبب *</Label>
-                    <Input className="mt-1.5" value={reasonText} onChange={(e) => setReasonText(e.target.value)} placeholder="ليه بتحولها؟" />
+                    <Input className="mt-1.5" value={reasonText} onChange={(e) => setReasonText(e.target.value)} placeholder="له تحوّلها؟" />
                   </div>
                 )}
               </div>
@@ -215,7 +215,7 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
             {totals.hard && (
               <label className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2 text-xs cursor-pointer">
                 <Checkbox checked={ackWarn} onCheckedChange={(v) => setAckWarn(!!v)} className="mt-0.5" />
-                <span>قريت التحذيرات اللي فوق ومتأكد — كمّل.</span>
+                <span>قريت التحذيرات التي فوق ومتأكد — كمّل.</span>
               </label>
             )}
           </div>
@@ -225,7 +225,7 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>رجوع</Button>
           <Button onClick={save} disabled={!canSave}>
             {saving && <Loader2 className="w-4 h-4 animate-spin ms-1" />}
-            {ok.length ? confirmLabel : "مفيش حاجة تتحول"}
+            {ok.length ? confirmLabel : "لا شيء تتحول"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -266,10 +266,10 @@ function PlanCard({ r, target }: { r: PlanRow; target: ClassTarget }) {
             </>
           ) : (
             (r.voids ?? []).map((v) => (
-              <div key={v.id} className="font-semibold">يتلغي {v.voucher ?? "سند الدفعة"} ({formatEGP(n(v.amount))} {methodLabel(v.method)}) على يومه {formatDate(v.day)}</div>
+              <div key={v.id} className="font-semibold">يُلغى {v.voucher ?? "سند الدفعة"} ({formatEGP(n(v.amount))} {methodLabel(v.method)}) على يومه {formatDate(v.day)}</div>
             ))
           )}
-          <div className="text-muted-foreground">خزنة الفرع آخر يوم {formatDate(r.date!)}: {formatEGP(n(r.till_before))} ← {formatEGP(n(r.till_after))}</div>
+          <div className="text-muted-foreground">خزينة الفرع آخر يوم {formatDate(r.date!)}: {formatEGP(n(r.till_before))} ← {formatEGP(n(r.till_after))}</div>
           {(r.warnings ?? []).map((w, i) => (
             <div key={i} className={`flex items-start gap-1 ${w.level === "warning" ? "text-warning font-semibold" : "text-info"}`}>
               {w.level === "warning" ? <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" /> : <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />}

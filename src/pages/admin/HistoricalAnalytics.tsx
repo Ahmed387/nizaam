@@ -443,7 +443,7 @@ export default function HistoricalAnalytics({ embedded = false }: { embedded?: b
 
   const DOC_LABEL: Record<string, string> = {
     sales: "فاتورة بيع", purchases: "فاتورة شراء",
-    sales_returns: "مرتجع بيع", purchase_returns: "مرتجع شراء",
+    sales_returns: "مردود بيع", purchase_returns: "مردود شراء",
   };
 
   const doExport = () => {
@@ -567,8 +567,8 @@ export default function HistoricalAnalytics({ embedded = false }: { embedded?: b
         ) : !invoices.length && !vouchers.length ? (
           <div className="rounded-2xl border border-dashed p-12 text-center space-y-3">
             <History className="w-10 h-10 mx-auto text-muted-foreground" />
-            <div className="font-semibold">الأرشيف فاضي</div>
-            <p className="text-sm text-muted-foreground">ارفع ملفات الإكسيل التاريخية لكل فرع عشان تشوف التحليلات.</p>
+            <div className="font-semibold">الأرشيف فارغ</div>
+            <p className="text-sm text-muted-foreground">ارفع ملفات الإكسيل التاريخية لكل فرع لأن ترى التحليلات.</p>
             <Button onClick={() => setUploadOpen(true)}><Upload className="w-4 h-4 ml-1" /> رفع أول ملف</Button>
           </div>
         ) : (
@@ -577,15 +577,15 @@ export default function HistoricalAnalytics({ embedded = false }: { embedded?: b
             <TooltipProvider delayDuration={100}>
               <div key={`kpi-${branch}-${year}-${pay}`} className="grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-5">
                 <KpiCard index={0} tone="emerald" icon={<TrendingUp className="w-4 h-4" />} title="صافي المبيعات"
-                  info="إجمالي فواتير البيع مخصوماً منها مرتجعات البيع."
+                  info="إجمالي فواتير البيع مخصوماً منها مردودات البيع."
                   value={formatEGP(k.netSales)}
                   sub={`${formatNumber(k.salesCount)} فاتورة`}
-                  badge={`مرتجع مستبعد ${formatEGP(k.sRetTotal)}`} />
+                  badge={`مردود مستبعد ${formatEGP(k.sRetTotal)}`} />
                 <KpiCard index={1} tone="sky" icon={<TrendingDown className="w-4 h-4" />} title="صافي المشتريات"
-                  info="إجمالي فواتير الشراء مخصوماً منها مرتجعات الشراء."
+                  info="إجمالي فواتير الشراء مخصوماً منها مردودات الشراء."
                   value={formatEGP(k.netPurch)}
                   sub={`${formatNumber(k.purchCount)} فاتورة`}
-                  badge={`مرتجع شراء ${formatEGP(k.pRetTotal)}`} />
+                  badge={`مردود شراء ${formatEGP(k.pRetTotal)}`} />
                 <KpiCard index={2} tone="indigo" icon={<Coins className="w-4 h-4" />} title="مجمل الربح الحقيقي"
                   info="أرباح فواتير البيع الفعلية فقط."
                   value={formatEGP(k.gross)}
@@ -728,7 +728,7 @@ export default function HistoricalAnalytics({ embedded = false }: { embedded?: b
               <TabsContent value="suppliers" className="mt-3 overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-muted/60">
-                    <tr>{["المورد", "إجمالي المشتريات", "المرتجعات", "الصافي", "المسدد", "المديونية المتبقية", "المساهمة"].map((h) => <th key={h} className="px-2 py-2 text-right">{h}</th>)}</tr>
+                    <tr>{["المورد", "إجمالي المشتريات", "المردودات", "الصافي", "المسدد", "المديونية المتبقية", "المساهمة"].map((h) => <th key={h} className="px-2 py-2 text-right">{h}</th>)}</tr>
                   </thead>
                   <tbody>
                     {topSuppliers.map((r) => (

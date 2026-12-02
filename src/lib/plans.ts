@@ -15,11 +15,11 @@ export const limitText = (n: number | null | undefined) => (n == null ? "بلا 
 
 export function statusLabel(s: string | null | undefined): string {
   switch (s) {
-    case "active": return "شغال";
-    case "ending": return "قرب يخلص";
+    case "active": return "نشط";
+    case "ending": return "قارب على الانتهاء";
     case "grace": return "فترة سماح";
-    case "expired": return "خلص — للعرض بس";
-    default: return "مفيش اشتراك";
+    case "expired": return "انتهى — للعرض فقط";
+    default: return "لا يوجد اشتراك";
   }
 }
 
@@ -59,6 +59,6 @@ export function periodEnd(start: string, cycle: Cycle): string | null {
 export function countdownText(daysLeft: number | null | undefined): string {
   if (daysLeft == null) return "مفتوح";
   if (daysLeft > 0) return `باقي ${daysLeft} يوم`;
-  if (daysLeft === 0) return "بيخلص النهارده";
-  return `خلص من ${-daysLeft} يوم`;
+  if (daysLeft === 0) return "ينتهي اليوم";
+  return `انتهى منذ ${-daysLeft} يوم`;
 }

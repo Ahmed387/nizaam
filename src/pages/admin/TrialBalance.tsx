@@ -51,7 +51,7 @@ export default function TrialBalance() {
   return (
     <AdminLayout>
       <div dir="rtl" className="text-right space-y-6">
-        <PageHeader title={fin("trialBalance")} subtitle="أرصدة كل الحسابات — المدين (Debit) لازم يساوي الدائن (Credit)" />
+        <PageHeader title={fin("trialBalance")} subtitle="أرصدة كل الحسابات — المدين (Debit) يجب أن يساوي الدائن (Credit)" />
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">

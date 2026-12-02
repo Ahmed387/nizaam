@@ -47,7 +47,7 @@ export function PayTypeFields({ payType, dailyWage, onChange }: {
 
 interface PendingRow { employee_id: string; name: string; branch_id: string; day: string; state: DailyState; status: string | null; units: number; amount: number }
 
-/** الأيام المستنية لموظف يومي (أو لكل يوميين الفرع): حضور مش متسجل / مستني الصرف + صرف كل يوم. */
+/** الأيام المستنية لموظف يومي (أو لكل يوميين الفرع): حضور مش مسجَّل / مستني الصرف + صرف كل يوم. */
 export function DailyPendingList({ branchId, employeeId, canPay, onPaid }: {
   branchId?: string | null; employeeId?: string | null; canPay: boolean; onPaid?: () => void;
 }) {
@@ -66,7 +66,7 @@ export function DailyPendingList({ branchId, employeeId, canPay, onPaid }: {
   return (
     <div className="space-y-2" data-testid="daily-pending">
       {err && <div className="text-sm text-destructive">{err}</div>}
-      {!err && rows.length === 0 && <div className="text-sm text-muted-foreground">مفيش أيام مستنية — كل الأيام اتسجل حضورها واتصرفت.</div>}
+      {!err && rows.length === 0 && <div className="text-sm text-muted-foreground">لا توجد أيام معلّقة — كل الأيام سُجّل حضورها وصُرفت.</div>}
       {rows.map((r) => (
         <div key={`${r.employee_id}-${r.day}`} className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2 text-sm">
           {!employeeId && <b className="min-w-[120px]">{r.name}</b>}
@@ -86,7 +86,7 @@ export function DailyPendingList({ branchId, employeeId, canPay, onPaid }: {
   );
 }
 
-/** صرف يومية يوم واحد: أجر اليوم بالحضور + بونص / جزاء اليوم ده − خصم سلف (اختياري) = الصافي. */
+/** صرف يومية يوم واحد: أجر اليوم بالحضور + بونص / جزاء هذا اليوم − خصم سلف (اختياري) = الصافي. */
 export function PayDailyDialog({ employeeId, name, day, branchId, onClose, onDone }: {
   employeeId: string; name: string; day: string; branchId?: string | null; onClose: () => void; onDone: () => void;
 }) {
@@ -109,7 +109,7 @@ export function PayDailyDialog({ employeeId, name, day, branchId, onClose, onDon
 
   const submit = async () => {
     if (!pv) return;
-    if (gross <= 0) return toast.error("مفيش أجر لليوم ده");
+    if (gross <= 0) return toast.error("لا يوجد أجر لليوم هذا");
     if (n(adv) > n(pv.advance_remaining) + 0.009) return toast.error("خصم السلف أكبر من رصيد السلف");
     if (n(adv) > gross) return toast.error("خصم السلف أكبر من اليومية");
     const { validateTransferPayment } = await import("@/lib/paymentMethods");
@@ -131,7 +131,7 @@ export function PayDailyDialog({ employeeId, name, day, branchId, onClose, onDon
       await logAudit({ userId: user!.id, userName: profile?.name ?? "", branchId: branchId ?? null, action: "CREATE", entity: "daily_wage",
         entityId: data as unknown as string, details: { employee: name, day, net } } as any);
     } catch { /* never blocks the payment */ }
-    toast.success(`اتصرفت يومية ${name} — ${formatEGP(net)}`);
+    toast.success(`تم صرف يومية ${name} — ${formatEGP(net)}`);
     onDone();
   };
 
@@ -140,14 +140,14 @@ export function PayDailyDialog({ employeeId, name, day, branchId, onClose, onDon
       <DialogContent className="max-w-md max-h-[92vh] overflow-y-auto">
         <DialogHeader><DialogTitle>صرف يومية {name} — {dayText(day)}</DialogTitle></DialogHeader>
         {err && <div className="text-sm text-destructive">{err}</div>}
-        {!pv && !err && <div className="text-sm text-muted-foreground">بيحسب…</div>}
+        {!pv && !err && <div className="text-sm text-muted-foreground">يحسب…</div>}
         {pv && (
           <div className="space-y-3 text-sm">
             <div className="rounded-lg bg-surface-2 p-3 space-y-1">
               <div className="flex justify-between"><span>أجر اليوم</span><b className="tabular-nums">{formatEGP(n(pv.daily_wage))}</b></div>
-              <div className="flex justify-between"><span>الحضور: {STATUS_AR[pv.status] ?? "—"}{pv.paid_extra ? " (يوم إجازته واتحسب)" : ""}</span><b className="tabular-nums">× {n(pv.units)}</b></div>
-              {recB > 0 && <div className="flex justify-between text-success"><span>بونص متسجل اليوم ده</span><b>+ {formatEGP(recB)}</b></div>}
-              {recP > 0 && <div className="flex justify-between text-destructive"><span>جزاء متسجل اليوم ده</span><b>− {formatEGP(recP)}</b></div>}
+              <div className="flex justify-between"><span>الحضور: {STATUS_AR[pv.status] ?? "—"}{pv.paid_extra ? " (يوم إجازته واحتُسب)" : ""}</span><b className="tabular-nums">× {n(pv.units)}</b></div>
+              {recB > 0 && <div className="flex justify-between text-success"><span>بونص مسجَّل هذا اليوم</span><b>+ {formatEGP(recB)}</b></div>}
+              {recP > 0 && <div className="flex justify-between text-destructive"><span>جزاء مسجَّل هذا اليوم</span><b>− {formatEGP(recP)}</b></div>}
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div><Label className="text-success">بونص (+)</Label><Input type="number" min={0} value={bonus} onChange={(e) => setBonus(e.target.value)} className="mt-1" /></div>
@@ -155,13 +155,13 @@ export function PayDailyDialog({ employeeId, name, day, branchId, onClose, onDon
               <div><Label>من السلفة</Label><Input type="number" min={0} value={adv} onChange={(e) => setAdv(e.target.value)} className="mt-1" title={`رصيد السلف ${formatEGP(n(pv.advance_remaining))}`} /></div>
             </div>
             <div><Label>ملاحظات (اختياري)</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1" /></div>
-            <div className="rounded-lg bg-primary/10 p-3 flex justify-between text-base"><span className="font-bold">الصافي من الخزنة</span><b className="tabular-nums text-primary" data-testid="daily-net">{formatEGP(net)}</b></div>
+            <div className="rounded-lg bg-primary/10 p-3 flex justify-between text-base"><span className="font-bold">الصافي من الخزينة</span><b className="tabular-nums text-primary" data-testid="daily-net">{formatEGP(net)}</b></div>
             {net > 0 && <PaymentMethodPicker amount={net} value={pm} onChange={setPm} direction="out" />}
           </div>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>إغلاق</Button>
-          <Button onClick={submit} disabled={!pv || saving}>{saving ? "بيصرف…" : "صرف"}</Button>
+          <Button onClick={submit} disabled={!pv || saving}>{saving ? "يصرف…" : "صرف"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -182,10 +182,10 @@ export function DailyWagesHistory({ employeeId, canCancel, refreshKey }: { emplo
     if (!reason?.trim()) return;
     const { error } = await supabase.rpc("cancel_daily_wage" as any, { p_id: r.id, p_reason: reason.trim() } as any);
     if (error) return toast.error(error.message);
-    toast.success("اتلغت اليومية والفلوس رجعت للخزنة");
+    toast.success("أُلغيت اليومية والفلوس عادت للخزينة");
     load();
   };
-  if (!rows.length) return <div className="text-sm text-muted-foreground">لسه مفيش يوميات اتصرفت.</div>;
+  if (!rows.length) return <div className="text-sm text-muted-foreground">لا توجد يوميات مصروفة حتى الآن.</div>;
   return (
     <div className="space-y-1 text-sm" data-testid="daily-history">
       {rows.map((r) => (

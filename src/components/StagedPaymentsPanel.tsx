@@ -155,8 +155,8 @@ export function StagedPaymentsPanel({
         <Info className="w-4 h-4 text-warning shrink-0 mt-0.5" />
         <div>
           <b>الوضع الحالي: تعديل معلّق</b> — أي إضافة/تعديل/حذف على الدفعات
-          هيتم فقط لما تدوس <b>«حفظ التعديلات»</b> فوق. لو دوست «إلغاء» كل شي هيتلغي
-          ومحاسبتش الخزنة ولا رصيد العميل.
+          سيتم فقط عندما تدوس <b>«حفظ التعديلات»</b> فوق. لو دوست «إلغاء» كل شي سيتم إلغاؤه
+ولا تؤثر على الخزينة ولا على رصيد العميل.
         </div>
       </div>
 
@@ -654,8 +654,8 @@ export function StagedPaymentsPanel({
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-2 text-sm">
               <div>
-                هيتم <b>تسجيل الحذف كتعديل معلّق</b>. لن ينفذ فعلياً على الخزنة إلا بعد الضغط
-                على «حفظ التعديلات» فوق. تقدر تتراجع بضغطة.
+                سيتم <b>تسجيل الحذف كتعديل معلّق</b>. لن ينفذ فعلياً على الخزينة إلا بعد الضغط
+                على «حفظ التعديلات» فوق. يمكنك أن تتراجع بضغطة.
               </div>
               {deleteTarget && (
                 <div className="bg-muted/50 rounded-lg p-3 text-xs space-y-1 font-semibold">
@@ -865,7 +865,7 @@ function PaymentFormDialog({
               <Textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="مثال: طريقة الدفع كانت غلط..."
+                placeholder="مثال: طريقة الدفع كانت خاطئة..."
                 className="min-h-[70px]"
               />
             </div>

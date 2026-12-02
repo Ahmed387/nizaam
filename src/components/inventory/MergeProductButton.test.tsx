@@ -27,7 +27,7 @@ const PREVIEW = {
 
 const show = () => render(<MemoryRouter><MergeProductButton sku="1412" name="سخان ميكانيكال باكرة تحكم 50 لتر هيرو" me={{ documents: 40, quantity: 38 }} /></MemoryRouter>);
 
-describe("«دمج صنف تاني» (0298)", () => {
+describe("«دمج صنف آخر» (0298)", () => {
   beforeEach(() => {
     auth.isOwner = true;
     rpc.mockReset();
@@ -41,12 +41,12 @@ describe("«دمج صنف تاني» (0298)", () => {
   it("is the owner's only", () => {
     auth.isOwner = false;
     show();
-    expect(screen.queryByRole("button", { name: /دمج صنف تاني/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /دمج صنف آخر/ })).toBeNull();
   });
 
   it("lists similar codes, previews with the chosen min level, then confirms the same call with p_apply", async () => {
     show();
-    fireEvent.click(screen.getByRole("button", { name: /دمج صنف تاني/ }));
+    fireEvent.click(screen.getByRole("button", { name: /دمج صنف آخر/ }));
     await screen.findByRole("button", { name: /سخان ميكانيكال 50 لتر هيرو عادى/ });
     expect(document.body.textContent).toContain("اسمها قريب");
     expect(rpc).toHaveBeenCalledWith("merge_product_candidates", { p_sku: "1412", p_query: null });
@@ -61,7 +61,7 @@ describe("«دمج صنف تاني» (0298)", () => {
     }));
     expect(await screen.findByText("مارس 2026")).toBeInTheDocument();
     expect(screen.getByText("سطور فواتير بيع")).toBeInTheDocument();
-    expect(screen.getByText(/273 هيتحط في خانة «الكود القديم»/)).toBeInTheDocument();
+    expect(screen.getByText(/273 سيوضع في خانة «الكود القديم»/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "تأكيد الدمج" }));
     await waitFor(() => expect(rpc).toHaveBeenLastCalledWith("merge_products", expect.objectContaining({ p_apply: true, p_from_sku: "273" })));
   });
@@ -69,13 +69,13 @@ describe("«دمج صنف تاني» (0298)", () => {
   it("a refused preview shows why and offers no confirm", async () => {
     rpc.mockImplementation((name: string) => name === "merge_product_candidates"
       ? Promise.resolve({ data: CANDS, error: null })
-      : Promise.resolve({ data: { ...PREVIEW, ok: false, problems: [{ kind: "distributed", text: "الدمج هيغيّر تكلفة مبيعات في شهر أرباحه اتوزعت على الشركاء: 2026-03" }] }, error: null }));
+      : Promise.resolve({ data: { ...PREVIEW, ok: false, problems: [{ kind: "distributed", text: "الدمج هيغيّر تكلفة مبيعات في شهر أرباحه تم توزيعها على الشركاء: 2026-03" }] }, error: null }));
     show();
-    fireEvent.click(screen.getByRole("button", { name: /دمج صنف تاني/ }));
+    fireEvent.click(screen.getByRole("button", { name: /دمج صنف آخر/ }));
     fireEvent.click(await screen.findByRole("button", { name: /سخان ميكانيكال 50 لتر هيرو عادى/ }));
-    fireEvent.click(screen.getByRole("button", { name: "اعكس (مين يفضل)" }));
+    fireEvent.click(screen.getByRole("button", { name: "اعكس (مين يبقى)" }));
     fireEvent.click(screen.getByRole("button", { name: "معاينة قبل الدمج" }));
-    expect(await screen.findByText(/أرباحه اتوزعت على الشركاء/)).toBeInTheDocument();
+    expect(await screen.findByText(/أرباحه تم توزيعها على الشركاء/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "تأكيد الدمج" })).toBeNull();
     expect(rpc).toHaveBeenCalledWith("merge_products", expect.objectContaining({ p_from_sku: "1412", p_into_sku: "273" }));
   });

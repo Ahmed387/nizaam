@@ -174,7 +174,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
   };
 
   const deleteItem = async (id: string) => {
-    if (!(await confirmAlert({ title: "حذف هذا الصنف؟", description: "الخطوة دي مش هتترجع تاني — متأكد؟", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if (!(await confirmAlert({ title: "حذف هذا الصنف؟", description: "لا يمكن التراجع عن هذه الخطوة — هل أنت متأكد؟", confirmLabel: "نعم، امسح", cancelLabel: "لا، اتركها", tone: "danger" }))) return;
     const { error } = await supabase.from("price_list_items").delete().eq("id", id);
     if (error) return toast.error(error.message);
     setItems((prev) => prev.filter((i) => i.id !== id));
@@ -186,8 +186,8 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
     const ok = await confirmAlert({
       title: "مسح قائمة الأسعار؟",
       description: `هل تريد حذف بيانات قائمة أسعار ${supplierName} لإعادة رفعها من جديد؟ لن يتأثر أي مورد آخر.`,
-      confirmLabel: "أيوه، امسح القائمة",
-      cancelLabel: "لأ، سيبها",
+      confirmLabel: "نعم، امسح القائمة",
+      cancelLabel: "لا، اتركها",
       tone: "danger",
     });
     if (!ok) return;
@@ -374,7 +374,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
       const noSell = parsed.filter((p) => !(Number(p.suggested_sell_price) > 0)).length;
       if (noSell > 0) {
         toast.warning(
-          `${noSell} صنف بدون سعر بيع في الملف — استخدم "تعديل جماعي للأسعار %" بعد الحفظ لإضافة هامش الربح واحتساب سعر الكاشير.`
+          `${noSell} صنف بدون سعر بيع في الملف — استخدم "تعديل جماعي للأسعار %" بعد الحفظ لإضافة هامش الربح واحتساب سعر أمين الصندوق.`
         );
       }
     } catch (e: any) {
@@ -583,7 +583,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>تعديل اسم المورد</DialogTitle>
-            <DialogDescription>الاسم الجديد هيظهر في كل الأماكن المرتبطة بالقائمة</DialogDescription>
+            <DialogDescription>الاسم الجديد سيظهر في كل الأماكن المرتبطة بالقائمة</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label>اسم المورد</Label>
@@ -601,7 +601,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>تعديل الصنف</DialogTitle>
-            <DialogDescription>تقدر تعدل الاسم أو الموديل أو الفئة أو الأسعار</DialogDescription>
+            <DialogDescription>يمكنك أن تعدل الاسم أو الموديل أو الفئة أو الأسعار</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2 space-y-1.5">
@@ -672,7 +672,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
               <Label>القيمة ({bulkMode === "percent" ? "مثال: 2 للزيادة 2% أو -2 للتخفيض" : "مثال: 50 أو -50"})</Label>
               <Input type="number" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} placeholder={bulkMode === "percent" ? "2" : "50"} />
             </div>
-            <p className="text-xs text-muted-foreground">هيتم التعديل على {bulkTargets().length} صنف.</p>
+            <p className="text-xs text-muted-foreground">سيتم التعديل على {bulkTargets().length} صنف.</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setBulkOpen(false)}>إلغاء</Button>
@@ -707,7 +707,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>حذف المورد؟</AlertDialogTitle>
-            <AlertDialogDescription>لا يمكن التراجع. لو فيه منتجات مرتبطة احذفها أولاً.</AlertDialogDescription>
+            <AlertDialogDescription>لا يمكن التراجع. لو توجد منتجات مرتبطة احذفها أولاً.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>إلغاء</AlertDialogCancel>

@@ -169,7 +169,7 @@ export function BackupTab() {
         a.download = `${folderName}.zip`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-        toast.success(`اتحمّل ${names.length} ملف في ${folderName}.zip`, { id: t });
+        toast.success(`تم تحميل ${names.length} ملف في ${folderName}.zip`, { id: t });
       } catch (e: any) {
         toast.error(e?.message ?? "تعذر التحميل", { id: t });
       }
@@ -249,7 +249,7 @@ export function BackupTab() {
         if ((data as any)?.partial) continue; // big backup: the next call continues where it stopped
         break;
       }
-      toast.success(action === "pull" ? "النسخة نزلت على السيستم — تقدر تفحصها أو تنزّلها أو تستعيدها" : "النسخة اترفعت على Google Drive");
+      toast.success(action === "pull" ? "تم تنزيل النسخة إلى النظام — يمكنك فحصها أو تنزيلها أو استعادتها" : "تم رفع النسخة إلى Google Drive");
       loadHistory();
       loadSettings();
     } catch (e: any) {
@@ -376,7 +376,7 @@ export function BackupTab() {
                   <AlertDialogHeader>
                     <AlertDialogTitle>فك ربط Google Drive؟</AlertDialogTitle>
                     <AlertDialogDescription>
-                      النسخ الجاية هتفضل على السيستم بس. النسخ اللي على الـ Drive بتاعك مش هتتمسح.
+                      النسخ القادمة ستبقى على النظام فقط. أما النسخ الموجودة على Drive الخاص بك فلن تُحذف.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -427,7 +427,7 @@ export function BackupTab() {
                           نزّلها من Drive
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent side="top">ترجّع النسخة على السيستم عشان تفحصها أو تنزّلها أو تستعيدها</TooltipContent>
+                      <TooltipContent side="top">يعيد النسخة إلى النظام لتفحصها أو تنزّلها أو تستعيدها</TooltipContent>
                     </Tooltip>
                   )}
                   {backupPlace(row) === "system" && settings?.drive_connected && (
@@ -438,7 +438,7 @@ export function BackupTab() {
                           ارفعها على Drive
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent side="top">ترفعها دلوقتي بدل ما تستنى الرفع الأوتوماتيك</TooltipContent>
+                      <TooltipContent side="top">ترفعها الآن بدلاً من انتظار الرفع التلقائي</TooltipContent>
                     </Tooltip>
                   )}
                   <Tooltip>

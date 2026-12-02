@@ -53,7 +53,7 @@ export async function fetchDocMeta(refs: { table: string | null | undefined; id:
 
 /** payment options of the movement lists (wallets of any name count as «محفظة») */
 export const MOVEMENT_PAYMENT_OPTIONS = [
-  { value: "cash", label: "كاش" },
+  { value: "cash", label: "نقدي" },
   { value: "instapay", label: "انستاباي" },
   { value: "vodafone", label: "محفظة" },
   { value: "bank", label: "بنكي" },

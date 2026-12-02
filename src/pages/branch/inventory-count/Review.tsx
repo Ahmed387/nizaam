@@ -64,19 +64,19 @@ export default function Review() {
   };
 
   const backToCount = async () => {
-    const why = window.prompt("ليه بترجّعه للعد؟ (هيظهر في ملاحظات الجرد)") ?? "";
+    const why = window.prompt("له بترجّعه للعد؟ (سيظهر في ملاحظات الجرد)") ?? "";
     setSaving(true);
     const { error } = await (supabase.rpc as any)("return_inventory_session", { p_session: sessionId, p_reason: why });
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error));
-    toast.success("الجرد رجع للعد");
+    toast.success("الجرد عاد للعد");
     navigate(`/branch/${branchId}/inventory-count`);
   };
 
   if (!allowed) {
     return (
       <ConditionalLayout title="جرد الفرع">
-        <div className="card-elevated p-8 text-center text-muted-foreground">المراجعة محتاجة صلاحية «جرد المخزن ← يعدل» في الفرع ده (من الإعدادات ← الموظفين).</div>
+        <div className="card-elevated p-8 text-center text-muted-foreground">المراجعة محتاجة صلاحية «جرد المخزن ← يعدل» في هذا الفرع (من الإعدادات ← الموظفين).</div>
       </ConditionalLayout>
     );
   }
@@ -90,7 +90,7 @@ export default function Review() {
       actions={
         <div className="flex gap-2 flex-wrap">
           <Button variant="outline" onClick={backToCount} disabled={saving || loading || sess?.status !== "reviewing"} className="gap-2">
-            <Undo2 className="w-4 h-4" /> رجّعه للعد
+            <Undo2 className="w-4 h-4" /> أعده للعد
           </Button>
           <Button onClick={send} disabled={saving || loading || sess?.status !== "reviewing"} className="gap-2">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}

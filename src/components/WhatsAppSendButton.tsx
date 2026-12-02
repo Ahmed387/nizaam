@@ -57,13 +57,13 @@ export function WhatsAppSendButton({ phone, contactId, canSavePhone, buildText, 
     const text = buildText();
     if (!pdf) { window.open(waLink(to, text), "_blank", "noopener"); return; }
     const w = window.open("", "_blank");
-    try { if (w) w.document.body.innerHTML = '<p dir="rtl" style="font-family:sans-serif;padding:24px">بنجهز الفاتورة PDF… ثواني وواتساب هيفتح</p>'; } catch { /* another origin */ }
+    try { if (w) w.document.body.innerHTML = '<p dir="rtl" style="font-family:sans-serif;padding:24px">جارٍ تجهيز ملف PDF للفاتورة… لحظات ويُفتح واتساب</p>'; } catch { /* another origin */ }
     setBusy(true);
     const el = pdf.element();
     const ready = el && pdf.tenantId
       ? pdfLinkFor(el, pdf.tenantId, pdf.kind, pdf.docId).then((url) => withPdfLink(text, url, pdf.label))
-      : Promise.reject(new Error("الفاتورة مش ظاهرة على الشاشة"));
-    ready.catch((e: any) => { toast.error(`${e?.message ?? "الـ PDF ما اتعملش"} — هتتبعت الرسالة من غير الـ PDF`); return text; })
+      : Promise.reject(new Error("الفاتورة غير ظاهرة على الشاشة"));
+    ready.catch((e: any) => { toast.error(`${e?.message ?? "تعذّر إنشاء ملف PDF"} — سيتم إرسال الرسالة بدونه`); return text; })
       .then((final) => {
         const link = waLink(to, final);
         if (w && !w.closed) { w.opener = null; w.location.href = link; } else window.open(link, "_blank", "noopener");
@@ -78,46 +78,46 @@ export function WhatsAppSendButton({ phone, contactId, canSavePhone, buildText, 
 
   const goFix = () => {
     setMode(null);
-    toast.info(`سجّل رقم موبايل ${party} واحفظ — هترجع للفاتورة لوحدك`);
+    toast.info(`سجّل رقم موبايل ${party} واحفظ — ستعود للفاتورة تلقائياً`);
     nav(fixPath!);
   };
 
   const sendTyped = async () => {
-    if (!typedOk) return toast.error("اكتب رقم موبايل صحيح — زي 01001234567");
+    if (!typedOk) return toast.error("اكتب رقم موبايل صحيح — مثل 01001234567");
     send(typedOk);
     setMode(null);
     if (save && canSavePhone && contactId) {
       const { error } = await supabase.rpc("save_contact" as any, { p_id: contactId, p_data: { phone: typed.trim() } } as any);
-      if (error) toast.error(`اتبعت، بس الرقم ما اتحفظش في ملف ${party}: ${error.message}`);
-      else toast.success(`الرقم اتحفظ في ملف ${party}`);
+      if (error) toast.error(`تم إرساله، فقط الرقم ما لم يتم حفظه في ملف ${party}: ${error.message}`);
+      else toast.success(`الرقم تم حفظه في ملف ${party}`);
     }
   };
 
   return (
     <>
       <Button variant="outline" onClick={click} disabled={busy} data-ready={highlight ? "1" : undefined}
-        title={saved ? `يفتح واتساب على محادثة ${party} والرسالة مكتوبة — دوس «إرسال»` : `مفيش رقم موبايل صالح ${toParty}`}
+        title={saved ? `يفتح واتساب على محادثة ${party} والرسالة مكتوبة — اضغط «إرسال»` : `لا يوجد رقم موبايل صالح ${toParty}`}
         className={`border-success text-success hover:bg-success/10 transition-shadow ${highlight ? "ring-4 ring-success/40 animate-pulse" : ""}`}>
         {busy ? <Loader2 className="w-4 h-4 ml-1 animate-spin" /> : <MessageCircle className="w-4 h-4 ml-1" />}
-        {busy ? "بنجهز الـ PDF…" : who === "supplier" ? "ابعت للمورد واتساب" : "ابعت للعميل واتساب"}
+        {busy ? "جارٍ تجهيز ملف PDF…" : who === "supplier" ? "أرسل للمورد واتساب" : "أرسل للعميل واتساب"}
       </Button>
 
       <Dialog open={mode === "problem"} onOpenChange={(o) => !o && setMode(null)}>
         <DialogContent className="max-w-sm animate-in fade-in-0 zoom-in-95 duration-200" dir="rtl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><PhoneOff className="w-5 h-5 text-warning" /> مش هينفع نبعت {toParty} واتساب دلوقتي</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><PhoneOff className="w-5 h-5 text-warning" /> لا يمكن نبعت {toParty} واتساب الآن</DialogTitle>
             <DialogDescription asChild>
               <div className="space-y-2 text-sm" data-testid="wa-problem">
-                <p>{problem?.text ?? "مفيش رقم موبايل متسجل في ملفه."}</p>
-                <p>الواتساب بيفتح على محادثة {party} برقم موبايله، فلازم الرقم يتسجل في ملف {party} الأول.</p>
+                <p>{problem?.text ?? "لا يوجد رقم موبايل مسجَّل في ملفه."}</p>
+                <p>الواتساب يفتح على محادثة {party} برقم موبايله، فلازم الرقم يُسجَّل في ملف {party} الأول.</p>
                 {canGoFix
-                  ? <p className="text-foreground">دوس «سجّل رقمه في ملفه»: هتروح لصفحة {party} وخانة التليفون مفتوحة، وبعد الحفظ هترجع هنا وتبعت.</p>
-                  : <p className="text-foreground">مش من صلاحيتك تعدّل ملف {party} — اطلب من المدير يسجّل رقمه، أو اكتب الرقم وابعت المرة دي.</p>}
+                  ? <p className="text-foreground">اضغط «سجّل رقمه في ملفه»: هتروح لصفحة {party} وخانة التليفون مفتوحة، وبعد الحفظ ستعود هنا وتبعت.</p>
+                  : <p className="text-foreground">غير من صلاحيتك تعدّل ملف {party} — اطلب من المدير يسجّل رقمه، أو اكتب الرقم وابعت هذه المرة.</p>}
               </div>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-2">
-            <Button type="button" variant="outline" onClick={() => setMode("type")}>اكتب الرقم وابعت المرة دي</Button>
+            <Button type="button" variant="outline" onClick={() => setMode("type")}>اكتب الرقم وابعت هذه المرة</Button>
             {canGoFix && <Button type="button" onClick={goFix} className="gap-1.5"><UserPen className="w-4 h-4" /> سجّل رقمه في ملفه</Button>}
           </DialogFooter>
         </DialogContent>
@@ -127,14 +127,14 @@ export function WhatsAppSendButton({ phone, contactId, canSavePhone, buildText, 
         <DialogContent className="max-w-sm" dir="rtl">
           <DialogHeader>
             <DialogTitle>رقم موبايل {party}</DialogTitle>
-            <DialogDescription>اكتب الرقم وواتساب هيفتح على محادثته والرسالة مكتوبة.</DialogDescription>
+            <DialogDescription>اكتب الرقم وواتساب سيفتح على محادثته والرسالة مكتوبة.</DialogDescription>
           </DialogHeader>
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); sendTyped(); }}>
             <div>
               <Label htmlFor="wa-phone">الموبايل</Label>
               <Input id="wa-phone" inputMode="tel" dir="ltr" autoFocus value={typed} onChange={(e) => setTyped(e.target.value)}
                 placeholder="01001234567" className="mt-1.5 text-left" aria-invalid={!!typed && !typedOk} />
-              {typed && !typedOk && <p className="text-xs text-destructive mt-1">الرقم ده مش موبايل — اكتبه 11 رقم يبدأ بـ 010 / 011 / 012 / 015</p>}
+              {typed && !typedOk && <p className="text-xs text-destructive mt-1">هذا الرقم غير موبايل — اكتبه 11 رقم يبدأ بـ 010 / 011 / 012 / 015</p>}
             </div>
             {canSavePhone && contactId && (
               <label className="flex items-center gap-2 text-sm">

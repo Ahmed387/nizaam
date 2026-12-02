@@ -71,7 +71,7 @@ export function ShiftAlertBar() {
       const sc = schedules[s.branch_id];
       const mine = s.cashier_id === user?.id;
       if (!mine && !isAdmin && !isOwner) continue;
-      const who = mine ? "ورديتك" : `وردية الكاشير`;
+      const who = mine ? "ورديتك" : `وردية أمين الصندوق`;
       const branch = names[s.branch_id] ? ` — فرع ${names[s.branch_id]}` : "";
       const hrs = hoursOpen(s.opened_at, now);
       const autoAt = sc?.auto_close_hours ?? 16;
@@ -82,20 +82,20 @@ export function ShiftAlertBar() {
       if (hrs >= autoAt - 1) {
         out.push({
           id: s.id, level: "danger", branchId: s.branch_id, mine,
-          title: `${who} هتتقفل تلقائيًا قريبًا${branch}`,
+          title: `${who} سيتم إغلاق تلقائيًا قريبًا${branch}`,
           body: `مفتوحة من ${Math.floor(hrs)} ساعة — القفل التلقائي بعد ${Math.max(0, Math.ceil(autoAt - hrs))} ساعة.`,
         });
       } else if (mins !== null && mins <= 0 && mins > -(sc?.close_grace_minutes ?? 60) - 240) {
         out.push({
           id: s.id, level: "danger", branchId: s.branch_id, mine,
-          title: `عدّى ميعاد قفل الفرع${branch}`,
-          body: `الفرع بيقفل ${sc?.close_time?.slice(0, 5)} — ${who} لسه مفتوحة من ${Math.floor(hrs)} ساعة.`,
+          title: `عدّى ميعاد إغلاق الفرع${branch}`,
+          body: `يُغلق الفرع في ${sc?.close_time?.slice(0, 5)} — ${who} ما زالت مفتوحة منذ ${Math.floor(hrs)} ساعة.`,
         });
       } else if (mins !== null && mins <= warnMins) {
         out.push({
           id: s.id, level: "warn", branchId: s.branch_id, mine,
-          title: `قرب ميعاد قفل الفرع${branch}`,
-          body: `فاضل ${mins} دقيقة على القفل (${sc?.close_time?.slice(0, 5)}) — جهّز قفل الوردية.`,
+          title: `قرب ميعاد إغلاق الفرع${branch}`,
+          body: `يتبقى ${mins} دقيقة على القفل (${sc?.close_time?.slice(0, 5)}) — جهّز إغلاق الوردية.`,
         });
       } else if (hrs >= remindAt) {
         out.push({
@@ -171,7 +171,7 @@ export function ShiftAlertBar() {
                 }
               >
                 <DoorClosed className="w-3.5 h-3.5 me-1" />
-                {main.mine ? "قفل الوردية" : "عرض الورديات"}
+                {main.mine ? "إغلاق الوردية" : "عرض الورديات"}
               </Button>
               {alerts.length > 1 && (
                 <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setCollapsed((c) => !c)}>

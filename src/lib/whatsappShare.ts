@@ -50,11 +50,11 @@ export function saleMessage(m: SaleMessageInput): string {
   lines.push(`فاتورة رقم ${m.number}${m.branch ? ` — ${m.branch}` : ""} — ${m.date}`);
   const shown = m.items.slice(0, 15);
   for (const it of shown) lines.push(`• ${it.name} × ${n(it.quantity)} = ${n(it.total)}`);
-  if (m.items.length > shown.length) lines.push(`• (+${m.items.length - shown.length} أصناف كمان)`);
+  if (m.items.length > shown.length) lines.push(`• (+${m.items.length - shown.length} أصناف أيضاً)`);
   lines.push(`الإجمالي: ${n(m.total)}`);
   lines.push(`المدفوع: ${n(m.paid)}`);
   lines.push(m.remaining > 0.009 ? `الباقي عليك: ${n(m.remaining)}` : "الفاتورة مدفوعة بالكامل ✅");
-  lines.push(`شكرًا لتعاملك معانا${m.company ? ` — ${m.company}` : ""}`);
+  lines.push(`شكرًا لتعاملك معنا${m.company ? ` — ${m.company}` : ""}`);
   return lines.join("\n");
 }
 
@@ -71,10 +71,10 @@ export function purchaseMessage(m: PurchaseMessageInput): string {
   lines.push(`فاتورة شراء رقم ${m.number}${m.branch ? ` — ${m.branch}` : ""} — ${m.date}`);
   const shown = m.items.slice(0, 15);
   for (const it of shown) lines.push(`• ${it.name} × ${n(it.quantity)} = ${n(it.total)}`);
-  if (m.items.length > shown.length) lines.push(`• (+${m.items.length - shown.length} أصناف كمان)`);
+  if (m.items.length > shown.length) lines.push(`• (+${m.items.length - shown.length} أصناف أيضاً)`);
   lines.push(`الإجمالي: ${n(m.total)}`);
   lines.push(`المدفوع: ${n(m.paid)}`);
-  lines.push(m.remaining > 0.009 ? `الباقي ليك: ${n(m.remaining)}` : "الفاتورة اتدفعت بالكامل ✅");
+  lines.push(m.remaining > 0.009 ? `الباقي لك: ${n(m.remaining)}` : "الفاتورة تم دفعها بالكامل ✅");
   return lines.join("\n");
 }
 

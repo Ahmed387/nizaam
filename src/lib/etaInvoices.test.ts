@@ -42,7 +42,7 @@ describe("etaTotals", () => {
 });
 
 describe("cards show their own invoices", () => {
-  // owner 2026-11-15: 33 invoices «مش متسجلة عندنا», all of suppliers not linked yet — the card filtered «missing» only and showed none
+  // owner 2026-11-15: 33 invoices «مش مسجَّلة عندنا», all of suppliers not linked yet — the card filtered «missing» only and showed none
   const docs = [
     doc({ id: "a", match: m }),
     doc({ id: "b", total: 228, vat: 28 }),
@@ -60,7 +60,7 @@ describe("cards show their own invoices", () => {
     expect(rows("not_recorded").length).toBe(t.notRecorded.count);
     expect(rows("unlinked").length).toBe(t.unlinked.count);
   });
-  it("«مش متسجلة عندنا» includes suppliers not linked; never cancelled / ignored / recorded", () => {
+  it("«غير مسجَّلة لدينا» includes suppliers not linked; never cancelled / ignored / recorded", () => {
     expect(rows("not_recorded").map(d => d.id)).toEqual(["b", "e", "f"]);
   });
   it("total / VAT cards show the valid invoices (cancelled left out)", () => {

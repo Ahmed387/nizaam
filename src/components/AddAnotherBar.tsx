@@ -20,7 +20,7 @@ export function AddAnotherBar({
   ready = true,
   label = "منتج آخر",
   hint = "— اضغط هنا لإضافة صنف جديد",
-  notReadyText = "كمّل بيانات الصنف الحالي وهيظهرلك «منتج آخر»",
+  notReadyText = "أكمل بيانات الصنف الحالي وسيظهر لك «منتج آخر»",
 }: Props) {
   const lastClickRef = useRef(0);
 

@@ -14,7 +14,7 @@ export function tgInviteCode(url: string): string | null {
 
 /** «ابعت اللينك واتساب»: to the owner's saved mobile when there is one, else WhatsApp asks whom to send to */
 export function tgWhatsappHref(url: string, ownerPhone?: string | null): string {
-  const text = `اربط تليجرامك بتقرير السيستم اليومي: افتح اللينك ده ودوس Start (اللينك شغال 15 دقيقة بس)\n${url}`;
+  const text = `اربط تليجرامك بتقرير النظام اليومي: افتح هذا الرابط ودوس Start (الرابط نشط 15 دقيقة فقط)\n${url}`;
   const to = waPhone(ownerPhone ?? null);
   return `https://wa.me/${to ?? ""}?text=${encodeURIComponent(text)}`;
 }

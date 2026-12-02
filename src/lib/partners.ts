@@ -107,15 +107,15 @@ export function partnerMoneyProblem(input: {
   source?: WithdrawSource; capitalPart?: number; cards?: { capital: number; profit: number };
 }): string | null {
   if (!(input.amount > 0)) return "اكتب المبلغ";
-  if (!input.branchId) return "اختار الفرع اللي الفلوس هتدخل / تطلع منه";
-  if (!input.date) return "اختار التاريخ";
+  if (!input.branchId) return "اختر الفرع الذي الأموال ستدخل / تخرج منه";
+  if (!input.date) return "اختر التاريخ";
   if (input.date > input.today) return "التاريخ في المستقبل";
   if (input.kind === "withdrawal" && input.cards) {
     const s = splitWithdrawal(input.amount, input.source ?? "capital", input.capitalPart ?? 0, input.cards);
     if (input.source === "split" && !((input.capitalPart ?? 0) > 0 && (input.capitalPart ?? 0) < input.amount)) {
       return "اكتب جزء رأس المال (أكبر من صفر وأقل من المبلغ)";
     }
-    if (s.capital > round2(input.cards.capital) + 0.005) return `رأس ماله ${formatEGP(input.cards.capital)} بس`;
+    if (s.capital > round2(input.cards.capital) + 0.005) return `رأس ماله ${formatEGP(input.cards.capital)} فقط`;
   }
   return null;
 }
@@ -125,7 +125,7 @@ export function withdrawalSentence(s: { capital: number; profit: number; advance
   const parts: string[] = [];
   if (s.capital > 0) parts.push(`${formatEGP(s.capital)} من رأس المال`);
   if (s.profit > 0) parts.push(`${formatEGP(s.profit)} من الربح`);
-  if (s.advance > 0) parts.push(`${formatEGP(s.advance)} سلفة (أكتر من ربحه — بتتخصم من التوزيع الجاي)`);
+  if (s.advance > 0) parts.push(`${formatEGP(s.advance)} سلفة (أكثر من ربحه — يتم خصم من التوزيع القادم)`);
   return parts.join(" + ");
 }
 
@@ -135,7 +135,7 @@ export const toFraction = (percentText: string | number) => round4(Number(percen
 /**
  * The % of the profit each partner takes (the card shows it). Active partners only. When anybody has capital it follows
  * the capital (5M + 5M → 50 / 50); with no capital recorded yet it is 0 for everybody (the distribution splits by
- * capital only — `partner_shares_for_month`), flagged `fromCapital: false` so the screen says «لسه مفيش رأس مال متسجل».
+ * capital only — `partner_shares_for_month`), flagged `fromCapital: false` so the screen says «لسه مفيش رأس مال مسجَّل».
  */
 export function profitShares(rows: Pick<PartnerCards, "partner" | "capital">[]): Record<string, { share: number; fromCapital: boolean }> {
   const active = rows.filter((r) => r.partner.is_active);
@@ -152,7 +152,7 @@ export function profitShares(rows: Pick<PartnerCards, "partner" | "capital">[]):
 
 /** How he is paid, in one line. */
 export function salaryText(p: Pick<PartnerInfo, "role_kind" | "salary_mode" | "salary_amount" | "salary_percent" | "salary_base" | "salary_when">, branchName?: string): string {
-  if (p.role_kind !== "employee_partner" || p.salary_mode === "none") return "مالوش مرتب";
+  if (p.role_kind !== "employee_partner" || p.salary_mode === "none") return "ليس له مرتب";
   if (p.salary_mode === "fixed") return `مرتب ثابت ${formatEGP(p.salary_amount)} في الشهر (مع مرتبات الموظفين)`;
   const base = p.salary_base === "branch" ? `صافي ربح ${branchName ?? "الفرع"}` : "صافي ربح الشركة";
   const when = p.salary_when === "after" ? "بعد حصص التشغيل" : "قبل حصص التشغيل";
@@ -211,8 +211,8 @@ export function suggestCountsFrom(dir: MoneyDir, day: string): string {
 export function countsFromWarning(dir: MoneyDir, day: string, chosen: string): string | null {
   if (!day || !chosen) return null;
   const s = suggestCountsFrom(dir, day);
-  if (dir === "in" && chosen < s) return `الفلوس دخلت يوم ${shortDayText(day)} — لو اتحسبت من ${monthLabel(chosen)} هياخد ربح عن أيام قبل ما الفلوس تدخل. القاعدة: من ${monthLabel(s)}.`;
-  if (dir === "out" && chosen > s) return `الفلوس طلعت يوم ${shortDayText(day)} — لو اتحسبت من ${monthLabel(chosen)} هياخد ربح ${monthLabel(s)} على فلوس خرجت. القاعدة: من ${monthLabel(s)}.`;
+  if (dir === "in" && chosen < s) return `الأموال دخلت يوم ${shortDayText(day)} — لو تم احتسابها من ${monthLabel(chosen)} سيأخذ ربح عن أيام قبل أن الأموال تدخل. القاعدة: من ${monthLabel(s)}.`;
+  if (dir === "out" && chosen > s) return `الأموال خرجت يوم ${shortDayText(day)} — لو تم احتسابها من ${monthLabel(chosen)} سيأخذ ربح ${monthLabel(s)} على أموال خرجت. القاعدة: من ${monthLabel(s)}.`;
   return null;
 }
 const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
@@ -238,9 +238,9 @@ export function canDeletePartner(c: Pick<PartnerCards, "contributions" | "capita
 }
 /** why «أرشفة» is not possible yet, or null */
 export function archiveProblem(c: Pick<PartnerCards, "capital" | "profit" | "advances">): string | null {
-  if (Math.abs(Number(c.capital) || 0) > 0.005) return `رأس ماله ${formatEGP(Number(c.capital))} — اسحبه الأول`;
-  if (Math.abs(Number(c.profit) || 0) > 0.005) return `صافي ربحه ${formatEGP(Number(c.profit))} — صفّيه الأول`;
-  if ((Number(c.advances) || 0) > 0.005) return `عليه سلف ${formatEGP(Number(c.advances))} — اتسدّ الأول`;
+  if (Math.abs(Number(c.capital) || 0) > 0.005) return `رأس ماله ${formatEGP(Number(c.capital))} — اسحبه أولاً`;
+  if (Math.abs(Number(c.profit) || 0) > 0.005) return `صافي ربحه ${formatEGP(Number(c.profit))} — صفّيه أولاً`;
+  if ((Number(c.advances) || 0) > 0.005) return `عليه سلف ${formatEGP(Number(c.advances))} — سُدّد أولاً`;
   return null;
 }
 export const deletePartner = (partnerId: string, reason: string) => rpc<{ name: string }>("delete_partner", { p_partner: partnerId, p_reason: reason });
@@ -303,15 +303,15 @@ export function partnerPayload(f: PartnerForm): Record<string, unknown> {
 
 /** The first thing wrong with the partner form, or null. */
 export function partnerFormProblem(f: PartnerForm): string | null {
-  if (f.accounting_from && f.start_date && f.accounting_from < f.start_date) return "«يتحاسب من» مينفعش يبقى قبل بداية الشراكة";
-  if (f.role_kind === "employee_partner" && !f.employee_id) return "اختار الموظف";
+  if (f.accounting_from && f.start_date && f.accounting_from < f.start_date) return "لا يمكن أن يسبق «يُحاسَب من» بداية الشراكة";
+  if (f.role_kind === "employee_partner" && !f.employee_id) return "اختر الموظف";
   if (f.role_kind === "partner" && !f.employee_id && !f.name.trim()) return "اكتب اسم الشريك";
   if (f.operating_on && !(Number(f.operating_percent) > 0 && Number(f.operating_percent) <= 100)) return "اكتب نسبة التشغيل (من 1 لـ 100)";
   if (f.role_kind === "employee_partner") {
     if (f.salary_mode === "fixed" && !(Number(f.salary_amount) > 0)) return "اكتب المرتب الثابت";
     if (f.salary_mode === "percent") {
       if (!(Number(f.salary_percent) > 0 && Number(f.salary_percent) <= 100)) return "اكتب نسبة المرتب (من 1 لـ 100)";
-      if (f.salary_base === "branch" && !f.salary_branch_id) return "اختار الفرع اللي المرتب نسبة من ربحه";
+      if (f.salary_base === "branch" && !f.salary_branch_id) return "اختر الفرع الذي المرتب نسبة من ربحه";
     }
   }
   return null;
@@ -344,7 +344,7 @@ export type PayRuleRow = { id: string; partner_id: string; from_month: string; f
 
 /** What he takes, in words: «مرتب ثابت 10,000 ج.م + 10% من الربح بعد المرتبات الثابتة». */
 export function payRuleText(r: PayRule | null | undefined): string {
-  if (!r || (Number(r.fixed) <= 0 && Number(r.percent) <= 0)) return "مالوش مرتب";
+  if (!r || (Number(r.fixed) <= 0 && Number(r.percent) <= 0)) return "ليس له مرتب";
   const parts: string[] = [];
   if (Number(r.fixed) > 0) parts.push(`مرتب ثابت ${formatEGP(Number(r.fixed))}`);
   if (Number(r.percent) > 0) parts.push(`${pct(r.percent)} من الربح ${r.base === "all" ? "كله" : "بعد المرتبات الثابتة"}`);
@@ -431,8 +431,8 @@ export function editKindOf(m: Pick<PartnerMovement, "editable" | "existing" | "t
 /** «اتدفعت إمتى» against «بيتحسب من»: an error stops the save, a warning only shows (owner 2026-11-26) */
 export function depositCheck(day: string, deposited: string, today: string): { error?: string; warning?: string } {
   if (!deposited) return {};
-  if (deposited > today) return { error: "تاريخ الإيداع مينفعش يكون بعد النهارده" };
-  if (day && deposited > day) return { warning: "تاريخ الإيداع بعد «بيتحسب من» — يعني بياخد ربح عن فترة قبل ما يدفع. اتأكد إن ده مقصود." };
+  if (deposited > today) return { error: "لا يمكن أن يكون تاريخ الإيداع بعد اليوم" };
+  if (day && deposited > day) return { warning: "تاريخ الإيداع بعد «يتم احتساب من» — أي يأخذ ربح عن فترة قبل أن يدفع. تم تأكيد إن هذا مقصود." };
   return {};
 }
 
@@ -441,7 +441,7 @@ const shortDay = (iso?: string | null) => (iso ? iso.slice(0, 10).split("-").rev
 export function moveStatusText(m: PartnerMovement): string {
   if (m.void) {
     const who = [m.cancelled_by, shortDay(m.cancelled_at)].filter(Boolean).join(" — ");
-    const what = m.replaced_by ? "اتعدلت" : "ملغية";
+    const what = m.replaced_by ? "تم تعديل" : "ملغية";
     const why = (m.cancel_reason ?? "").replace(/^اتعدلت: /, "");
     return [what, who, why].filter(Boolean).join(" — ");
   }
@@ -450,7 +450,7 @@ export function moveStatusText(m: PartnerMovement): string {
     const who = [m.edited_by, shortDay(m.edited_at)].filter(Boolean).join(" — ");
     return [`معدلة${before}`, who, m.edit_reason ?? ""].filter(Boolean).join(" — ");
   }
-  return "شغالة";
+  return "نشطة";
 }
 
 // ===== 0289: step 2 with the owner's own % / amounts, the distributions list, «اعكس التوزيع» =====
@@ -480,8 +480,8 @@ export const addPreSystemWithdrawal = (partnerId: string, v: { amount: number; d
 export function moveLabel(m: Pick<PartnerMovement, "type" | "existing">): string {
   if (m.existing) {
     if (m.type === "capital_adjustment") return "رأس مال موجود بالفعل";
-    if (m.type === "capital_withdrawal") return "سحب قبل السيستم (من رأس المال)";
-    if (m.type === "profit_withdrawal") return "سحب قبل السيستم (من الربح)";
+    if (m.type === "capital_withdrawal") return "سحب قبل النظام (من رأس المال)";
+    if (m.type === "profit_withdrawal") return "سحب قبل النظام (من الربح)";
   }
   return TX_LABEL[m.type] ?? m.type;
 }
@@ -503,21 +503,21 @@ export function splitMoves<T extends Pick<PartnerMovement, "void">>(rows: T[]): 
 // ── 0296: advances — how they are paid back ─────────────────────────────────────────────────────────────────────────
 export const REPAY_MODE_LABEL: Record<RepayMode, string> = { profit: "من الربح", salary: "من المرتب", both: "من المرتب والربح" };
 export const PAY_METHOD_LABEL: Record<AdvancePayment["method"], string> = {
-  cash_till: "رد كاش", capital: "من رأس ماله", salary: "خصم من المرتب", profit_deduction: "من توزيع الأرباح", treasury: "خزنة (قديم)", manual: "يدوي (قديم)",
+  cash_till: "رد نقدي", capital: "من رأس ماله", salary: "خصم من المرتب", profit_deduction: "من توزيع الأرباح", treasury: "خزينة (قديم)", manual: "يدوي (قديم)",
 };
 /** a payment the owner can cancel here (cash into a till / from his capital), with the reference to send */
 export const cancellableRepay = (x: AdvancePayment) => x.status === "active" && (x.method === "cash_till" || x.method === "capital") && !!x.ref;
 /** why a withdrawal of `advance` more would pass his limit, or null */
 export function advanceLimitProblem(maxAdvance: number | null | undefined, openNow: number, advance: number): string | null {
   if (maxAdvance == null || !(advance > 0)) return null;
-  if (openNow + advance > maxAdvance + 0.005) return `حد السلفة ${formatEGP(maxAdvance)} — عليه ${formatEGP(openNow)}، والسحب ده هيعمل سلفة ${formatEGP(advance)}`;
+  if (openNow + advance > maxAdvance + 0.005) return `حد السلفة ${formatEGP(maxAdvance)} — عليه ${formatEGP(openNow)}، والسحب هذا سيعمل سلفة ${formatEGP(advance)}`;
   return null;
 }
 /** «تتسد إزاي؟» check before sending */
 export function repayProblem(mode: RepayMode, monthly: number, remaining: number, isEmployee: boolean): string | null {
   if (mode === "profit") return null;
-  if (!isEmployee) return "مش موظف — مالوش مرتب يتخصم منه";
-  if (!(monthly > 0)) return "اكتب القسط اللي يتخصم من المرتب كل شهر";
+  if (!isEmployee) return "غير موظف — ليس له مرتب يُخصم منه";
+  if (!(monthly > 0)) return "اكتب القسط الذي يُخصم من المرتب كل شهر";
   if (monthly > remaining + 0.005) return `القسط أكبر من الباقي (${formatEGP(remaining)})`;
   return null;
 }

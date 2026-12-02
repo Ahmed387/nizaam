@@ -11,16 +11,16 @@ export function ShortcutsGuide({ compact = false }: { compact?: boolean }) {
     <div className="space-y-4" dir="rtl">
       {!compact && (
         <div className="rounded-xl border bg-primary/5 p-4 text-sm leading-relaxed">
-          <div className="font-bold mb-1">إزاي تبيع من غير ماوس — فاتورة كاملة في ثواني</div>
+          <div className="font-bold mb-1">كيف تبيع من غير ماوس — فاتورة كاملة في ثواني</div>
           <ol className="list-decimal pr-5 space-y-0.5 text-muted-foreground">
-            <li>افتح «فاتورة بيع جديدة» — المؤشر بيكون في خانة البحث لوحده (أو اضغط <Kbd k="F2" />).</li>
-            <li>اكتب جزء من اسم الصنف أو الكود، انزل بالسهم <Kbd k="↓" /> واضغط <Kbd k="Enter" /> — الصنف اتضاف والبحث فضي.</li>
-            <li>عاوز 3 من نفس الصنف؟ اضغط <Kbd k="+" /> مرتين. غلطت؟ <Kbd k="Delete" /> يشيل آخر صنف.</li>
-            <li><Kbd k="F4" /> للعميل (اكتب اسمه أو تليفونه ثم Enter) — لو كاش سيبه فاضي.</li>
-            <li>دفع بطريقة غير الكاش أو جزء آجل؟ <Kbd k="F8" /> واكتب المبلغ.</li>
-            <li><Kbd k="Ctrl+P" /> يحفظ ويطبع الإيصال، أو <Kbd k="Ctrl+S" /> يحفظ بس.</li>
+            <li>افتح «فاتورة بيع جديدة» — المؤشر يكون في خانة البحث تلقائياً (أو اضغط <Kbd k="F2" />).</li>
+            <li>اكتب جزء من اسم الصنف أو الكود، انزل بالسهم <Kbd k="↓" /> واضغط <Kbd k="Enter" /> — الصنف تمت إضافته والبحث فضي.</li>
+            <li>تريد 3 من نفس الصنف؟ اضغط <Kbd k="+" /> مرتين. غلطت؟ <Kbd k="Delete" /> يشيل آخر صنف.</li>
+            <li><Kbd k="F4" /> للعميل (اكتب اسمه أو تليفونه ثم Enter) — إن كان الدفع نقداً فاتركه فارغاً.</li>
+            <li>دفع بطريقة غير النقد أو جزء آجل؟ <Kbd k="F8" /> واكتب المبلغ.</li>
+            <li><Kbd k="Ctrl+P" /> يحفظ ويطبع الإيصال، أو <Kbd k="Ctrl+S" /> يحفظ فقط.</li>
           </ol>
-          <div className="mt-2 text-xs text-muted-foreground">جوه شاشة البيع اضغط <Kbd k="?" /> في أي وقت عشان تشوف القايمة دي.</div>
+          <div className="mt-2 text-xs text-muted-foreground">داخل شاشة البيع اضغط <Kbd k="?" /> في أي وقت لأن ترى هذه القائمة.</div>
         </div>
       )}
       <div className="rounded-xl border overflow-hidden">
@@ -40,7 +40,7 @@ export function ShortcutsGuide({ compact = false }: { compact?: boolean }) {
       </div>
       {!compact && (
         <div className="text-xs text-muted-foreground">
-          ملاحظة: <Kbd k="+" /> و <Kbd k="-" /> و <Kbd k="Delete" /> بيشتغلوا وخانة البحث فاضية، أو والمؤشر برّه أي خانة — جوه خانة الكمية أو السعر بتكتب عادي.
+          ملاحظة: <Kbd k="+" /> و <Kbd k="-" /> و <Kbd k="Delete" />تعمل والخانة فارغة، أو والمؤشر خارج أي خانة؛ أما داخل خانة الكمية أو السعر فيمكنك الكتابة بشكل بشكل طبيعي.
           على الماك استخدم <Kbd k="⌘" /> بدل Ctrl.
         </div>
       )}

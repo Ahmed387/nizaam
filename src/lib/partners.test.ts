@@ -27,10 +27,10 @@ describe("splitWithdrawal — the owner's example", () => {
 describe("partnerMoneyProblem", () => {
   const base = { kind: "withdrawal" as const, amount: 900000, branchId: "b", date: "2026-11-04", today: "2026-11-04" };
   it("refuses taking more capital than he has", () => {
-    expect(partnerMoneyProblem({ ...base, source: "capital", cards })).toBe(`رأس ماله ${formatEGP(800000)} بس`);
+    expect(partnerMoneyProblem({ ...base, source: "capital", cards })).toBe(`رأس ماله ${formatEGP(800000)} فقط`);
   });
   it("needs a branch, an amount and a past date", () => {
-    expect(partnerMoneyProblem({ ...base, branchId: null, source: "profit", cards })).toMatch("اختار الفرع");
+    expect(partnerMoneyProblem({ ...base, branchId: null, source: "profit", cards })).toMatch("اختر الفرع");
     expect(partnerMoneyProblem({ ...base, amount: 0, source: "profit", cards })).toBe("اكتب المبلغ");
     expect(partnerMoneyProblem({ ...base, date: "2026-11-05", source: "profit", cards })).toBe("التاريخ في المستقبل");
   });
@@ -63,7 +63,7 @@ describe("labels and cards", () => {
   });
   it("the withdrawal sentence names each part", () => {
     expect(withdrawalSentence({ capital: 0, profit: 150000, advance: 50000 })).toBe(
-      `${formatEGP(150000)} من الربح + ${formatEGP(50000)} سلفة (أكتر من ربحه — بتتخصم من التوزيع الجاي)`);
+      `${formatEGP(150000)} من الربح + ${formatEGP(50000)} سلفة (أكثر من ربحه — يتم خصم من التوزيع القادم)`);
   });
 });
 
@@ -76,12 +76,12 @@ describe("partner form", () => {
   it("percent boxes go to the server as fractions", () => {
     expect(partnerPayload(f)).toMatchObject({ operating_share: 0.1, salary_percent: 0.05, salary_mode: "percent", salary_branch_id: "b1" });
   });
-  it("«شريك بس» never sends a salary", () => {
+  it("«شريك فقط» never sends a salary", () => {
     expect(partnerPayload({ ...f, role_kind: "partner", name: "س" })).toMatchObject({ salary_mode: "none", salary_percent: 0 });
   });
   it("asks for what is missing", () => {
-    expect(partnerFormProblem({ ...f, employee_id: null })).toBe("اختار الموظف");
-    expect(partnerFormProblem({ ...f, salary_branch_id: null })).toMatch("اختار الفرع");
+    expect(partnerFormProblem({ ...f, employee_id: null })).toBe("اختر الموظف");
+    expect(partnerFormProblem({ ...f, salary_branch_id: null })).toMatch("اختر الفرع");
     expect(partnerFormProblem({ ...f, operating_percent: "0" })).toMatch("نسبة التشغيل");
     expect(partnerFormProblem({ ...f, salary_mode: "fixed", salary_amount: "" })).toBe("اكتب المرتب الثابت");
     expect(partnerFormProblem(f)).toBeNull();
@@ -94,7 +94,7 @@ describe("partner form", () => {
   it("says how he is paid", () => {
     expect(salaryText({ role_kind: "employee_partner", salary_mode: "percent", salary_amount: 0, salary_percent: 0.05, salary_base: "company", salary_when: "before" }))
       .toBe("5% من صافي ربح الشركة (قبل حصص التشغيل)");
-    expect(salaryText({ role_kind: "partner", salary_mode: "none", salary_amount: 0, salary_percent: 0, salary_base: "company", salary_when: "before" })).toBe("مالوش مرتب");
+    expect(salaryText({ role_kind: "partner", salary_mode: "none", salary_amount: 0, salary_percent: 0, salary_base: "company", salary_when: "before" })).toBe("ليس له مرتب");
   });
 });
 
@@ -152,7 +152,7 @@ describe("payExample — fixed → % → the rest by capital (the owner's exampl
 
 describe("payRuleText", () => {
   it("says what he takes in words", () => {
-    expect(payRuleText(null)).toBe("مالوش مرتب");
+    expect(payRuleText(null)).toBe("ليس له مرتب");
     expect(payRuleText({ fixed: 10000, percent: 0, base: "all" })).toBe(`مرتب ثابت ${formatEGP(10000)}`);
     expect(payRuleText({ fixed: 0, percent: 0.1, base: "all" })).toBe("10% من الربح كله");
     expect(payRuleText({ fixed: 10000, percent: 0.1, base: "after_fixed" })).toBe(`مرتب ثابت ${formatEGP(10000)} + 10% من الربح بعد المرتبات الثابتة`);
@@ -175,16 +175,16 @@ describe("0288 capital records", () => {
     expect(depositCheck("2026-01-01", "2026-11-27", "2026-11-26").error).toBeTruthy();
     const w = depositCheck("2026-01-01", "2026-03-01", "2026-11-26");
     expect(w.error).toBeUndefined();
-    expect(w.warning).toContain("بعد «بيتحسب من»");
+    expect(w.warning).toContain("بعد «يتم احتساب من»");
   });
   it("moveStatusText: edited / cancelled say who, when, why", () => {
     const m = { id: "1", type: "capital_adjustment", amount: 1200, date: "2026-01-01", created_at: "", description: null, branch_id: null,
       method: null, void: false, cancel_reason: null, distribution_id: null, treasury_id: null, editable: true, cancellable: true } as any;
-    expect(moveStatusText(m)).toBe("شغالة");
-    expect(moveStatusText({ ...m, replaces: "0", replaces_amount: 1000, edited_by: "احمد", edited_at: "2026-11-26T10:00:00Z", edit_reason: "غلط" }))
-      .toMatch(/^معدلة \(كانت .*1,000.*\) — احمد — 26\/11\/2026 — غلط$/);
-    expect(moveStatusText({ ...m, void: true, replaced_by: "2", cancelled_by: "احمد", cancelled_at: "2026-11-26T10:00:00Z", cancel_reason: "اتعدلت: غلط" }))
-      .toBe("اتعدلت — احمد — 26/11/2026 — غلط");
+    expect(moveStatusText(m)).toBe("نشطة");
+    expect(moveStatusText({ ...m, replaces: "0", replaces_amount: 1000, edited_by: "احمد", edited_at: "2026-11-26T10:00:00Z", edit_reason: "خطأ" }))
+      .toMatch(/^معدلة \(كانت .*1,000.*\) — احمد — 26\/11\/2026 — خطأ$/);
+    expect(moveStatusText({ ...m, void: true, replaced_by: "2", cancelled_by: "احمد", cancelled_at: "2026-11-26T10:00:00Z", cancel_reason: "اتعدلت: خطأ" }))
+      .toBe("تم تعديل — احمد — 26/11/2026 — خطأ");
     expect(moveStatusText({ ...m, void: true, cancelled_by: "احمد", cancelled_at: "2026-11-26T10:00:00Z", cancel_reason: "مكررة" }))
       .toBe("ملغية — احمد — 26/11/2026 — مكررة");
   });
@@ -193,8 +193,8 @@ describe("0288 capital records", () => {
 describe("0290 pre-system withdrawal + «الملغاة»", () => {
   it("moveLabel names the no-till kinds", () => {
     expect(moveLabel({ type: "capital_adjustment", existing: true })).toBe("رأس مال موجود بالفعل");
-    expect(moveLabel({ type: "capital_withdrawal", existing: true })).toBe("سحب قبل السيستم (من رأس المال)");
-    expect(moveLabel({ type: "profit_withdrawal", existing: true })).toBe("سحب قبل السيستم (من الربح)");
+    expect(moveLabel({ type: "capital_withdrawal", existing: true })).toBe("سحب قبل النظام (من رأس المال)");
+    expect(moveLabel({ type: "profit_withdrawal", existing: true })).toBe("سحب قبل النظام (من الربح)");
     expect(moveLabel({ type: "capital_withdrawal", existing: false })).toBe(TX_LABEL.capital_withdrawal);
   });
   it("editKindOf: a pre-system withdrawal is edited in the no-till form", () => {

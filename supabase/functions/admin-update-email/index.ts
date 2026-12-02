@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
     // the company owner's email is changed only by himself (or the platform owner)
     const { data: targetIsOwner } = await admin.rpc("is_owner", { _user_id: userId });
     if (targetIsOwner && !isSuper && userId !== callerId) {
-      return new Response(JSON.stringify({ error: "إيميل المالك بيغيره المالك بنفسه بس" }), {
+      return new Response(JSON.stringify({ error: "بريد إلكتروني المالك يغيّره المالك بنفسه فقط" }), {
         status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

@@ -209,6 +209,26 @@
   }
 }
 
+/* ===== Tables on screen: every header and cell is centred (text and cell content),
+   whatever alignment class a page put on it. Print layouts (receipt, archive,
+   A4 sheets) keep their own alignment. ===== */
+@media screen {
+  table:not(.tr-meta-grid):not(.tr-items):not(.tr-totals):not(.print-area table):not(#invoice-print-area table) th,
+  table:not(.tr-meta-grid):not(.tr-items):not(.tr-totals):not(.print-area table):not(#invoice-print-area table) td {
+    text-align: center !important;
+    vertical-align: middle !important;
+  }
+  table:not(.tr-meta-grid):not(.tr-items):not(.tr-totals):not(.print-area table):not(#invoice-print-area table) :is(th, td) > :is(div, span, p):is(.flex, .inline-flex):not(.flex-col):not([class*="justify-between"]) {
+    justify-content: center !important;
+  }
+  table:not(.tr-meta-grid):not(.tr-items):not(.tr-totals):not(.print-area table):not(#invoice-print-area table) :is(th, td) > :is(div, span):is(.flex-col) {
+    align-items: center !important;
+  }
+  table:not(.tr-meta-grid):not(.tr-items):not(.tr-totals):not(.print-area table):not(#invoice-print-area table) td input:not([type="checkbox"]):not([type="radio"]) {
+    text-align: center !important;
+  }
+}
+
 /* Hide thermal receipt on screen — only used during printing */
 .thermal-print { display: none; }
 
@@ -622,3 +642,36 @@ th:has([data-xf-more]) [data-cr-more] { display: none !important; }
 }
 .dots-btn:hover { background-color: hsl(var(--muted)); }
 .dots-btn:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   تنسيق موحّد لكل الجداول على الشاشة (طلب المالك 2026-12-01):
+   رؤوس الأعمدة والخلايا موسّطة أفقياً وعمودياً، والأرقام بأرقام متساوية العرض.
+   لا يمس الطباعة (@media print) ولا إيصال الطابعة الحرارية.
+   للاستثناء النادر: أضف data-align="start" على <table> أو على أي <th>/<td>.
+   ─────────────────────────────────────────────────────────────────────────── */
+@media screen {
+  table:not([data-align="start"]):not(.tr-items):not(.tr-meta-grid):not(.tr-totals) :is(th, td):not([data-align="start"]) {
+    text-align: center !important;
+    vertical-align: middle;
+  }
+  table:not([data-align="start"]):not(.tr-items):not(.tr-meta-grid):not(.tr-totals) th {
+    font-weight: 800;
+    color: hsl(var(--foreground));
+  }
+  table:not([data-align="start"]) td {
+    font-variant-numeric: tabular-nums;
+  }
+  /* محتوى الخلية المرن (أيقونة + نص، أزرار، شارات) يتوسّط أيضاً */
+  table:not([data-align="start"]):not(.tr-items):not(.tr-meta-grid):not(.tr-totals) :is(th, td):not([data-align="start"]) > :is(div, span).flex:not(.flex-col),
+  table:not([data-align="start"]):not(.tr-items):not(.tr-meta-grid):not(.tr-totals) :is(th, td):not([data-align="start"]) > :is(div, span).inline-flex {
+    justify-content: center;
+  }
+  table:not([data-align="start"]):not(.tr-items):not(.tr-meta-grid):not(.tr-totals) :is(th, td):not([data-align="start"]) > .flex-col {
+    align-items: center;
+  }
+  /* حقول الإدخال داخل الجداول (كمية، سعر، ملاحظة) */
+  table:not([data-align="start"]) td input:not([type="checkbox"]):not([type="radio"]),
+  table:not([data-align="start"]) td textarea {
+    text-align: center;
+  }
+}

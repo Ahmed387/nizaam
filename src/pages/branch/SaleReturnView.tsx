@@ -34,7 +34,7 @@ export default function SaleReturnView() {
         .select("*, invoices:invoice_id(invoice_number, contacts:contact_id(name, phone, address))")
         .eq("id", returnId!)
         .maybeSingle();
-      if (e1 || !r) { setErr("المرتجع غير موجود"); return; }
+      if (e1 || !r) { setErr("المردود غير موجود"); return; }
       setRet(r);
       const { data: it } = await supabase
         .from("return_items")
@@ -55,7 +55,7 @@ export default function SaleReturnView() {
   return (
     <BranchLayout>
       <PageHeader
-        title={`مرتجع بيع ${ret.return_number}`}
+        title={`مردود بيع ${ret.return_number}`}
         subtitle={formatDateTime(ret.created_at)}
         actions={
           <div className="flex gap-2 no-print">
@@ -93,9 +93,9 @@ export default function SaleReturnView() {
             <p className="text-sm font-semibold mt-1">📍 فرع: {branch?.name}</p>
           </div>
           <div className="text-left bg-warning/10 border border-warning/30 rounded-lg p-3">
-            <div className="text-xs text-muted-foreground">رقم المرتجع</div>
+            <div className="text-xs text-muted-foreground">رقم المردود</div>
             <div className="font-mono font-extrabold text-warning text-lg">{ret.return_number}</div>
-            <div className="text-xs text-muted-foreground mt-2">تاريخ المرتجع</div>
+            <div className="text-xs text-muted-foreground mt-2">تاريخ المردود</div>
             <div className="text-sm font-bold"><EditableInvoiceDate table="returns" recordId={ret.id} value={(ret as any).invoice_date} fallback={ret.created_at} onSaved={(d) => setRet({ ...ret, invoice_date: d } as any)} /></div>
             <div className="text-[10px] text-muted-foreground mt-1.5">تاريخ الإدخال: {formatDateTime(ret.created_at)}</div>
           </div>
@@ -143,7 +143,7 @@ export default function SaleReturnView() {
         <div className="space-y-2 text-sm border-t-2 border-border pt-3">
           {ret.reason && <div className="flex justify-between"><span>السبب:</span><span className="font-bold">{ret.reason}</span></div>}
           <div className="flex justify-between text-lg pt-2 border-t border-border">
-            <span className="font-bold">إجمالي المرتجع:</span>
+            <span className="font-bold">إجمالي المردود:</span>
             <span className="text-warning font-extrabold">{formatEGP(ret.total_refund)}</span>
           </div>
         </div>
@@ -155,16 +155,16 @@ export default function SaleReturnView() {
           const tot = Number(ret.total_refund ?? 0);
           return (
             <div className="mt-5 rounded-xl border border-border bg-surface-2 p-4">
-              <div className="font-extrabold mb-2">🧮 حصل إيه بالظبط في الفلوس؟</div>
+              <div className="font-extrabold mb-2">🧮 ماذا حدث بالتحديد في الأموال؟</div>
               <div className="text-sm space-y-1.5">
-                <div className="flex justify-between"><span>إجمالي قيمة البضاعة المرتجعة</span><span className="font-bold">{formatEGP(tot)}</span></div>
-                <div className="flex justify-between"><span>اتخصم من الديْن اللي على العميل</span><span className="font-bold">{formatEGP(debt)}</span></div>
-                <div className="flex justify-between"><span>خرج كاش من الخزنة للعميل</span><span className="font-bold">{formatEGP(cash)}</span></div>
-                <div className="flex justify-between"><span>رجع تحويل (محفظة/بنك/انستاباي)</span><span className="font-bold">{formatEGP(trans)}</span></div>
-                <div className="flex justify-between border-t border-border pt-1.5 mt-1.5"><span className="font-bold">مجموع اللي اتسوّى</span><span className="font-extrabold text-success">{formatEGP(debt + cash + trans)}</span></div>
+                <div className="flex justify-between"><span>إجمالي قيمة البضاعة المردودة</span><span className="font-bold">{formatEGP(tot)}</span></div>
+                <div className="flex justify-between"><span>تم خصم من الديْن الذي على العميل</span><span className="font-bold">{formatEGP(debt)}</span></div>
+                <div className="flex justify-between"><span>خرج نقداً من الخزينة للعميل</span><span className="font-bold">{formatEGP(cash)}</span></div>
+                <div className="flex justify-between"><span>عاد تحويل (محفظة/بنك/انستاباي)</span><span className="font-bold">{formatEGP(trans)}</span></div>
+                <div className="flex justify-between border-t border-border pt-1.5 mt-1.5"><span className="font-bold">مجموع ما تمت تسويته</span><span className="font-extrabold text-success">{formatEGP(debt + cash + trans)}</span></div>
               </div>
               <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-                يعني إيه؟ لو العميل كان لسه عليه فلوس، المرتجع بيقفّل الديْن الأول، واللي يفضل بعد كده هو بس اللي بيخرج من الخزنة كفلوس.
+أي: إذا كان على العميل أموال، فإن المردود يسدّد الدين أولاً، وما يتبقى بعد ذلك هو الذي يخرج من الخزينة فقط.
               </p>
             </div>
           );

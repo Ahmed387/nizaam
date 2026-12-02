@@ -74,8 +74,8 @@ const DOC_ITEMS_TABS: TabKey[] = ["sale", "purchase", "sale_return", "purchase_r
 const TABS: { key: TabKey; label: string; icon: any; color: string }[] = [
   { key: "sale", label: "فواتير البيع", icon: ShoppingCart, color: "text-success" },
   { key: "purchase", label: "فواتير الشراء", icon: PackagePlus, color: "text-primary" },
-  { key: "sale_return", label: "مرتجع بيع", icon: RotateCcw, color: "text-warning" },
-  { key: "purchase_return", label: "مرتجع شراء", icon: Undo2, color: "text-warning" },
+  { key: "sale_return", label: "مردود بيع", icon: RotateCcw, color: "text-warning" },
+  { key: "purchase_return", label: "مردود شراء", icon: Undo2, color: "text-warning" },
   { key: "income", label: "سندات القبض", icon: ArrowDownCircle, color: "text-success" },
   { key: "expense", label: "سندات الصرف", icon: ArrowUpCircle, color: "text-destructive" },
   { key: "transfer", label: "تحويل المخازن", icon: ArrowLeftRight, color: "text-primary" },
@@ -546,17 +546,17 @@ export default function Invoices() {
           </button>
         ) : <ClassBadge value={r.__class} /> },
     // owner 2026-11-14 «الغي التوزيع»: a document shows only the money paid ON it; what is still owed is the account's balance
-    { key: "__paid_rem", header: "المدفوع معاها", align: "center", className: "min-w-[120px]", numeric: true, render: (r: any) => r.status !== "cancelled" ? (
+    { key: "__paid_rem", header: "المدفوع معها", align: "center", className: "min-w-[120px]", numeric: true, render: (r: any) => r.status !== "cancelled" ? (
       <span className="flex flex-col items-center gap-0.5 tabular-nums">
         <span className={Number(r.__paid) > 0 ? "font-bold text-success" : "text-muted-foreground"}>{formatEGP(r.__paid ?? 0)}</span>
         {Number(r.__after) > 0.01 && (
-          <span className="text-[10px] text-info font-semibold whitespace-nowrap" title="اتدفع بعد آخر يوم في الفترة — مش محسوب في المدفوع ولا في أعمدة طريقة الدفع">
-            اتدفع بعد الفترة {formatEGP(r.__after)}{r.__afterFrom ? ` من ${formatDate(r.__afterFrom)}` : ""}
+          <span className="text-[10px] text-info font-semibold whitespace-nowrap" title="تم دفع بعد آخر يوم في الفترة — غير محسوب في المدفوع ولا في أعمدة طريقة الدفع">
+            تم دفع بعد الفترة {formatEGP(r.__after)}{r.__afterFrom ? ` من ${formatDate(r.__afterFrom)}` : ""}
           </span>
         )}
       </span>
     ) : <span className="text-muted-foreground">—</span> },
-    { key: "__b_cash", header: "كاش", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(r.__byBucket?.cash) },
+    { key: "__b_cash", header: "نقدي", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(r.__byBucket?.cash) },
     { key: "__b_instapay", header: "انستاباي", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(r.__byBucket?.instapay) },
     { key: "__b_wallet", header: "محفظة", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(r.__byBucket?.wallet) },
     { key: "__b_bank", header: "بنكي", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(r.__byBucket?.bank) },
@@ -567,7 +567,7 @@ export default function Invoices() {
     ? <span className="font-semibold text-destructive" title={r.cancel_reason ?? undefined}>ملغي</span>
     : <span>نشط</span>;
   const methodCols = (pick: (r: any) => Record<string, number>) => ([
-    { key: "__m_cash", header: "كاش", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(pick(r).cash) },
+    { key: "__m_cash", header: "نقدي", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(pick(r).cash) },
     { key: "__m_instapay", header: "انستاباي", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(pick(r).instapay) },
     { key: "__m_wallet", header: "محفظة", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(pick(r).wallet) },
     { key: "__m_bank", header: "بنكي", align: "center", className: "min-w-[100px]", numeric: true, render: (r: any) => bucketCell(pick(r).bank) },
@@ -581,13 +581,13 @@ export default function Invoices() {
         : x.out <= 0.005 ? ["على الحساب", "bg-warning/10 text-warning"] : ["نقدي + حساب", "bg-info/10 text-info"];
       return <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${c}`}>{t}</span>;
     } },
-    { key: "__refund_split", header: k === "sale_return" ? "اترد له / على حسابه" : "رجعلنا / على حسابنا", align: "center", className: "min-w-[150px]", render: (r: any) => {
+    { key: "__refund_split", header: k === "sale_return" ? "تم رد له / على حسابه" : "رجعلنا / على حسابنا", align: "center", className: "min-w-[150px]", render: (r: any) => {
       if (r.status === "cancelled") return <span className="text-muted-foreground">—</span>;
       const x = returnSplit(r);
       return (
         <span className="flex flex-col items-center gap-1 text-xs tabular-nums leading-tight">
           <span className="inline-flex items-center gap-1 rounded-md bg-success/10 px-2 py-0.5 font-bold text-success">
-            <span className="text-[10px] font-extrabold text-muted-foreground">{k === "sale_return" ? "اترد" : "رجع"}</span>{formatEGP(x.out)}
+            <span className="text-[10px] font-extrabold text-muted-foreground">{k === "sale_return" ? "تم رد" : "عاد"}</span>{formatEGP(x.out)}
           </span>
           <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-bold ${x.account > 0 ? "bg-warning/10 text-warning" : "text-muted-foreground"}`}>
             <span className="text-[10px] font-extrabold text-muted-foreground">حساب</span>{formatEGP(x.account)}
@@ -596,7 +596,7 @@ export default function Invoices() {
       );
     } },
     ...methodCols((r: any) => r.status === "cancelled" ? {} : returnSplit(r).buckets),
-    { key: "__r_account", header: k === "sale_return" ? "على حسابه" : "على حسابنا عنده", align: "center", className: "min-w-[110px]", numeric: true, render: (r: any) => bucketCell(r.status === "cancelled" ? 0 : returnSplit(r).account) },
+    { key: "__r_account", header: k === "sale_return" ? "على حسابه" : "على حسابنا لديه", align: "center", className: "min-w-[110px]", numeric: true, render: (r: any) => bucketCell(r.status === "cancelled" ? 0 : returnSplit(r).account) },
   ];
   const cfg = useMemo(() => {
     const base = `/branch/${branchId}`;
@@ -631,9 +631,9 @@ export default function Invoices() {
             { key: "__gross", header: "ربح الفاتورة", align: "center" as const, className: "min-w-[110px]", numeric: true,
               render: (r: any) => r.status === "cancelled" || r.__gross == null ? <span className="text-muted-foreground">—</span>
                 : <span className={Number(r.__gross) < 0 ? "text-destructive" : "text-success"} title={`البيع ${formatEGP(r.__sales ?? 0)} − التكلفة ${formatEGP(r.__costFull ?? 0)}`}>{formatEGP(r.__gross)}</span> },
-            { key: "__returned", header: "المرتجع", align: "center" as const, className: "min-w-[100px]", numeric: true,
-              render: (r: any) => Number(r.__returned) > 0 ? <span className="text-warning" title={`تكلفة اللي رجع ${formatEGP(r.__returnedCost ?? 0)}`}>{formatEGP(r.__returned)}</span> : <span className="text-muted-foreground">—</span> },
-            { key: "__profit", header: "صافي الربح بعد المرتجع", align: "center" as const, className: "min-w-[120px]", numeric: true,
+            { key: "__returned", header: "المردود", align: "center" as const, className: "min-w-[100px]", numeric: true,
+              render: (r: any) => Number(r.__returned) > 0 ? <span className="text-warning" title={`تكلفة ما عاد ${formatEGP(r.__returnedCost ?? 0)}`}>{formatEGP(r.__returned)}</span> : <span className="text-muted-foreground">—</span> },
+            { key: "__profit", header: "صافي الربح بعد المردود", align: "center" as const, className: "min-w-[120px]", numeric: true,
               render: (r: any) => r.status === "cancelled" || r.__profit == null ? <span className="text-muted-foreground">—</span>
                 : <span className={`font-bold ${Number(r.__profit) < 0 ? "text-destructive" : "text-success"}`}>{formatEGP(r.__profit)}</span> },
           ] : []),
@@ -724,13 +724,13 @@ export default function Invoices() {
         onClick: (r: any) => nav(`${base}/shipments/${r.id}`),
       };
       case "sale_return": return {
-        newLink: `${base}/sale-returns/new`, newLabel: "مرتجع بيع جديد", newPerm: "sales.create",
+        newLink: `${base}/sale-returns/new`, newLabel: "مردود بيع جديد", newPerm: "sales.create",
         columns: [
           { key: "return_number", header: "رقم", align: "center", width: "8rem", render: (r: any) => (
             <span className="inline-flex items-center justify-end gap-1.5">
               <button
                 type="button"
-                aria-label={expandedInvoiceId === r.id ? "إخفاء أصناف المرتجع" : "عرض أصناف المرتجع"}
+                aria-label={expandedInvoiceId === r.id ? "إخفاء أصناف المردود" : "عرض أصناف المردود"}
                 aria-expanded={expandedInvoiceId === r.id}
                 className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
                 onClick={(event) => {
@@ -754,7 +754,7 @@ export default function Invoices() {
           { key: "status", header: "الحالة", align: "center", className: "min-w-[80px]", render: statusCell },
           { key: "__recipient", header: "المستلم", align: "center", className: "min-w-[120px]", render: (r: any) => textCell(r.recipient_name) },
           { key: "__notes", header: "الملاحظات", align: "center", className: "min-w-[150px]", render: (r: any) => textCell(r.notes) },
-          { key: "invoice_date", header: "تاريخ المرتجع", align: "center", className: "min-w-[150px]", render: (r: any) => <EditableInvoiceDate table="returns" recordId={r.id} value={r.invoice_date} fallback={r.created_at} onSaved={() => load()} /> },
+          { key: "invoice_date", header: "تاريخ المردود", align: "center", className: "min-w-[150px]", render: (r: any) => <EditableInvoiceDate table="returns" recordId={r.id} value={r.invoice_date} fallback={r.created_at} onSaved={() => load()} /> },
           {
             key: "actions", header: "إجراءات", align: "center", width: "15rem", render: (r: any) => (
               <div className="flex items-center justify-center gap-0.5" onClick={(e) => e.stopPropagation()}>
@@ -764,7 +764,7 @@ export default function Invoices() {
                 <Button variant="ghost" size="icon" className="h-8 w-8" title="تعديل التاريخ والمستلم والملاحظات" onClick={() => setReturnEdit({ kind: "sale_return", rec: r })}>
                   <Pencil className="w-4 h-4" />
                 </Button>
-                <PrintDocButton kind="sale_return" id={r.id} title="طباعة المرتجع" />
+                <PrintDocButton kind="sale_return" id={r.id} title="طباعة المردود" />
                 <DocAnnotationsButton kind="sale_return" id={r.id} recipient={r.recipient_name} notes={r.notes} onSaved={() => load()} />
                 <AttachmentsDialogButton recordType="sale_return" recordId={r.id} count={attCounts[r.id] ?? 0} />
                 <CancelReturnButton iconOnly kind="sale" returnId={r.id} returnNumber={r.return_number ?? ""} total={Number(r.total_refund ?? 0)} status={r.status ?? "active"} onRequest={setSelectedReturnForCancel} />
@@ -775,13 +775,13 @@ export default function Invoices() {
         onClick: (r: any) => nav(`${base}/sale-returns/${r.id}`),
       };
       case "purchase_return": return {
-        newLink: `${base}/purchase-returns/new`, newLabel: "مرتجع شراء جديد", newPerm: "shipments.create",
+        newLink: `${base}/purchase-returns/new`, newLabel: "مردود شراء جديد", newPerm: "shipments.create",
         columns: [
           { key: "return_number", header: "رقم", align: "center", width: "8rem", render: (r: any) => (
             <span className="inline-flex items-center justify-end gap-1.5">
               <button
                 type="button"
-                aria-label={expandedInvoiceId === r.id ? "إخفاء أصناف المرتجع" : "عرض أصناف المرتجع"}
+                aria-label={expandedInvoiceId === r.id ? "إخفاء أصناف المردود" : "عرض أصناف المردود"}
                 aria-expanded={expandedInvoiceId === r.id}
                 className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
                 onClick={(event) => {
@@ -805,7 +805,7 @@ export default function Invoices() {
           { key: "status", header: "الحالة", align: "center", className: "min-w-[80px]", render: statusCell },
           { key: "__recipient", header: "المستلم", align: "center", className: "min-w-[120px]", render: (r: any) => textCell(r.recipient_name) },
           { key: "__notes", header: "الملاحظات", align: "center", className: "min-w-[150px]", render: (r: any) => textCell(r.notes) },
-          { key: "invoice_date", header: "تاريخ المرتجع", align: "center", className: "min-w-[150px]", render: (r: any) => <EditableInvoiceDate table="purchase_returns" recordId={r.id} value={r.invoice_date} fallback={r.created_at} onSaved={() => load()} /> },
+          { key: "invoice_date", header: "تاريخ المردود", align: "center", className: "min-w-[150px]", render: (r: any) => <EditableInvoiceDate table="purchase_returns" recordId={r.id} value={r.invoice_date} fallback={r.created_at} onSaved={() => load()} /> },
           {
             key: "actions", header: "إجراءات", align: "center", width: "15rem", render: (r: any) => (
               <div className="flex items-center justify-center gap-0.5" onClick={(e) => e.stopPropagation()}>
@@ -815,7 +815,7 @@ export default function Invoices() {
                 <Button variant="ghost" size="icon" className="h-8 w-8" title="تعديل التاريخ والمستلم والملاحظات" onClick={() => setReturnEdit({ kind: "purchase_return", rec: r })}>
                   <Pencil className="w-4 h-4" />
                 </Button>
-                <PrintDocButton kind="purchase_return" id={r.id} title="طباعة المرتجع" />
+                <PrintDocButton kind="purchase_return" id={r.id} title="طباعة المردود" />
                 <DocAnnotationsButton kind="purchase_return" id={r.id} recipient={r.recipient_name} notes={r.notes} onSaved={() => load()} />
                 <AttachmentsDialogButton recordType="purchase_return" recordId={r.id} count={attCounts[r.id] ?? 0} />
                 <CancelReturnButton iconOnly kind="purchase" returnId={r.id} returnNumber={r.return_number ?? ""} total={Number(r.total_amount ?? 0)} status={r.status ?? "active"} onRequest={setSelectedReturnForCancel} />
@@ -873,7 +873,7 @@ export default function Invoices() {
                   <DocAnnotationsButton kind="voucher" id={r.id} recipient={r.recipient_name} notes={r.description} onSaved={() => load()} />
 <AttachmentsDialogButton recordType="voucher" recordId={r.id} count={attCounts[r.id] ?? 0} />
                   {canCancel && (
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-warning" title="إلغاء السند — يفضل ظاهر في السجلات كـ (ملغي) ويعكس أثره المحاسبي." onClick={() => setCancelVoucher(r)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-warning" title="إلغاء السند — يبقى ظاهر في السجلات كـ (ملغي) ويعكس أثره المحاسبي." onClick={() => setCancelVoucher(r)}>
                       <XCircle className="w-4 h-4" />
                     </Button>
                   )}
@@ -919,8 +919,8 @@ export default function Invoices() {
             return (
               <div className="text-xs tabular-nums leading-5">
                 <div className="font-bold text-sm">{formatEGP(v.sent)}</div>
-                {r.status === "confirmed" && <div className="text-success">اتقبل {formatEGP(v.received)}</div>}
-                {r.status === "rejected" && <div className="text-destructive">اترفض {formatEGP(v.rejected)}</div>}
+                {r.status === "confirmed" && <div className="text-success">تم قبول {formatEGP(v.received)}</div>}
+                {r.status === "rejected" && <div className="text-destructive">تم رفض {formatEGP(v.rejected)}</div>}
                 {r.status === "pending" && <div className="text-warning">معلق</div>}
               </div>
             );
@@ -998,12 +998,12 @@ export default function Invoices() {
         if (settled && BUCKET_KEY[c.key]) { out[c.header] = Number(r.__byBucket?.[BUCKET_KEY[c.key]]) || 0; continue; }
         if (settled && c.key === "__class") { out[c.header] = r.status === "cancelled" ? "" : r.__class === "cash" ? "نقدي" : "آجل"; continue; }
         if (settled && c.key === "__paid_rem") {
-          out["المدفوع معاها"] = r.__paid ?? 0;
-          if (statusAsOf) { out["اتدفع بعد الفترة"] = r.__after ?? 0; out["من يوم"] = r.__afterFrom ?? ""; }
+          out["المدفوع معها"] = r.__paid ?? 0;
+          if (statusAsOf) { out["تم دفع بعد الفترة"] = r.__after ?? 0; out["من يوم"] = r.__afterFrom ?? ""; }
           continue;
         }
         // «اترد له / على حسابه»: what went back (what went to his account has its own column)
-        if (c.key === "__refund_split") { out[tab === "sale_return" ? "اترد له" : "رجعلنا"] = r.status === "cancelled" ? 0 : returnSplit(r).out; continue; }
+        if (c.key === "__refund_split") { out[tab === "sale_return" ? "تم رد له" : "رجعلنا"] = r.status === "cancelled" ? 0 : returnSplit(r).out; continue; }
         out[c.header] = cellValue(c, r);
       }
       return out;
@@ -1064,8 +1064,8 @@ export default function Invoices() {
   const pdfBtnLabel =
     tab === "sale" ? "تقرير تفصيلي بالمبيعات" :
     tab === "purchase" ? "تقرير تفصيلي بالمشتريات" :
-    tab === "sale_return" ? "تقرير تفصيلي بمرتجعات البيع" :
-    tab === "purchase_return" ? "تقرير تفصيلي بمرتجعات الشراء" :
+    tab === "sale_return" ? "تقرير تفصيلي بمردودات البيع" :
+    tab === "purchase_return" ? "تقرير تفصيلي بمردودات الشراء" :
     tab === "income" ? "تقرير تفصيلي بسندات القبض" :
     tab === "expense" ? "تقرير تفصيلي بسندات الصرف" :
     tab === "transfer" ? "تقرير تفصيلي بتحويلات المخازن" :
@@ -1088,12 +1088,12 @@ export default function Invoices() {
   }, [tab, view]);
 
   const paymentOptions = [
-    { value: "cash", label: "كاش" },
+    { value: "cash", label: "نقدي" },
     { value: "instapay", label: "انستاباي" },
     { value: "wallet", label: "محفظة" },
     { value: "bank", label: "بنكي" },
   ];
-  const classOptions = [{ value: "cash", label: "نقدي (اتدفعت كلها وقت البيع)" }, { value: "credit", label: "آجل" }];
+  const classOptions = [{ value: "cash", label: "نقدي (تم دفع كلها وقت البيع)" }, { value: "credit", label: "آجل" }];
 
   // ----- The bar on top and the column arrows are one set of filters (lib/documentFilterLinks): the bar's period,
   // amount, التصنيف, حالة السداد, طريقة الدفع, نوع السند, العميل / المورد, الحالة and الفروع are read from the column
@@ -1224,7 +1224,7 @@ export default function Invoices() {
               {v === "active" ? (tab === "transfer" ? "التحويلات" : "المستندات النشطة") : (tab === "transfer" ? "المرفوضة" : "الملغاة")}
             </button>
           ))}
-          {view === "cancelled" && <span className="text-xs text-muted-foreground">مستندات اتلغت وأثرها اتعكس بالكامل — للمراجعة بس، ومش داخلة في أي رقم.</span>}
+          {view === "cancelled" && <span className="text-xs text-muted-foreground">مستندات أُلغيت وعُكس أثرها بالكامل — للمراجعة فقط، ولا تدخل في أي رقم.</span>}
         </div></PermPart>
       )}
 
@@ -1334,13 +1334,13 @@ export default function Invoices() {
             tone="primary"
             footer={
               <div className="space-y-0.5">
-                <div className="flex justify-between gap-2"><span>اتقبل</span><b className="tabular-nums text-success">{formatEGP(transferMetrics.acceptedValue)}</b></div>
-                <div className="flex justify-between gap-2"><span>اترفض</span><b className="tabular-nums text-destructive">{formatEGP(transferMetrics.rejectedValue)}</b></div>
+                <div className="flex justify-between gap-2"><span>تم قبول</span><b className="tabular-nums text-success">{formatEGP(transferMetrics.acceptedValue)}</b></div>
+                <div className="flex justify-between gap-2"><span>تم رفض</span><b className="tabular-nums text-destructive">{formatEGP(transferMetrics.rejectedValue)}</b></div>
                 <div className="flex justify-between gap-2"><span>معلق</span><b className="tabular-nums text-warning">{formatEGP(transferMetrics.pendingValue)}</b></div>
               </div>
             }
             metricHint={{
-              meaning: "قيمة التحويلات المعروضة بتكلفة الفرع المرسل وقت التحويل (متوسط التكلفة)، ومقسومة: اتقبل، اترفض ورجع، ولسه معلق.",
+              meaning: "قيمة التحويلات المعروضة بتكلفة الفرع المرسل وقت التحويل (متوسط التكلفة)، وهي مقسّمة إلى: مقبول، ومرفوض وعاد، وما زال معلّقاً.",
               source: "كل تحويلات المخزون المطابقة للفلاتر، وقيمتها من متوسط تكلفة الصنف في الفرع المرسل.",
               formula: "Σ الكمية × متوسط تكلفة الصنف عند المرسل وقت التحويل",
             }}
@@ -1389,7 +1389,7 @@ export default function Invoices() {
 
       {docKind && <UnifiedDocumentMetrics kind={docKind} metrics={docMetrics} loading={docMetricsLoading} selected={cardFilter} onSelect={setCardFilter} view={view} />}
       {statusAsOf && (docKind === "sale" || docKind === "purchase") && (
-        <div className="text-xs text-muted-foreground -mt-2 mb-3">المدفوع والمتبقي وحالة السداد وأعمدة طريقة الدفع والكروت محسوبين لحد {formatDate(statusAsOf)} (آخر يوم في الفترة)، مش لحد النهارده. اللي اتدفع بعد كده ظاهر لوحده «اتدفع بعد الفترة».</div>
+        <div className="text-xs text-muted-foreground -mt-2 mb-3">المدفوع والمتبقي وحالة السداد وأعمدة طريقة الدفع والكروت محسوبين حتى {formatDate(statusAsOf)} (آخر يوم في الفترة)، غير حتى اليوم. ما تم دفعه بعد ذلك ظاهر تلقائياً «تم دفع بعد الفترة».</div>
       )}
 
       <div ref={tableTopRef} className="scroll-mt-4" />
@@ -1401,7 +1401,7 @@ export default function Invoices() {
           totalCount={shownCount}
           onSelectPage={() => setSelected((prev) => { const n = new Map(prev); filteredRows.forEach((r: any) => n.set(r.id, r)); return n; })}
           onSelectAll={async () => {
-            if (shownCount > 2000) throw new Error(`النتائج ${shownCount.toLocaleString("en-US")} — ضيّق الفلتر لـ 2,000 أو أقل عشان تحددهم كلهم`);
+            if (shownCount > 2000) throw new Error(`النتائج ${shownCount.toLocaleString("en-US")} — ضيّق الفلتر إلى 2,000 أو أقل لتحددها كلها`);
             // every row the filters leave (all pages, the column filters too)
             const all = list ? list.rows : applyList(await ensureList());
             setSelected(new Map(all.map((r: any) => [r.id, r])));
@@ -1493,9 +1493,9 @@ export default function Invoices() {
           <div className="space-y-2 py-2">
             <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs leading-relaxed">
               <b>إلغاء السند ≠ حذف السند.</b><br />
-              السند هيفضل ظاهر بحالة <b>«ملغي»</b> مع سبب الإلغاء — للتدقيق.<br />
-              <b>أثره المحاسبي على الخزينة هيترجع تلقائياً</b> على يوم السند نفسه.<br />
-              لو السند ده سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها هتتلغي معاه</b> والفاتورة ترجع مفتوحة بالمبلغ ده. ولو سند رد فلوس فاتورة ملغاة، الفلوس ترجع تحت حساب العميل.
+              السند سيبقى ظاهر بحالة <b>«ملغي»</b> مع سبب الإلغاء — للتدقيق.<br />
+              <b>أثره المحاسبي على الخزينة سيعود تلقائياً</b> على يوم السند نفسه.<br />
+              لو هذا السند سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها سيتم إلغاؤه معه</b> والفاتورة تعود مفتوحة بهذا المبلغ. ولو سند رد أموال فاتورة ملغاة، الأموال تعود تحت حساب العميل.
             </div>
             <Label>سبب الإلغاء *</Label>
             <Textarea value={cancelVoucherReason} onChange={(e) => setCancelVoucherReason(e.target.value)} rows={3} />
@@ -1567,7 +1567,7 @@ function VoucherDetailsRow({ v, income, branchId }: { v: any; income: boolean; b
       <Item k="طريقة الدفع">{payMethodLabel(v.payment_method)}{v.reference_number ? ` • رقم العملية ${v.reference_number}` : ""}</Item>
       {Number(v.fee_amount) > 0 && <Item k="العمولة">{formatEGP(v.fee_amount)}</Item>}
       <Item k="سجّله">{v.created_by_name ?? "—"} • {formatDateTime(v.__enteredAt ?? v.created_at)}</Item>
-      {v.status === "cancelled" && <Item k="اتلغى">{v.cancelled_at ? formatDateTime(v.cancelled_at) : "—"}{v.cancel_reason ? ` — ${v.cancel_reason}` : ""}</Item>}
+      {v.status === "cancelled" && <Item k="ملغى">{v.cancelled_at ? formatDateTime(v.cancelled_at) : "—"}{v.cancel_reason ? ` — ${v.cancel_reason}` : ""}</Item>}
     </div>
   );
 }

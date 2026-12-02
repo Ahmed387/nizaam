@@ -45,13 +45,13 @@ export function planBanner(s: PlanState | null): { tone: "warn" | "bad"; text: s
   const d = s.days_left ?? null;
   switch (s.status) {
     case "ending":
-      return { tone: "warn", text: d === 0 ? `اشتراك باقة «${s.plan}» بيخلص النهارده — كلّم إدارة المنصة للتجديد` : `اشتراك باقة «${s.plan}» هيخلص بعد ${d} يوم — كلّم إدارة المنصة للتجديد` };
+      return { tone: "warn", text: d === 0 ? `اشتراك باقة «${s.plan}» ينتهي اليوم — تواصل مع إدارة المنصة للتجديد` : `اشتراك باقة «${s.plan}» سينتهي بعد ${d} يوم — تواصل مع إدارة المنصة للتجديد` };
     case "grace": {
       const left = d != null && s.grace_days != null ? s.grace_days + d : null;
-      return { tone: "bad", text: `اشتراك باقة «${s.plan}» خلص${left != null ? ` — باقي ${left} يوم وبعدها السيستم يبقى للعرض بس` : ""}` };
+      return { tone: "bad", text: `اشتراك باقة «${s.plan}» انتهى${left != null ? ` — باقي ${left} يوم وبعدها النظام يبقى للعرض فقط` : ""}` };
     }
     case "expired":
-      return { tone: "bad", text: "الاشتراك خلص — السيستم دلوقتي للعرض بس (مفيش حفظ ولا تعديل) لحد التجديد. كلّم إدارة المنصة." };
+      return { tone: "bad", text: "الاشتراك انتهى — النظام الآن للعرض فقط (لا يوجد حفظ ولا تعديل) حتى التجديد. تواصل مع إدارة المنصة." };
     default:
       return null;
   }

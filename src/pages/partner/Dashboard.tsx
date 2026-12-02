@@ -53,7 +53,7 @@ export default function PartnerDashboard() {
         <PageHeader title={`أهلاً ${profile?.name ?? ""}`} subtitle="حسابك كشريك — رأس مالك وربحك وسلفك" />
 
         {partnerId === null ? (
-          <Card><CardContent className="p-6 text-center text-muted-foreground">حسابك لسه مش مربوط بشريك — كلم الإدارة.</CardContent></Card>
+          <Card><CardContent className="p-6 text-center text-muted-foreground">حسابك غير مربوط بشريك بعد — تواصل مع الإدارة.</CardContent></Card>
         ) : !cards || !p ? (
           <div className="text-sm text-muted-foreground">جاري التحميل…</div>
         ) : (
@@ -68,7 +68,7 @@ export default function PartnerDashboard() {
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between flex-wrap gap-2">
-                <CardTitle>{card ? "الحركات اللي تحت الكارت ده" : "حركاتك"}</CardTitle>
+                <CardTitle>{card ? "الحركات التي تحت هذا الكارت" : "حركاتك"}</CardTitle>
                 <div className="flex gap-2">
                   <Button size="sm" onClick={() => downloadPartnerStatementPdf({ partnerId: p.id, branchName: "الشركة", userName: profile?.name ?? p.name })}>
                     <FileText className="w-4 h-4 ml-2" />كشف حساب PDF

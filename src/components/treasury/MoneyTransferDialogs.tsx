@@ -43,7 +43,7 @@ export function EditMoneyTransferDialog({ row, vesselLabel, onClose, onDone }: {
   const amt = Number(amount) || 0;
   const fee = feeOf(row.payment_method ?? "cash", amt, mode, feeValue);
   const save = async () => {
-    if (amt <= 0) return toast.error("المبلغ لازم يكون أكبر من صفر");
+    if (amt <= 0) return toast.error("المبلغ يجب أن يكون أكبر من صفر");
     if (!reason.trim()) return toast.error("اكتب سبب التعديل");
     setBusy(true);
     const { error } = await supabase.rpc("edit_money_transfer" as any, {
@@ -51,7 +51,7 @@ export function EditMoneyTransferDialog({ row, vesselLabel, onClose, onDone }: {
     } as any);
     setBusy(false);
     if (error) return toast.error(rpcErrorText(error));
-    toast.success("اتعدّل التحويل");
+    toast.success("تم تعديل التحويل");
     onDone(); onClose();
   };
   return (
@@ -61,13 +61,13 @@ export function EditMoneyTransferDialog({ row, vesselLabel, onClose, onDone }: {
         <div className="space-y-3 text-sm">
           <p className="text-muted-foreground leading-6">
             {row.approval_status === "waiting"
-              ? "التحويل لسه مستني موافقة المالك — التعديل بيتغيّر في الطلب نفسه، ومفيش فلوس اتحركت."
-              : "الحركة القديمة بتتلغي في يومها ويتسجّل المبلغ الجديد في نفس يوم التحويل. الفرع التاني لسه ما استلمش."}
+              ? "التحويل ما زال بانتظار موافقة المالك — يتغير التعديل في الطلب نفسه، ولم تُحرَّك أي أموال."
+              : "تُلغى الحركة القديمة في يومها ويُسجَّل المبلغ الجديد في يوم التحويل نفسه. والفرع الآخر لم يستلم."}
           </p>
           <div><Label>المبلغ</Label><Input type="number" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1.5" /></div>
           <FeeField method={row.payment_method ?? "cash"} amount={amt} mode={mode} value={feeValue} direction="both" vesselLabel={vesselLabel}
             onChange={(m, v) => { setMode(m); setFeeValue(v); }} />
-          {fee > 0 && <div className="text-xs">هيطلع من خزنتك: <b>{formatEGP(amt + fee)}</b></div>}
+          {fee > 0 && <div className="text-xs">سيظهر من خزنتك: <b>{formatEGP(amt + fee)}</b></div>}
           <div><Label>سبب التعديل *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
         </div>
         <DialogFooter>
@@ -92,7 +92,7 @@ export function CancelMoneyTransferDialog({ row, onClose, onDone }: { row: any |
     const { error } = await supabase.rpc("cancel_money_transfer" as any, { p_id: row.id, p_reason: reason.trim() } as any);
     setBusy(false);
     if (error) return toast.error(rpcErrorText(error));
-    toast.success("اتلغى التحويل");
+    toast.success("تم إلغاء التحويل");
     onDone(); onClose();
   };
   return (
@@ -102,8 +102,8 @@ export function CancelMoneyTransferDialog({ row, onClose, onDone }: { row: any |
         <div className="space-y-3 text-sm">
           <p className="leading-6">
             {waiting
-              ? "التحويل لسه مستني موافقة المالك — هيتشال من عنده ومفيش فلوس اتحركت."
-              : `الـ ${formatEGP(Number(row.amount))}${Number(row.fee_amount) > 0 ? ` والعمولة ${formatEGP(Number(row.fee_amount))}` : ""} بيرجعوا لخزنتك في يوم التحويل نفسه، والفرع التاني بيتبلغ.`}
+              ? "التحويل ما زال بانتظار موافقة المالك — سيُزال من لديه ولم تُحرَّك أي أموال."
+              : `الـ ${formatEGP(Number(row.amount))}${Number(row.fee_amount) > 0 ? ` والعمولة ${formatEGP(Number(row.fee_amount))}` : ""} يعودون لخزنتك في يوم التحويل نفسه، والفرع الآخر يتم إبلاغه.`}
           </p>
           <div><Label>سبب الإلغاء *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
         </div>

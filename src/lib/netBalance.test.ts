@@ -34,7 +34,7 @@ describe("الرصيد الحالي — one net balance (owner PDF 2026-11-28)",
   });
 
   it("scope written next to the number", () => {
-    expect(balanceScope(false)).toBe("الفرع ده");
+    expect(balanceScope(false)).toBe("هذا الفرع");
     expect(balanceScope(true)).toBe("كل الفروع");
   });
 });

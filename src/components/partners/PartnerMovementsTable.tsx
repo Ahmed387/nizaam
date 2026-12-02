@@ -31,13 +31,13 @@ export function PartnerMovementsTable({ rows, branchName, methodName, canWrite, 
         <PermTable className="w-full text-sm" permTable={cancelled ? "partner_moves_cancelled" : "partner_moves"}>
           <thead className="bg-muted/40">
             <tr className="text-right">
-              <th className="p-2">التاريخ</th>{showDeposit && <th className="p-2">اتدفعت إمتى</th>}<th className="p-2">الحركة</th><th className="p-2">المبلغ</th>
+              <th className="p-2">التاريخ</th>{showDeposit && <th className="p-2">تم دفع متى</th>}<th className="p-2">الحركة</th><th className="p-2">المبلغ</th>
               <th className="p-2">الفرع / الوعاء</th><th className="p-2">البيان</th><th className="p-2">الحالة</th>
               <th className="p-2">إجراءات</th>
             </tr>
           </thead>
           <tbody>
-            {list.length === 0 && <tr><td colSpan={showDeposit ? 8 : 7} className="p-4 text-center text-muted-foreground">{cancelled ? "مفيش حركات ملغاة" : "مفيش حركات"}</td></tr>}
+            {list.length === 0 && <tr><td colSpan={showDeposit ? 8 : 7} className="p-4 text-center text-muted-foreground">{cancelled ? "لا توجد حركات ملغاة" : "لا توجد حركات"}</td></tr>}
             {list.map((m) => (
               <tr key={m.id} className={`border-t ${cancelled ? "text-muted-foreground" : ""}`}>
                 <td className="p-2 whitespace-nowrap">{m.date}</td>
@@ -64,7 +64,7 @@ export function PartnerMovementsTable({ rows, branchName, methodName, canWrite, 
     <>
       <Tabs value={tab} onValueChange={(v) => setTab(v as "live" | "cancelled")}>
         <TabsList>
-          <TabsTrigger value="live">الشغالة ({split.live.length})</TabsTrigger>
+          <TabsTrigger value="live">النشطة ({split.live.length})</TabsTrigger>
           <TabsTrigger value="cancelled">الملغاة ({split.cancelled.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="live">{table(split.live, false)}</TabsContent>
@@ -74,12 +74,12 @@ export function PartnerMovementsTable({ rows, branchName, methodName, canWrite, 
       {cancelling && (
         <ReasonDialog
           title={`إلغاء ${moveLabel(cancelling)} ${formatEGP(cancelling.amount)}`}
-          description={cancelling.existing ? "الحركة بتتشال من حسابه — مفيش خزنة ولا قيد يتعكس. هتلاقيها في «الملغاة»."
-            : "الفلوس بترجع للخزنة في نفس يوم الحركة، والقيد بيتعكس. لو السحب عمل سلفة، السلفة بتتلغي معاه."}
+          description={cancelling.existing ? "الحركة يتم إزالتها من حسابه — لا توجد خزينة ولا قيد يُعكس. ستجدها في «الملغاة»."
+            : "الأموال تعود للخزينة في نفس يوم الحركة، والقيد يتم عكسه. لو السحب عمل سلفة، السلفة يتم إلغاؤها معه."}
           confirm="الغي الحركة"
           onClose={() => setCancelling(null)}
           onConfirm={async (reason) => {
-            try { await cancelPartnerTransaction(cancelling.id, reason); toast.success("اتلغت الحركة"); setCancelling(null); onChanged(); }
+            try { await cancelPartnerTransaction(cancelling.id, reason); toast.success("أُلغيت الحركة"); setCancelling(null); onChanged(); }
             catch (e: any) { toast.error(e.message); }
           }}
         />

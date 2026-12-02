@@ -145,7 +145,7 @@ export function parseTable<T = any>(matrix: string[][], cols: CsvColumn[]): Pars
       }
       if (col.type === "number") {
         const n = Number(String(raw).replace(/[,\s٬]/g, "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
-        if (Number.isNaN(n)) { errors.push(`«${col.ar}» لازم يكون رقم (القيمة: ${raw})`); data[col.key] = null; }
+        if (Number.isNaN(n)) { errors.push(`«${col.ar}» يجب أن يكون رقم (القيمة: ${raw})`); data[col.key] = null; }
         else data[col.key] = n;
       } else if (col.type === "date") {
         const iso = excelDateToISO(raw);

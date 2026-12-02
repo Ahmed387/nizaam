@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
     if (!st) return new Response("الرابط انتهى — ارجع للسيستم ودوس «اربط Google Drive» تاني", { status: 400 });
     await admin.from("drive_oauth_states").delete().eq("state", state);
     if (Date.now() - Date.parse(st.created_at) > 15 * 60_000) return back(st.return_url, "error", "الرابط انتهى — دوس «اربط Google Drive» تاني");
-    if (q.get("error")) return back(st.return_url, "error", q.get("error") === "access_denied" ? "اتلغى من Google — مفيش حاجة اتغيرت" : `Google: ${q.get("error")}`);
+    if (q.get("error")) return back(st.return_url, "error", q.get("error") === "access_denied" ? "أُلغي الربط من Google — لم يتغير شيء" : `Google: ${q.get("error")}`);
     try {
       const tok = await exchangeCode(q.get("code") ?? "");
       if (!tok.refresh_token) return back(st.return_url, "error", "Google مرجعش إذن دائم — جرّب تاني");
@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
 
     if (body?.action === "start") {
       const c = oauthClient();
-      if (!c) return json({ error: "setup", message: "ربط Google Drive لسه مش متجهز على المنصة — صاحب المنصة يضيف بيانات تطبيق Google مرة واحدة" }, 200);
+      if (!c) return json({ error: "setup", message: "ربط Google Drive غير مُجهَّز على المنصة بعد — على صاحب المنصة إضافة بيانات تطبيق Google مرة واحدة" }, 200);
       const returnUrl = safeReturnUrl(body?.return_url, req.headers.get("Origin"));
       if (!returnUrl) return json({ error: "رابط الرجوع مش مقبول" }, 400);
       const state = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");

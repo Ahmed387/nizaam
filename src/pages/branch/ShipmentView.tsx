@@ -40,7 +40,7 @@ export default function ShipmentView() {
   useEffect(() => {
     if (!waReady(loc.search)) return;
     setWaHi(true);
-    waToast.success("رقم المورد اتسجل — دوس «ابعت للمورد واتساب»");
+    waToast.success("رقم المورد تم تسجيله — اضغط «أرسل للمورد واتساب»");
     const rest = withoutWaReady(loc.search);
     nav({ pathname: loc.pathname, search: rest ? `?${rest}` : "" }, { replace: true });
     const t = window.setTimeout(() => setWaHi(false), 8000);
@@ -207,7 +207,7 @@ export default function ShipmentView() {
           <b className="text-destructive">فاتورة ملغاة</b>
           {ship.cancelled_at && <> — بتاريخ {formatDate(ship.cancelled_at)}</>}
           {ship.cancel_reason && <> — السبب: {ship.cancel_reason}</>}
-          <div className="text-xs text-muted-foreground mt-1">كمياتها خرجت من المخزن وقيدها اتعكس، وهي خارج كشف حساب المورد.</div>
+          <div className="text-xs text-muted-foreground mt-1">كمياتها خرجت من المخزن وقيدها تم عكسه، وهي خارج كشف حساب المورد.</div>
           <div className="mt-2">
             <RestoreCancelledButton kind="shipment" onDone={loadShipment}
               doc={{ id: ship.id, number: ship.shipment_number, money_action: (ship as any).money_action, refund_amount: (ship as any).refund_amount, contact_id: ship.contact_id }} />

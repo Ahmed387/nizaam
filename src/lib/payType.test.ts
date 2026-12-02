@@ -10,7 +10,7 @@ describe("payType (0270)", () => {
   });
   it("shows the daily wage next to a daily worker", () => {
     expect(payTypeText({ pay_type: "daily", daily_wage: 200 }, fmt)).toBe("يومي — 200 ج.م في اليوم");
-    expect(payTypeText({ pay_type: "daily" }, fmt)).toBe("يومي — أجر اليوم مش متسجل");
+    expect(payTypeText({ pay_type: "daily" }, fmt)).toBe("يومي — أجر اليوم غير مسجَّل");
     expect(payTypeText({ pay_type: "monthly", daily_wage: 200 }, fmt)).toBe("شهري");
   });
   it("a daily worker needs a wage above zero", () => {

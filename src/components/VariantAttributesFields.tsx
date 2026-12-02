@@ -81,7 +81,7 @@ export function VariantAttributesFields({
   required = [],
   compact = false,
   title = "خصائص المنتج",
-  subtitle = "الماركة والموديل بيميزوا الصنف عن أي صنف شبهه",
+  subtitle = "الماركة والموديل يميّزون الصنف عن أي صنف شبهه",
   showHeader = true,
   className,
 }: {
@@ -157,7 +157,7 @@ export function VariantAttributesFields({
         {filledCount ? (
           <VariantChips attrs={value} />
         ) : (
-          <span className="text-[11px] text-muted-foreground">لسه مفيش خصائص متسجلة</span>
+          <span className="text-[11px] text-muted-foreground">لا يوجد حتى الآن خصائص مسجَّلة</span>
         )}
       </div>
     </div>

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { slipHtml } from "@/lib/slipPrint";
 
 describe("إذن (slip) print (owner 2026-11-28)", () => {
-  const lines: [string, string][] = [["من", "كاش"], ["إلى", "فودافون كاش"], ["المبلغ", "5,000 ج.م"], ["ملاحظات", ""]];
+  const lines: [string, string][] = [["من", "نقدي"], ["إلى", "فودافون كاش"], ["المبلغ", "5,000 ج.م"], ["ملاحظات", ""]];
   it("prints every line, an empty value as «—», and escapes text", () => {
     const h = slipHtml("إذن تحويل بين الأوعية VT00012", [...lines, ["السبب", "<b>x</b>"]], "a4");
     expect(h).toContain("إذن تحويل بين الأوعية VT00012");

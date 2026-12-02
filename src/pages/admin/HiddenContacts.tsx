@@ -49,7 +49,7 @@ export default function HiddenContacts() {
     const { error } = await supabase.rpc("set_contact_hidden" as any, { p_contact: r.contact_id, p_hidden: false, p_reason: null });
     setBusy("");
     if (error) { toast.error(rpcErrorText(error)); return; }
-    toast.success(`«${r.name}» رجع يظهر للكل`);
+    toast.success(`«${r.name}» عاد يظهر للكل`);
     load();
   };
 
@@ -57,14 +57,14 @@ export default function HiddenContacts() {
     <AdminLayout>
       <div dir="rtl" className="text-right space-y-5">
         <PageHeader title="الحسابات المخفية"
-          subtitle="الحسابات اللي إنت مخفيها بكل فواتيرها وسنداتها عن أي حد غيرك — فلوسها محسوبة في الخزنة والأرباح والإجماليات زي ما هي" />
+          subtitle="الحسابات التي أنت مخفيها بكل فواتيرها وسنداتها عن أي حد غيرك — أموالها محسوبة في الخزينة والأرباح والإجماليات كما هي" />
         {!isOwner ? (
-          <Card><CardContent className="py-10 text-center text-muted-foreground">الصفحة دي لمالك الشركة بس.</CardContent></Card>
+          <Card><CardContent className="py-10 text-center text-muted-foreground">هذه الصفحة لمالك الشركة فقط.</CardContent></Card>
         ) : (
           <Card><CardContent className="p-0">
             <div className="p-3 text-sm text-muted-foreground leading-6">
-              عشان تخفي حساب: افتح ملف العميل أو المورد ودوس «إخفاء». الحساب المخفي مش بيظهر لحد غيرك في القوايم ولا البحث ولا التقارير
-              ولا الخزنة، ومحدش غيرك يقدر يعمل له فاتورة أو سند.
+              لإخفاء حساب: افتح ملف العميل أو المورد واضغط «إخفاء». والحساب المخفي لا يظهر لأي شخص غيرك في القوائم ولا البحث ولا التقارير
+              ولا الخزينة، ولا أحد غيرك يقدر يعمل له فاتورة أو سند.
             </div>
             <Table permTable="hidden_contacts" className="min-w-[900px]">
               <TableHeader>
@@ -75,7 +75,7 @@ export default function HiddenContacts() {
                   <TableHead className={`${C.mid} w-44`}>الفرع</TableHead>
                   <TableHead className={`${C.num} w-40`}>الرصيد الحالي</TableHead>
                   <TableHead className={`${C.num} w-24`}>المستندات</TableHead>
-                  <TableHead className={`${C.mid} w-36`}>اتخفى</TableHead>
+                  <TableHead className={`${C.mid} w-36`}>تم إخفاء</TableHead>
                   <TableHead className={C.text}>السبب</TableHead>
                   <TableHead className={`${C.mid} w-28`}>إجراءات</TableHead>
                 </TableRow>
@@ -83,7 +83,7 @@ export default function HiddenContacts() {
               <TableBody>
                 {loading && <TableRow><TableCell colSpan={9} className="text-center py-6"><Loader2 className="w-5 h-5 animate-spin inline" /></TableCell></TableRow>}
                 {!loading && rows.length === 0 && (
-                  <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8"><EyeOff className="w-5 h-5 inline ml-2" />مفيش حسابات مخفية</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8"><EyeOff className="w-5 h-5 inline ml-2" />لا توجد حسابات مخفية</TableCell></TableRow>
                 )}
                 {!loading && rows.map(r => {
                   const net = netOf(Number(r.customer_balance), Number(r.supplier_balance));

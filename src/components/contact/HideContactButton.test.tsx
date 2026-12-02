@@ -27,7 +27,7 @@ describe("«إخفاء الحساب» button (migration 0226)", () => {
   it("the owner hides an account: dialog explains, reason sent, then it shows «مخفي» + «إظهار»", async () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: /إخفاء/ }));
-    expect(await screen.findByText(/هيختفوا عن أي حد غيرك/)).toBeTruthy();
+    expect(await screen.findByText(/سيختفون عن أي حد غيرك/)).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText(/السبب/), { target: { value: "خاص" } });
     fireEvent.click(screen.getAllByRole("button", { name: /^إخفاء$/ }).pop()!);
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("set_contact_hidden", { p_contact: "c1", p_hidden: true, p_reason: "خاص" }));

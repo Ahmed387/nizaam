@@ -88,7 +88,7 @@ export function DocumentMoneyMovements({ docId, docRecordType, canEdit = true, o
   return (
     <div className="space-y-2" dir="rtl">
       <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
-        <Receipt className="w-5 h-5" /> حركات الفلوس على المستند
+        <Receipt className="w-5 h-5" /> حركات الأموال على المستند
         <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{active.length} حركة</span>
         <span className="rounded-full bg-muted px-2 py-0.5 text-xs flex items-center gap-1">
           <Paperclip className="w-3 h-3" /> {docCount + proofCount} مرفق
@@ -118,7 +118,7 @@ export function DocumentMoneyMovements({ docId, docRecordType, canEdit = true, o
       {!loaded ? (
         <div className="text-xs text-muted-foreground text-center py-2">جاري التحميل...</div>
       ) : rows.length === 0 ? (
-        <div className="text-xs text-muted-foreground text-center py-2 rounded border border-dashed">لا توجد حركات فلوس على المستند ده</div>
+        <div className="text-xs text-muted-foreground text-center py-2 rounded border border-dashed">لا توجد حركات أموال على هذا المستند</div>
       ) : (
         <div className="overflow-x-auto">
           <PermTable className="w-full text-xs">

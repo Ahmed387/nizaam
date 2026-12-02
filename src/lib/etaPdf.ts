@@ -61,7 +61,7 @@ export async function fetchEtaPdfs(
   onProgress?.(0, docs.length);
   for (const part of chunk(docs, ETA_PDF_BATCH)) {
     if (signal?.cancelled) {
-      for (const d of part) out.push({ doc: d, error: "اتلغى" });
+      for (const d of part) out.push({ doc: d, error: "ملغى" });
       continue;
     }
     const { data, error } = await supabase.functions.invoke("eta-sync", { body: { mode: "pdf", uuids: part.map((d) => d.eta_uuid), lang } });
@@ -83,7 +83,7 @@ async function errorText(e: any): Promise<string> {
     const body = await e?.context?.json?.();
     if (body?.error) return String(body.error);
   } catch { /* not JSON */ }
-  return String(e?.message ?? "مش قادرين نوصل للسيرفر");
+  return String(e?.message ?? "غير قادرين نوصل للسيرفر");
 }
 
 /**

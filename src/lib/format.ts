@@ -10,7 +10,7 @@ export const sanitizeOperationalDescription = (value: string | null | undefined)
 
 const OPERATION_REFERENCE_PATTERNS = [
   /\b(?:INV|IN|RET|TR|VOU|VCH|REC|PAY|PUR|SAL)[-_]?\d+[\w-]*\b/i,
-  /(?:فاتورة|سند|مرتجع|تحويل|عملية)(?:\s+(?:رقم|شراء|بيع|قبض|صرف))?\s*[:#№-]?\s*([\p{L}\d][\p{L}\d/_-]*)/u,
+  /(?:فاتورة|سند|مردود|تحويل|عملية)(?:\s+(?:رقم|شراء|بيع|قبض|صرف))?\s*[:#№-]?\s*([\p{L}\d][\p{L}\d/_-]*)/u,
 ] as const;
 
 /** Resolves a readable operation number from structured data first, then legacy descriptions. */
@@ -50,8 +50,8 @@ const TREASURY_CATEGORY_LABELS: Record<string, string> = {
   supplier_payment: "سداد مورد",
   customer_payment: "تحصيل من عميل",
   installment: "تحصيل قسط",
-  return: "مرتجع",
-  customer_return: "رد قيمة مرتجع عميل",
+  return: "مردود",
+  customer_return: "رد قيمة مردود عميل",
   partner_contribution: "مساهمة رأس مال شريك",
   partner_capital: "مساهمة رأس مال شريك",
   partner_withdrawal: "مسحوبات شريك",
@@ -129,7 +129,7 @@ export const balanceLabel = (
   balance: number | null | undefined,
 ): { label: string; amount: number; tone: "good" | "bad" | "neutral" } => {
   const v = Number(balance ?? 0);
-  if (v > 0) return { label: "ليك رصيد عنده", amount: Math.abs(v), tone: "good" };
+  if (v > 0) return { label: "لك رصيد لديه", amount: Math.abs(v), tone: "good" };
   if (v < 0) return { label: "عليك له", amount: Math.abs(v), tone: "bad" };
   return { label: "لا توجد مديونية", amount: 0, tone: "neutral" };
 };

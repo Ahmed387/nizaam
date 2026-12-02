@@ -96,14 +96,14 @@ Deno.serve(async (req) => {
       return fail('نوع الشريك غير صحيح');
     }
     if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-      return fail('كلمة المرور لازم تكون 8 أحرف على الأقل وفيها حرف ورقم');
+      return fail('كلمة المرور يجب أن تكون 8 أحرف على الأقل وفيها حرف ورقم');
     }
 
     // Check share sum
     const capShare = Number(capital_share) || 0;
     const opShare = Number(operating_share) || 0;
     if (capShare < 0 || capShare > 1 || opShare < 0 || opShare > 1) {
-      return fail('النسب لازم تكون بين 0% و100%');
+      return fail('النسب يجب أن تكون بين 0% و100%');
     }
     const { data: existingPartners } = await admin
       .from('equity_partners')
@@ -112,14 +112,14 @@ Deno.serve(async (req) => {
       .eq('is_active', true);
     const currentSum = (existingPartners ?? []).reduce((s: number, p: any) => s + Number(p.capital_share || 0), 0);
     if (currentSum + capShare > 1.0001) {
-      return fail(`مجموع نسب رأس المال هيتعدى 100% (الحالي: ${(currentSum * 100).toFixed(2)}%)`);
+      return fail(`مجموع نسب رأس المال سيتجاوز 100% (الحالي: ${(currentSum * 100).toFixed(2)}%)`);
     }
 
     // Username unique per tenant
     const { data: existingUser } = await admin
       .from('profiles').select('id').eq('tenant_id', tenant_id).eq('username', username).maybeSingle();
     if (existingUser) {
-      return fail('اسم المستخدم مستخدم بالفعل — اختار اسم تاني');
+      return fail('اسم المستخدم مستخدم بالفعل — اختر اسم آخر');
     }
 
     if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -150,11 +150,11 @@ Deno.serve(async (req) => {
       const { data: prof } = await admin
         .from('profiles').select('tenant_id').eq('id', existingId).maybeSingle();
       if (prof?.tenant_id && prof.tenant_id !== tenant_id) {
-        return fail('الإيميل ده مستخدم في شركة تانية — استخدم إيميل مختلف');
+        return fail('هذا البريد الإلكتروني مستخدم في شركة أخرى — استخدم بريد إلكتروني مختلف');
       }
       const { data: alreadyPartner } = await admin
         .from('partner_users').select('id').eq('user_id', existingId).maybeSingle();
-      if (alreadyPartner) return fail('الحساب ده مربوط بشريك موجود بالفعل');
+      if (alreadyPartner) return fail('هذا الحساب مربوط بشريك موجود بالفعل');
 
       const { error: updErr } = await admin.auth.admin.updateUserById(existingId, {
         password,

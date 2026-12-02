@@ -43,7 +43,7 @@ export function PartnerPayDialog({ cards, active, shares, rules, onClose, onDone
   }))), [profit, active, shares, rules, month, rule.fixed, rule.percent, rule.base, cards.partner.id]);
 
   const save = async () => {
-    if (!month) return toast.error("اختار الشهر");
+    if (!month) return toast.error("اختر الشهر");
     if ((mode === "fixed" || mode === "both") && !(Number(fixed) > 0)) return toast.error("اكتب المرتب الثابت");
     if ((mode === "percent" || mode === "both") && !(Number(percent) > 0 && Number(percent) <= 100)) return toast.error("اكتب النسبة (من 1 لـ 100)");
     setBusy(true);
@@ -59,18 +59,18 @@ export function PartnerPayDialog({ cards, active, shares, rules, onClose, onDone
       <DialogContent dir="rtl" className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>مرتب {cards.partner.name}</DialogTitle>
-          <DialogDescription>بيتاخد من ربح كل شهر قبل التوزيع على رأس المال — ويفضل كده لحد ما تغيّره من شهر تاني.</DialogDescription>
+          <DialogDescription>يؤخذ من ربح كل شهر قبل التوزيع على رأس المال — ويبقى هكذا حتى تغيّره من شهر آخر.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
           <div className="max-w-xs">
             <Label htmlFor="pay-month">من شهر</Label>
             <Input id="pay-month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
-            <p className="text-xs text-muted-foreground mt-1">دلوقتي في الشهر ده: {payRuleText(current)}</p>
+            <p className="text-xs text-muted-foreground mt-1">الآن في هذا الشهر: {payRuleText(current)}</p>
           </div>
           <div className="space-y-2">
-            <Label>هياخد إيه؟</Label>
+            <Label>ماذا سيأخذ؟</Label>
             <RadioGroup value={mode} onValueChange={(v) => setMode(v as Mode)} className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              {([["fixed", "مرتب ثابت"], ["percent", "نسبة من الربح"], ["both", "الاتنين"], ["none", "مالوش مرتب"]] as const).map(([v, l]) => (
+              {([["fixed", "مرتب ثابت"], ["percent", "نسبة من الربح"], ["both", "الاتنين"], ["none", "ليس له مرتب"]] as const).map(([v, l]) => (
                 <label key={v} className={`flex items-center gap-2 rounded-lg border p-2.5 text-sm cursor-pointer ${mode === v ? "border-primary bg-primary/5" : ""}`}>
                   <RadioGroupItem value={v} aria-label={l} /> {l}
                 </label>
@@ -81,7 +81,7 @@ export function PartnerPayDialog({ cards, active, shares, rules, onClose, onDone
             <div className="max-w-xs">
               <Label htmlFor="pay-fixed">المرتب الثابت في الشهر</Label>
               <Input id="pay-fixed" type="number" min={0} value={fixed} onChange={(e) => setFixed(e.target.value)} />
-              <p className="text-xs text-muted-foreground mt-1">بيتصرف حتى في الشهر الخسران.</p>
+              <p className="text-xs text-muted-foreground mt-1">يتم صرف حتى في الشهر الخسران.</p>
             </div>
           )}
           {(mode === "percent" || mode === "both") && (

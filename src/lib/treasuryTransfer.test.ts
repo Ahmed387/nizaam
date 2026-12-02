@@ -11,7 +11,7 @@ describe("money transfer between branches (0140)", () => {
     expect(receiveSplit(50000, 48000, "ناقص 2000").error).toBeNull();
   });
   it("refusal = receive 0, all back", () => {
-    expect(receiveSplit(1000, 0, "غلط").returned).toBe(1000);
+    expect(receiveSplit(1000, 0, "خطأ").returned).toBe(1000);
   });
   it("more than was sent is refused", () => {
     expect(receiveSplit(1000, 1200).error).not.toBeNull();

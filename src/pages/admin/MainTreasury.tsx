@@ -317,7 +317,7 @@ export default function MainTreasury() {
         actions={
           <Button asChild className="btn-gradient">
             <Link to="/admin/accounting/branch-capital">
-              <Building2 className="w-4 h-4 ml-1" /> تحويل فلوس من خزنة الشركاء للفروع
+              <Building2 className="w-4 h-4 ml-1" /> تحويل أموال من خزينة الشركاء للفروع
             </Link>
           </Button>
         }
@@ -326,15 +326,15 @@ export default function MainTreasury() {
       <VesselAccountBalances branchId={branchFilter === "all" ? null : branchFilter} />
       <TransferFeeCards branchId={branchFilter === "all" ? null : branchFilter} from={from} to={to} />
 
-      <PermCard label="شرح الصفحة (للعرض بس)"><div className="card-elevated p-4 mb-6 border-r-4 border-primary bg-primary/5 text-sm leading-7">
-        الصفحة دي <b>للعرض بس</b>، وبتجمّعلك أرصدة خزائن الفروع والأوعية المالية المركزية في مكان واحد.
-        <b> لتحويل فلوس فعلي</b>، استخدم زرار <b>«تحويل فلوس من خزنة الشركاء للفروع»</b> فوق، أو روح لخزنة الفرع نفسه.
+      <PermCard label="شرح الصفحة (للعرض فقط)"><div className="card-elevated p-4 mb-6 border-r-4 border-primary bg-primary/5 text-sm leading-7">
+        هذه الصفحة <b>للعرض فقط</b>، وبتجمّعلك أرصدة خزائن الفروع والأوعية المالية المركزية في مكان واحد.
+        <b> لتحويل أموال فعلي</b>، استخدم زر <b>«تحويل أموال من خزينة الشركاء للفروع»</b> فوق، أو انتقل لخزينة الفرع نفسه.
       </div></PermCard>
 
 
       {/* Overall totals */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard label="إجمالي الوارد" value={formatEGP(totals.cin)} icon={<ArrowDownCircle className="w-5 h-5" />} accent="success" metricHint={{ meaning: "إجمالي الأموال الداخلة إلى الخزائن المحددة خلال الفترة المعروضة.", source: "سجل treasury الناتج عن سندات القبض والإيداعات والمستندات المحققة، وفق الفرع وحدود أيام القاهرة.", formula: "مجموع مبالغ الحركات التي نوعها وارد (income)" }} />
+        <StatCard label="إجمالي الوارد" value={formatEGP(totals.cin)} icon={<ArrowDownCircle className="w-5 h-5" />} accent="success" metricHint={{ meaning: "إجمالي الأموال الداخلة إلى الخزائن المحددة خلال الفترة المعروضة.", source: "سجل treasury الناتج عن سندات القبض واليداعات والمستندات المحققة، وفق الفرع وحدود أيام القاهرة.", formula: "مجموع مبالغ الحركات التي نوعها وارد (income)" }} />
         <StatCard label="إجمالي الصادر" value={formatEGP(totals.cout)} icon={<ArrowUpCircle className="w-5 h-5" />} accent="destructive" metricHint={{ meaning: "إجمالي الأموال الخارجة من الخزائن المحددة خلال الفترة المعروضة.", source: "سجل treasury الناتج عن سندات الصرف والمصروفات والمستندات المحققة، وفق الفرع وحدود أيام القاهرة.", formula: "مجموع مبالغ الحركات التي نوعها صادر (expense)" }} />
         <StatCard label="صافي التدفق" value={formatEGP(totals.net)} icon={<TrendingUp className="w-5 h-5" />} accent={totals.net >= 0 ? "success" : "destructive"} metricHint={{ meaning: "صافي حركة النقد خلال الفترة، وليس الرصيد الدفتري الحالي للخزائن.", source: "إجمالي حركات الوارد والصادر في سجل treasury بعد تطبيق الفترة والفرع المحددين.", formula: "إجمالي الوارد − إجمالي الصادر" }} />
         <StatCard label="عدد الخزائن" value={branches.length} icon={<Store className="w-5 h-5" />} accent="primary" />
@@ -348,7 +348,7 @@ export default function MainTreasury() {
             value={formatEGP(position?.credit ?? 0)}
             icon={<Landmark className="w-5 h-5" />}
             hint={`${position?.creditCount ?? 0} حساب · اضغط للتفاصيل`}
-            metricHint={{ meaning: "مجموع أرصدة الحسابات اللي رصيدها دائن: علينا ليهم.", source: "رصيد كل حساب الجاري في كل الفروع (نفس صفحة العملاء والموردين).", formula: "Σ رصيد كل حساب رصيده دائن" }}
+            metricHint={{ meaning: "مجموع أرصدة الحسابات التي رصيدها دائن: علينا لهم.", source: "رصيد كل حساب الجاري في كل الفروع (نفس صفحة العملاء والموردين).", formula: "Σ رصيد كل حساب رصيده دائن" }}
             accent="warning"
             className="cursor-pointer"
           />
@@ -359,20 +359,20 @@ export default function MainTreasury() {
             value={formatEGP(position?.debit ?? 0)}
             icon={<Landmark className="w-5 h-5" />}
             hint={`${position?.debitCount ?? 0} حساب · اضغط للتفاصيل`}
-            metricHint={{ meaning: "مجموع أرصدة الحسابات اللي رصيدها مدين: لنا عندهم.", source: "رصيد كل حساب الجاري في كل الفروع (نفس صفحة العملاء والموردين).", formula: "Σ رصيد كل حساب رصيده مدين" }}
+            metricHint={{ meaning: "مجموع أرصدة الحسابات التي رصيدها مدين: لنا لديهم.", source: "رصيد كل حساب الجاري في كل الفروع (نفس صفحة العملاء والموردين).", formula: "Σ رصيد كل حساب رصيده مدين" }}
             accent="secondary"
             className="cursor-pointer"
           />
         </Button>
         <Link to="/admin/accounting/opening-balances" className="block">
           <StatCard
-            label="الأرصدة الافتتاحية (الخزنة الرئيسية)"
+            label="الأرصدة الافتتاحية (الخزينة الرئيسية)"
             value={formatEGP(opening?.cash_total ?? 0)}
             icon={<Wallet className="w-5 h-5" />}
             hint={opening?.as_of
               ? `بتاريخ ${formatDate(opening.as_of)} · عملاء ${formatEGP(opening.customers_debt)} / مقدمات عملاء ${formatEGP(opening.customers_advance)} · موردين ${formatEGP(opening.suppliers_payable)} / مقدمات موردين ${formatEGP(opening.suppliers_advance)}`
-              : "لسه ما اترحلتش — اضغط للتسجيل"}
-            metricHint={{ meaning: "نقدية أول المدة وأرصدة العملاء والموردين الافتتاحية. أرصدة الجهات مسجلة على الخزنة الرئيسية.", source: "opening_balances_summary: حركات الخزنة «رصيد افتتاحي» + حركات الدفتر الموحد من نوع رصيد افتتاحي.", formula: "النقدية = Σ حركات «رصيد افتتاحي» في كل الخزائن" }}
+              : "لم يتم ترحيله — اضغط للتسجيل"}
+            metricHint={{ meaning: "نقدية أول المدة وأرصدة العملاء والموردين الافتتاحية. أرصدة الجهات مسجلة على الخزينة الرئيسية.", source: "opening_balances_summary: حركات الخزينة «رصيد افتتاحي» + حركات الدفتر الموحد من نوع رصيد افتتاحي.", formula: "النقدية = Σ حركات «رصيد افتتاحي» في كل الخزائن" }}
             accent="primary"
           />
         </Link>
@@ -406,7 +406,7 @@ export default function MainTreasury() {
                     </div>
                     <Wallet className="w-5 h-5 text-primary" />
                   </div>
-                  <div className="text-xs text-muted-foreground mb-1">الرصيد الحالى للخزنة</div>
+                  <div className="text-xs text-muted-foreground mb-1">الرصيد الحالى للخزينة</div>
                    <FinancialAmount value={glBal} size="md" className={`mb-1 justify-start font-extrabold ${glBal >= 0 ? "text-success" : "text-destructive"}`} />
                   <div className="text-[11px] text-muted-foreground">
                     صافي حركة الفترة: <b className={net >= 0 ? "text-success" : "text-destructive"}>{formatEGP(net)}</b>
@@ -437,7 +437,7 @@ export default function MainTreasury() {
       {/* Movements table with filter */}
       <div className="card-elevated p-4">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h3 className="font-bold">حركات الخزنة</h3>
+          <h3 className="font-bold">حركات الخزينة</h3>
           <Tabs value={branchFilter} onValueChange={setBranchFilter}>
             <TabsList>
               <TabsTrigger value="all">كل الفروع</TabsTrigger>
@@ -462,7 +462,7 @@ export default function MainTreasury() {
           searchPlaceholder="رقم العملية، البيان، التصنيف..."
           paymentOptions={methods.map((m) => ({ value: m, label: methodLabel(m) }))}
           recipientOptions={recordedByOptions}
-          recipientLabel="اللي سجّل الحركة"
+          recipientLabel="ما سجّل الحركة"
           customField={(d, set) => (
             <UnifiedDocumentFilters.Field label="النوع">
               <UnifiedDocumentFilters.Select value={d.status} options={[{ value: "income", label: "وارد / دخول" }, { value: "expense", label: "صادر / خروج" }]} onChange={(v) => set({ status: v })} />

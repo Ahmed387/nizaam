@@ -168,7 +168,7 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
     }
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error, "حفظ الصلاحيات"));
-    toast.success(state.role ? `اتحفظ دور «${state.name}» — وصل لكل اللي عليه` : `اتحفظ اللي يظهر لـ ${state.name}`);
+    toast.success(state.role ? `تم حفظ دور «${state.name}» — وصل لكل ما عليه` : `تم حفظ ما يظهر لـ ${state.name}`);
     if (andExit) exit();
   };
   const setAll = (visible: boolean | null) => setState((s) => {
@@ -189,7 +189,7 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
     // a branch page opened from a company page goes to the first branch
     const b = urlBranch ?? branches[0]?.id ?? null;
     const to = p.route!.includes(":branch") ? (b ? p.route!.replace(":branch", b) : null) : p.route!;
-    if (!to) return toast.message("مفيش فرع تفتح فيه الصفحة دي");
+    if (!to) return toast.message("لا يوجد فرع تفتح فيه هذه الصفحة");
     nav(`${to}?${roleMode ? `perm_role=${encodeURIComponent(target ?? "")}` : `perm_for=${target}${scopeBranch ? "&perm_scope=branch" : ""}`}`);
   };
   const offscreen = parts.filter(([, m]) => m.info?.offscreen);
@@ -199,23 +199,23 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
       {active && (
         <div dir="rtl" role="region" aria-label="شريط تظبيط الصفحة" className="sticky top-0 z-[60] bg-slate-900 text-white">
           <div className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
-            <span className="flex items-center gap-2 font-extrabold"><Eye className="w-4 h-4" aria-hidden="true" /> {roleMode ? <>بتظبط دور «{state!.name}» — بيتطبق على كل الموظفين اللي عليه</> : <>بتظبط اللي يظهر لـ {state!.name} ({state!.roleNames.map((r) => roleLabel(r)).join("، ") || "بدون دور"})</>}</span>
-            <span className="text-slate-300">{parts.length ? `${hiddenCount} مخفي من ${parts.length} في الصفحة دي` : "الصفحة دي لسه مفيهاش بوكسات بتتظبط"}</span>
+            <span className="flex items-center gap-2 font-extrabold"><Eye className="w-4 h-4" aria-hidden="true" /> {roleMode ? <>تضبط دور «{state!.name}» — يتم تطبيق على كل الموظفين الذين عليه</> : <>تضبط ما يظهر لـ {state!.name} ({state!.roleNames.map((r) => roleLabel(r)).join("، ") || "بدون دور"})</>}</span>
+            <span className="text-slate-300">{parts.length ? `${hiddenCount} مخفي من ${parts.length} في هذه الصفحة` : "هذه الصفحة لا يزال لا توجد بوكسات يتم ضبطه"}</span>
             {urlBranch && !roleMode && (
               <span role="radiogroup" aria-label="التغيير لمين" className="flex rounded-lg border border-slate-500 overflow-hidden">
-                <button type="button" role="radio" aria-checked={scopeBranch} onClick={() => setScopeBranch(true)} className={`min-h-[34px] px-3 font-bold ${scopeBranch ? "bg-white text-slate-900" : ""}`}>الفرع ده بس</button>
+                <button type="button" role="radio" aria-checked={scopeBranch} onClick={() => setScopeBranch(true)} className={`min-h-[34px] px-3 font-bold ${scopeBranch ? "bg-white text-slate-900" : ""}`}>هذا الفرع فقط</button>
                 <button type="button" role="radio" aria-checked={!scopeBranch} onClick={() => setScopeBranch(false)} className={`min-h-[34px] px-3 font-bold ${!scopeBranch ? "bg-white text-slate-900" : ""}`}>كل الفروع</button>
               </span>
             )}
-            <label className="sr-only" htmlFor="perm-page">صفحة تانية</label>
+            <label className="sr-only" htmlFor="perm-page">صفحة أخرى</label>
             <select id="perm-page" value="" onChange={(e) => goTo(e.target.value)} className="min-h-[34px] rounded-lg bg-slate-800 border border-slate-500 px-2 text-white">
-              <option value="">روح لصفحة تانية…</option>
+              <option value="">انتقل لصفحة أخرى…</option>
               {pages.map((p) => <option key={p.key} value={p.key}>{p.section} ← {p.label}</option>)}
             </select>
             <span className="flex-1" />
-            <button type="button" aria-pressed={preview} onClick={() => setPreview((v) => !v)} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800">{preview ? "رجّع الأزرار" : "شوفها بعينه"}</button>
+            <button type="button" aria-pressed={preview} onClick={() => setPreview((v) => !v)} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800">{preview ? "أعد الأزرار" : "راجعها بعينه"}</button>
             <button type="button" onClick={() => setAll(true)} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800">أظهر الكل</button>
-            <button type="button" onClick={() => setAll(null)} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800"><RotateCcw className="w-3.5 h-3.5 inline ml-1" aria-hidden="true" />رجّعه للقالب</button>
+            <button type="button" onClick={() => setAll(null)} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800"><RotateCcw className="w-3.5 h-3.5 inline ml-1" aria-hidden="true" />أعده للقالب</button>
             <button type="button" disabled={saving || !dirty} onClick={() => save(false)} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800 disabled:opacity-50">حفظ</button>
             <button type="button" disabled={saving} onClick={() => (dirty ? save(true) : exit())} className="min-h-[34px] rounded-lg bg-white text-slate-900 px-3 font-extrabold disabled:opacity-50">
               {saving ? <Loader2 className="w-4 h-4 animate-spin inline" /> : <Save className="w-4 h-4 inline ml-1" aria-hidden="true" />} {dirty ? "حفظ وخروج" : "خروج"}
@@ -223,7 +223,7 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
           </div>
           {!preview && offscreen.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 px-4 pb-2.5 text-xs">
-              <span className="text-slate-300">أجزاء مش باينة دلوقتي:</span>
+              <span className="text-slate-300">أجزاء غير باينة الآن:</span>
               {offscreen.map(([k, m]) => {
                 const v = isVisible(k);
                 return (
@@ -358,7 +358,7 @@ function AutoTabInner({ page, value, label, as, children }: { page: string; valu
   const visible = c.active ? c.isVisible(key) : can(key);
   const { register, active } = c;
   const info = partInfo(page, part);
-  const name = info?.label ?? `تاب «${text}»`;
+  const name = info?.label ?? `تبويب «${text}»`;
   useEffect(() => (active && as === "trigger" ? register(key, { page, part, info, label: name }) : undefined), [active, as, register, key, page, part, info, name]);
   if (as === "trigger" && c.active && !c.preview) {
     // the switch sits NEXT to the tab (not on it), so the owner can still open the tab to set what is inside
@@ -386,7 +386,7 @@ export function textOfNode(n: ReactNode): string {
 
 /** A button of any page (Excel, PDF, «موظف جديد» …): its own switch, keyed by its text. */
 export function PermButton({ label, children }: { label: string; children: ReactNode }) {
-  return <InButton.Provider value={true}><AutoPartInner prefix="btn" label={label} kind="زرار">{children}</AutoPartInner></InButton.Provider>;
+  return <InButton.Provider value={true}><AutoPartInner prefix="btn" label={label} kind="زر">{children}</AutoPartInner></InButton.Provider>;
 }
 
 /** inside a PermButton already (header buttons wrapped by autoButtons): the Button itself adds no second switch */

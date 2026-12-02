@@ -56,18 +56,18 @@ export function ContactDetailsDrawer({ contact, branchId, onClose }: Props) {
               </Button>
               <Tabs value={scope} onValueChange={(v) => setScope(v as any)}>
                 <TabsList>
-                  <TabsTrigger value="branch">الفرع ده</TabsTrigger>
+                  <TabsTrigger value="branch">هذا الفرع</TabsTrigger>
                   <TabsTrigger value="all">كل الفروع</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
             {loading && <div className="p-4 text-sm text-muted-foreground">جاري التحميل...</div>}
-            {!loading && !ov && <div className="p-4 text-sm text-destructive">تعذر تحميل الحساب — جرّب تاني.</div>}
+            {!loading && !ov && <div className="p-4 text-sm text-destructive">تعذر تحميل الحساب — حاول مرة أخرى.</div>}
             {!loading && ov && (
-              <ContactBalanceHeader customer={ov.customer} supplier={ov.supplier} scopeLabel={scope === "branch" ? "الفرع ده" : "كل الفروع"} />
+              <ContactBalanceHeader customer={ov.customer} supplier={ov.supplier} scopeLabel={scope === "branch" ? "هذا الفرع" : "كل الفروع"} />
             )}
             <ContactMovements contactId={contact.id} contactName={contact.name} branchId={movesBranch}
-              scopeName={movesBranch ? "الفرع ده" : "كل الفروع"} />
+              scopeName={movesBranch ? "هذا الفرع" : "كل الفروع"} />
           </>
         )}
       </SheetContent>

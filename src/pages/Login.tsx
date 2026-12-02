@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { Loader2, Store, Eye, EyeOff } from "lucide-react";
 import { loginKind, loginToSend } from "@/lib/loginInput";
 
-const BAD_LOGIN = "الإيميل أو الرقم أو كلمة السر غلط";
+const BAD_LOGIN = "البريد الإلكتروني أو الرقم أو كلمة السر خطأ";
 const NET = "تعذر الاتصال بالخادم — تأكد من الإنترنت وحاول مرة أخرى";
 
 export default function Login() {
@@ -37,7 +37,7 @@ export default function Login() {
     else if (can("admin_reports_hub.view")) nav("/admin/reports-hub", { replace: true });
     else if (branches[0]) nav(`/branch/${branches[0].id}/dashboard`, { replace: true });
     else if (roles.length > 0) nav("/admin/dashboard", { replace: true });
-    else toast.error("حسابك غير مرتبط بأي فرع أو صلاحية — كلّم مدير الشركة");
+    else toast.error("حسابك غير مرتبط بأي فرع أو صلاحية — تواصل مع مدير الشركة");
   }, [user, isAdmin, isSuperAdmin, branches, loading, hasRole, nav, ctxReady, roles, can]);
 
   // ONE door (owner 2026-11-29): email OR mobile + password through `guarded-login` (lockout, number → email on the
@@ -46,8 +46,8 @@ export default function Login() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const kind = loginKind(email);
-    if (kind === "empty" || !password) return toast.error("اكتب الإيميل أو رقم الموبايل وكلمة السر");
-    if (kind === "bad") return toast.error("اكتب إيميل صحيح أو رقم موبايل 11 رقم بيبدأ بـ 01");
+    if (kind === "empty" || !password) return toast.error("اكتب البريد الإلكتروني أو رقم الموبايل وكلمة السر");
+    if (kind === "bad") return toast.error("اكتب بريد إلكتروني صحيح أو رقم موبايل 11 رقم يبدأ بـ 01");
     const login = loginToSend(email);
     setBusy(true);
     try {
@@ -60,13 +60,13 @@ export default function Login() {
         return;
       }
       // the door itself is unreachable → direct sign-in for an email only
-      if (kind !== "email") { toast.error("الدخول بالرقم محتاج اتصال بالسيرفر — جرّب تاني أو ادخل بالإيميل"); return; }
+      if (kind !== "email") { toast.error("الدخول بالرقم محتاج اتصال بالسيرفر — حاول مرة أخرى أو ادخل بالبريد الإلكتروني"); return; }
       const { error } = await withAuthRetry(() => supabase.auth.signInWithPassword({ email: login, password }));
       if (!error) { toast.success("تم تسجيل الدخول بنجاح"); return; }
       if (isNetworkError(error)) { toast.error(NET); return; }
       toast.error(String(error.message ?? "").includes("موقوف") ? String(error.message) : BAD_LOGIN);
     } catch (err: any) {
-      toast.error(isNetworkError(err) ? NET : "حصل خطأ أثناء الدخول — جرّب تاني");
+      toast.error(isNetworkError(err) ? NET : "حصل خطأ أثناء الدخول — حاول مرة أخرى");
     } finally {
       setBusy(false);
     }
@@ -76,7 +76,7 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-background">
       <Helmet>
         <title>تسجيل الدخول | Nizam</title>
-        <meta name="description" content="ادخل إلى حساب Nizam لإدارة المتاجر متعددة الفروع: مبيعات، مخزون، خزنة، موظفين وتقارير في مكان واحد." />
+        <meta name="description" content="ادخل إلى حساب Nizam لإدارة المتاجر متعددة الفروع: مبيعات، مخزون، خزينة، موظفين وتقارير في مكان واحد." />
         <link rel="canonical" href="https://nizaam.lovable.app/login" />
         <meta property="og:title" content="تسجيل الدخول | Nizam" />
         <meta property="og:url" content="https://nizaam.lovable.app/login" />
@@ -98,7 +98,7 @@ export default function Login() {
 
         <form onSubmit={submit} className="space-y-4">
           <div>
-            <Label htmlFor="email">الإيميل أو رقم الموبايل</Label>
+            <Label htmlFor="email">البريد الإلكتروني أو رقم الموبايل</Label>
             <Input id="email" type="text" inputMode="email" required dir="ltr" className="text-right mt-1.5"
               autoComplete="username"
               value={email} onChange={(e) => setEmail(e.target.value)}
@@ -122,7 +122,7 @@ export default function Login() {
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "تسجيل الدخول"}
           </Button>
           <p className="text-xs text-muted-foreground text-center">
-            دخول موحّد للمدير والموظف — النظام بيحدد صلاحياتك وصفحتك تلقائياً.
+            دخول موحّد للمدير والموظف — النظام يحدد صلاحياتك وصفحتك تلقائياً.
           </p>
           <div className="text-center">
             <a href="/forgot-password" className="text-xs text-primary hover:underline font-medium">

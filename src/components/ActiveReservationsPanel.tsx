@@ -82,7 +82,7 @@ export function ActiveReservationsPanel({ branchId }: { branchId: string }) {
               <tr>
                 <th className="px-3 py-2 text-right">المنتج</th>
                 <th className="px-3 py-2 text-right">الكمية</th>
-                <th className="px-3 py-2 text-right">الكاشير</th>
+                <th className="px-3 py-2 text-right">أمين الصندوق</th>
                 <th className="px-3 py-2 text-right">منذ</th>
                 <th className="px-3 py-2 text-right">ينتهي خلال</th>
                 <th className="px-3 py-2"></th>

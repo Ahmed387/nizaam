@@ -43,7 +43,7 @@ describe("Roles screen (migration 0115)", () => {
   it("lists the ready roles with their employees, the company's own names and hidden ones, then the company roles", async () => {
     show();
     expect(await screen.findByRole("button", { name: /^كاشير\s*2 موظف/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /مدير فرع\s*مفيش/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /مدير فرع\s*لا يوجد/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /مسؤول المخزن.*أصله «أمين مخازن»/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /سواق\s*مخفي/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /مندوب مبيعات.*مبني على كاشير.*2 موظف/ })).toBeInTheDocument();
@@ -90,7 +90,7 @@ describe("Roles screen (migration 0115)", () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: /دور جديد/ }));
     fireEvent.change(screen.getByLabelText("اسم الدور"), { target: { value: "كاشير مسائي" } });
-    fireEvent.click(screen.getByRole("button", { name: "اعمل الدور" }));
+    fireEvent.click(screen.getByRole("button", { name: "أنشئ الدور" }));
     await waitFor(() => expect(inserts[0]).toMatchObject({ tenant_id: "t1", name: "كاشير مسائي", base_role: "cashier", perms: {} }));
   });
 

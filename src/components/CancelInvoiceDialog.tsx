@@ -60,7 +60,7 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
       const { data: inv } = await supabase.from("invoices").select("invoice_date").eq("id", invoice.id).maybeSingle();
       setDocDate(String(inv?.invoice_date ?? invoice.invoice_date ?? "").slice(0, 10));
       const { data: pv, error } = await supabase.rpc("document_cancel_preview" as any, { p_doc_type: "invoice", p_doc_id: invoice.id });
-      if (error) toast.error(rpcErrorText(error, "إلغاء الفاتورة باختيار الفلوس"));
+      if (error) toast.error(rpcErrorText(error, "إلغاء الفاتورة باختيار الأموال"));
       else setPreview(pv as any);
       if (invoice.contact_id) {
         const { data: c } = await supabase.from("contacts").select("name").eq("id", invoice.contact_id).maybeSingle();
@@ -94,13 +94,13 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
       _refund_pay_method: method,
     });
     setBusy(false);
-    if (error) return toast.error(rpcErrorText(error, "إلغاء الفاتورة باختيار الفلوس"));
+    if (error) return toast.error(rpcErrorText(error, "إلغاء الفاتورة باختيار الأموال"));
     const r = data as any;
     if (r?.refund_method === "cash" && method !== "cash" && Number(r.refunded) > 0)
       await attachPaymentProofs([{ files: proofs, method, amount: Number(r.refunded), branchId: invoice.branch_id ?? null }], proofSince);
     if (r?.refund_method === "credit") toast.success(`تم الإلغاء — ${formatEGP(r.total_paid)} بقوا تحت حسابه`);
-    else if (r?.refund_method === "cash") toast.success(`تم الإلغاء — اترد له ${formatEGP(r.refunded)}${Number(r.to_account) > 0 ? ` و${formatEGP(r.to_account)} رجعوا تحت حسابه` : ""}`);
-    else if (r?.refund_method === "void") toast.success(`تم الإلغاء — اتلغت ${r.voided_payments} دفعة على يومها`);
+    else if (r?.refund_method === "cash") toast.success(`تم الإلغاء — تم رد له ${formatEGP(r.refunded)}${Number(r.to_account) > 0 ? ` و${formatEGP(r.to_account)} رجعوا تحت حسابه` : ""}`);
+    else if (r?.refund_method === "void") toast.success(`تم الإلغاء — أُلغيت ${r.voided_payments} دفعة على يومها`);
     else toast.success("تم إلغاء الفاتورة");
     onOpenChange(false);
     onDone?.();
@@ -128,8 +128,8 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
           {isArchive && (
             <div className="space-y-1 rounded-md border border-primary/30 bg-primary/5 p-3 text-xs">
               <div className="flex items-center gap-1 font-semibold"><Archive className="h-4 w-4" /> فاتورة من قبل بداية الدفتر الموحد ({docDate})</div>
-              <div>• الإلغاء بيتسجل النهارده كـ«مرتجع مبيعات» — مبيعات 2025 وتكلفتها في دفاترها زي ما هي، والبضاعة بترجع المخزن.</div>
-              {hasContact && <div>• الباقي عليها بيتخصم من رصيد العميل الافتتاحي (في حدود الرصيد ده). اللي دفعه عليها في 2026 بيتحسب مرة واحدة بس، والرد نقدي بس.</div>}
+              <div>• الإلغاء يتم تسجيله اليوم كـ«مردودات مبيعات» — مبيعات 2025 وتكلفتها في دفاترها كما هي، والبضاعة تعود المخزن.</div>
+              {hasContact && <div>• الباقي عليها يتم خصمه من رصيد العميل الافتتاحي (في حدود هذا الرصيد). ما دفعه عليها في 2026 يتم احتسابه مرة واحدة فقط، والرد نقدي فقط.</div>}
             </div>
           )}
 
@@ -138,7 +138,7 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
           {!needsChoice ? (
             <div className="rounded-md bg-muted p-3 text-center text-muted-foreground">
               {toAccount > 0.005
-                ? `مفيش فلوس مدفوعة على الفاتورة دي نفسها — ${formatEGP(toAccount)} اتخصموا من تحت حسابه وهيرجعوا لحسابه لوحدهم`
+                ? `لا توجد أموال مدفوعة على هذه الفاتورة نفسها — ${formatEGP(toAccount)} تم خصمها من حسابه وسترجع إلى حسابه وحدها`
                 : "لم يتم دفع أي مبلغ — لا يوجد مبلغ للرد"}
             </div>
           ) : (

@@ -4,7 +4,7 @@ import { candidateNet, keepAdvice, mergeBranchOptions, mergeNameOptions, mergeNa
 const c = (o: Partial<MergeCandidate>): MergeCandidate => ({
   id: "x", name: "نقابة المعلمين", account_no: 629, phone: null, type: "customer", branch_id: "b2", branch_name: "عبدالمنعم",
   same_branch: false, customer_balance: 0, supplier_balance: 0, net: 0, opening_balance: 0, shared_words: 2, documents: 80,
-  can_merge: false, why_not: "في فرع تاني — الدمج جوه الفرع الواحد بس", ...o,
+  can_merge: false, why_not: "في فرع آخر — الدمج داخل الفرع الواحد فقط", ...o,
 });
 
 describe("splitCandidates", () => {
@@ -25,7 +25,7 @@ describe("merge name / branch choices (0229)", () => {
     expect(mergeBranchOptions({ id: "b4", name: "عبدالمنعم" }, { id: "b4", name: "عبدالمنعم" })).toHaveLength(1);
     expect(mergeBranchOptions({ id: null, name: null }, { id: "b3", name: "سكة" })).toEqual([{ id: "b3", name: "سكة" }]);
   });
-  it("sends the typed name only for «اسم تاني», spaces tidied", () => {
+  it("sends the typed name only for «اسم آخر», spaces tidied", () => {
     expect(mergeNameToSend("__custom", "  نقابة   المعلمين ")).toBe("نقابة المعلمين");
     expect(mergeNameToSend("احمد معتز", "x")).toBe("احمد معتز");
   });
@@ -46,7 +46,7 @@ describe("keepAdvice", () => {
   it("both with an opening → allowed since 0230 (each on its branch, same branch added)", () => {
     const r = keepAdvice(10, { opening_balance: -3, name: "ب" }, "أ");
     expect(r.blocked).toBe(false);
-    expect(r.note).toMatch(/بيتجمعوا في افتتاحي واحد/);
+    expect(r.note).toMatch(/يتم جمعه في افتتاحي واحد/);
   });
   it("none → keep this one, no note", () => expect(keepAdvice(0, { opening_balance: 0, name: "ب" }, "أ")).toEqual({ keepThis: true, blocked: false, note: null }));
 });

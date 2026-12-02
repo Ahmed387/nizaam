@@ -135,12 +135,12 @@ export function PaymentMethodPicker({
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
-              <Label>{direction === "out" || direction === "both" ? "حسابنا اللي اتحول منه" : methodSenderLabel(value.method)} *</Label>
+              <Label>{direction === "out" || direction === "both" ? "حسابنا الذي تم تحويله منه" : methodSenderLabel(value.method)} *</Label>
               {direction === "out" || direction === "both" ? (
                 <VesselAccountSelect disabled={disabled} method={value.method} className="mt-1.5" sending
                                      value={value.transfer_from_account}
                                      onChange={(v) => onChange({ ...value, transfer_from_account: v })}
-                                     placeholder="حسابنا اللي اتحول منه" />
+                                     placeholder="حسابنا الذي تم تحويله منه" />
               ) : (
               <Input
                 disabled={disabled}
@@ -148,17 +148,17 @@ export function PaymentMethodPicker({
                 className="text-right mt-1.5"
                 value={value.transfer_from_account ?? ""}
                 onChange={(e) => onChange({ ...value, transfer_from_account: e.target.value })}
-                placeholder="الحساب اللي اتحول منه"
+                placeholder="الحساب الذي تم تحويله منه"
               />
               )}
             </div>
             <div>
-              <Label>{direction === "in" ? "حسابنا اللي الفلوس وصلت عليه" : direction === "both" ? "الحساب اللي هتوصل عليه (الفرع التاني)" : methodReceiverLabel(value.method)} *</Label>
+              <Label>{direction === "in" ? "حسابنا الذي الأموال وصلت عليه" : direction === "both" ? "الحساب الذي ستصل عليه (الفرع الآخر)" : methodReceiverLabel(value.method)} *</Label>
               {direction === "in" || direction === "both" ? (
                 <VesselAccountSelect disabled={disabled} method={value.method} className="mt-1.5"
                                      value={value.transfer_to_account}
                                      onChange={(v) => onChange({ ...value, transfer_to_account: v })}
-                                     placeholder="الحساب اللي اتحول إليه" />
+                                     placeholder="الحساب الذي تم تحويله إليه" />
               ) : (
               <Input
                 disabled={disabled}
@@ -166,7 +166,7 @@ export function PaymentMethodPicker({
                 className="text-right mt-1.5"
                 value={value.transfer_to_account ?? ""}
                 onChange={(e) => onChange({ ...value, transfer_to_account: e.target.value })}
-                placeholder="الحساب اللي اتحول إليه"
+                placeholder="الحساب الذي تم تحويله إليه"
               />
               )}
             </div>
@@ -191,7 +191,7 @@ export function PaymentMethodPicker({
             value={value.received_by_name ?? ""}
             onChange={(e) => onChange({ ...value, received_by_name: e.target.value })}
             className="mt-1.5"
-            placeholder="اسم الموظف اللي استلم"
+            placeholder="اسم الموظف الذي استلم"
           />
         </div>
       )}

@@ -543,7 +543,7 @@ function ColumnMenu({ kind, filter, sort, loadFacets, onApply, onSort, onOpenCha
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    loadFacets().then((l) => { if (live) setList(l); }, (e) => { if (live) setErr(e?.message ?? "حصلت مشكلة وإحنا بنجيب القيم"); });
+    loadFacets().then((l) => { if (live) setList(l); }, (e) => { if (live) setErr(e?.message ?? "حدثت مشكلة أثناء جلب القيم"); });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -562,7 +562,7 @@ function ColumnMenu({ kind, filter, sort, loadFacets, onApply, onSort, onOpenCha
       </div>
       <div className="border-t border-border" />
       {err ? <div className="p-4 text-destructive text-xs">{err}</div>
-        : list === null ? <div className="p-4 text-muted-foreground text-xs">بنجيب القيم…</div>
+        : list === null ? <div className="p-4 text-muted-foreground text-xs">جارٍ جلب القيم…</div>
         : kind === "number" ? <NumberPane list={list} filter={filter?.kind === "number" ? filter : undefined} onApply={onApply} onCancel={() => onOpenChange(false)} hasFilter={!!filter} />
         : kind === "date" ? <DatePane list={list} filter={filter?.kind === "date" ? filter : undefined} onApply={onApply} onCancel={() => onOpenChange(false)} hasFilter={!!filter} />
         : <ValuesPane list={list} filter={filter?.kind === "values" ? filter : undefined} onApply={onApply} onCancel={() => onOpenChange(false)} hasFilter={!!filter} />}
@@ -616,7 +616,7 @@ function ValuesPane({ list, filter, onApply, onCancel, hasFilter }: { list: Face
       <div className="px-4 pt-2">
         <label className="flex items-center gap-2 py-1.5 font-bold cursor-pointer">
           <input type="checkbox" checked={allShownOn} ref={(el) => { if (el) el.indeterminate = !allShownOn && someShownOn; }} onChange={toggleAll} className="w-4 h-4 accent-[hsl(var(--primary))]" />
-          {ql ? "تحديد كل نتايج البحث" : "تحديد الكل"}
+          {ql ? "تحديد كل نتائج البحث" : "تحديد الكل"}
         </label>
       </div>
       <ul className="max-h-64 overflow-y-auto px-4 pb-2" role="listbox" aria-multiselectable="true">
@@ -629,9 +629,9 @@ function ValuesPane({ list, filter, onApply, onCancel, hasFilter }: { list: Face
             </label>
           </li>
         ))}
-        {!shown.length && <li className="py-3 text-center text-muted-foreground text-xs">مفيش قيم بالحروف دي</li>}
+        {!shown.length && <li className="py-3 text-center text-muted-foreground text-xs">لا يوجد قيم بالحروف هذه</li>}
       </ul>
-      {shown.length > SHOW_MAX && <div className="px-4 pb-2 text-xs text-muted-foreground">ظاهر أول {SHOW_MAX} من {shown.length.toLocaleString("en-US")} قيمة — اكتب حروف عشان تلاقي الباقي</div>}
+      {shown.length > SHOW_MAX && <div className="px-4 pb-2 text-xs text-muted-foreground">ظاهر أول {SHOW_MAX} من {shown.length.toLocaleString("en-US")} قيمة — اكتب حروف لأن تلاقي الباقي</div>}
       <Footer canApply={all.some((v) => sel.has(v)) || (filter?.values ?? []).some((v) => sel.has(v))} onApply={apply} onClear={() => onApply(null)} onCancel={onCancel} hasFilter={hasFilter} />
     </>
   );
@@ -713,7 +713,7 @@ function DatePane({ list, filter, onApply, onCancel, hasFilter }: { list: Facet[
         <label className="text-xs font-bold text-muted-foreground">من يوم
           <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm" />
         </label>
-        <label className="text-xs font-bold text-muted-foreground">لحد يوم
+        <label className="text-xs font-bold text-muted-foreground">حتى يوم
           <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm" />
         </label>
       </div>
@@ -757,7 +757,7 @@ function DatePane({ list, filter, onApply, onCancel, hasFilter }: { list: Facet[
             </li>
           );
         })}
-        {blanks > 0 && <li className="py-1.5 text-xs text-muted-foreground">{BLANK_LABEL}: {blanks.toLocaleString("en-US")} — مش داخلين في فلتر التاريخ</li>}
+        {blanks > 0 && <li className="py-1.5 text-xs text-muted-foreground">{BLANK_LABEL}: {blanks.toLocaleString("en-US")} — غير داخلين في فلتر التاريخ</li>}
       </ul>
       <Footer canApply={sel.size > 0 || !!from || !!to} onApply={apply} onClear={() => onApply(null)} onCancel={onCancel} hasFilter={hasFilter} />
     </>

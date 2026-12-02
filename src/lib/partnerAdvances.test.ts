@@ -8,9 +8,9 @@ describe("partner advances (0296)", () => {
     expect(advanceLimitProblem(70000, 60000, 20000)).toContain("حد السلفة");
     expect(advanceLimitProblem(70000, 60000, 0)).toBeNull();
   });
-  it("«تتسد إزاي؟»: salary needs an employee and an instalment not above the rest", () => {
+  it("«تُسدَّد كيف؟»: salary needs an employee and an instalment not above the rest", () => {
     expect(repayProblem("profit", 0, 50000, false)).toBeNull();
-    expect(repayProblem("salary", 5000, 50000, false)).toContain("مش موظف");
+    expect(repayProblem("salary", 5000, 50000, false)).toContain("غير موظف");
     expect(repayProblem("both", 0, 50000, true)).toContain("القسط");
     expect(repayProblem("salary", 60000, 50000, true)).toContain("أكبر");
     expect(repayProblem("salary", 5000, 50000, true)).toBeNull();

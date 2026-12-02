@@ -19,7 +19,7 @@ describe("unified filter on movement lists", () => {
   it("notes, recipient, payment / vessel", () => {
     expect(movementMatches(row, meta, { ...E, notes: "الخميس" }, true)).toBe(true);
     expect(movementMatches(row, meta, { ...E, recipient: "ا/محمود علاء ضيف" }, true)).toBe(true);
-    expect(movementMatches(row, meta, { ...E, recipient: "كاشير تاني" }, true)).toBe(false);
+    expect(movementMatches(row, meta, { ...E, recipient: "كاشير آخر" }, true)).toBe(false);
     expect(movementMatches(row, meta, { ...E, payment: "vodafone" }, true)).toBe(true);
     expect(movementMatches(row, meta, { ...E, payment: "cash" }, true)).toBe(false);
   });

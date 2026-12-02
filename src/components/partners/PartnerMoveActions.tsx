@@ -91,7 +91,7 @@ export const DISTRIBUTION_TYPES = ["profit_share", "operating_share", "salary_sh
 
 /** the status cell: «شغال», or who edited / cancelled it, when and why (0288) — a box, not a pill (long text) */
 export function PartnerMoveStatus({ m }: { m: PartnerMovement }) {
-  if (!m.void && !m.replaces) return <span className="inline-block rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold">شغال</span>;
+  if (!m.void && !m.replaces) return <span className="inline-block rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold">نشط</span>;
   return (
     <div data-testid={`move-status-${m.id}`} className={`min-w-[190px] max-w-[260px] rounded-md border px-2 py-1 text-[11px] leading-5 ${m.void
       ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-primary/30 bg-primary/5 text-foreground"}`}>
@@ -118,12 +118,12 @@ function TillMoveEditDialog({ m, onClose, onDone }: { m: PartnerMovement; onClos
   const changed = amt !== Number(m.amount) || date !== m.date || month !== oldMonth || notes.trim() !== "";
   const save = async () => {
     if (!(amt > 0)) return toast.error("اكتب المبلغ");
-    if (!date || date > today) return toast.error("التاريخ مينفعش يكون بعد النهارده");
+    if (!date || date > today) return toast.error("لا يمكن أن يكون التاريخ بعد اليوم");
     if (!reason.trim()) return toast.error("اكتب سبب التعديل");
     setBusy(true);
     try {
       await editPartnerCapitalMove(m.id, { amount: amt, date, notes: notes.trim() || null, reason: reason.trim(), countsFrom: month });
-      toast.success(`اتعدلت ${TX_LABEL[m.type]}: ${formatEGP(Number(m.amount))} ← ${formatEGP(amt)}`);
+      toast.success(`تم تعديل ${TX_LABEL[m.type]}: ${formatEGP(Number(m.amount))} ← ${formatEGP(amt)}`);
       onDone();
     } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
   };
@@ -132,23 +132,23 @@ function TillMoveEditDialog({ m, onClose, onDone }: { m: PartnerMovement; onClos
       <DialogContent dir="rtl" className="max-w-lg">
         <DialogHeader>
           <DialogTitle>تعديل {TX_LABEL[m.type]}</DialogTitle>
-          <DialogDescription>الحركة القديمة بتتلغي في يومها والجديدة بتتسجل بنفس الفرع والوعاء، وبيفضل مكتوب مين عدّل وليه.</DialogDescription>
+          <DialogDescription>الحركة القديمة يتم إلغاؤها في يومها والجديدة يتم تسجيلها بنفس الفرع والوعاء، ويبقى مسجلاً من عدّل ولماذا.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
           <div><Label htmlFor="tm-amount">المبلغ الصح</Label><Input id="tm-amount" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></div>
           <CountsFromFields prefix="tm" dir={dir} day={date} onDay={setDate} month={month} onMonth={setMonth}
             touched={touched} onTouched={() => setTouched(true)} today={today} minDay="2026-01-01" />
-          <button type="button" className="text-xs text-primary underline justify-self-start" onClick={() => setMonth(suggestCountsFrom(dir, date))}>رجّع الشهر للقاعدة</button>
-          <div><Label htmlFor="tm-notes">البيان (سيبه فاضي = زي ما هو)</Label><Textarea id="tm-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
-          <div><Label htmlFor="tm-reason">سبب التعديل (إجباري)</Label><Input id="tm-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: اتكتب يوم غلط" /></div>
+          <button type="button" className="text-xs text-primary underline justify-self-start" onClick={() => setMonth(suggestCountsFrom(dir, date))}>أعد الشهر للقاعدة</button>
+          <div><Label htmlFor="tm-notes">البيان (اتركه فارغ = كما هو)</Label><Textarea id="tm-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
+          <div><Label htmlFor="tm-reason">سبب التعديل (إجباري)</Label><Input id="tm-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: تمت كتابة يوم خطأ" /></div>
           {changed && (
             <div className="rounded-lg bg-muted p-3 text-xs space-y-1" data-testid="till-edit-effect">
-              <div>• يوم {m.date}: {inFlow ? "يطلع" : "يرجع"} {formatEGP(Number(m.amount))} {inFlow ? "من" : "لـ"} الخزنة (إلغاء الحركة القديمة) والقيد بيتعكس في نفس اليوم.</div>
-              <div>• يوم {date}: {inFlow ? "يدخل" : "يطلع"} {formatEGP(amt)} {inFlow ? "الخزنة" : "من الخزنة"} بنفس الفرع والوعاء.</div>
+              <div>• يوم {m.date}: {inFlow ? "يخرج" : "يرجع"} {formatEGP(Number(m.amount))} {inFlow ? "من" : "لـ"} الخزينة (إلغاء الحركة القديمة) والقيد يتم عكسه في نفس اليوم.</div>
+              <div>• يوم {date}: {inFlow ? "يدخل" : "يخرج"} {formatEGP(amt)} {inFlow ? "الخزينة" : "من الخزينة"} بنفس الفرع والوعاء.</div>
               {amt !== Number(m.amount) && (
                 <div>• رأس ماله {(inFlow ? amt > Number(m.amount) : amt < Number(m.amount)) ? "يزيد" : "يقل"} {formatEGP(Math.abs(amt - Number(m.amount)))}.</div>
               )}
-              <div>• بيتحسب من {monthLabel(month)}{month !== oldMonth ? ` (كان ${monthLabel(oldMonth)})` : ""}.</div>
+              <div>• يتم احتسابه من {monthLabel(month)}{month !== oldMonth ? ` (كان ${monthLabel(oldMonth)})` : ""}.</div>
             </div>
           )}
         </div>

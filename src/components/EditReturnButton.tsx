@@ -21,10 +21,10 @@ export function EditReturnButton({ kind, branchId, ret }: { kind: "sale" | "purc
       variant="outline"
       size="sm"
       className="gap-2"
-      title="تعديل المرتجع — يلغي القديم ويسجّل الجديد بنفس التاريخ"
+      title="تعديل المردود — يلغي القديم ويسجّل الجديد بنفس التاريخ"
       onClick={() => nav(`/branch/${branchId}/${path}/new?edit=${ret.id}`)}
     >
-      <PencilLine className="w-4 h-4" /> تعديل المرتجع
+      <PencilLine className="w-4 h-4" /> تعديل المردود
     </Button>
   );
 }
@@ -57,14 +57,14 @@ export function ReturnEditLinks({ kind, branchId, ret }: { kind: "sale" | "purch
     <div dir="rtl" className="mb-4 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm font-medium flex flex-wrap gap-x-4 gap-y-1">
       {prev && (
         <span>
-          ✏️ ده تعديل للمرتجع{" "}
+          ✏️ هذا تعديل للمردود{" "}
           <Link className="font-mono font-bold text-primary underline" to={`/branch/${branchId}/${path}/${prev.id}`}>{prev.return_number}</Link>
-          {" "}(القديم اتلغى بنفس التاريخ)
+          {" "}(القديم تم إلغاؤه بنفس التاريخ)
         </span>
       )}
       {next && (
         <span>
-          ✏️ المرتجع ده اتعدل ← الجديد{" "}
+          ✏️ هذا المردود تم تعديله ← الجديد{" "}
           <Link className="font-mono font-bold text-primary underline" to={`/branch/${branchId}/${path}/${next.id}`}>{next.return_number}</Link>
         </span>
       )}

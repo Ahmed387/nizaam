@@ -245,10 +245,10 @@ function CompleteDialog({ po, onClose, onDone }: { po: any; onClose: () => void;
               <div className="rounded-lg bg-primary/5 border border-primary/20 p-3 space-y-1">
                 <div className="flex justify-between"><span>كمية الحجز</span><span>{po.quantity}</span></div>
                 <div className="flex justify-between"><span>المتاح في المخزون</span><span>{available}</span></div>
-                <div className="flex justify-between"><span>الكمية اللي هتتباع الآن</span><strong>{qtySell}</strong></div>
+                <div className="flex justify-between"><span>الكمية التي سيتم بيعه الآن</span><strong>{qtySell}</strong></div>
                 {qtySell < po.quantity && (
                   <div className="text-[11px] px-2 py-1 rounded bg-warning/10 text-warning text-center">
-                    الكمية المتاحة أقل من المطلوب — هيتم بيع {qtySell} والباقي يفضل في الحجز
+                    الكمية المتاحة أقل من المطلوب — سيتم بيع {qtySell} والباقي يبقى في الحجز
                   </div>
                 )}
               </div>
@@ -260,7 +260,7 @@ function CompleteDialog({ po, onClose, onDone }: { po: any; onClose: () => void;
               <div>
                 <label className="text-xs">طريقة دفع المتبقي</label>
                 <select className="w-full bg-input border border-border rounded-lg p-2 mt-1" value={payment} onChange={(e) => setPayment(e.target.value)}>
-                  <option value="cash">كاش</option><option value="visa">فيزا</option><option value="transfer">تحويل</option>
+                  <option value="cash">نقدي</option><option value="visa">فيزا</option><option value="transfer">تحويل</option>
                 </select>
               </div>
             </>
@@ -351,7 +351,7 @@ function OutOfStockPicker({
           <DialogTitle>اختر صنف للحجز</DialogTitle>
         </DialogHeader>
         <div className="text-xs text-muted-foreground bg-muted/50 rounded p-2">
-          القائمة بتعرض الأصناف اللي مخزونها صفر — أو تقدر تضيف صنف جديد. بتتحدث Realtime.
+          القائمة تعرض الأصناف التي مخزونها صفر — أو يمكنك أن تضيف صنف جديد. يتم تحديث Realtime.
         </div>
         <div className="py-2">
           <ProductPicker

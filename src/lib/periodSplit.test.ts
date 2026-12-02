@@ -50,7 +50,7 @@ describe("period split (owner example)", () => {
   });
   it("the button stays closed with a reason", () => {
     expect(splitProblem({ ...P, pay_missing: true }, suggestedRows(P), null)).toContain("خطوة 1");
-    expect(splitProblem({ ...P, available: 0 }, [], null)).toContain("مفيش ربح");
+    expect(splitProblem({ ...P, available: 0 }, [], null)).toContain("لا يوجد ربح");
     expect(splitProblem(P, setPct(suggestedRows(P), "i", 0.2, 600000), "keep")).toContain("أكبر من المتاح");
     expect(splitProblem(P, setAmount(suggestedRows(P), "m", 0, 600000), null)).toContain("الباقي");
     expect(splitProblem(P, setAmount(suggestedRows(P), "m", 0, 600000), "keep")).toBeNull();

@@ -17,8 +17,8 @@ export type RecentDoc = {
 const LABELS: Record<RecentDoc["kind"], string> = {
   sale: "فاتورة بيع",
   purchase: "فاتورة شراء",
-  sale_return: "مرتجع بيع",
-  purchase_return: "مرتجع شراء",
+  sale_return: "مردود بيع",
+  purchase_return: "مردود شراء",
 };
 
 /** Last N documents across sales, purchases and returns. Pass branchId to scope to one branch. */

@@ -85,9 +85,9 @@ export function sideBalanceLabel(side: Side, balance: number | null | undefined)
   const b = r2(n(balance));
   if (Math.abs(b) < 0.005) return { label: side === "customer" ? "حساب العميل مسدد" : "حساب المورد مسدد", amount: 0, tone: "neutral" };
   if (side === "customer") {
-    return b > 0 ? { label: "مستحق لنا على العميل", amount: b, tone: "bad" } : { label: "مقدم من العميل عندنا", amount: -b, tone: "good" };
+    return b > 0 ? { label: "مستحق لنا على العميل", amount: b, tone: "bad" } : { label: "مقدم من العميل لدينا", amount: -b, tone: "good" };
   }
-  return b > 0 ? { label: "مستحق للمورد علينا", amount: b, tone: "bad" } : { label: "مقدم لينا عند المورد", amount: -b, tone: "good" };
+  return b > 0 ? { label: "مستحق للمورد علينا", amount: b, tone: "bad" } : { label: "مقدم لنا عند المورد", amount: -b, tone: "good" };
 }
 
 // ---------------------------------------------------------------- contacts page

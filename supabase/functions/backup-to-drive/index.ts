@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
     if (revoked || (bk.drive_tries ?? 0) >= 3 || !byCron) {
       await notifyOwners(admin, tenantId, "❌ النسخة الاحتياطية ماترفعتش على Google Drive",
         revoked ? "الإذن اتشال من حساب Google — افتح «النسخ الاحتياطي» ودوس «اربط Google Drive»"
-          : `النسخة لسه محفوظة على السيستم. السبب: ${message.slice(0, 160)}`);
+          : `النسخة ما زالت محفوظة على النظام. السبب: ${message.slice(0, 160)}`);
     }
     return json({ ok: false, error: message }, 500);
   };
@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
     // 2) the files
     const dir = String(bk.storage_path).replace(/\/$/, "");
     const files = await listStorage(admin, dir);
-    if (!files.length) return await fail("ملفات النسخة مش موجودة على السيستم");
+    if (!files.length) return await fail("ملفات النسخة غير موجودة على النظام");
     const there = new Map((await listChildren(token, sub)).map((f) => [f.name, Number(f.size ?? -1)]));
     let sent = 0;
     for (const f of files) {

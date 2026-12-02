@@ -51,7 +51,7 @@ export function CogsStatementView({ from, to, branch }: StatementProps) {
         <CardContent className="p-4 flex flex-wrap items-end gap-4">
           <div className="text-sm">
             <div className="font-semibold">قائمة تكلفة البضاعة المباعة — من القيود</div>
-            <div className="text-xs text-muted-foreground">المخزون أول وآخر الفترة والمشتريات، وبيطلع منها تكلفة اللي اتباع.</div>
+            <div className="text-xs text-muted-foreground">المخزون أول الفترة وآخرها والمشتريات، ومنها تُستخرج تكلفة البضاعة المباعة.</div>
           </div>
           {d && (
             <div className={`ms-auto flex items-center gap-2 text-sm font-semibold ${Math.abs(diff) <= 0.05 ? "text-success" : "text-destructive"}`}>
@@ -70,13 +70,13 @@ export function CogsStatementView({ from, to, branch }: StatementProps) {
               <TableBody>
                 {line("مخزون أول المدة", n(d.opening))}
                 {line("المشتريات", n(d.purchases), { sign: "+" })}
-                {line("مرتجعات المشتريات", -n(d.purchase_returns), { sign: "−" })}
-                {n(d.prior_year_returns) !== 0 && line("مرتجعات فواتير سنين سابقة", n(d.prior_year_returns), { sign: "+" })}
+                {line("مردودات المشتريات", -n(d.purchase_returns), { sign: "−" })}
+                {n(d.prior_year_returns) !== 0 && line("مردودات فواتير سنين سابقة", n(d.prior_year_returns), { sign: "+" })}
                 {n(d.opening_corrections) !== 0 && line("أرصدة وتسويات المخزون الافتتاحي", n(d.opening_corrections), { sign: "+" })}
                 {n(d.other) !== 0 && line("حركات مخزون أخرى", n(d.other), { sign: "+" })}
                 {line("البضاعة المتاحة للبيع", n(d.available), { bold: true })}
                 {line("مخزون آخر المدة", -n(d.closing), { sign: "−" })}
-                {line("تكلفة البضاعة المباعة", n(d.cogs), { bold: true, note: `تكلفة اللي اتباع ${formatEGP(n(d.sold_at_cost))} − تكلفة اللي رجع من العملاء ${formatEGP(n(d.customer_returns))}` })}
+                {line("تكلفة البضاعة المباعة", n(d.cogs), { bold: true, note: `تكلفة ما تم بيعه ${formatEGP(n(d.sold_at_cost))} − تكلفة ما عاد من العملاء ${formatEGP(n(d.customer_returns))}` })}
               </TableBody>
             </Table>
           </CardContent>

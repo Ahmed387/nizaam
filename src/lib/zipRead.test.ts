@@ -17,6 +17,6 @@ describe("readZip (no library)", () => {
     expect(new TextDecoder().decode(await entries[1].read())).toBe("stored-bytes");
   });
   it("refuses a file that is not a zip", async () => {
-    await expect(readZip(new B([new Uint8Array(40)]))).rejects.toThrow("مش zip");
+    await expect(readZip(new B([new Uint8Array(40)]))).rejects.toThrow("غير zip");
   });
 });

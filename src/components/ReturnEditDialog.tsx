@@ -46,8 +46,8 @@ export function ReturnEditDialog({
     const dateChanged = canEditDate && date !== initialDate;
     if (dateChanged) {
       if (!date) return toast.error("اختر التاريخ");
-      if (date > today) return toast.error("مينفعش تاريخ في المستقبل");
-      if (minDay && date < minDay) return toast.error("تاريخ المرتجع لا يمكن أن يسبق تاريخ الفاتورة الأصلية");
+      if (date > today) return toast.error("لا يمكن إدخال تاريخ في المستقبل");
+      if (minDay && date < minDay) return toast.error("تاريخ المردود لا يمكن أن يسبق تاريخ الفاتورة الأصلية");
     }
     setBusy(true);
     try {
@@ -58,7 +58,7 @@ export function ReturnEditDialog({
         if (error) throw error;
       }
       await saveDocAnnotations(kind, record.id, recipient, notes);
-      toast.success(dateChanged ? "تم تعديل المرتجع وتحديث القيد والخزينة" : "تم حفظ المستلم والملاحظات");
+      toast.success(dateChanged ? "تم تعديل المردود وتحديث القيد والخزينة" : "تم حفظ المستلم والملاحظات");
       onOpenChange(false);
       onSaved?.();
     } catch (e: any) {
@@ -72,11 +72,11 @@ export function ReturnEditDialog({
     <Dialog open={!!record} onOpenChange={onOpenChange}>
       <DialogContent dir="rtl" onClick={(e) => e.stopPropagation()}>
         <DialogHeader>
-          <DialogTitle>تعديل {kind === "sale_return" ? "مرتجع بيع" : "مرتجع شراء"} {record?.return_number ?? ""}</DialogTitle>
+          <DialogTitle>تعديل {kind === "sale_return" ? "مردود بيع" : "مردود شراء"} {record?.return_number ?? ""}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
           <div>
-            <Label>تاريخ المرتجع</Label>
+            <Label>تاريخ المردود</Label>
             <Input type="date" value={date} max={today} min={minDay || undefined} disabled={!canEditDate}
               onChange={(e) => setDate(e.target.value)} className="mt-1.5" />
             {minDay && <p className="text-xs text-muted-foreground mt-1">لا يسبق تاريخ الفاتورة الأصلية ({minDay})</p>}

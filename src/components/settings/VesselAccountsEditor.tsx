@@ -62,7 +62,7 @@ export function VesselAccountsEditor({ method }: { method: string }) {
   };
 
   const add = async () => {
-    if (!who) return toast.error("اختار صاحب الحساب");
+    if (!who) return toast.error("اختر صاحب الحساب");
     if (!name.trim()) return toast.error("اكتب اسم صاحب الحساب");
     if (!number.trim()) return toast.error("اكتب الرقم / رقم الحساب");
     setBusy(true);
@@ -73,10 +73,10 @@ export function VesselAccountsEditor({ method }: { method: string }) {
     });
     setBusy(false);
     if (error) {
-      if ((error as any).code === "23505") return toast.error("الرقم ده متسجل قبل كده في نفس الوعاء");
+      if ((error as any).code === "23505") return toast.error("هذا الرقم مسجَّل من قبل في نفس الوعاء");
       return toast.error(rpcErrorText(error, "الحساب"));
     }
-    toast.success("الحساب اتضاف");
+    toast.success("الحساب تمت إضافته");
     setAdding(false); setWho(""); setName(""); setNumber(""); setDaily(""); setMonthly("");
     load();
   };
@@ -111,13 +111,13 @@ export function VesselAccountsEditor({ method }: { method: string }) {
         <div className="text-sm">
           <div className="font-semibold flex items-center gap-1.5"><Users className="w-4 h-4" /> حسابات الوعاء</div>
           <div className="text-xs text-muted-foreground">
-            الأرقام اللي الفلوس بتنزل عليها (موظف من الشركة أو رقم من بره). لو فيه حساب شغال، اختياره بيبقى إجباري في أي دفع بالوعاء ده، وكل حساب ليه رصيده.
+            الأرقام التي الأموال تنقص عليها (موظف من الشركة أو رقم من خارج). لو توجد حساب نشط، اختياره يصبح إجباري في أي دفع بالوعاء هذا، وكل حساب له رصيده.
           </div>
         </div>
         {canEdit && !adding && <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus className="w-4 h-4 ml-1" /> ضيف حساب</Button>}
       </div>
 
-      {rows.length === 0 && !adding && <div className="text-xs text-muted-foreground">مفيش حسابات — الدفع بالوعاء ده بيكتب الرقم بإيده زي الأول.</div>}
+      {rows.length === 0 && !adding && <div className="text-xs text-muted-foreground">لا توجد حسابات — الدفع بالوعاء هذا يكتب الرقم بإيده كما في السابق.</div>}
 
       {rows.map((a) => {
         const b = bal[a.id];
@@ -125,7 +125,7 @@ export function VesselAccountsEditor({ method }: { method: string }) {
         return (
           <div key={a.id} className={`flex items-center gap-2 rounded border p-2 text-sm ${a.is_active ? "" : "opacity-60"}`}>
             <div className="flex-1 min-w-0">
-              <div className="font-semibold truncate">{a.holder_name}{!a.employee_id && <span className="text-xs text-muted-foreground"> (من بره الشركة)</span>}</div>
+              <div className="font-semibold truncate">{a.holder_name}{!a.employee_id && <span className="text-xs text-muted-foreground"> (من خارج الشركة)</span>}</div>
               <div className="text-xs text-muted-foreground" dir="ltr" style={{ textAlign: "right" }}>{a.account_number}</div>
               <div className="text-[11px] text-muted-foreground">
                 ليميت الإرسال: يومي {a.daily_limit ? formatEGP(Number(a.daily_limit)) : "مفتوح"} — شهري {a.monthly_limit ? formatEGP(Number(a.monthly_limit)) : "مفتوح"}
@@ -146,7 +146,7 @@ export function VesselAccountsEditor({ method }: { method: string }) {
             </div>
             {canEdit && (
               <>
-                <Switch checked={a.is_active} onCheckedChange={(v) => setActive(a, v)} title={a.is_active ? "شغال" : "موقوف"} />
+                <Switch checked={a.is_active} onCheckedChange={(v) => setActive(a, v)} title={a.is_active ? "نشط" : "موقوف"} />
                 {!used && (
                   <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-destructive" onClick={() => remove(a)} title="مسح">
                     <Trash2 className="w-4 h-4" />
@@ -163,17 +163,17 @@ export function VesselAccountsEditor({ method }: { method: string }) {
           <div>
             <Label className="text-xs">صاحب الحساب</Label>
             <Select value={who} onValueChange={pickWho}>
-              <SelectTrigger className="mt-1 h-9"><SelectValue placeholder="اختار موظف أو «رقم من بره الشركة»" /></SelectTrigger>
+              <SelectTrigger className="mt-1 h-9"><SelectValue placeholder="اختر موظف أو «رقم من خارج الشركة»" /></SelectTrigger>
               <SelectContent>
                 {emps.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
-                <SelectItem value="other">➕ رقم من بره الشركة</SelectItem>
+                <SelectItem value="other">➕ رقم من خارج الشركة</SelectItem>
               </SelectContent>
             </Select>
           </div>
           {who && (
             <div className="grid sm:grid-cols-2 gap-2">
               <div>
-                <Label className="text-xs">الاسم اللي هيظهر</Label>
+                <Label className="text-xs">الاسم الذي سيظهر</Label>
                 <Input className="mt-1 h-9" value={name} onChange={(e) => setName(e.target.value)} placeholder="مثلًا: رقم أحمد" />
               </div>
               <div>
@@ -182,11 +182,11 @@ export function VesselAccountsEditor({ method }: { method: string }) {
               </div>
               <div>
                 <Label className="text-xs">ليميت الإرسال اليومي</Label>
-                <Input className="mt-1 h-9" type="number" min={0} value={daily} onChange={(e) => setDaily(e.target.value)} placeholder="فاضي = مفتوح" />
+                <Input className="mt-1 h-9" type="number" min={0} value={daily} onChange={(e) => setDaily(e.target.value)} placeholder="فارغ = مفتوح" />
               </div>
               <div>
                 <Label className="text-xs">ليميت الإرسال الشهري</Label>
-                <Input className="mt-1 h-9" type="number" min={0} value={monthly} onChange={(e) => setMonthly(e.target.value)} placeholder="فاضي = مفتوح" />
+                <Input className="mt-1 h-9" type="number" min={0} value={monthly} onChange={(e) => setMonthly(e.target.value)} placeholder="فارغ = مفتوح" />
               </div>
             </div>
           )}

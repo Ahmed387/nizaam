@@ -129,12 +129,12 @@ export function UnifiedDocumentFilters(p: Props) {
             )}
             <span className="hidden md:inline shrink-0 text-xs text-muted-foreground tabular-nums">{p.shown.total.toLocaleString("en-US")} {noun}</span>
             <Button type="submit" size="sm" className={cn("h-8 shrink-0 gap-1 rounded-full px-3", dirty && "ring-2 ring-primary/40 animate-pulse")}
-              title={dirty ? "فيه تغييرات لسه ما اتطبقتش — دوس بحث" : "بحث"} aria-label="بحث"><Search className="w-3.5 h-3.5" /> بحث</Button>
+              title={dirty ? "توجد تغييرات لم تُطبَّق بعد — اضغط بحث" : "بحث"} aria-label="بحث"><Search className="w-3.5 h-3.5" /> بحث</Button>
           </div>
           {!open && p.searchAddon}
         </div>
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? "اقفل الفلتر" : "افتح الفلتر"}
-          title={open ? "اقفل الفلتر" : count ? `افتح الفلتر — ${count} فلتر شغال` : "افتح الفلتر"} data-testid="uf-toggle"
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? "أغلق الفلتر" : "افتح الفلتر"}
+          title={open ? "أغلق الفلتر" : count ? `افتح الفلتر — ${count} فلتر نشط` : "افتح الفلتر"} data-testid="uf-toggle"
           className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-card shadow-sm hover:bg-muted">
           <ChevronDown className={cn("w-5 h-5 transition-transform", open && "rotate-180")} />
           {count > 0 && <span className="absolute -top-1 -start-1 min-w-[18px] rounded-full bg-primary px-1 text-[11px] font-bold leading-[18px] text-primary-foreground tabular-nums" data-testid="uf-count">{count}</span>}
@@ -154,16 +154,16 @@ export function UnifiedDocumentFilters(p: Props) {
             <Select value={preset ?? "__custom__"} onValueChange={(k) => { if (k !== "__custom__") set(periodRange(k as PeriodKey)); }}>
               <SelectTrigger className="h-9 w-44 rounded-full bg-background" aria-label="الفترة">
                 <CalendarIcon className="w-3.5 h-3.5 text-muted-foreground" />
-                <SelectValue placeholder="اختار الفترة" />
+                <SelectValue placeholder="اختر الفترة" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__custom__" disabled>{draft.from || draft.to ? "فترة مخصوصة" : "اختار الفترة"}</SelectItem>
+                <SelectItem value="__custom__" disabled>{draft.from || draft.to ? "فترة مخصوصة" : "اختر الفترة"}</SelectItem>
                 {PERIOD_PRESETS.map((x) => <SelectItem key={x.key} value={x.key}>{x.label}</SelectItem>)}
               </SelectContent>
             </Select>
           )}
           <Button type="submit" size="sm" className={cn("h-9 gap-1.5 rounded-full px-4", dirty && "ring-2 ring-primary/40 animate-pulse")}
-            title={dirty ? "فيه تغييرات لسه ما اتطبقتش — دوس بحث" : "بحث"}>
+            title={dirty ? "توجد تغييرات لم تُطبَّق بعد — اضغط بحث" : "بحث"}>
             <Search className="w-4 h-4" /> بحث
           </Button>
           <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5 rounded-full px-4"
@@ -171,7 +171,7 @@ export function UnifiedDocumentFilters(p: Props) {
             disabled={!p.hasAnyFilter && !dirty} title="مسح الفلتر" aria-label="مسح الفلتر">
             <X className="w-4 h-4" /> مسح الفلتر
           </Button>
-          <button type="button" onClick={() => setOpen(false)} aria-expanded={true} aria-label="اقفل الفلتر" title="اقفل الفلتر" data-testid="uf-toggle"
+          <button type="button" onClick={() => setOpen(false)} aria-expanded={true} aria-label="أغلق الفلتر" title="أغلق الفلتر" data-testid="uf-toggle"
             className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card hover:bg-muted">
             <ChevronDown className="w-5 h-5 rotate-180" />
           </button>
