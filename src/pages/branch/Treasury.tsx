@@ -128,7 +128,7 @@ export default function Treasury() {
   /** the voucher tabs carry their own filter (the one filter of the tab): the movements filter would be a second box */
   const onVoucherTab = initialTab === "receipts" || initialTab === "payments";
   // tabs with a filter of their own: the movements filter is hidden there and the cards follow THAT filter's period
-  const ownFilter = onVoucherTab || initialTab === "transfers" || (initialTab as string) === "vessel_transfers";
+  const ownFilter = onVoucherTab || initialTab === "transfers" || (initialTab as string) === "vessel_transfers" || (initialTab as string) === "vessel_counts";
   const { user, profile, branches, isAdmin, hasRole, canInBranch, isOwner, can } = useAuth();
   /** «سند قبض / صرف جديد» in the page header (owner 2026-12-02) */
   const [newVoucher, setNewVoucher] = useState<"receipt" | "payment" | null>(null);
@@ -192,9 +192,9 @@ export default function Treasury() {
   const toggleSel = (r: any) => setSelected((prev) => { const n = new Map(prev); if (n.has(r.id)) n.delete(r.id); else n.set(r.id, r); return n; });
   const { from: movFrom, to: movTo } = periodOfFilter(colState, "transaction_date");
   // owner 2026-12-02: on «سندات القبض / الصرف» the cards above follow THAT tab's filter (its period), not the hidden movements one
-  const [voucherPeriod, setVoucherPeriod] = useState<{ from: string; to: string } | null>(null);
-  const fromDate = ownFilter && voucherPeriod ? voucherPeriod.from : movFrom;
-  const toDate = ownFilter && voucherPeriod ? voucherPeriod.to : movTo;
+  // ONE filter for the whole page (owner 2026-12-02): every tab and every card reads the movements' period
+  const fromDate = movFrom;
+  const toDate = movTo;
   const setPeriod = (f: string, t: string) => setColState(withPeriod(colState, "transaction_date", f, t));
   const setFromDate = (v: string) => setPeriod(v, movTo);
   const setToDate = (v: string) => setPeriod(movFrom, v);
@@ -209,6 +209,12 @@ export default function Treasury() {
   // «التصنيف» of the movements filter: the category column of the till row (what the table shows through treasuryCategoryLabel)
   // the page's ONE filter box: the active tab's filter is drawn in this slot (movements' own, or the tab's via FilterPortal)
   const [filterSlot, setFilterSlot] = useState<HTMLElement | null>(null);
+  // the same account balances the vessels card adds up, so the balance card's vessel list reads the same numbers
+  const [vesselAccountRows, setVesselAccountRows] = useState<{ payment_method: string; balance: number | string }[]>([]);
+  useEffect(() => {
+    if (!branchId) return;
+    (supabase.rpc as any)("vessel_account_balances", { p_branch: branchId }).then(({ data }: any) => setVesselAccountRows((data ?? []) as any[]));
+  }, [branchId, walletBalances.total_balance]);
   const [categoryFilter, setCategoryFilter] = useState("");
   const [categoryOptions, setCategoryOptions] = useState<{ value: string; label: string }[]>([]);
   useEffect(() => {
@@ -248,6 +254,15 @@ export default function Treasury() {
     setColState(st);
   };
 
+  /** the fields every tab shares, set from any tab's filter (the tab's own fields stay with the tab) */
+  const applyShared = (n: DocumentFilters) => {
+    setSearchText(n.q); setSearch(n.q.trim()); setNotesText(n.notes); setNotesSearch(n.notes.trim());
+    setMinAmount(n.amountMin); setMaxAmount(n.amountMax); setCreatedBy(n.recipient);
+    let st = withPeriod(colState, "transaction_date", n.from, n.to);
+    st = withSingleValue(st, "payment_method", n.payment ? vesselWordOf(n.payment) : "");
+    setColState(st);
+  };
+
   /** Applies the page's filters to any treasury query (shared by table page + period totals; the whole list leaves the wallet out). */
   const applyFilters = (q: any, forTable = false, withMethod = true) => {
     let tq = q.eq("branch_id", branchId!);
@@ -255,21 +270,22 @@ export default function Treasury() {
     if (forTable) tq = reversalView ? tq.in("category", REVERSAL_CATEGORIES) : tq.not("category", "in", REVERSAL_IN);
     if (fromDate) tq = tq.gte("transaction_date", fromDate);
     if (toDate) tq = tq.lte("transaction_date", toDate);
-    // the movements-only filters are hidden on the voucher tabs, so they must not narrow the cards there
+    // the page's shared fields (period, search, amount, payment, notes, who recorded) narrow the cards on EVERY tab;
+    // the movements-only ones (income / expense, account, category) only while the movements tabs show them
     if (!ownFilter) {
       if (tab !== "all") tq = tq.eq("type", tab);
-      if (withMethod && methodFilter !== "all") tq = tq.eq("payment_method", methodFilter);
       if (accountFilter) tq = accountFilter.id ? tq.eq("vessel_account_id", accountFilter.id) : tq.is("vessel_account_id", null);
-      const s = safeLike(search);
-      // 0287: a number typed in the search finds the rows sent from / to it too
-      if (s) tq = tq.or(`reference_number.ilike.%${s}%,description.ilike.%${s}%,category.ilike.%${s}%,transfer_to_account.ilike.%${s}%,transfer_from_account.ilike.%${s}%`);
-      const n = safeLike(notesSearch);
-      if (n) tq = tq.ilike("description", `%${n}%`);
-      if (minAmount !== "" && !isNaN(Number(minAmount))) tq = tq.gte("amount", Number(minAmount));
-      if (maxAmount !== "" && !isNaN(Number(maxAmount))) tq = tq.lte("amount", Number(maxAmount));
-      if (createdBy) tq = tq.eq("created_by", createdBy);
       if (categoryFilter) tq = tq.eq("category", categoryFilter);
     }
+    if (withMethod && methodFilter !== "all") tq = tq.eq("payment_method", methodFilter);
+    const s = safeLike(search);
+    // 0287: a number typed in the search finds the rows sent from / to it too
+    if (s) tq = tq.or(`reference_number.ilike.%${s}%,description.ilike.%${s}%,category.ilike.%${s}%,transfer_to_account.ilike.%${s}%,transfer_from_account.ilike.%${s}%`);
+    const n = safeLike(notesSearch);
+    if (n) tq = tq.ilike("description", `%${n}%`);
+    if (minAmount !== "" && !isNaN(Number(minAmount))) tq = tq.gte("amount", Number(minAmount));
+    if (maxAmount !== "" && !isNaN(Number(maxAmount))) tq = tq.lte("amount", Number(maxAmount));
+    if (createdBy) tq = tq.eq("created_by", createdBy);
     return tq;
   };
 
@@ -499,8 +515,9 @@ export default function Treasury() {
   const canAck = !!branchId && canInBranch("money_transfers.update", branchId);
   // «تحويلات بين الفروع» — unified filter (owner 2026-11-18): رقم العملية / السبب، الفترة، المبلغ، طريقة الدفع، الحالة،
   // الاتجاه (صادر / وارد)، اللي سجّل التحويل (transferred_by)
-  const [tf, setTf] = useState<DocumentFilters>(EMPTY_DOCUMENT_FILTERS);
-  useEffect(() => { if (initialTab === "transfers") setVoucherPeriod((p) => (p && p.from === (tf.from ?? "") && p.to === (tf.to ?? "") ? p : { from: tf.from ?? "", to: tf.to ?? "" })); }, [initialTab, tf.from, tf.to]);
+  const [tfOwn, setTf] = useState<DocumentFilters>(EMPTY_DOCUMENT_FILTERS);
+  const tf: DocumentFilters = { ...tfOwn, q: barValue.q, from: barValue.from, to: barValue.to, amountMin: barValue.amountMin, amountMax: barValue.amountMax, payment: barValue.payment, recipient: barValue.recipient };
+  const setTfAll = (n: DocumentFilters) => { setTf(n); applyShared(n); };
   const transferUsers = useUserOptions(transfers.map((r: any) => r.transferred_by));
   const transferState = (r: any) => moneyTransferState(r);
   const transfersShown = useMemo(() => transfers.filter((r: any) =>
@@ -701,7 +718,7 @@ export default function Treasury() {
       {canSeeBalances ? (
         <TreasuryMetricsGrid
           cumulativeBalance={Number(walletBalances.total_balance)}
-          vesselBalances={channels.map((c) => ({ value: c.method, label: c.label, balance: c.method === "cash" ? Number(walletBalances.cash_balance) || 0 : Number((walletBalances as any)[`${c.method}_balance`]) || 0 }))}
+          vesselBalances={channels.map((c) => ({ value: c.method, label: c.label, balance: (() => { if (c.method === "cash") return Number(walletBalances.cash_balance) || 0; const accs = vesselAccountRows.filter((a) => a.payment_method === c.method); return accs.length ? accs.reduce((t, a) => t + Number(a.balance || 0), 0) : Number((walletBalances as any)[`${c.method}_balance`]) || 0; })() }))}
           periodRows={periodRows}
           openingBalance={openingBalance}
           channels={channels}
@@ -757,11 +774,11 @@ export default function Treasury() {
         </TabsList>
 
         <TabsContent value="receipts" className="mt-4">
-          <VouchersTable branchId={branchId} type="receipt" newInHeader filterSlot={filterSlot} onPeriod={(f, t) => setVoucherPeriod((p) => (p && p.from === f && p.to === t ? p : { from: f, to: t }))} />
+          <VouchersTable branchId={branchId} type="receipt" newInHeader filterSlot={filterSlot} shared={barValue} onShared={applyShared} />
         </TabsContent>
 
         <TabsContent value="payments" className="mt-4">
-          <VouchersTable branchId={branchId} type="payment" newInHeader filterSlot={filterSlot} onPeriod={(f, t) => setVoucherPeriod((p) => (p && p.from === f && p.to === t ? p : { from: f, to: t }))} />
+          <VouchersTable branchId={branchId} type="payment" newInHeader filterSlot={filterSlot} shared={barValue} onShared={applyShared} />
         </TabsContent>
 
 
@@ -886,7 +903,7 @@ export default function Treasury() {
         <TabsContent value="transfers" className="mt-4">
           <FilterPortal slot={filterSlot}><UnifiedDocumentFilters
             title="التحويلات بين الفروع" noun="تحويل" shown={{ from: transfersShown.length ? 1 : 0, to: transfersShown.length, total: transfersShown.length }}
-            value={tf} onChange={setTf} onReset={() => setTf(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(tf)}
+            value={tf} onChange={setTfAll} onReset={() => { setTf(EMPTY_DOCUMENT_FILTERS); applyShared(EMPTY_DOCUMENT_FILTERS); }} hasAnyFilter={hasAny(tf)}
             searchLabel="بحث (رقم العملية، السبب، الفرع)" searchPlaceholder="رقم العملية أو السبب..."
             showAmount paymentOptions={MOVEMENT_PAYMENT_OPTIONS.filter((o) => o.value !== "credit")}
             statusOptions={(["pending", "waiting", "confirmed", "rejected", "refused", "cancelled"] as const).map((v) => ({ value: v, label: MONEY_TRANSFER_STATE_LABEL[v] }))}
@@ -966,11 +983,11 @@ export default function Treasury() {
             ]} />
         </TabsContent>
         <TabsContent value="vessel_transfers" className="mt-4">
-          {branchId && <VesselTransfersTable filterSlot={filterSlot} branchId={branchId} canCancel={canInBranch("vessel_transfers.create", branchId)} onPeriod={(f, t) => setVoucherPeriod((p) => (p && p.from === f && p.to === t ? p : { from: f, to: t }))} />}
+          {branchId && <VesselTransfersTable filterSlot={filterSlot} branchId={branchId} canCancel={canInBranch("vessel_transfers.create", branchId)} shared={barValue} onShared={applyShared} />}
         </TabsContent>
 
         <TabsContent value="vessel_counts" className="mt-4">
-          {branchId && <VesselCountsTable branchId={branchId} board={vesselBoard} onDone={() => { reloadVesselBoard(); window.dispatchEvent(new Event("treasury:refresh")); }} />}
+          {branchId && <VesselCountsTable branchId={branchId} shared={barValue} onShared={applyShared} filterSlot={filterSlot} board={vesselBoard} onDone={() => { reloadVesselBoard(); window.dispatchEvent(new Event("treasury:refresh")); }} />}
         </TabsContent>
       </Tabs>
 

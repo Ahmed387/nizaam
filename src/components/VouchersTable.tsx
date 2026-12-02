@@ -52,6 +52,9 @@ interface Props {
   onPeriod?: (from: string, to: string) => void;
   /** the page's single filter slot: the filter is drawn there instead of above this table */
   filterSlot?: HTMLElement | null;
+  /** the page's ONE filter: its shared fields (period, search, amount, payment, notes, who recorded) come in here and go back out */
+  shared?: DocumentFilters;
+  onShared?: (n: DocumentFilters) => void;
   branchId?: string;
   type?: VoucherType; // undefined => show all
   adminAllBranches?: boolean;
@@ -64,7 +67,7 @@ interface Props {
   newInHeader?: boolean;
 }
 
-export function VouchersTable({ branchId, type, adminAllBranches, tenantId, initialFrom, initialTo, onlyDeductedFromProfit, newInHeader, onPeriod, filterSlot }: Props) {
+export function VouchersTable({ branchId, type, adminAllBranches, tenantId, initialFrom, initialTo, onlyDeductedFromProfit, newInHeader, onPeriod, filterSlot, shared, onShared }: Props) {
   const { isAdmin, user, profile, isOwner, can } = useAuth();
   const [rows, setRows] = useState<Voucher[]>([]);
   const [cats, setCats] = useState<VoucherCategory[]>([]);
@@ -147,7 +150,15 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
     setSearchText(n.q.trim()); setAmountMin(n.amountMin); setAmountMax(n.amountMax); setNotesText(n.notes); setRecipientF(n.recipient);
     setFilters({ from: n.from, to: n.to, type: (n.status || "") as any, category_ids: n.categoryId ? n.categoryId.split(",") : [],
       payment_method: n.payment, source: n.payState, branch_id: n.fromBranch });
+    onShared?.(n);
   };
+  // what the other tabs set in the page's filter shows here too
+  const sharedSig = shared ? [shared.q, shared.from, shared.to, shared.amountMin, shared.amountMax, shared.payment, shared.notes, shared.recipient].join("|") : "";
+  useEffect(() => {
+    if (!shared) return;
+    setSearchText(shared.q.trim()); setAmountMin(shared.amountMin); setAmountMax(shared.amountMax); setNotesText(shared.notes); setRecipientF(shared.recipient);
+    setFilters({ ...filters, from: shared.from, to: shared.to, payment_method: shared.payment });
+  }, [sharedSig]); // eslint-disable-line react-hooks/exhaustive-deps
   const resetBar = () => { applyBar(EMPTY_DOCUMENT_FILTERS); setColState(EMPTY_STATE); };
   const [agg, setAgg] = useState({ totalIn: 0, totalOut: 0, countIn: 0, countOut: 0 });
   const [links, setLinks] = useState<Map<string, TreasuryLink>>(new Map());

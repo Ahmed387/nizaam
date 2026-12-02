@@ -134,7 +134,8 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
   );
 }
 
-export function VesselTransfersTable({ branchId, canCancel, onPeriod, filterSlot }: { branchId: string; canCancel: boolean; onPeriod?: (from: string, to: string) => void; filterSlot?: HTMLElement | null }) {
+export function VesselTransfersTable({ branchId, canCancel, onPeriod, filterSlot, shared, onShared }: { branchId: string; canCancel: boolean; onPeriod?: (from: string, to: string) => void; filterSlot?: HTMLElement | null;
+  shared?: DocumentFilters; onShared?: (n: DocumentFilters) => void }) {
   const [rows, setRows] = useState<any[]>([]);
   const [labels, setLabels] = useState<Record<string, string>>({});
   const [cancelRow, setCancelRow] = useState<any | null>(null);
@@ -145,7 +146,11 @@ export function VesselTransfersTable({ branchId, canCancel, onPeriod, filterSlot
       .order("transfer_date", { ascending: false }).order("created_at", { ascending: false }).order("id"))
       .then((data) => setRows(data ?? [])).catch(() => setRows([]));
   // unified filter (owner 2026-11-18): الرقم، الفترة، المبلغ، الملاحظات، من / إلى وعاء، الحالة، اللي سجّل التحويل
-  const [af, setAf] = useState<DocumentFilters>(EMPTY_DOCUMENT_FILTERS);
+  const [af, setAfOwn] = useState<DocumentFilters>(EMPTY_DOCUMENT_FILTERS);
+  // the page's one filter: its shared fields come in, the ones this tab shows go back out
+  const setAf = (n: DocumentFilters) => { setAfOwn(n); onShared?.({ ...(shared ?? EMPTY_DOCUMENT_FILTERS), q: n.q, from: n.from, to: n.to, amountMin: n.amountMin, amountMax: n.amountMax, notes: n.notes, recipient: n.recipient }); };
+  const sharedSig = shared ? [shared.q, shared.from, shared.to, shared.amountMin, shared.amountMax, shared.notes, shared.recipient].join("|") : "";
+  useEffect(() => { if (shared) setAfOwn((a) => ({ ...a, q: shared.q, from: shared.from, to: shared.to, amountMin: shared.amountMin, amountMax: shared.amountMax, notes: shared.notes, recipient: shared.recipient })); }, [sharedSig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { onPeriod?.(af.from ?? "", af.to ?? ""); }, [af.from, af.to]); // eslint-disable-line react-hooks/exhaustive-deps
   const userOpts = useUserOptions(rows.map((r) => r.created_by));
   const shown = useMemo(() => rows.filter((r) =>

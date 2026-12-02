@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { FilterPortal } from "@/components/documents/FilterPortal";
+import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
+import { amountIn, dayIn, hasAny, searchHas } from "@/lib/listFilter";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -192,14 +195,21 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
   );
 }
 
-export function VesselCountsTable({ branchId, board, onDone }: { branchId: string; board: VesselCountBoard | null; onDone?: () => void }) {
+export function VesselCountsTable({ branchId, board, onDone, shared, onShared, filterSlot }: { branchId: string; board: VesselCountBoard | null; onDone?: () => void;
+  /** the page's one filter (period, search, amount, payment, notes) and its slot at the top */
+  shared?: DocumentFilters; onShared?: (n: DocumentFilters) => void; filterSlot?: HTMLElement | null }) {
   const [decide, setDecide] = useState<VesselCountRow | null>(null);
   const [cancel, setCancel] = useState<VesselCountRow | null>(null);
   const [treatment, setTreatment] = useState<Treatment | "">("");
   const [employeeId, setEmployeeId] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
-  const rows = board?.counts ?? [];
+  const all = board?.counts ?? [];
+  const sf = shared ?? EMPTY_DOCUMENT_FILTERS;
+  const rows = useMemo(() => all.filter((r) => dayIn(r.date, sf.from, sf.to) && amountIn(r.actual, sf.amountMin, sf.amountMax)
+    && searchHas([r.number, r.label, r.counted_by, r.employee, r.voucher], sf.q) && searchHas([r.reason, r.cancel_reason], sf.notes)
+    && (!sf.payment || r.method === sf.payment)), [all, sf]);
+  const vesselOptions = useMemo(() => Array.from(new Map(all.map((r) => [r.method, r.label])).entries()).map(([value, label]) => ({ value, label })), [all]);
   const attCounts = useAttachmentCounts("vessel_count", rows.map((r) => r.id));
   const isOwner = !!board?.is_owner;
   const close = () => { setDecide(null); setCancel(null); setTreatment(""); setEmployeeId(""); setReason(""); };
@@ -231,11 +241,18 @@ export function VesselCountsTable({ branchId, board, onDone }: { branchId: strin
 
   return (
     <div className="space-y-2">
+      {shared && onShared && (
+        <FilterPortal slot={filterSlot}><UnifiedDocumentFilters
+          title="تسويات الأوعية" noun="تسوية" shown={{ from: rows.length ? 1 : 0, to: rows.length, total: rows.length }}
+          value={shared} onChange={onShared} onReset={() => onShared(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(shared)}
+          searchLabel="بحث (الرقم، الوعاء، اللي عدّها)" searchPlaceholder="رقم التسوية أو الوعاء..." showAmount showNotes
+          paymentOptions={vesselOptions} exports={false} /></FilterPortal>
+      )}
       <div className="text-xs text-muted-foreground">
         الطريقة دلوقتي: <b>{board?.mode === "approval" ? "الموظف يعدّ والمالك يوافق" : "المالك بس"}</b> (بتتغير من الإعدادات ← الفلوس والخزائن).
         {pendingCount > 0 && <span className="text-warning font-semibold"> — فيه {pendingCount} مستنية موافقة</span>}
       </div>
-      <DataTable rows={rows} empty="مفيش تسويات أوعية لسه"
+      <DataTable rows={rows} empty={shared && hasAny(shared) ? "مفيش تسويات بالفلتر ده" : "مفيش تسويات أوعية لسه"}
         columns={[
           { key: "number", header: "الرقم", render: (r: VesselCountRow) => <span className="font-mono text-primary">{r.number}</span> },
           { key: "date", header: "التاريخ", render: (r: VesselCountRow) => formatDate(r.date) },
