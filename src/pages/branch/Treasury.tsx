@@ -126,6 +126,8 @@ export default function Treasury() {
   const reversalView = initialTab === "reversals";
   /** the voucher tabs carry their own filter (the one filter of the tab): the movements filter would be a second box */
   const onVoucherTab = initialTab === "receipts" || initialTab === "payments";
+  // tabs with a filter of their own: the movements filter is hidden there and the cards follow THAT filter's period
+  const ownFilter = onVoucherTab || initialTab === "transfers" || (initialTab as string) === "vessel_transfers";
   const { user, profile, branches, isAdmin, hasRole, canInBranch, isOwner, can } = useAuth();
   /** «سند قبض / صرف جديد» in the page header (owner 2026-12-02) */
   const [newVoucher, setNewVoucher] = useState<"receipt" | "payment" | null>(null);
@@ -190,8 +192,8 @@ export default function Treasury() {
   const { from: movFrom, to: movTo } = periodOfFilter(colState, "transaction_date");
   // owner 2026-12-02: on «سندات القبض / الصرف» the cards above follow THAT tab's filter (its period), not the hidden movements one
   const [voucherPeriod, setVoucherPeriod] = useState<{ from: string; to: string } | null>(null);
-  const fromDate = onVoucherTab && voucherPeriod ? voucherPeriod.from : movFrom;
-  const toDate = onVoucherTab && voucherPeriod ? voucherPeriod.to : movTo;
+  const fromDate = ownFilter && voucherPeriod ? voucherPeriod.from : movFrom;
+  const toDate = ownFilter && voucherPeriod ? voucherPeriod.to : movTo;
   const setPeriod = (f: string, t: string) => setColState(withPeriod(colState, "transaction_date", f, t));
   const setFromDate = (v: string) => setPeriod(v, movTo);
   const setToDate = (v: string) => setPeriod(movFrom, v);
@@ -240,7 +242,7 @@ export default function Treasury() {
     if (fromDate) tq = tq.gte("transaction_date", fromDate);
     if (toDate) tq = tq.lte("transaction_date", toDate);
     // the movements-only filters are hidden on the voucher tabs, so they must not narrow the cards there
-    if (!onVoucherTab) {
+    if (!ownFilter) {
       if (tab !== "all") tq = tq.eq("type", tab);
       if (withMethod && methodFilter !== "all") tq = tq.eq("payment_method", methodFilter);
       if (accountFilter) tq = accountFilter.id ? tq.eq("vessel_account_id", accountFilter.id) : tq.is("vessel_account_id", null);
@@ -273,7 +275,7 @@ export default function Treasury() {
       setOpeningBalance(Math.round((Number(walletBalances.total_balance) - net) * 100) / 100);
     } catch { setOpeningBalance(null); }
   };
-  useEffect(() => { if (branchId) loadPeriod(); }, [branchId, onVoucherTab, fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, createdBy, accSig, walletBalances.total_balance]);
+  useEffect(() => { if (branchId) loadPeriod(); }, [branchId, ownFilter, fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, createdBy, accSig, walletBalances.total_balance]);
 
   /** what the table shows beyond the till row: its voucher / invoice, the till after it (0097) and its account / source (0099) */
   const enrichMovements = async (movements: any[], signal?: AbortSignal): Promise<any[]> => {
@@ -483,6 +485,7 @@ export default function Treasury() {
   // «تحويلات بين الفروع» — unified filter (owner 2026-11-18): رقم العملية / السبب، الفترة، المبلغ، طريقة الدفع، الحالة،
   // الاتجاه (صادر / وارد)، اللي سجّل التحويل (transferred_by)
   const [tf, setTf] = useState<DocumentFilters>(EMPTY_DOCUMENT_FILTERS);
+  useEffect(() => { if (initialTab === "transfers") setVoucherPeriod((p) => (p && p.from === (tf.from ?? "") && p.to === (tf.to ?? "") ? p : { from: tf.from ?? "", to: tf.to ?? "" })); }, [initialTab, tf.from, tf.to]);
   const transferUsers = useUserOptions(transfers.map((r: any) => r.transferred_by));
   const transferState = (r: any) => moneyTransferState(r);
   const transfersShown = useMemo(() => transfers.filter((r: any) =>
@@ -679,7 +682,7 @@ export default function Treasury() {
           channels={channels}
           loading={periodLoading}
           onPick={showDetails}
-          afterBalance={onVoucherTab ? null : movementFilters}
+          afterBalance={ownFilter ? null : movementFilters}
           showChannels={false}
           lowThresholdAlert={lowThreshold > 0 && walletBalances.total_balance < lowThreshold ? (
             <div className="mt-4 flex items-center justify-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive border border-destructive/30">
@@ -693,7 +696,7 @@ export default function Treasury() {
           <div className="card-elevated p-6 mb-6 text-center text-muted-foreground">
             أرصدة الخزينة غير متاحة لدورك. يمكنك تسجيل الحركات فقط.
           </div>
-          {onVoucherTab ? null : movementFilters}
+          {ownFilter ? null : movementFilters}
         </>
       )}
 
@@ -930,7 +933,7 @@ export default function Treasury() {
             ]} />
         </TabsContent>
         <TabsContent value="vessel_transfers" className="mt-4">
-          {branchId && <VesselTransfersTable branchId={branchId} canCancel={canInBranch("vessel_transfers.create", branchId)} />}
+          {branchId && <VesselTransfersTable branchId={branchId} canCancel={canInBranch("vessel_transfers.create", branchId)} onPeriod={(f, t) => setVoucherPeriod((p) => (p && p.from === f && p.to === t ? p : { from: f, to: t }))} />}
         </TabsContent>
 
         <TabsContent value="vessel_counts" className="mt-4">

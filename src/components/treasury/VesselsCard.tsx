@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, FileDown, Wallet } from "lucide-react";
+import { ChevronDown, FileDown, FileSpreadsheet, FileText, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { formatEGP } from "@/lib/format";
 import { loadAllPaymentMethods, type PaymentMethodOption } from "@/lib/paymentMethods";
-import { loadAccountUsage, type AccountUsage } from "@/lib/vesselAccounts";
+import { allowedNow, loadAccountUsage, type AccountUsage } from "@/lib/vesselAccounts";
 import { feeByMethod, vesselLines, type VesselAccountRow } from "@/lib/vesselsCard";
 import { Button } from "@/components/ui/button";
 import { MetricHint } from "@/components/ui/MetricHint";
@@ -86,6 +86,35 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const cell = "px-2 py-2.5 text-center tabular-nums whitespace-nowrap";
 
+  /** every vessel (open or not) and every account with its limits — for Excel and PDF of the card */
+  const exportData = () => {
+    const vessels = allShown.map((v) => ({
+      "الوعاء": v.label.replace(/^حركة\s+/, ""), "الرصيد دلوقتي": v.balance, "دخل الفترة": v.income, "خرج الفترة": v.expense, "صافي الفترة": v.net, "العمولة": v.fee, "عدد عمليات العمولة": v.feeCount,
+    }));
+    vessels.push({ "الوعاء": "مجموع كل الأوعية", "الرصيد دلوقتي": total.balance, "دخل الفترة": total.income, "خرج الفترة": total.expense, "صافي الفترة": total.net, "العمولة": total.fee, "عدد عمليات العمولة": 0 });
+    const accs = allShown.flatMap((v) => accounts.filter((a) => a.payment_method === v.method && a.holder_name).map((r) => {
+      const u = r.vessel_account_id ? usageById.get(r.vessel_account_id) : undefined;
+      return {
+        "الوعاء": v.label.replace(/^حركة\s+/, ""), "صاحب الحساب": r.holder_name ?? "", "الرقم": r.account_number ?? "", "الرصيد": Number(r.balance),
+        "الليميت اليومي": u?.daily_limit ?? "", "اتبعت النهارده": u ? Number(u.sent_today) : "", "الليميت الشهري": u?.monthly_limit ?? "", "اتبعت الشهر ده": u ? Number(u.sent_month) : "",
+        "المتاح دلوقتي": u ? (allowedNow(u) ?? "مفتوح") : "", "حالة الحساب": r.is_active ? "شغّال" : "موقوف",
+      };
+    }));
+    return { vessels, accs };
+  };
+  const exportExcel = async () => {
+    const { exportToExcel } = await import("@/lib/export");
+    const { vessels, accs } = exportData();
+    exportToExcel("الأوعية", [{ name: "الأوعية", rows: vessels }, ...(accs.length ? [{ name: "الحسابات", rows: accs }] : [])]);
+  };
+  const exportPdf = async () => {
+    const { printReport } = await import("@/lib/export");
+    const { sheetHtml } = await import("@/lib/tableExport");
+    const { vessels, accs } = exportData();
+    const t = (rows: Record<string, unknown>[]) => sheetHtml({ headers: Object.keys(rows[0]), rows: rows.map((r) => Object.values(r).map((x) => String(x))) });
+    printReport("الأوعية", `<h1>الأوعية</h1><div class="meta">${from || "البداية"} إلى ${to || "النهاية"}</div>${t(vessels)}${accs.length ? `<h2>الحسابات وليميتها</h2>${t(accs)}` : ""}`, { landscape: true });
+  };
+
   return (
     <PermCard label="الأوعية"><div className="card-elevated p-4 mb-6" data-testid="vessels-card">
       <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -100,8 +129,14 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
             <ChevronDown className={`w-4 h-4 transition-transform ${allOpen ? "rotate-180" : ""}`} />
           </button>
         )}
+        <span className={`inline-flex items-center gap-2 ${others > 0 ? "" : "ms-auto"}`}>
+          <Button type="button" size="sm" variant="outline" onClick={exportExcel} data-testid="vessels-export-excel"
+            className="h-9 gap-1.5 rounded-full px-4 border-success/50 bg-success/10 text-success hover:bg-success/20"><FileSpreadsheet className="w-4 h-4" /> Excel</Button>
+          <Button type="button" size="sm" variant="outline" onClick={exportPdf} data-testid="vessels-export-pdf"
+            className="h-9 gap-1.5 rounded-full px-4 border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20"><FileText className="w-4 h-4" /> PDF</Button>
+        </span>
         {usage.length > 0 && (
-          <Button size="sm" variant="outline" className={others > 0 ? "" : "ms-auto"} onClick={() => setPdfOpen(true)}><FileDown className="w-4 h-4 ml-1" /> PDF</Button>
+          <Button size="sm" variant="outline" onClick={() => setPdfOpen(true)}><FileDown className="w-4 h-4 ml-1" /> كشف الحسابات PDF</Button>
         )}
       </div>
       <div className="overflow-x-auto">

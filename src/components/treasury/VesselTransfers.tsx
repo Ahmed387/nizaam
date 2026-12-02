@@ -133,7 +133,7 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
   );
 }
 
-export function VesselTransfersTable({ branchId, canCancel }: { branchId: string; canCancel: boolean }) {
+export function VesselTransfersTable({ branchId, canCancel, onPeriod }: { branchId: string; canCancel: boolean; onPeriod?: (from: string, to: string) => void }) {
   const [rows, setRows] = useState<any[]>([]);
   const [labels, setLabels] = useState<Record<string, string>>({});
   const [cancelRow, setCancelRow] = useState<any | null>(null);
@@ -145,6 +145,7 @@ export function VesselTransfersTable({ branchId, canCancel }: { branchId: string
       .then((data) => setRows(data ?? [])).catch(() => setRows([]));
   // unified filter (owner 2026-11-18): الرقم، الفترة، المبلغ، الملاحظات، من / إلى وعاء، الحالة، اللي سجّل التحويل
   const [af, setAf] = useState<DocumentFilters>(EMPTY_DOCUMENT_FILTERS);
+  useEffect(() => { onPeriod?.(af.from ?? "", af.to ?? ""); }, [af.from, af.to]); // eslint-disable-line react-hooks/exhaustive-deps
   const userOpts = useUserOptions(rows.map((r) => r.created_by));
   const shown = useMemo(() => rows.filter((r) =>
     searchHas([r.doc_number], af.q) && dayIn(r.transfer_date, af.from, af.to) && amountIn(r.amount, af.amountMin, af.amountMax)
