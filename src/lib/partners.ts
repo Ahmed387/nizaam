@@ -490,6 +490,11 @@ export function moveLabel(m: Pick<PartnerMovement, "type" | "existing">): string
 export const isCapitalMove = (m: Pick<PartnerMovement, "type" | "existing">) =>
   ["contribution", "capital_withdrawal", "capital_adjustment"].includes(m.type) || !!m.existing;
 
+/** «حركات الأرباح» in «توزيع الأرباح» (owner 2026-11-30 (أ)): every move that is not a capital-tab row */
+export const isProfitMove = (m: Pick<PartnerMovement, "type" | "existing">) => !isCapitalMove(m);
+/** the type filter of «حركات الأرباح» */
+export const PROFIT_MOVE_TYPES: PartnerTxType[] = ["profit_share", "salary_share", "operating_share", "profit_withdrawal", "advance_settle", "drawing"];
+
 /** «الشغالة» / «الملغاة»: a cancelled row and the old side of an edit go to «الملغاة» */
 export function splitMoves<T extends Pick<PartnerMovement, "void">>(rows: T[]): { live: T[]; cancelled: T[] } {
   return { live: rows.filter((m) => !m.void), cancelled: rows.filter((m) => m.void) };

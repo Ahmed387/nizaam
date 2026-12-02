@@ -634,6 +634,9 @@ async function ensureDriveFolder(
 async function syncToDrive(
   admin: any, url: string, serviceKey: string, tenantId: string, storagePath: string,
 ): Promise<{ synced: boolean; error?: string; file_id?: string }> {
+  // 0309: Drive is served by `backup-to-drive` (the company's own Google link, one folder per backup, 7 days);
+  // the old Lovable-gateway copy below is retired and never runs.
+  if (Date.now() > 0) return { synced: false };
   const { data: settings } = await admin
     .from("backup_settings").select("*").eq("tenant_id", tenantId).maybeSingle();
   if (!settings?.drive_connected) return { synced: false };

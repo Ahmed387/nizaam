@@ -10,32 +10,32 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatEGP } from "@/lib/format";
-import { loadAllPaymentMethods } from "@/lib/paymentMethods";
 import {
-  cancelPartnerTransaction, fetchMoneyBranches, fetchPartnerCards, moveLabel, splitMoves, TX_LABEL, txSign,
+  cancelPartnerTransaction, fetchPartnerCards, isProfitMove, moveLabel, PROFIT_MOVE_TYPES, splitMoves, TX_LABEL, txSign,
   type PartnerCards, type PartnerMovement, type PartnerTxType,
 } from "@/lib/partners";
 import { PartnerMoveActions, PartnerMoveStatus } from "@/components/partners/PartnerMoveActions";
 import { ReasonDialog } from "@/components/partners/ReasonDialog";
+import { useMovePlace } from "@/components/partners/useMovePlace";
 
 type Row = PartnerMovement & { partnerId: string; partnerName: string };
 
 /**
- * «الحركات» — every partner movement of the company, newest first. Owner 2026-11-30 («نفذ» 1 + 2):
+ * «حركات الأرباح» (owner 2026-11-30 (أ)): the old «الحركات» tab is gone — capital rows live on «رأس المال» only,
+ * and this list (inside «توزيع الأرباح») keeps every OTHER movement (`isProfitMove`): shares, salaries, operating
+ * shares, profit withdrawals, advance settlements. Was «الحركات» — every partner movement of the company, newest first. Owner 2026-11-30 («نفذ» 1 + 2):
  * a «الإجراءات» column (⋮) with the SAME actions as the partner's own page — تعديل / إلغاء for capital movements,
  * إلغاء for a profit withdrawal, «افتح التوزيع» only for shares (they are cancelled with their distribution),
  * طباعة إيصال, افتح صفحة الشريك, 📎 proof — and the cancelled ones in their own tab «الملغاة».
  * Rows come from `partner_cards` per partner (same data as the partner page), so actions behave the same.
  */
-export default function PartnerTransactions({ embedded }: { embedded?: boolean } = {}) {
+export default function PartnerTransactions({ embedded, reloadKey }: { embedded?: boolean; reloadKey?: unknown } = {}) {
   const { isOwner, isAdmin } = useAuth();
   const canWrite = isOwner || isAdmin;
   const [cards, setCards] = useState<PartnerCards[]>([]);
   const [type, setType] = useState<string>("all");
   const [tab, setTab] = useState<"live" | "cancelled">("live");
   const [loading, setLoading] = useState(true);
-  const [branches, setBranches] = useState<Record<string, string>>({});
-  const [methods, setMethods] = useState<Record<string, string>>({});
   const [cancelling, setCancelling] = useState<Row | null>(null);
 
   const load = useCallback(async () => {
@@ -48,21 +48,17 @@ export default function PartnerTransactions({ embedded }: { embedded?: boolean }
     } catch (e: any) { toast.error(e.message); }
     setLoading(false);
   }, []);
-  useEffect(() => { void load(); }, [load]);
-  useEffect(() => {
-    fetchMoneyBranches().then((b) => setBranches(Object.fromEntries(b.map((x) => [x.id, x.name])))).catch(() => {});
-    loadAllPaymentMethods().then((m) => setMethods(Object.fromEntries(m.map((x) => [x.value, x.label])))).catch(() => {});
-  }, []);
+  useEffect(() => { void load(); }, [load, reloadKey]);
+  const place = useMovePlace();
 
   const rows: Row[] = useMemo(() => cards.flatMap((c) => (c.movements ?? [])
-    .filter((m) => Number(m.amount) !== 0)
+    .filter((m) => Number(m.amount) !== 0 && isProfitMove(m))
     .map((m) => ({ ...m, partnerId: c.partner.id, partnerName: c.partner.name })))
     .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : a.id < b.id ? -1 : 1)), [cards]);
   const shown = useMemo(() => (type === "all" ? rows : rows.filter((r) => r.type === type)), [rows, type]);
   const split = splitMoves(shown);
   const active = useMemo(() => cards.filter((c) => c.partner.is_active), [cards]);
   const cardsOf = (id: string) => cards.find((c) => c.partner.id === id) ?? null;
-  const place = (m: PartnerMovement) => (m.branch_id ? `${branches[m.branch_id] ?? "—"} • ${m.method ? methods[m.method] ?? m.method : "—"}` : "—");
 
   const table = (list: Row[], cancelled: boolean) => (
     <PermTable className="w-full text-sm" permTable={cancelled ? "partner_all_moves_cancelled" : "partner_all_moves"}>
@@ -74,7 +70,7 @@ export default function PartnerTransactions({ embedded }: { embedded?: boolean }
       </thead>
       <tbody>
         {loading && <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">جاري التحميل…</td></tr>}
-        {!loading && list.length === 0 && <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">{cancelled ? "لا توجد حركات ملغاة" : "لا توجد حركات"}</td></tr>}
+        {!loading && list.length === 0 && <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">{cancelled ? "لا توجد حركات أرباح ملغاة" : "لا توجد حركات أرباح بعد — تظهر هنا بعد التوزيع أو عند سحب شريك من ربحه"}</td></tr>}
         {!loading && list.map((r) => (
           <tr key={r.id} className={`border-t ${cancelled ? "text-muted-foreground" : ""}`} data-testid={`partner-move-${r.id}`}>
             <td className="p-2 whitespace-nowrap">{r.date}</td>
@@ -99,15 +95,15 @@ export default function PartnerTransactions({ embedded }: { embedded?: boolean }
   return (
     <ConditionalLayout variant="admin" embedded={embedded}>
       <div dir="rtl" className="text-right space-y-4">
-        {!embedded && <PageHeader title="حركات الشركاء" subtitle="كل مساهمة وسحب ونصيب — يتم تسجيل من صفحة كل شريك" />}
-        <Card>
+        {!embedded && <PageHeader title="حركات الأرباح" subtitle="نصيب ومرتب وحصة تشغيل وسحب من الربح — رأس المال في تبويب «رأس المال»" />}
+        <Card data-testid="profit-moves">
           <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
-            <CardTitle>حركات الشركاء</CardTitle>
+            <CardTitle>حركات الأرباح</CardTitle>
             <Select value={type} onValueChange={setType}>
               <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">كل الحركات</SelectItem>
-                {(Object.keys(TX_LABEL) as PartnerTxType[]).map((k) => <SelectItem key={k} value={k}>{TX_LABEL[k]}</SelectItem>)}
+                <SelectItem value="all">كل حركات الأرباح</SelectItem>
+                {PROFIT_MOVE_TYPES.map((k) => <SelectItem key={k} value={k}>{TX_LABEL[k]}</SelectItem>)}
               </SelectContent>
             </Select>
           </CardHeader>

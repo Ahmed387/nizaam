@@ -3,7 +3,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 import {
   profitShares, pct, payExample, payRuleText,
   formFromPartner, movementsOfCard, partnerFormProblem, partnerMoneyProblem, partnerPayload, salaryText, splitWithdrawal,
-  txCard, txSign, withdrawalSentence, editKindOf, depositCheck, moveStatusText, moveLabel, isCapitalMove, splitMoves, TX_LABEL, type PartnerForm, type PartnerMovement,
+  txCard, txSign, withdrawalSentence, editKindOf, depositCheck, moveStatusText, moveLabel, isCapitalMove, isProfitMove, PROFIT_MOVE_TYPES, splitMoves, TX_LABEL, type PartnerForm, type PartnerMovement,
 } from "./partners";
 import { formatEGP } from "./format";
 
@@ -203,6 +203,19 @@ describe("0290 pre-system withdrawal + «الملغاة»", () => {
     expect(editKindOf({ ...b, existing: true, type: "profit_withdrawal" })).toBe("existing");
     expect(editKindOf({ ...b, existing: false, type: "profit_withdrawal" })).toBeNull();
   });
+  it("«حركات الأرباح» (owner 2026-11-30 (أ)): every move that is not on the capital tab, nothing in both", () => {
+    const all = [
+      { type: "contribution", existing: false }, { type: "capital_withdrawal", existing: false }, { type: "capital_adjustment", existing: true },
+      { type: "profit_withdrawal", existing: true }, { type: "profit_share", existing: false }, { type: "salary_share", existing: false },
+      { type: "operating_share", existing: false }, { type: "profit_withdrawal", existing: false }, { type: "advance_settle", existing: false },
+    ] as const;
+    for (const m of all) expect(isProfitMove(m)).toBe(!isCapitalMove(m));
+    expect(all.filter(isProfitMove).map((m) => m.type)).toEqual(["profit_share", "salary_share", "operating_share", "profit_withdrawal", "advance_settle"]);
+    expect(PROFIT_MOVE_TYPES).not.toContain("contribution");
+    expect(PROFIT_MOVE_TYPES).not.toContain("capital_withdrawal");
+    expect(PROFIT_MOVE_TYPES).toContain("operating_share");
+  });
+
   it("isCapitalMove keeps a pre-system profit withdrawal on the capital tab", () => {
     expect(isCapitalMove({ type: "profit_withdrawal", existing: true })).toBe(true);
     expect(isCapitalMove({ type: "profit_withdrawal", existing: false })).toBe(false);

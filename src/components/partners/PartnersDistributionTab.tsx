@@ -18,6 +18,7 @@ import { PartnerPayDialog } from "./PartnerPayDialog";
 import { PayExampleTable } from "./PayExampleTable";
 import { ReasonDialog } from "./ReasonDialog";
 import type { usePartnersData } from "./usePartnersData";
+import PartnerTransactions from "@/pages/admin/PartnerTransactions";
 
 type Data = ReturnType<typeof usePartnersData>;
 
@@ -54,6 +55,7 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
   const [asking, setAsking] = useState(false);
   // step 2 reads the same period and reloads after step 1 changes it (0289)
   const [stepKey, setStepKey] = useState(0);
+  const [movesKey, setMovesKey] = useState(0);
   const overrides = () => Object.fromEntries(Object.entries(typed).filter(([, v]) => v !== "").map(([k, v]) => [k, Number(v)]));
   const loadPreview = async () => {
     if (!from || !to || from > to) return;
@@ -185,8 +187,11 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
 يقترح النظام النسب حسب رأس مال كل شريك في كل شهر — وتكتب أنت النسبة أو المبلغ الذي تريده لكل شريك. وتُخصم السلف المفتوحة من نصيبه أولاً.
           </p>
         </CardHeader>
-        <CardContent><PeriodSplit from={from} to={to} reloadKey={stepKey} onDone={load} /></CardContent>
+        <CardContent><PeriodSplit from={from} to={to} reloadKey={stepKey} onDone={() => { load(); setMovesKey((k) => k + 1); }} /></CardContent>
       </Card>
+
+      {/* owner 2026-11-30 (أ): the old «الحركات» tab's profit rows live here */}
+      <PartnerTransactions embedded reloadKey={`${stepKey}-${movesKey}`} />
 
       {editing && <PartnerPayDialog cards={editing} active={active} shares={shares} rules={rules} onClose={() => setEditing(null)} onDone={load} />}
       {asking && <ReasonDialog title="إلغاء مرتبات الفترة" description="المرتبات التي تم تسجيلها للفترة هذه سيتم عكسه في نفس يومها." onConfirm={cancel} onClose={() => setAsking(false)} />}

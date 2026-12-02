@@ -6,7 +6,6 @@ import { usePartnersData } from "@/components/partners/usePartnersData";
 import { PartnersCapitalTab } from "@/components/partners/PartnersCapitalTab";
 import { PartnersDistributionTab } from "@/components/partners/PartnersDistributionTab";
 import PartnersList from "./PartnersList";
-import PartnerTransactions from "./PartnerTransactions";
 import FinancialStatements from "./FinancialStatements";
 
 /** accounting page → its permission (App.tsx guards the same keys; the sidebar «المحاسبة» group uses them too) */
@@ -22,19 +21,20 @@ export const ACC_PAGE_PERM: Record<string, string> = {
   "/admin/accounting/branch-capital": "admin_acc_branch_capital.view",
 };
 
-const TABS = ["partners", "capital", "distribution", "transactions", "statements"] as const;
+const TABS = ["partners", "capital", "distribution", "statements"] as const;
 type Tab = (typeof TABS)[number];
 
 /**
- * «الشركاء» (owner 2026-11-25 «صفحة الشركاء كلها عاوزه تتظبط من الاول»): five tabs — الشركاء (cards, % of the profit,
- * pay), رأس المال («موجود بالفعل» / into a till / out), توزيع الأرباح (pay per month → the rest by capital), الحركات,
+ * «الشركاء» (owner 2026-11-25 «صفحة الشركاء كلها عاوزه تتظبط من الاول»): four tabs — الشركاء (cards, % of the profit,
+ * pay), رأس المال («موجود بالفعل» / into a till / out), توزيع الأرباح (pay per month → the rest by capital, + «حركات الأرباح»),
  * القوائم المالية. The old «نظرة عامة» is gone: its accounting links are the sidebar «المحاسبة» group, its cash /
  * مدين / دائن cards are on «الخزينة».
  */
 export default function FinancialPosition() {
   const [params, setParams] = useSearchParams();
   const raw = params.get("tab");
-  const tab: Tab = (TABS as readonly string[]).includes(raw ?? "") ? (raw as Tab) : "partners";
+  // «الحركات» is gone (owner 2026-11-30 (أ)): an old ?tab=transactions link opens «توزيع الأرباح»
+  const tab: Tab = raw === "transactions" ? "distribution" : (TABS as readonly string[]).includes(raw ?? "") ? (raw as Tab) : "partners";
   const data = usePartnersData();
 
   return (
@@ -46,13 +46,11 @@ export default function FinancialPosition() {
             <TabsTrigger value="partners">الشركاء</TabsTrigger>
             <TabsTrigger value="capital">رأس المال</TabsTrigger>
             <TabsTrigger value="distribution">توزيع الأرباح</TabsTrigger>
-            <TabsTrigger value="transactions">الحركات</TabsTrigger>
             <TabsTrigger value="statements">القوائم المالية</TabsTrigger>
           </TabsList>
           <TabsContent value="partners" className="mt-4"><PartnersList data={data} /></TabsContent>
           <TabsContent value="capital" className="mt-4"><PartnersCapitalTab data={data} /></TabsContent>
           <TabsContent value="distribution" className="mt-4"><PartnersDistributionTab data={data} /></TabsContent>
-          <TabsContent value="transactions" className="mt-4"><PartnerTransactions embedded /></TabsContent>
           <TabsContent value="statements" className="mt-4"><FinancialStatements embedded /></TabsContent>
         </Tabs>
       </div>

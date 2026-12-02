@@ -14,6 +14,7 @@ import { PartnerMoveActions, PartnerMoveStatus } from "./PartnerMoveActions";
 import { OldMoneyDialog } from "./ExistingCapitalDialog";
 import { PartnerMoneyDialog } from "./PartnerMoneyDialog";
 import { ReasonDialog } from "./ReasonDialog";
+import { useMovePlace } from "./useMovePlace";
 import { CapitalGapCard } from "./CapitalGapCard";
 import type { usePartnersData } from "./usePartnersData";
 
@@ -34,6 +35,7 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
   const [money, setMoney] = useState<{ kind: "contribution" | "withdrawal"; cards: PartnerCards } | null>(null);
   const [moves, setMoves] = useState<CapMove[]>([]);
   const [cancelling, setCancelling] = useState<CapMove | null>(null);
+  const place = useMovePlace();
   const totalCapital = active.reduce((s, r) => s + Math.max(Number(r.capital) || 0, 0), 0);
 
   const loadMoves = async () => {
@@ -66,7 +68,8 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
               <td className="p-2">{moveLabel(m)}</td>
               <td className={`p-2 tabular-nums font-bold ${cancelled ? "line-through" : m.type === "contribution" || m.type === "capital_adjustment" ? "text-success" : "text-destructive"}`}>{formatEGP(m.amount)}</td>
               <td className="p-2"><PartnerMoveStatus m={m} /></td>
-              <td className="p-2"><PartnerMoveActions m={m} cards={m.cards} active={active} canWrite={canWrite} onCancel={(x) => setCancelling(x as CapMove)} onChanged={refresh} /></td>
+              <td className="p-2"><PartnerMoveActions m={m} cards={m.cards} active={active} canWrite={canWrite} onCancel={(x) => setCancelling(x as CapMove)} onChanged={refresh}
+                menu={{ partnerId: m.cards.partner.id, partnerName: m.partner, place: place(m) }} /></td>
             </tr>
           ))}
         </tbody>

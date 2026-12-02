@@ -1,9 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { EMPTY_DOCUMENT_FILTERS as E } from "@/components/documents/UnifiedDocumentFilters";
 import { periodRange } from "./periodPresets";
 import { filterChips, filterCount } from "./filterSummary";
 
 describe("what the closed filter bar says", () => {
+  // mid-month: on the 1st «الشهر الحالي» and «اليوم» are the same days and the chip reads «اليوم»
+  beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-15T10:00:00+02:00")); });
+  afterAll(() => { vi.useRealTimers(); });
   it("nothing on → no words, 0 on the arrow (the typed search is not counted)", () => {
     expect(filterChips({ ...E, q: "IN05003" })).toEqual([]);
     expect(filterCount({ ...E, q: "IN05003" })).toBe(0);
