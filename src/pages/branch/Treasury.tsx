@@ -187,10 +187,14 @@ export default function Treasury() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Map<string, any>>(new Map());
   const toggleSel = (r: any) => setSelected((prev) => { const n = new Map(prev); if (n.has(r.id)) n.delete(r.id); else n.set(r.id, r); return n; });
-  const { from: fromDate, to: toDate } = periodOfFilter(colState, "transaction_date");
+  const { from: movFrom, to: movTo } = periodOfFilter(colState, "transaction_date");
+  // owner 2026-12-02: on «سندات القبض / الصرف» the cards above follow THAT tab's filter (its period), not the hidden movements one
+  const [voucherPeriod, setVoucherPeriod] = useState<{ from: string; to: string } | null>(null);
+  const fromDate = onVoucherTab && voucherPeriod ? voucherPeriod.from : movFrom;
+  const toDate = onVoucherTab && voucherPeriod ? voucherPeriod.to : movTo;
   const setPeriod = (f: string, t: string) => setColState(withPeriod(colState, "transaction_date", f, t));
-  const setFromDate = (v: string) => setPeriod(v, toDate);
-  const setToDate = (v: string) => setPeriod(fromDate, v);
+  const setFromDate = (v: string) => setPeriod(v, movTo);
+  const setToDate = (v: string) => setPeriod(movFrom, v);
   const [searchText, setSearchText] = useState("");
   const [notesText, setNotesText] = useState("");
   const [minAmount, setMinAmount] = useState("");
@@ -235,17 +239,20 @@ export default function Treasury() {
     if (forTable) tq = reversalView ? tq.in("category", REVERSAL_CATEGORIES) : tq.not("category", "in", REVERSAL_IN);
     if (fromDate) tq = tq.gte("transaction_date", fromDate);
     if (toDate) tq = tq.lte("transaction_date", toDate);
-    if (tab !== "all") tq = tq.eq("type", tab);
-    if (withMethod && methodFilter !== "all") tq = tq.eq("payment_method", methodFilter);
-    if (accountFilter) tq = accountFilter.id ? tq.eq("vessel_account_id", accountFilter.id) : tq.is("vessel_account_id", null);
-    const s = safeLike(search);
-    // 0287: a number typed in the search finds the rows sent from / to it too
-    if (s) tq = tq.or(`reference_number.ilike.%${s}%,description.ilike.%${s}%,category.ilike.%${s}%,transfer_to_account.ilike.%${s}%,transfer_from_account.ilike.%${s}%`);
-    const n = safeLike(notesSearch);
-    if (n) tq = tq.ilike("description", `%${n}%`);
-    if (minAmount !== "" && !isNaN(Number(minAmount))) tq = tq.gte("amount", Number(minAmount));
-    if (maxAmount !== "" && !isNaN(Number(maxAmount))) tq = tq.lte("amount", Number(maxAmount));
-    if (createdBy) tq = tq.eq("created_by", createdBy);
+    // the movements-only filters are hidden on the voucher tabs, so they must not narrow the cards there
+    if (!onVoucherTab) {
+      if (tab !== "all") tq = tq.eq("type", tab);
+      if (withMethod && methodFilter !== "all") tq = tq.eq("payment_method", methodFilter);
+      if (accountFilter) tq = accountFilter.id ? tq.eq("vessel_account_id", accountFilter.id) : tq.is("vessel_account_id", null);
+      const s = safeLike(search);
+      // 0287: a number typed in the search finds the rows sent from / to it too
+      if (s) tq = tq.or(`reference_number.ilike.%${s}%,description.ilike.%${s}%,category.ilike.%${s}%,transfer_to_account.ilike.%${s}%,transfer_from_account.ilike.%${s}%`);
+      const n = safeLike(notesSearch);
+      if (n) tq = tq.ilike("description", `%${n}%`);
+      if (minAmount !== "" && !isNaN(Number(minAmount))) tq = tq.gte("amount", Number(minAmount));
+      if (maxAmount !== "" && !isNaN(Number(maxAmount))) tq = tq.lte("amount", Number(maxAmount));
+      if (createdBy) tq = tq.eq("created_by", createdBy);
+    }
     return tq;
   };
 
@@ -266,7 +273,7 @@ export default function Treasury() {
       setOpeningBalance(Math.round((Number(walletBalances.total_balance) - net) * 100) / 100);
     } catch { setOpeningBalance(null); }
   };
-  useEffect(() => { if (branchId) loadPeriod(); }, [branchId, fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, createdBy, accSig, walletBalances.total_balance]);
+  useEffect(() => { if (branchId) loadPeriod(); }, [branchId, onVoucherTab, fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, createdBy, accSig, walletBalances.total_balance]);
 
   /** what the table shows beyond the till row: its voucher / invoice, the till after it (0097) and its account / source (0099) */
   const enrichMovements = async (movements: any[], signal?: AbortSignal): Promise<any[]> => {
@@ -722,11 +729,11 @@ export default function Treasury() {
         </TabsList>
 
         <TabsContent value="receipts" className="mt-4">
-          <VouchersTable branchId={branchId} type="receipt" newInHeader />
+          <VouchersTable branchId={branchId} type="receipt" newInHeader onPeriod={(f, t) => setVoucherPeriod((p) => (p && p.from === f && p.to === t ? p : { from: f, to: t }))} />
         </TabsContent>
 
         <TabsContent value="payments" className="mt-4">
-          <VouchersTable branchId={branchId} type="payment" newInHeader />
+          <VouchersTable branchId={branchId} type="payment" newInHeader onPeriod={(f, t) => setVoucherPeriod((p) => (p && p.from === f && p.to === t ? p : { from: f, to: t }))} />
         </TabsContent>
 
 

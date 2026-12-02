@@ -47,6 +47,8 @@ const PAGE = 50;
 const METHOD_KEY: Record<string, string> = { كاش: "cash", محفظة: "vodafone", انستاباي: "instapay", بنكي: "bank" };
 
 interface Props {
+  /** tells the page the period of this table's filter (the Treasury cards follow it) */
+  onPeriod?: (from: string, to: string) => void;
   branchId?: string;
   type?: VoucherType; // undefined => show all
   adminAllBranches?: boolean;
@@ -59,7 +61,7 @@ interface Props {
   newInHeader?: boolean;
 }
 
-export function VouchersTable({ branchId, type, adminAllBranches, tenantId, initialFrom, initialTo, onlyDeductedFromProfit, newInHeader }: Props) {
+export function VouchersTable({ branchId, type, adminAllBranches, tenantId, initialFrom, initialTo, onlyDeductedFromProfit, newInHeader, onPeriod }: Props) {
   const { isAdmin, user, profile, isOwner, can } = useAuth();
   const [rows, setRows] = useState<Voucher[]>([]);
   const [cats, setCats] = useState<VoucherCategory[]>([]);
@@ -86,6 +88,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
   }, []);
   const [sourceF, setSourceF] = useState("");
   const vPeriod = periodOfFilter(colState, "voucher_date");
+  useEffect(() => { onPeriod?.(vPeriod.from, vPeriod.to); }, [vPeriod.from, vPeriod.to]); // eslint-disable-line react-hooks/exhaustive-deps
   const vCats = valuesOf(colState, "category");
   const catIdsKey = cats.filter((c) => vCats.includes(c.name)).map((c) => c.id).join(",");
   const vMethod = METHOD_KEY[singleValueOf(colState, "payment_method")] ?? "";
