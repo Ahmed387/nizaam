@@ -211,7 +211,16 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
   const hasTick = heads.some((h) => kindOf(h.label) === "check");
   const hasHash = heads.some((h) => h.label === "#" || /^#\d+$/.test(h.label));
   const numCol = hasHash ? undefined : heads.find((h) => !["check", "actions"].includes(kindOf(h.label)) && !hidden.includes(h.label))?.idx;
-  useRowMarks(table, view, { status: statusIdx, date: dateIdx });
+  const numberHeads = heads.filter((h) => kindOf(h.label) === "number");
+  const barIdx = (numberHeads.find((h) => /مبلغ|إجمالي|اجمالي|قيمة|رصيد|داخل|خارج|الصافي|مدين|دائن/.test(h.label)) ?? numberHeads[0])?.idx;
+  const actionsIdx = heads.filter((h) => kindOf(h.label) === "actions").map((h) => h.idx);
+  const hasFoot = !!table?.tFoot;
+  // «العمود الأول»: the tick-box column and the first text column stick at the start edge, like a column pinned by hand
+  const firstLabels = view.stickyFirst
+    ? [...heads.filter((h) => kindOf(h.label) === "check").map((h) => h.label), heads.find((h) => !["check", "actions"].includes(kindOf(h.label)) && !hidden.includes(h.label))?.label ?? ""].filter((l, i, a) => a.indexOf(l) === i)
+    : [];
+  const pinnedEff = firstLabels.length ? [...firstLabels.filter((l) => !pinned.includes(l)), ...pinned] : pinned;
+  useRowMarks(table, view, { status: statusIdx, date: dateIdx, bars: barIdx });
   useRowGestures(table, view);
   const active = heads.some((h) => widths[h.label] != null);
   const sized = active || fixedOn;   // our sheet is on: a column was resized, or «عرض ثابت»
@@ -287,13 +296,13 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
     .map((h) => `[data-cr="${uid}"] > * > tr > :nth-child(${h.idx}):not([colspan]) { display: none !important; }`).join("\n");
   // pinned columns stick at the start edge (RTL: the right), each after the pinned ones before it
   const pinCss = useMemo(() => {
-    const live = heads.filter((h) => pinned.includes(h.label) && !hidden.includes(h.label));
+    const live = heads.filter((h) => pinnedEff.includes(h.label) && !hidden.includes(h.label));
     if (!live.length) return "";
-    const offs = pinOffsets(heads.map((h) => h.label), pinned, (l) => { const h = heads.find((x) => x.label === l)!; return active ? widthOf(h) : Math.round(h.el.getBoundingClientRect().width); }, hidden);
+    const offs = pinOffsets(heads.map((h) => h.label), pinnedEff, (l) => { const h = heads.find((x) => x.label === l)!; return active ? widthOf(h) : Math.round(h.el.getBoundingClientRect().width); }, hidden);
     return live.map((h) => `[data-cr="${uid}"] > * > tr > :nth-child(${h.idx}):not([colspan]) { position: sticky !important; inset-inline-start: ${offs[h.label]}px; z-index: 3; background: hsl(var(--card)); box-shadow: inset -1px 0 0 hsl(var(--border)); }
 [data-cr="${uid}"] > thead > tr > :nth-child(${h.idx}):not([colspan]) { z-index: 21; background: hsl(var(--muted)); }`).join("\n");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pinned, hidden, sig, shown, active, tick, uid]);
+  }, [pinnedEff.join("|"), hidden, sig, shown, active, tick, uid]);
 
   // owner 2026-11-30: «رجّع المقاسات الافتراضية» in the ⋯ menu — every column of this table back to the page's own width
   // (widths only: hidden / pinned columns and the order stay as they are)
@@ -536,6 +545,19 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
                     {TABLE_MODES.map((m) => chip(mode === m.id, m.label, m.hint, `cols-mode-${m.id}`, () => saveView({ mode: m.id })))}
                     <button type="button" data-testid="cols-fit-all" title="كل عمود بعرض أعرض خلية فيه" onClick={fitAll} className="rounded-md border px-2 py-0.5 text-[11px] hover:bg-muted">ملاءمة الكل</button>
                   </div>
+                  <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">التثبيت</div>
+                  <div className="flex flex-wrap gap-1 px-0.5 pb-1.5" data-testid="cols-sticky">
+                    {chip(view.stickyHead, "الترويسة", "صف العناوين يبقى ظاهراً أثناء التمرير (الجدول يتمرّر داخل إطاره)", "cols-sticky-head", () => saveView({ stickyHead: !view.stickyHead }))}
+                    {chip(view.stickyFirst, "العمود الأول", "أول عمود يبقى ظاهراً عند التمرير الأفقي", "cols-sticky-first", () => saveView({ stickyFirst: !view.stickyFirst }))}
+                    {hasFoot && chip(view.stickyFoot, "صف الإجماليات", "يبقى صف الإجماليات ظاهراً أسفل الجدول", "cols-sticky-foot", () => saveView({ stickyFoot: !view.stickyFoot }))}
+                    {actionsIdx.length > 0 && chip(view.stickyActions, "عمود الإجراءات", "يبقى عمود الإجراءات ظاهراً في الطرف", "cols-sticky-actions", () => saveView({ stickyActions: !view.stickyActions }))}
+                  </div>
+                  <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">التنسيق</div>
+                  <div className="flex flex-wrap gap-1 px-0.5 pb-1.5" data-testid="cols-format">
+                    {barIdx !== undefined && chip(view.bars, "أشرطة بيانات", "شريط خلف كل مبلغ بقدر حجمه", "cols-bars", () => saveView({ bars: !view.bars }))}
+                    {chip(view.tabular, "أرقام موحّدة العرض", "أرقام بعرض واحد فتصطف المبالغ تحت بعضها", "cols-tabular", () => saveView({ tabular: !view.tabular }))}
+                    {chip(view.reading, "قراءة مريحة", "خط أكبر وتباعد أوسع", "cols-reading", () => saveView({ reading: !view.reading }))}
+                  </div>
               <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن عمود" data-testid="cols-search"
                 className="mb-1 h-7 w-full rounded-md border bg-background px-2 text-xs outline-none focus:ring-1 focus:ring-primary" />
               <div className="flex gap-1 px-0.5 pb-1">
@@ -572,7 +594,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
   [data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) [class*="flex-wrap"] { flex-wrap: nowrap !important; }
 }
 [data-cr="${uid}"] > thead > tr:last-child > *:hover [data-cr-more], [data-cr="${uid}"] [data-cr-more][aria-expanded="true"] { opacity: 1; }
-@media (hover: none) { [data-cr="${uid}"] [data-cr-more] { opacity: .6; } }${sized || pinned.length ? `\n*:has(> [data-cr="${uid}"]) { overflow-x: auto !important; }` : ""}${viewCss(uid, view, { numCol })}`}</style>
+@media (hover: none) { [data-cr="${uid}"] [data-cr-more] { opacity: .6; } }${sized || pinnedEff.length ? `\n*:has(> [data-cr="${uid}"]) { overflow-x: auto !important; }` : ""}${viewCss(uid, view, { numCol, actions: actionsIdx })}`}</style>
       {heads.map((h, i) => {
         // the border between this title and the one before it is grabbable from this side too (it resizes the one before)
         const prev = heads.slice(0, i).reverse().find((x) => !hidden.includes(x.label));

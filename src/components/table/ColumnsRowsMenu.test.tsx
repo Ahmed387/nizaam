@@ -16,6 +16,17 @@ describe("tableView", () => {
     expect(parseView(null)).toEqual(DEFAULT_VIEW);
     expect(parseView({ mode: "bad", density: "x", lines: 3 })).toEqual(DEFAULT_VIEW);
   });
+  it("التثبيت والتنسيق: الترويسة والإجماليات والإجراءات والأشرطة والقراءة", () => {
+    const css = viewCss("u2", { ...DEFAULT_VIEW, stickyHead: true, stickyFoot: true, stickyActions: true, bars: true, tabular: true, reading: true }, { actions: [6] });
+    expect(css).toMatch(/thead > tr > th \{ position: sticky/);
+    expect(css).toMatch(/tfoot > tr/);
+    expect(css).toMatch(/max-height: 75vh/);
+    expect(css).toMatch(/nth-child\(6\)/);
+    expect(css).toMatch(/data-cr-bar/);
+    expect(css).toMatch(/tabular-nums/);
+    expect(css).toMatch(/1\.0625rem/);
+    expect(viewCss("u2", DEFAULT_VIEW, { actions: [6] })).toBe("");
+  });
   it("كل خيار يولّد قاعدته على الجدول المعني فقط", () => {
     const css = viewCss("u1", { ...DEFAULT_VIEW, mode: "wrap", density: "loose", lines: "all", zebra: true, hover: true });
     expect(css).toContain('[data-cr="u1"]');

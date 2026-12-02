@@ -18,9 +18,16 @@ export type TableView = {
   shiftRange: boolean;  // Shift + click a tick-box ticks everything between it and the last one
   keys: boolean;        // arrows move between rows, Space ticks the row
   dbl: boolean;         // double-click a row shows its whole text
+  stickyHead: boolean;  // the title row stays in view while the table scrolls
+  stickyFirst: boolean; // the first column stays in view while the table scrolls sideways
+  stickyFoot: boolean;  // the totals row (tfoot) stays in view
+  stickyActions: boolean; // the actions column stays at the end edge
+  bars: boolean;        // a flat bar behind each amount, as long as the amount is big
+  tabular: boolean;     // digits of equal width, so amounts line up
+  reading: boolean;     // bigger text
 };
 
-export const DEFAULT_VIEW: TableView = { mode: "auto", density: "auto", lines: "auto", zebra: false, hover: false, numbering: false, split: false, state: false, cancelled: "all", selOnly: false, shiftRange: false, keys: false, dbl: false };
+export const DEFAULT_VIEW: TableView = { mode: "auto", density: "auto", lines: "auto", zebra: false, hover: false, numbering: false, split: false, state: false, cancelled: "all", selOnly: false, shiftRange: false, keys: false, dbl: false, stickyHead: false, stickyFirst: false, stickyFoot: false, stickyActions: false, bars: false, tabular: false, reading: false };
 
 export const DENSITIES: { id: Density; label: string; hint: string }[] = [
   { id: "tight", label: "مضغوط", hint: "صفوف أقل ارتفاعاً" },
@@ -46,13 +53,14 @@ export function parseView(raw: unknown): TableView {
     mode: isTableMode(o.mode) ? o.mode : "auto", density, lines, zebra: b("zebra"), hover: b("hover"),
     numbering: b("numbering"), split: b("split"), state: b("state"), cancelled: o.cancelled === "hide" || o.cancelled === "only" ? o.cancelled : "all",
     selOnly: b("selOnly"), shiftRange: b("shiftRange"), keys: b("keys"), dbl: b("dbl"),
+    stickyHead: b("stickyHead"), stickyFirst: b("stickyFirst"), stickyFoot: b("stickyFoot"), stickyActions: b("stickyActions"), bars: b("bars"), tabular: b("tabular"), reading: b("reading"),
   };
 }
 
 const PAD: Record<Exclude<Density, "auto">, string> = { tight: "0.2rem", loose: "0.85rem" };
 
 /** the CSS of the view for the table marked `data-cr="uid"` ("" when nothing was changed) */
-export function viewCss(uid: string, v: TableView, ctx: { numCol?: number } = {}): string {
+export function viewCss(uid: string, v: TableView, ctx: { numCol?: number; actions?: number[] } = {}): string {
   const t = `[data-cr="${uid}"]`;
   const body = `${t} > tbody > tr:not([data-xf-detail])`;
   const out: string[] = [];
@@ -81,5 +89,15 @@ export function viewCss(uid: string, v: TableView, ctx: { numCol?: number } = {}
     out.push(`${t} > tbody > tr[data-cr-open] > td:not([colspan]) { white-space: normal !important; max-width: none !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }`);
     out.push(`${t} > tbody > tr[data-cr-open] > td:not([colspan]) :is(div, p, span, a) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; max-width: none !important; }`);
   }
+  if (v.stickyHead || v.stickyFoot) out.push(`*:has(> ${t}) { overflow: auto !important; max-height: 75vh; }`);
+  if (v.stickyHead) out.push(`${t} > thead > tr > th { position: sticky !important; top: 0; z-index: 25 !important; background-color: hsl(var(--muted)); }`);
+  if (v.stickyFoot) out.push(`${t} > tfoot > tr > :is(td, th) { position: sticky !important; bottom: 0; z-index: 24; background-color: hsl(var(--muted)); }`);
+  if (v.stickyActions) for (const i of ctx.actions ?? []) {
+    out.push(`${t} > tbody > tr > :nth-child(${i}):not([colspan]) { position: sticky !important; inset-inline-end: 0; z-index: 3; background-color: hsl(var(--card)); box-shadow: inset 1px 0 0 hsl(var(--border)); }`);
+    out.push(`${t} > thead > tr > :nth-child(${i}):not([colspan]) { inset-inline-end: 0; z-index: 26 !important; }`);
+  }
+  if (v.bars) out.push(`${body} > td[data-cr-bar] { background-image: linear-gradient(to left, hsl(var(--primary) / 0.16) var(--crbar), transparent var(--crbar)); }`);
+  if (v.tabular) out.push(`${t} td { font-variant-numeric: tabular-nums; }`);
+  if (v.reading) out.push(`${t} > * > tr > :is(td, th) { font-size: 1.0625rem !important; line-height: 1.7 !important; }`);
   return out.join("\n");
 }

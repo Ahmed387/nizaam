@@ -29,6 +29,7 @@ function AdminRedirectToContact() {
 }
 
 import { GlobalColumnResize } from "@/components/table/ColumnResize";
+import { ScrollArrow } from "@/components/ScrollArrow";
 import { CardGridFill } from "@/components/CardGridFill";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -252,6 +253,7 @@ const App = () => (
       <TooltipProvider>
         <Sonner position="top-center" dir="rtl" />
         <GlobalColumnResize />
+        <ScrollArrow />
         <CardGridFill />
         <ConfirmDialogHost />
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>

@@ -64,6 +64,20 @@ describe("أدوات الصفوف", () => {
     await act(async () => { fireEvent.dblClick(cell); });
     expect(trs(container)[0].hasAttribute("data-cr-open")).toBe(false);
   });
+  it("أشرطة البيانات: أكبر مبلغ شريطه 100% والباقي بالنسبة", async () => {
+    function B() {
+      const [tb, setTb] = useState<HTMLTableElement | null>(null);
+      useRowMarks(tb, { ...DEFAULT_VIEW, bars: true }, { bars: 2 });
+      return <table ref={setTb}><tbody>{[["a", "1,000"], ["b", "250"], ["c", "0"]].map((r) => <tr key={r[0]}><td>{r[0]}</td><td>{r[1]}</td></tr>)}</tbody></table>;
+    }
+    const { container, unmount } = render(<B />);
+    await act(async () => {});
+    const cells = Array.from(container.querySelectorAll("tbody > tr > td:nth-child(2)")) as HTMLElement[];
+    expect(cells[0].style.getPropertyValue("--crbar")).toBe("100%");
+    expect(cells[1].style.getPropertyValue("--crbar")).toBe("25%");
+    expect(cells[2].hasAttribute("data-cr-bar")).toBe(false);
+    unmount();
+  });
   it("الأسهم تنقل بين الصفوف والمسافة تحدّد", async () => {
     const { container } = render(<T v={{ ...DEFAULT_VIEW, keys: true }} />);
     await act(async () => {});

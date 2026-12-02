@@ -19,13 +19,23 @@ const rowTick = (r: Element) => { const cb = r.querySelector(CHECKBOX); return !
 export const stateOf = (text: string): "cancelled" | "late" | null => (/ملغ|ألغ|الغ/.test(text) ? "cancelled" : /متأخر/.test(text) ? "late" : null);
 
 /** marks rows for the date line / status colours / hiding / «المحدد فقط» and keeps the marks fresh while the rows change */
-export function useRowMarks(table: HTMLTableElement | null, v: TableView, cols: { status?: number; date?: number }) {
-  const need = v.split || v.state || v.cancelled !== "all" || v.selOnly;
+export function useRowMarks(table: HTMLTableElement | null, v: TableView, cols: { status?: number; date?: number; bars?: number }) {
+  const need = v.split || v.state || v.cancelled !== "all" || v.selOnly || (v.bars && !!cols.bars);
   useEffect(() => {
     if (!table || !need) return;
     let raf = 0;
     const mark = () => {
       let prevDate = "";
+      if (v.bars && cols.bars) {
+        const cells = bodyRows(table).filter(shown).map((r) => r.children[cols.bars! - 1] as HTMLElement | undefined);
+        const vals = cells.map((c) => Math.abs(parseFloat((c?.textContent ?? "").replace(/[^\d.\-]/g, "")) || 0));
+        const max = Math.max(0, ...vals);
+        cells.forEach((c, i) => {
+          if (!c) return;
+          if (!max || !vals[i]) { c.removeAttribute("data-cr-bar"); c.style.removeProperty("--crbar"); return; }
+          c.setAttribute("data-cr-bar", ""); c.style.setProperty("--crbar", `${Math.round((vals[i] / max) * 100)}%`);
+        });
+      }
       for (const r of bodyRows(table)) {
         const st = cols.status ? stateOf(r.children[cols.status - 1]?.textContent ?? "") : null;
         setAttr(r, "data-cr-state", v.state || v.cancelled !== "all" ? st : null);
@@ -46,8 +56,9 @@ export function useRowMarks(table: HTMLTableElement | null, v: TableView, cols: 
     return () => {
       cancelAnimationFrame(raf); mo.disconnect(); table.removeEventListener("change", later);
       table.querySelectorAll("tr").forEach((r) => ["data-cr-split", "data-cr-state", "data-cr-sel"].forEach((a) => r.removeAttribute(a)));
+      table.querySelectorAll("[data-cr-bar]").forEach((c) => { c.removeAttribute("data-cr-bar"); (c as HTMLElement).style.removeProperty("--crbar"); });
     };
-  }, [table, need, v.split, v.state, v.cancelled, v.selOnly, cols.status, cols.date]);
+  }, [table, need, v.split, v.state, v.cancelled, v.selOnly, v.bars, cols.status, cols.date, cols.bars]);
 }
 
 /** Shift-range ticking, arrow keys + Space, and the double-click that shows a row's whole text */
