@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MoreHorizontal } from "lucide-react";
-import { avgLen, colKind, fixedWidth, isEssential, isTableMode, KIND_MIN, matchCol, pickFlex, pinOffsets, scaleWidths, shortView, TABLE_MODES, tableMinWidth, type ColKind, type TableMode } from "@/lib/tableLayout";
+import { avgLen, colKind, fixedWidth, isEssential, KIND_MIN, matchCol, pickFlex, pinOffsets, scaleWidths, shortView, TABLE_MODES, tableMinWidth, type ColKind } from "@/lib/tableLayout";
+import { DEFAULT_VIEW, DENSITIES, LINES, isDefaultView, parseView, viewCss, type TableView } from "@/lib/tableView";
 import { selectionToolsFor, subscribeSelectionTools } from "@/components/table/selectionTools";
 import { RowActionsLayer } from "@/components/table/RowActions";
 import { setColumnTools } from "@/components/table/columnTools";
@@ -94,15 +95,16 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
   // display mode of this table (owner 2026-12-02): «تلقائي» (the page's own widths) / «عرض ثابت» (every column has a ceiling, titles
   // and cells are cut with «…» the same way) / «التفاف النص»; and compact rows. Saved per table in the browser like the widths.
   const modeKey = `colm:v1:${pathname}:${storageId ?? "t"}`;
-  const [mode, setMode] = useState<TableMode>("auto");
-  const [compact, setCompact] = useState(false);
+  const [view, setView] = useState<TableView>(DEFAULT_VIEW);
   useEffect(() => {
-    try { const v = JSON.parse(localStorage.getItem(modeKey) || "{}"); setMode(isTableMode(v?.mode) ? v.mode : "auto"); setCompact(v?.compact === true); } catch { setMode("auto"); setCompact(false); }
+    try { setView(parseView(JSON.parse(localStorage.getItem(modeKey) || "{}"))); } catch { setView(DEFAULT_VIEW); }
   }, [modeKey]);
-  const saveMode = (m: TableMode, c: boolean) => {
-    setMode(m); setCompact(c);
-    try { if (m === "auto" && !c) localStorage.removeItem(modeKey); else localStorage.setItem(modeKey, JSON.stringify({ mode: m, compact: c })); } catch { /* private mode */ }
+  const saveView = (patch: Partial<TableView>) => {
+    const n = { ...view, ...patch };
+    setView(n);
+    try { if (isDefaultView(n)) localStorage.removeItem(modeKey); else localStorage.setItem(modeKey, JSON.stringify(n)); } catch { /* private mode */ }
   };
+  const mode = view.mode;
   const fixedOn = mode === "fixed";
   // the ⋯ menu also offers «تحديد كل الصفحة / كل النتائج» of the bar above the table
   const [, setSelTick] = useState(0);
@@ -363,6 +365,19 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
     const wide = Math.max(minOf(label), ...cells.map((c) => c.scrollWidth + 2));
     setWidths((w) => saveWidths({ ...w, ...shown, [label]: Math.min(800, Math.ceil(wide)), [BOX]: box }));
   };
+  /** «ملاءمة الكل»: every shown column gets the width of its widest cell */
+  const fitAll = () => {
+    if (!table) return;
+    measure();
+    const next: Record<string, number> = {};
+    heads.forEach((h) => {
+      const k = kindOf(h.label);
+      if (hidden.includes(h.label) || k === "check" || k === "actions") return;
+      const cells = Array.from(table.querySelectorAll(`:scope > * > tr > :nth-child(${h.idx}):not([colspan])`)) as HTMLElement[];
+      next[h.label] = Math.min(800, Math.ceil(Math.max(minOf(h.label), ...cells.map((c) => c.scrollWidth + 2))));
+    });
+    setWidths((w) => saveWidths({ ...w, ...shown, ...next, [BOX]: box }));
+  };
 
   // The menu stays open until «تم», Escape or a click outside it. Scrolling (inside it, the page or the table — a touchpad
   // sends tiny scrolls just by resting a hand on it, owner 2026-11-12) only moves it so it stays under its button.
@@ -397,6 +412,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
     return () => { cancelAnimationFrame(raf); window.removeEventListener("scroll", follow, true); window.removeEventListener("resize", follow); document.removeEventListener("pointerdown", away, true); document.removeEventListener("keydown", esc); };
   }, [open, place, menu]);
   const [q, setQ] = useState("");
+  const [tab, setTab] = useState<"selection" | "rows" | "columns">("columns");
   if (!table || heads.length === 0) return null;
   const labels = heads.filter((h) => kindOf(h.label) !== "check" && !/^#\d*$/.test(h.label)).map((h) => h.label);
   // a check-box or «#» column (no title) is not a column anyone hides
@@ -428,6 +444,14 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
   };
   const menuHead = colMenu ? heads.find((h) => h.label === colMenu.label) : undefined;
   const sel = selectionToolsFor(table);
+  const hasSel = !!(sel && (sel.onSelectPage || sel.onSelectAll));
+  const tabs: { id: "selection" | "rows" | "columns"; label: string }[] = [...(hasSel ? [{ id: "selection" as const, label: "التحديد" }] : []), { id: "rows", label: "الصفوف" }, { id: "columns", label: "الأعمدة" }];
+  const tabNow = tabs.some((x) => x.id === tab) ? tab : "columns";
+  const chip = (on: boolean, label: string, hint: string, id: string, run: () => void) => (
+    <button key={id} type="button" data-testid={id} title={hint} aria-pressed={on} onClick={run}
+      className={`rounded-md border px-2 py-0.5 text-[11px] ${on ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{label}</button>
+  );
+  const resetAll = () => { saveView(DEFAULT_VIEW); if (active) putAllBack(); };
   return (
     <>
       {css && <style ref={styleRef}>{css}</style>}
@@ -449,25 +473,40 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
           </button>
           {menu && createPortal(
             <div className="fixed z-[100] max-h-80 w-60 overflow-y-auto overscroll-contain rounded-lg border bg-popover p-1.5 text-[13px] shadow-lg" dir="rtl" style={{ top: menu.top, right: menu.right, maxHeight: menu.maxH }} data-testid="cols-menu" data-cols-menu data-xf-ignore onPointerDown={(e) => e.stopPropagation()}>
-              {sel && (sel.onSelectPage || sel.onSelectAll) && (
-                <div className="mb-1 border-b pb-1" data-testid="cols-selection">
-                  <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">التحديد{sel.selectedCount ? ` — المحدد ${sel.selectedCount.toLocaleString("en-US")}` : ""}</div>
+              <div role="tablist" data-testid="cols-tabs" className="mb-1.5 flex gap-1 border-b pb-1">
+                {tabs.map((x) => (
+                  <button key={x.id} type="button" role="tab" aria-selected={tabNow === x.id} data-testid={`cols-tab-${x.id}`} onClick={() => setTab(x.id)}
+                    className={`flex-1 rounded-md px-2 py-1 text-xs ${tabNow === x.id ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{x.label}</button>
+                ))}
+              </div>
+              {tabNow === "selection" && sel && (
+                <div data-testid="cols-selection">
+                  <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">{sel.selectedCount ? `المحدد ${sel.selectedCount.toLocaleString("en-US")}` : "لا يوجد محدد"}</div>
                   {sel.onSelectPage && <button type="button" data-testid="cols-select-page" onClick={() => sel.onSelectPage?.()} className="block w-full rounded px-2 py-1 text-right hover:bg-muted">تحديد كل الصفحة</button>}
                   {sel.onSelectAll && (sel.totalCount ?? 0) > 0 && <button type="button" data-testid="cols-select-all" onClick={() => { void sel.onSelectAll?.(); }} className="block w-full rounded px-2 py-1 text-right hover:bg-muted">تحديد كل النتائج ({(sel.totalCount ?? 0).toLocaleString("en-US")})</button>}
                   {!!sel.selectedCount && sel.onClear && <button type="button" data-testid="cols-select-clear" onClick={() => sel.onClear?.()} className="block w-full rounded px-2 py-1 text-right hover:bg-muted">إلغاء التحديد</button>}
                 </div>
               )}
-              <div className="mb-1 border-b pb-1" data-testid="cols-modes">
-                <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">نمط العرض</div>
-                <div className="flex flex-wrap gap-1 px-0.5">
-                  {TABLE_MODES.map((m) => (
-                    <button key={m.id} type="button" data-testid={`cols-mode-${m.id}`} title={m.hint} aria-pressed={mode === m.id} onClick={() => saveMode(m.id, compact)}
-                      className={`rounded-md border px-2 py-0.5 text-[11px] ${mode === m.id ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{m.label}</button>
-                  ))}
-                  <button type="button" data-testid="cols-mode-compact" title="صفوف أقل ارتفاعاً" aria-pressed={compact} onClick={() => saveMode(mode, !compact)}
-                    className={`rounded-md border px-2 py-0.5 text-[11px] ${compact ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>مضغوط</button>
+              {tabNow === "rows" && (
+                <div data-testid="cols-rows">
+                  <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">كثافة الصف</div>
+                  <div className="flex flex-wrap gap-1 px-0.5 pb-1.5">{DENSITIES.map((d) => chip(view.density === d.id, d.label, d.hint, `cols-density-${d.id}`, () => saveView({ density: d.id })))}</div>
+                  <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">خطوط الفصل</div>
+                  <div className="flex flex-wrap gap-1 px-0.5 pb-1.5">{LINES.map((l) => chip(view.lines === l.id, l.label, l.hint, `cols-lines-${l.id}`, () => saveView({ lines: l.id })))}</div>
+                  <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">مظهر الصفوف</div>
+                  <div className="flex flex-wrap gap-1 px-0.5 pb-1.5">
+                    {chip(view.zebra, "تظليل متناوب", "لون مختلف لكل صف زوجي", "cols-zebra", () => saveView({ zebra: !view.zebra }))}
+                    {chip(view.hover, "إبراز عند التمرير", "يظلّل الصف تحت المؤشر", "cols-hover", () => saveView({ hover: !view.hover }))}
+                  </div>
                 </div>
-              </div>
+              )}
+              {tabNow === "columns" && (
+                <div data-testid="cols-columns">
+                  <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">نمط العرض</div>
+                  <div className="flex flex-wrap gap-1 px-0.5 pb-1.5" data-testid="cols-modes">
+                    {TABLE_MODES.map((m) => chip(mode === m.id, m.label, m.hint, `cols-mode-${m.id}`, () => saveView({ mode: m.id })))}
+                    <button type="button" data-testid="cols-fit-all" title="كل عمود بعرض أعرض خلية فيه" onClick={fitAll} className="rounded-md border px-2 py-0.5 text-[11px] hover:bg-muted">ملاءمة الكل</button>
+                  </div>
               <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن عمود" data-testid="cols-search"
                 className="mb-1 h-7 w-full rounded-md border bg-background px-2 text-xs outline-none focus:ring-1 focus:ring-primary" />
               <div className="flex gap-1 px-0.5 pb-1">
@@ -483,6 +522,13 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
                 className="mt-1 block w-full rounded-md border-t px-2 py-1.5 text-right text-xs hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent">
                 رجّع المقاسات الافتراضية
               </button>
+                </div>
+              )}
+              <button type="button" data-testid="cols-reset-all" disabled={isDefaultView(view) && !active} onClick={resetAll}
+                title="يرجّع نمط العرض والصفوف والمقاسات — الأعمدة المخفية والمثبّتة تبقى كما هي"
+                className="mt-1 block w-full rounded-md border-t px-2 py-1.5 text-right text-xs hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent">
+                إعادة ضبط الكل
+              </button>
               <div className="mt-1 flex justify-end border-t px-2 pt-1 text-xs">
                 <button type="button" className="underline" onClick={() => setMenu(null)}>تم</button>
               </div>
@@ -497,10 +543,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
   [data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) [class*="flex-wrap"] { flex-wrap: nowrap !important; }
 }
 [data-cr="${uid}"] > thead > tr:last-child > *:hover [data-cr-more], [data-cr="${uid}"] [data-cr-more][aria-expanded="true"] { opacity: 1; }
-@media (hover: none) { [data-cr="${uid}"] [data-cr-more] { opacity: .6; } }${sized || pinned.length ? `\n*:has(> [data-cr="${uid}"]) { overflow-x: auto !important; }` : ""}${mode === "wrap" ? `
-[data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) { white-space: normal !important; max-width: none !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
-[data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) :is(div, p, span, a) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; max-width: none !important; }` : ""}${compact ? `
-[data-cr="${uid}"] > * > tr > :is(td, th) { padding-top: 0.2rem !important; padding-bottom: 0.2rem !important; }` : ""}`}</style>
+@media (hover: none) { [data-cr="${uid}"] [data-cr-more] { opacity: .6; } }${sized || pinned.length ? `\n*:has(> [data-cr="${uid}"]) { overflow-x: auto !important; }` : ""}${viewCss(uid, view)}`}</style>
       {heads.map((h, i) => {
         // the border between this title and the one before it is grabbable from this side too (it resizes the one before)
         const prev = heads.slice(0, i).reverse().find((x) => !hidden.includes(x.label));
