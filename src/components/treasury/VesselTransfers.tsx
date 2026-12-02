@@ -154,7 +154,7 @@ export function VesselTransfersTable({ branchId, canCancel, onPeriod, filterSlot
   useEffect(() => { onPeriod?.(af.from ?? "", af.to ?? ""); }, [af.from, af.to]); // eslint-disable-line react-hooks/exhaustive-deps
   const userOpts = useUserOptions(rows.map((r) => r.created_by));
   const shown = useMemo(() => rows.filter((r) =>
-    searchHas([r.doc_number], af.q) && dayIn(r.transfer_date, af.from, af.to) && amountIn(r.amount, af.amountMin, af.amountMax)
+    searchHas([r.doc_number, r.notes, r.amount, r.fee_amount, labels[r.from_method] ?? r.from_method, labels[r.to_method] ?? r.to_method, r.status === "cancelled" ? "ملغي" : "تم", formatDate(r.transfer_date)], af.q) && dayIn(r.transfer_date, af.from, af.to) && amountIn(r.amount, af.amountMin, af.amountMax)
     && searchHas([r.notes], af.notes) && (!af.fromBranch || r.from_method === af.fromBranch) && (!af.toBranch || r.to_method === af.toBranch)
     && (!af.status || r.status === af.status) && (!af.recipient || r.created_by === af.recipient)
     && (!af.settleClass || (af.settleClass === "fee") === (Number(r.fee_amount || 0) > 0))), [rows, af]);

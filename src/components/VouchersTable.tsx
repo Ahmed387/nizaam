@@ -191,7 +191,14 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
     if (!whole && filters.branch_id) q = q.eq("branch_id", filters.branch_id);
     if (searchText) {
       const term = searchText.replace(/[,()*%]/g, " ").trim();
-      if (term) q = q.or(`voucher_number.ilike.%${term}%,party_name.ilike.%${term}%,description.ilike.%${term}%`);
+      if (term) {
+        // «smart» search (owner 2026-12-02): also the recipient, a category's or a payment method's NAME, and a plain number as the amount
+        const low = term.toLowerCase();
+        const byCat = cats.filter((c) => c.name.toLowerCase().includes(low)).map((c) => `category_id.eq.${c.id}`);
+        const byPay = Object.entries(PAYMENT_METHOD_LABELS).filter(([, l]) => String(l).toLowerCase().includes(low)).map(([k]) => `payment_method.eq.${k}`);
+        const byAmount = /^\d+(\.\d+)?$/.test(term) ? [`amount.eq.${Number(term)}`] : [];
+        q = q.or([`voucher_number.ilike.%${term}%`, `party_name.ilike.%${term}%`, `description.ilike.%${term}%`, `recipient_name.ilike.%${term}%`, ...byCat, ...byPay, ...byAmount].join(","));
+      }
     }
     if (amountMin !== "" && !isNaN(Number(amountMin))) q = q.gte("amount", Number(amountMin));
     if (amountMax !== "" && !isNaN(Number(amountMax))) q = q.lte("amount", Number(amountMax));

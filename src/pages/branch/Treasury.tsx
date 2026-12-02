@@ -280,7 +280,14 @@ export default function Treasury() {
     if (withMethod && methodFilter !== "all") tq = tq.eq("payment_method", methodFilter);
     const s = safeLike(search);
     // 0287: a number typed in the search finds the rows sent from / to it too
-    if (s) tq = tq.or(`reference_number.ilike.%${s}%,description.ilike.%${s}%,category.ilike.%${s}%,transfer_to_account.ilike.%${s}%,transfer_from_account.ilike.%${s}%`);
+      if (s) {
+      // «smart» search (owner 2026-12-02): a vessel's or a category's NAME finds its rows too, and a plain number finds that amount
+      const low = s.toLowerCase();
+      const byMethod = channels.filter((c) => c.label.toLowerCase().includes(low)).map((c) => `payment_method.eq.${c.method}`);
+      const byCategory = categoryOptions.filter((c) => c.label.toLowerCase().includes(low)).map((c) => `category.eq.${c.value}`);
+      const byAmount = /^\d+(\.\d+)?$/.test(s) ? [`amount.eq.${Number(s)}`] : [];
+      tq = tq.or([`reference_number.ilike.%${s}%`, `description.ilike.%${s}%`, `category.ilike.%${s}%`, `transfer_to_account.ilike.%${s}%`, `transfer_from_account.ilike.%${s}%`, ...byMethod, ...byCategory, ...byAmount].join(","));
+      }
     const n = safeLike(notesSearch);
     if (n) tq = tq.ilike("description", `%${n}%`);
     if (minAmount !== "" && !isNaN(Number(minAmount))) tq = tq.gte("amount", Number(minAmount));
@@ -521,7 +528,7 @@ export default function Treasury() {
   const transferUsers = useUserOptions(transfers.map((r: any) => r.transferred_by));
   const transferState = (r: any) => moneyTransferState(r);
   const transfersShown = useMemo(() => transfers.filter((r: any) =>
-    searchHas([r.reference_number, r.reason, r.from_branch?.name, r.to_branch?.name], tf.q) && dayIn(r.created_at, tf.from, tf.to)
+    searchHas([r.reference_number, r.reason, r.from_branch?.name, r.to_branch?.name, r.amount, r.fee_amount, PAYMENT_METHOD_LABELS[(r.payment_method ?? "cash") as PaymentMethod], MONEY_TRANSFER_STATE_LABEL[transferState(r) as keyof typeof MONEY_TRANSFER_STATE_LABEL], r.from_branch_id === branchId ? "صادر" : "وارد", formatDateTime(r.created_at)], tf.q) && dayIn(r.created_at, tf.from, tf.to)
     && amountIn(r.amount, tf.amountMin, tf.amountMax) && methodMatches(r.payment_method ?? "cash", tf.payment)
     && (!tf.status || transferState(r) === tf.status) && (!tf.recipient || r.transferred_by === tf.recipient)
     && (!tf.toBranch || (r.from_branch_id === branchId ? r.to_branch_id : r.from_branch_id) === tf.toBranch)
