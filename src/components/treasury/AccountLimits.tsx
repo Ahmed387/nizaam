@@ -36,11 +36,21 @@ function LimitBar({ label, sent, limit }: { label: string; sent: number; limit: 
   );
 }
 
+/** «٦ عمليات إرسال النهارده · آخر واحدة 11:20 ص» (Cairo time); null when the server doesn't send the numbers yet */
+export function opsLine(u?: Pick<AccountUsage, "sent_count_today" | "last_sent_at"> | null): string | null {
+  if (!u || u.sent_count_today == null) return null;
+  const n = Number(u.sent_count_today);
+  const t = u.last_sent_at ? new Date(u.last_sent_at).toLocaleTimeString("ar-EG", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" }) : null;
+  const head = n === 0 ? "مفيش عمليات إرسال النهارده" : n === 1 ? "عملية إرسال واحدة النهارده" : `${n} عمليات إرسال النهارده`;
+  return t ? `${head} · آخر عملية ${t}` : head;
+}
+
 /** one open account: who, its balance, the two limit bars and what can be sent now */
 export function AccountLimitRow({ holder, number, balance, usage, active = true, onPick, testId }: {
   holder: string; number?: string | null; balance: number; usage?: AccountUsage; active?: boolean; onPick?: () => void; testId?: string;
 }) {
   const left = usage ? allowedNow(usage) : null;
+  const ops = opsLine(usage);
   const limited = !!usage && (usage.daily_limit != null || usage.monthly_limit != null);
   return (
     <div className={`rounded-xl border border-border bg-card p-3 ${active ? "" : "opacity-60"} ${onPick ? "cursor-pointer hover:bg-primary/5" : ""}`}
@@ -64,8 +74,11 @@ export function AccountLimitRow({ holder, number, balance, usage, active = true,
             <LimitBar label="النهارده" sent={Number(usage.sent_today)} limit={usage.daily_limit} />
             <LimitBar label="الشهر ده" sent={Number(usage.sent_month)} limit={usage.monthly_limit} />
           </div>
-          <div className={`mt-2 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs ${left === 0 ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`} data-testid="allowed-now">
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs ${left === 0 ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`} data-testid="allowed-now">
             المتاح تبعته دلوقتي: <b className="tabular-nums">{left == null ? "مفتوح" : formatEGP(left)}</b>
+          </div>
+          {ops && <div className="inline-flex items-center rounded-lg bg-accent/10 px-2.5 py-1 text-xs text-accent" data-testid="ops-line">{ops}</div>}
           </div>
         </>
       )}
@@ -119,6 +132,7 @@ export function AccountLimitTable({ rows }: { rows: { key: string; holder: strin
               <span className="font-semibold">{r.holder}</span>
               {r.number ? <span className="ms-1 text-muted-foreground" dir="ltr">{r.number}</span> : null}
               {r.active === false && <span className="ms-1 rounded bg-muted px-1 text-[10px]">موقوف</span>}
+              {opsLine(u) && <span className="block text-[10px] text-muted-foreground">{opsLine(u)}</span>}
             </span>
             <span role="cell"><MiniLimit sent={Number(u.sent_today)} limit={u.daily_limit} /></span>
             <span role="cell"><MiniLimit sent={Number(u.sent_month)} limit={u.monthly_limit} /></span>

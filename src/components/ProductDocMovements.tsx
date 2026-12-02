@@ -139,10 +139,6 @@ export function ProductDocMovements({ product, reloadKey }: { product: any; relo
         <span>سعر البيع الحالى: <b className="tabular-nums">{formatEGP(Number(product?.selling_price) || 0)}</b></span>
         <span>متوسط سعر الشراء: <b className="tabular-nums">{formatEGP(avg)}</b></span>
         <span>الوحدة: <b>{unit}</b></span>
-        <span className="mr-auto flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => printList(shown)}><Printer className="w-4 h-4 ml-1" /> طباعة</Button>
-          <Button variant="outline" size="sm" onClick={() => exportList(shown)}><Download className="w-4 h-4 ml-1" /> Excel</Button>
-        </span>
       </div>
       {picked.size > 0 && (
         <div className="card-elevated p-2 flex flex-wrap items-center gap-2 border-primary/40 bg-primary/5 text-sm">

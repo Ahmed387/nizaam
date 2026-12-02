@@ -24,6 +24,8 @@ export interface VesselAccount {
 export interface AccountUsage {
   id: string; payment_method: string; holder_name: string; account_number: string; is_active: boolean;
   daily_limit: number | null; monthly_limit: number | null; sent_today: number; sent_month: number; balance: number;
+  /** 0310 — undefined until the migration is on the server */
+  sent_count_today?: number | null; last_sent_at?: string | null;
 }
 
 /** What can still be sent now (min of the two limits); null = no limit. */

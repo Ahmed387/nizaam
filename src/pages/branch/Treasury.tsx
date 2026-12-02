@@ -631,7 +631,7 @@ export default function Treasury() {
       ]}
       recipientOptions={recordedByOptions}
       recipientLabel="اللي سجّل الحركة"
-      exports={{ excel: () => exportLedger(true), pdf: () => exportLedger("pdf"), busy: exporting }}
+      exports={canSeeBalances ? { excel: () => exportLedger(true), pdf: () => exportLedger("pdf"), busy: exporting } : false}
     /></PermPart>
   );
 
@@ -649,11 +649,6 @@ export default function Treasury() {
           )}
           {/* the till's actions in ONE «⋮ إجراءات» (owner 2026-11-28); the rows of every tab have their own «⋮» */}
           <ActionsMenu testId="treasury-actions">
-            {canSeeBalances && (
-              <PermPart page="treasury" part="export_button"><Button variant="outline" onClick={() => exportLedger()} disabled={exporting}>
-                <FileSpreadsheet className="w-4 h-4 ml-1" /> {exporting ? "جارٍ التصدير..." : "تصدير كشف الخزينة Excel"}
-              </Button></PermPart>
-            )}
             {branchId && canInBranch("vessel_transfers.create", branchId) && (
               <VesselTransferButton branchId={branchId} onDone={() => window.dispatchEvent(new Event("treasury:refresh"))} />
             )}

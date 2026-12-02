@@ -169,8 +169,6 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
           <span>علينا: <b className="tabular-nums">{formatEGP(totals.credit)}</b></span>
           <span>عدد الحركات: <b>{shown.filter((l) => l.line_no !== 0).length}</b></span>
         </div>
-        <Button variant="outline" size="sm" onClick={() => printList(shown)}><Printer className="w-4 h-4 ml-1" /> طباعة</Button>
-        <Button variant="outline" size="sm" onClick={() => exportList(shown)}><Download className="w-4 h-4 ml-1" /> Excel</Button>
       </div>
 
       {picked.size > 0 && (

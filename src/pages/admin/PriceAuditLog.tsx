@@ -1,3 +1,4 @@
+import { FilterExportButtons } from "@/components/documents/FilterExportButtons";
 import { getCairoDayBounds, cairoTodayDay } from "@/lib/cairoDate";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -211,12 +212,12 @@ export default function PriceAuditLog({ embedded }: { embedded?: boolean } = {})
         subtitle={`${shownCount.toLocaleString("en-US")} سجل — ${todayCount} تعديل اليوم`}
         actions={
           <div className="flex gap-2">
-            <Button variant="outline" onClick={exportExcel}><FileSpreadsheet className="w-4 h-4 ml-1" /> تصدير Excel</Button>
           </div>
         }
       />
 
       <div className="card-elevated p-4 mb-4 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
+        <div className="col-span-full flex justify-end"><FilterExportButtons title="سجل الأسعار" excel={exportExcel} /></div>
         <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} placeholder="من" />
         <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} placeholder="إلى" />
         <Select value={productId} onValueChange={setProductId}>

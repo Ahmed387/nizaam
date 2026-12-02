@@ -1,3 +1,4 @@
+import { FilterExportButtons } from "@/components/documents/FilterExportButtons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PermCard } from "@/contexts/PermCustomize";
 import { PermTable } from "@/components/PermTable";
@@ -366,6 +367,7 @@ export default function DocumentLog({ embedded }: { embedded?: boolean } = {}) {
                  placeholder="رقم المستند، اسم العميل / المورد، تليفون، اسم المستخدم..." />
         </div>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
+          <div className="col-span-full flex justify-end"><FilterExportButtons title="سجل المستندات" /></div>
           {isAdmin && (
             <div><Label className="text-xs">الفرع</Label>
               <Select value={branch} onValueChange={setBranch}>

@@ -1,3 +1,4 @@
+import { FilterExportButtons } from "@/components/documents/FilterExportButtons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AdminLayout } from "@/components/layout/Layouts";
@@ -104,6 +105,7 @@ export default function JournalEntries() {
             <CardTitle>الفلاتر</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="col-span-full flex justify-end"><FilterExportButtons title="القيود اليومية" /></div>
             <div><label className="text-sm">من</label><Input type="date" value={from} onChange={e => setFrom(e.target.value)} /></div>
             <div><label className="text-sm">إلى</label><Input type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
             <div><label className="text-sm">بحث</label><Input value={q} onChange={e => setQ(e.target.value)} placeholder="رقم القيد / وصف / مصدر" /></div>

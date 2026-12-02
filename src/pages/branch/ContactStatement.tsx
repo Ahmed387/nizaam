@@ -229,8 +229,6 @@ export default function ContactStatement() {
         actions={
           <div className="flex gap-2 flex-wrap">
             <Button variant="outline" onClick={() => nav(-1)}><ArrowRight className="w-4 h-4 ml-1" /> رجوع</Button>
-            <Button variant="outline" onClick={exportExcel}><Download className="w-4 h-4 ml-1" /> Excel</Button>
-            <Button onClick={printPdf}><Printer className="w-4 h-4 ml-1" /> طباعة / PDF</Button>
           </div>
         }
       />

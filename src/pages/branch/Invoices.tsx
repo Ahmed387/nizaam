@@ -1168,12 +1168,6 @@ export default function Invoices() {
         subtitle="كل فواتير ومستندات الفرع في مكان واحد"
         actions={
           <div className="flex flex-wrap gap-2">
-            <PermPart page="invoices" part="excel_button"><Button variant="outline" size="sm" onClick={handleExportExcel} disabled={!filteredRows.length || isExporting} className="gap-2">
-              <FileSpreadsheet className="w-4 h-4" /> Excel
-            </Button></PermPart>
-            <PermPart page="invoices" part="pdf_button"><Button variant="outline" size="sm" onClick={handleExportPDF} disabled={!filteredRows.length || isExporting} className="gap-2">
-              <Printer className="w-4 h-4" /> {pdfBtnLabel}
-            </Button></PermPart>
             <PermGate perm="preorders.view">
               <Button asChild variant="outline" size="sm" className="gap-2">
                 <Link to={`/branch/${branchId}/pre-orders`}><FileText className="w-4 h-4" /> طلبات الحجز</Link>

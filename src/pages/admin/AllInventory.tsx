@@ -324,7 +324,6 @@ export default function AllInventory({ embedded }: { embedded?: boolean } = {}) 
         subtitle={`${stats.total} منتج · ${stats.out} نافد · ${stats.low} منخفض · قيمة المخزون: ${formatEGP(stats.value)}`}
         actions={
           <div className="flex gap-2 flex-wrap">
-            <Button variant="outline" onClick={exportExcel}><FileSpreadsheet className="w-4 h-4 ml-1" /> تصدير Excel</Button>
             <Button variant="outline" onClick={goTransfers}><ArrowLeftRight className="w-4 h-4 ml-1" /> نقل بين الفروع</Button>
             <Button className="btn-gradient" onClick={() => setAdding(true)}><Plus className="w-4 h-4 ml-1" /> منتج جديد</Button>
           </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { AccountLimitRow, AccountLimitTable, LimitSummaryLine, limitSummary, limitTone } from "./AccountLimits";
+import { opsLine, AccountLimitRow, AccountLimitTable, LimitSummaryLine, limitSummary, limitTone } from "./AccountLimits";
 import type { AccountUsage } from "@/lib/vesselAccounts";
 
 const u = (o: Partial<AccountUsage> = {}): AccountUsage => ({
@@ -46,5 +46,18 @@ describe("جدول الحسابات المختصر (الوعاء مقفول)", (
   it("مفيش ولا رقم له ليميت: مفيش جدول", () => {
     const { container } = render(<AccountLimitTable rows={[{ key: "1", holder: "x", usage: u({ daily_limit: null, monthly_limit: null }) }]} />);
     expect(container.firstChild).toBeNull();
+  });
+});
+
+describe("عدد العمليات وآخر عملية", () => {
+  it("بيتكتب بالعربي وبتوقيت القاهرة، ويختفي لو السيرفر لسه مابعتهوش", () => {
+    expect(opsLine(u())).toBeNull();
+    expect(opsLine(u({ sent_count_today: 0, last_sent_at: null }))).toBe("مفيش عمليات إرسال النهارده");
+    expect(opsLine(u({ sent_count_today: 1 }))).toBe("عملية إرسال واحدة النهارده");
+    expect(opsLine(u({ sent_count_today: 6, last_sent_at: "2026-12-02T09:20:00Z" }))).toContain("6 عمليات إرسال النهارده · آخر عملية");
+  });
+  it("الكارت المفتوح يعرضه", () => {
+    render(<AccountLimitRow holder="احمد" balance={1} usage={u({ sent_count_today: 3 })} />);
+    expect(screen.getByTestId("ops-line").textContent).toContain("3 عمليات");
   });
 });

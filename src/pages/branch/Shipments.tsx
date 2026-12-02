@@ -111,9 +111,6 @@ export default function Shipments() {
         subtitle="استلام البضاعة من الموردين"
         actions={
           <div className="flex gap-2">
-            <Button variant="outline" onClick={handleExportPdf} className="gap-2">
-              <FileDown className="w-4 h-4" /> تحميل PDF
-            </Button>
             <PermGate perm="shipments.create">
               <Button onClick={() => nav(`/branch/${branchId}/shipments/new`)} className="gap-2">
                 <Plus className="w-4 h-4" /> فاتورة شراء جديدة
