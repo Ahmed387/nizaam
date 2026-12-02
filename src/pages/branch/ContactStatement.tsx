@@ -267,6 +267,7 @@ export default function ContactStatement() {
       </div>
 
       <UnifiedDocumentFilters
+        exports={{ excel: exportExcel, pdf: printPdf }}
         title="كشف الحساب"
         noun="حركة"
         shown={{ from: display.length ? (safePage - 1) * PAGE_SIZE + 1 : 0, to: Math.min(safePage * PAGE_SIZE, display.length), total: display.length }}

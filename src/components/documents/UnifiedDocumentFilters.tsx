@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode, type InputHTMLAttributes, type FormEvent } from "react";
-import { Search, X, Calendar as CalendarIcon, ChevronDown } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type InputHTMLAttributes, type FormEvent } from "react";
+import { Search, X, Calendar as CalendarIcon, ChevronDown, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { exportShownExcel, exportShownPdf } from "@/lib/tableExport";
 import { filterChips, filterCount } from "@/lib/filterSummary";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,6 +58,11 @@ interface Props {
   /** Any further screen-specific fields (party, branches...), same rule */
   extraFields?: SlotContent;
   footer?: ReactNode;
+  /**
+   * «تصدير Excel / PDF» in the open filter (owner 2026-12-02, every filter of the system). A screen that holds the whole
+   * filtered list passes its own exporters; without them the filter exports the table below it as shown. `false` = none.
+   */
+  exports?: false | { excel?: false | (() => unknown); pdf?: false | (() => unknown); busy?: boolean };
 }
 
 const Field = ({ label, children, className }: { label: string; children: ReactNode; className?: string }) => (
@@ -104,6 +111,18 @@ export function UnifiedDocumentFilters(p: Props) {
     return draft.recipient && !o.some((x) => x.value === draft.recipient) ? [{ value: draft.recipient, label: draft.recipient }, ...o] : o;
   }, [p.recipientOptions, draft.recipient]);
   const noun = p.noun ?? "مستند";
+  const formRef = useRef<HTMLFormElement>(null);
+  const [exporting, setExporting] = useState(false);
+  const ex = p.exports === false ? null : (p.exports ?? {});
+  const runExport = async (kind: "excel" | "pdf") => {
+    const own = (kind === "excel" ? ex?.excel : ex?.pdf) || undefined;
+    setExporting(true);
+    try {
+      if (own) await own();
+      else if (!formRef.current || !(kind === "excel" ? exportShownExcel : exportShownPdf)(formRef.current, p.title)) toast.error("مفيش صفوف ظاهرة تتصدّر");
+    } catch (e: any) { toast.error(e?.message ?? "تعذر التصدير"); }
+    finally { setExporting(false); }
+  };
   // owner 2026-11-30: closed at first — a search pill like Google's + an arrow that opens the SAME full filter below
   const [open, setOpen] = useState(false);
   const chips = filterChips(p.value, p);
@@ -111,7 +130,7 @@ export function UnifiedDocumentFilters(p: Props) {
   const searchOn = p.showSearch !== false;
 
   return (
-    <form className={cn("mb-4", open && "card-elevated p-4 md:p-5 space-y-4")} onSubmit={apply} role="search" data-unified-filters data-open={open ? "" : undefined}>
+    <form ref={formRef} className={cn("mb-4", open && "card-elevated p-4 md:p-5 space-y-4")} onSubmit={apply} role="search" data-unified-filters data-open={open ? "" : undefined}>
       {!open && <div className="flex items-center gap-2" data-uf-bar>
         <div className="relative flex-1 min-w-0">
           <div className="flex h-11 items-center gap-2 rounded-full border border-border bg-card px-4 shadow-sm transition focus-within:ring-2 focus-within:ring-primary/40 hover:shadow">
@@ -171,6 +190,19 @@ export function UnifiedDocumentFilters(p: Props) {
             disabled={!p.hasAnyFilter && !dirty} title="مسح الفلتر" aria-label="مسح الفلتر">
             <X className="w-4 h-4" /> مسح الفلتر
           </Button>
+          {ex && (ex.excel !== false || ex.pdf !== false) && <>
+            <span className="hidden sm:block h-6 w-px bg-border" aria-hidden="true" />
+            {ex.excel !== false && <Button type="button" variant="outline" size="sm" disabled={exporting || ex.busy} onClick={() => runExport("excel")} data-testid="uf-export-excel"
+              title={ex.excel ? "تصدير نتيجة الفلتر كلها Excel" : "تصدير الصفوف الظاهرة Excel"}
+              className="h-9 gap-1.5 rounded-full px-4 border-success/50 bg-success/10 text-success hover:bg-success/20">
+              {exporting || ex.busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />} Excel
+            </Button>}
+            {ex.pdf !== false && <Button type="button" variant="outline" size="sm" disabled={exporting || ex.busy} onClick={() => runExport("pdf")} data-testid="uf-export-pdf"
+              title={ex.pdf ? "تصدير نتيجة الفلتر كلها PDF" : "تصدير الصفوف الظاهرة PDF"}
+              className="h-9 gap-1.5 rounded-full px-4 border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20">
+              {exporting || ex.busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />} PDF
+            </Button>}
+          </>}
           <button type="button" onClick={() => setOpen(false)} aria-expanded={true} aria-label="اقفل الفلتر" title="اقفل الفلتر" data-testid="uf-toggle"
             className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card hover:bg-muted">
             <ChevronDown className="w-5 h-5 rotate-180" />

@@ -332,6 +332,7 @@ export default function AllInventory({ embedded }: { embedded?: boolean } = {}) 
       />
 
       <UnifiedDocumentFilters
+        exports={{ excel: exportExcel }}
         title="مخزون كل الفروع" noun="صنف" shown={{ from: filtered.length ? 1 : 0, to: filtered.length, total: filtered.length }}
         value={af} onChange={setAf} onReset={() => setAf(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(af)}
         searchLabel="بحث (الاسم، الكود، الماركة، الموديل، اللون)" searchPlaceholder="ابحث بالاسم أو الكود"

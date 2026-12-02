@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { AccountLimitRow, LimitSummaryLine, limitSummary, limitTone } from "./AccountLimits";
+import { AccountLimitRow, AccountLimitTable, LimitSummaryLine, limitSummary, limitTone } from "./AccountLimits";
 import type { AccountUsage } from "@/lib/vesselAccounts";
 
 const u = (o: Partial<AccountUsage> = {}): AccountUsage => ({
@@ -29,5 +29,22 @@ describe("حدود الحسابات", () => {
   it("سطر الملخص لا يظهر من غير ليميت", () => {
     const { container } = render(<LimitSummaryLine list={[u({ daily_limit: null, monthly_limit: null })]} />);
     expect(container.textContent).toBe("");
+  });
+});
+
+describe("جدول الحسابات المختصر (الوعاء مقفول)", () => {
+  it("صف لكل رقم له ليميت: النهارده والشهر ده والمتاح، والموقوف يتعلّم", () => {
+    render(<AccountLimitTable rows={[
+      { key: "1", holder: "احمد", number: "0101", usage: u() },
+      { key: "2", holder: "منى", usage: u({ sent_today: 60000 }), active: false },
+      { key: "3", holder: "من غير ليميت", usage: u({ daily_limit: null, monthly_limit: null }) },
+    ]} />);
+    expect(screen.getAllByRole("row")).toHaveLength(3); // رأس + صفّين (اللي من غير ليميت مش ظاهر)
+    expect(screen.getByText("موقوف")).toBeTruthy();
+    expect(screen.getByText("75%")).toBeTruthy();
+  });
+  it("مفيش ولا رقم له ليميت: مفيش جدول", () => {
+    const { container } = render(<AccountLimitTable rows={[{ key: "1", holder: "x", usage: u({ daily_limit: null, monthly_limit: null }) }]} />);
+    expect(container.firstChild).toBeNull();
   });
 });

@@ -55,9 +55,11 @@ interface Props {
   initialTo?: string;
   /** يقصر القائمة على سندات الصرف النشطة في تصنيفات «تُخصم من الربح» (نفس معادلة الداشبورد) */
   onlyDeductedFromProfit?: boolean;
+  /** the page header has «سند قبض / صرف جديد» (and its dialog): this table draws neither */
+  newInHeader?: boolean;
 }
 
-export function VouchersTable({ branchId, type, adminAllBranches, tenantId, initialFrom, initialTo, onlyDeductedFromProfit }: Props) {
+export function VouchersTable({ branchId, type, adminAllBranches, tenantId, initialFrom, initialTo, onlyDeductedFromProfit, newInHeader }: Props) {
   const { isAdmin, user, profile, isOwner, can } = useAuth();
   const [rows, setRows] = useState<Voucher[]>([]);
   const [cats, setCats] = useState<VoucherCategory[]>([]);
@@ -69,6 +71,8 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
   // تعديل / تغيير التصنيف / إلغاء — shared with the till's «حركة الخزنة» (same rules, same dialogs)
   const va = useVoucherActions(() => load());
   const [isExporting, setIsExporting] = useState(false);
+  // the page header's «سند جديد» saved one: reload
+  useEffect(() => { const f = () => load(); window.addEventListener("vouchers:refresh", f); return () => window.removeEventListener("vouchers:refresh", f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const deductibleRef = useRef<string[] | null>(null);
   // ===== Excel filters (owner 2026-10-26), remembered per screen and type. The bar's period, type, categories, wallet
   // and branch ARE the «التاريخ» / «النوع» / «التصنيف» / «طريقة الدفع» / «الفرع» column filters (both stay, linked);
@@ -390,6 +394,18 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
           paymentOptions={Object.entries(PAYMENT_METHOD_LABELS).map(([k, v]) => ({ value: k, label: v }))}
           recipientOptions={recipientOptions}
           recipientLabel="المستلم"
+          exports={{ excel: () => runExport((list) => exportToExcel("vouchers", [{ name: "السندات", rows: toExportRows(list) }])), pdf: () => runExport((list) => {
+            const branchName = branchId ? (branchMap[branchId] ?? "الفرع") : "كل الفروع";
+            generateVouchersReport({
+              branchName,
+              vouchers: list,
+              categoriesMap: catMap,
+              branchesMap: branchMap,
+              showBranch: !!adminAllBranches,
+              filters: { from: filters.from, to: filters.to, type: (filters.type || type || "") as any },
+              userName: profile?.name || user?.email || "مستخدم",
+            });
+          }), busy: isExporting }}
           customField={(d, set) => (<>
             {!type && (
               <UnifiedDocumentFilters.Field label="النوع">
@@ -411,34 +427,13 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
             )}
           </>)}
         />))}
-        <div className="flex flex-wrap gap-2 items-center justify-end pt-2 border-t">
-          {part("excel_button", (
-          <Button size="sm" variant="outline" disabled={isExporting} onClick={() => runExport((list) => exportToExcel("vouchers", [{ name: "السندات", rows: toExportRows(list) }]))}>
-            <FileDown className="w-4 h-4 ms-1" /> Excel
-          </Button>
-          ))}
-          {part("pdf_button", (
-          <Button size="sm" variant="outline" disabled={isExporting} onClick={() => runExport((list) => {
-            const branchName = branchId ? (branchMap[branchId] ?? "الفرع") : "كل الفروع";
-            generateVouchersReport({
-              branchName,
-              vouchers: list,
-              categoriesMap: catMap,
-              branchesMap: branchMap,
-              showBranch: !!adminAllBranches,
-              filters: { from: filters.from, to: filters.to, type: (filters.type || type || "") as any },
-              userName: profile?.name || user?.email || "مستخدم",
-            });
-          })}>
-            <FileDown className="w-4 h-4 ms-1" /> PDF تفصيلي
-          </Button>
-          ))}
-          {canAdd && (
+        {canAdd && !newInHeader && (
+          <div className="flex justify-end pt-2 border-t">
             <Button size="sm" onClick={() => setDialogOpen(true)} className="gap-2">
               <Plus className="w-4 h-4" /> {type === "receipt" ? "سند قبض جديد" : "سند صرف جديد"}
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
 
@@ -531,7 +526,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
       )}
 
 
-      {canAdd && type && (
+      {canAdd && type && !newInHeader && (
         <VoucherDialog
           open={dialogOpen}
           onOpenChange={setDialogOpen}

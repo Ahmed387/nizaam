@@ -1229,6 +1229,7 @@ export default function Invoices() {
       )}
 
       <PermPart page="invoices" part="filters"><UnifiedDocumentFilters
+        exports={{ excel: tabOn("excel_button") ? handleExportExcel : false, pdf: tabOn("pdf_button") ? handleExportPDF : false, busy: isExporting }}
         title={currentTabLabel}
         shown={{ from: shownCount ? (page - 1) * PAGE_SIZE + 1 : 0, to: Math.min(page * PAGE_SIZE, shownCount), total: shownCount }}
         value={inputF}

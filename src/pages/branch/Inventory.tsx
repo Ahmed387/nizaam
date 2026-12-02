@@ -793,6 +793,7 @@ export default function Inventory() {
 
         <TabsContent value="products" className="mt-4">
           <UnifiedDocumentFilters
+        exports={{ excel: () => exportInventory("excel"), pdf: () => exportInventory("pdf") }}
             title="الأصناف" noun="صنف" shown={{ from: filtered.length ? 1 : 0, to: filtered.length, total: filtered.length }}
             value={af} onChange={setAf} onReset={() => setAf(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(af)}
             searchLabel="بحث (الاسم، الكود، الماركة، الموديل، اللون)" searchPlaceholder="ابحث بالاسم أو الكود أو الماركة أو الموديل أو اللون"

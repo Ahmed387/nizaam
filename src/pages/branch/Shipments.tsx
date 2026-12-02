@@ -128,6 +128,7 @@ export default function Shipments() {
         return (
           <>
             <UnifiedDocumentFilters
+        exports={{ pdf: handleExportPdf }}
               title="فواتير الشراء"
               noun="فاتورة"
               shown={{ from: filtered.length ? 1 : 0, to: filtered.length, total: filtered.length }}

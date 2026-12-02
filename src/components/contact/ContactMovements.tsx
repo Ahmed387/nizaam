@@ -148,6 +148,7 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
   return (
     <div className="space-y-3" data-testid="account-movements">
       <UnifiedDocumentFilters
+        exports={{ excel: () => exportList(shown), pdf: () => printList(shown) }}
         title="الحركات"
         noun="حركة"
         shown={{ from: body.length ? 1 : 0, to: body.length, total: body.length }}

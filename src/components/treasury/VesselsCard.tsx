@@ -11,7 +11,7 @@ import { MetricHint } from "@/components/ui/MetricHint";
 import { PermCard } from "@/contexts/PermCustomize";
 import { PermTable } from "@/components/PermTable";
 import { VesselAccountsPdfDialog } from "./VesselAccountBalances";
-import { AccountLimitRow, LimitSummaryLine } from "./AccountLimits";
+import { AccountLimitRow, AccountLimitTable } from "./AccountLimits";
 import { AccountLimits, MiniBar, limitSummary } from "./LimitMeters";
 import { usePeriodTotals, type PeriodTransaction, type TreasuryChannel, type TreasuryPick } from "./TreasuryMetricsGrid";
 
@@ -169,7 +169,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                   </tr>
                   {!isOpen && list.length > 0 && (
                     <tr className="border-b border-border"><td colSpan={6} className="px-2 pb-2 pt-0 ps-9">
-                      <LimitSummaryLine list={list.map((r) => r.vessel_account_id ? usageById.get(r.vessel_account_id) : undefined).filter((u): u is NonNullable<typeof u> => !!u)} />
+                      <AccountLimitTable rows={list.map((r) => ({ key: r.vessel_account_id ?? `${v.method}-none`, holder: r.holder_name ?? "من غير حساب", number: r.account_number, active: r.is_active, usage: r.vessel_account_id ? usageById.get(r.vessel_account_id) : undefined }))} />
                     </td></tr>
                   )}
                   {isOpen && (

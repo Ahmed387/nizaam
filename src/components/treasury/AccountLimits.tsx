@@ -85,3 +85,47 @@ export function LimitSummaryLine({ list }: { list: AccountUsage[] }) {
     </span>
   );
 }
+
+function MiniLimit({ sent, limit }: { sent: number; limit: number | null }) {
+  const pct = usedPct(sent, limit);
+  const tone = limitTone(pct);
+  if (pct == null) return <span className="text-[11px] text-muted-foreground">من غير ليميت</span>;
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className="h-1.5 w-16 overflow-hidden rounded bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        <span className={`block h-full ${BAR[tone]}`} style={{ width: `${pct}%` }} />
+      </span>
+      <span className={`tabular-nums text-[11px] font-semibold ${TXT[tone]}`}>{pct}%</span>
+    </span>
+  );
+}
+
+/** compact per-account table shown while the vessel is closed: number · النهارده · الشهر ده · المتاح */
+export function AccountLimitTable({ rows }: { rows: { key: string; holder: string; number?: string | null; active?: boolean; usage?: AccountUsage }[] }) {
+  const shown = rows.filter((r) => r.usage && (r.usage.daily_limit != null || r.usage.monthly_limit != null));
+  if (!shown.length) return null;
+  const grid = "grid grid-cols-[minmax(0,1.6fr)_1fr_1fr_auto] items-center gap-x-3";
+  return (
+    <div className="text-xs font-normal" data-testid="limit-table" role="table">
+      <div className={`${grid} py-1 text-muted-foreground`} role="row">
+        <span role="columnheader">الرقم</span><span role="columnheader">النهارده</span><span role="columnheader">الشهر ده</span><span role="columnheader" className="text-end">المتاح</span>
+      </div>
+      {shown.map((r) => {
+        const u = r.usage as AccountUsage;
+        const left = allowedNow(u);
+        return (
+          <div key={r.key} role="row" className={`${grid} border-t border-border/60 py-1 ${r.active === false ? "opacity-60" : ""}`}>
+            <span role="cell" className="truncate">
+              <span className="font-semibold">{r.holder}</span>
+              {r.number ? <span className="ms-1 text-muted-foreground" dir="ltr">{r.number}</span> : null}
+              {r.active === false && <span className="ms-1 rounded bg-muted px-1 text-[10px]">موقوف</span>}
+            </span>
+            <span role="cell"><MiniLimit sent={Number(u.sent_today)} limit={u.daily_limit} /></span>
+            <span role="cell"><MiniLimit sent={Number(u.sent_month)} limit={u.monthly_limit} /></span>
+            <span role="cell" className={`text-end tabular-nums font-semibold ${left === 0 ? "text-destructive" : ""}`}>{left == null ? "مفتوح" : formatEGP(left)}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

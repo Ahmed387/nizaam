@@ -120,6 +120,7 @@ export function ProductDocMovements({ product, reloadKey }: { product: any; relo
   return (
     <div className="space-y-3" data-testid="product-doc-movements">
       <UnifiedDocumentFilters
+        exports={{ excel: () => exportList(shown), pdf: () => printList(shown) }}
         title="حركة الصنف"
         noun="حركة"
         shown={{ from: rows.length ? 1 : 0, to: rows.length, total: rows.length }}

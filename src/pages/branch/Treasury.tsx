@@ -64,7 +64,8 @@ import { DocAnnotationsButton } from "@/components/DocAnnotationsDialog";
 import { openDocs, OPEN_DOCS_MAX } from "@/lib/openDocs";
 import { printDocuments } from "@/lib/bulkPrint";
 import { exportToExcel } from "@/lib/export";
-import { Eye, Layers, Printer, Pencil, Tags, ExternalLink } from "lucide-react";
+import { Eye, Layers, Printer, Pencil, Tags, ExternalLink, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { VoucherDialog } from "@/components/VoucherDialog";
 import { fetchVoucher, useVoucherActions } from "@/components/vouchers/VoucherActions";
 import { SlipActions } from "@/components/treasury/SlipActions";
 import { useNavigate } from "react-router-dom";
@@ -123,7 +124,11 @@ export default function Treasury() {
   // a tab hidden for this person (permissions 0114) falls back to the first one he can see
   const initialTab = tabOn(`tab_${askedTab}`) ? askedTab : (TABS.find((t) => tabOn(`tab_${t}`)) ?? askedTab);
   const reversalView = initialTab === "reversals";
-  const { user, profile, branches, isAdmin, hasRole, canInBranch, isOwner } = useAuth();
+  /** the voucher tabs carry their own filter (the one filter of the tab): the movements filter would be a second box */
+  const onVoucherTab = initialTab === "receipts" || initialTab === "payments";
+  const { user, profile, branches, isAdmin, hasRole, canInBranch, isOwner, can } = useAuth();
+  /** «سند قبض / صرف جديد» in the page header (owner 2026-12-02) */
+  const [newVoucher, setNewVoucher] = useState<"receipt" | "payment" | null>(null);
   // 0294: «تسوية الوعاء» — the board says who may count (owner / approval mode) and lists the counts
   const { board: vesselBoard, reload: reloadVesselBoard } = useVesselCountBoard(branchId);
   // 0285: «تحويل الفلوس بين الفروع» — يبعت / يستلم per person per branch (owner sets them)
@@ -534,13 +539,15 @@ export default function Treasury() {
 
 
   const [exporting, setExporting] = useState(false);
-  const exportLedger = async () => {
+  /** `filtered` = only what the movements filter leaves (the filter's own Excel / PDF); the action menu's one is the whole ledger */
+  const exportLedger = async (filtered: boolean | "pdf" = false) => {
     if (!branchId) return;
     setExporting(true);
     try {
-      const all = await fetchAllRows<any>(() => supabase.from("treasury")
-        .select("id,type,category,amount,description,reference_id,reference_number,payment_method,transaction_date")
-        .eq("branch_id", branchId).order("transaction_date", { ascending: true }).order("id"));
+      const base = () => supabase.from("treasury")
+        .select("id,type,category,amount,description,reference_id,reference_number,payment_method,transaction_date");
+      const all = await fetchAllRows<any>(() => (filtered ? applyFilters(base(), false) : base().eq("branch_id", branchId))
+        .order("transaction_date", { ascending: true }).order("id"));
       const ids = all.map((r) => r.id);
       const refIds = [...new Set(all.map((r) => r.reference_id).filter(Boolean))] as string[];
       const chunk = <T,>(a: T[], n = 200) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
@@ -565,6 +572,14 @@ export default function Treasury() {
           PAYMENT_METHOD_LABELS[(r.payment_method ?? "cash") as PaymentMethod] ?? r.payment_method,
           isIn ? amt : 0, isIn ? 0 : amt, 0]);
       });
+      if (filtered === "pdf") {
+        let run = 0;
+        const body = aoa.slice(1).map((r) => { run += Number(r[8]) - Number(r[9]); return [...r.slice(0, 10), run].map((c) => String(c)); });
+        const { printReport } = await import("@/lib/export");
+        const { sheetHtml } = await import("@/lib/tableExport");
+        printReport(`كشف الخزينة (حسب الفلتر) — ${all.length} حركة`, `<h1>كشف الخزينة</h1><div class="meta">${fromDate || "البداية"} إلى ${toDate || "النهاية"} · ${all.length} حركة</div>${sheetHtml({ headers: header.map(String), rows: body })}`, { landscape: true });
+        return;
+      }
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       const n = all.length; const last = n + 1;
       for (let row = 2; row <= last; row++) {
@@ -583,7 +598,7 @@ export default function Treasury() {
       const wb = XLSX.utils.book_new();
       wb.Workbook = { Views: [{ RTL: true }] } as any;
       XLSX.utils.book_append_sheet(wb, ws, "كشف الخزينة");
-      XLSX.writeFile(wb, `كشف-خزينة-الفرع-${cairoTodayDay()}.xlsx`);
+      XLSX.writeFile(wb, `كشف-خزينة-الفرع${filtered ? "-حسب-الفلتر" : ""}-${cairoTodayDay()}.xlsx`);
       toast.success(`تم تصدير ${n} حركة`);
     } catch (e: any) {
       toast.error(e?.message ?? "تعذر التصدير");
@@ -616,17 +631,26 @@ export default function Treasury() {
       ]}
       recipientOptions={recordedByOptions}
       recipientLabel="اللي سجّل الحركة"
+      exports={{ excel: () => exportLedger(true), pdf: () => exportLedger("pdf"), busy: exporting }}
     /></PermPart>
   );
 
   return (
     <BranchLayout>
       <PageHeader title="الخزينة" subtitle="عرض فقط — كل الحركات تتم عبر سندات القبض والصرف"
-        actions={
-          /* the till's actions in ONE «⋮ إجراءات» (owner 2026-11-28); the rows of every tab have their own «⋮» */
+        actions={<div className="flex flex-wrap items-center gap-2">
+          {branchId && can("receipt_vouchers.create") && (
+            <Button type="button" onClick={() => setNewVoucher("receipt")} data-testid="new-receipt-voucher"
+              className="gap-1.5 border border-success/50 bg-success/10 text-success hover:bg-success/20 font-semibold"><ArrowDownLeft className="w-4 h-4" /> سند قبض جديد</Button>
+          )}
+          {branchId && can("payment_vouchers.create") && (
+            <Button type="button" onClick={() => setNewVoucher("payment")} data-testid="new-payment-voucher"
+              className="gap-1.5 border border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 font-semibold"><ArrowUpRight className="w-4 h-4" /> سند صرف جديد</Button>
+          )}
+          {/* the till's actions in ONE «⋮ إجراءات» (owner 2026-11-28); the rows of every tab have their own «⋮» */}
           <ActionsMenu testId="treasury-actions">
             {canSeeBalances && (
-              <PermPart page="treasury" part="export_button"><Button variant="outline" onClick={exportLedger} disabled={exporting}>
+              <PermPart page="treasury" part="export_button"><Button variant="outline" onClick={() => exportLedger()} disabled={exporting}>
                 <FileSpreadsheet className="w-4 h-4 ml-1" /> {exporting ? "جارٍ التصدير..." : "تصدير كشف الخزينة Excel"}
               </Button></PermPart>
             )}
@@ -642,7 +666,7 @@ export default function Treasury() {
               </Button></PermPart>
             )}
           </ActionsMenu>
-        }
+        </div>}
       />
 
       {canSeeBalances ? (
@@ -653,7 +677,7 @@ export default function Treasury() {
           channels={channels}
           loading={periodLoading}
           onPick={showDetails}
-          afterBalance={movementFilters}
+          afterBalance={onVoucherTab ? null : movementFilters}
           showChannels={false}
           lowThresholdAlert={lowThreshold > 0 && walletBalances.total_balance < lowThreshold ? (
             <div className="mt-4 flex items-center justify-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive border border-destructive/30">
@@ -667,7 +691,7 @@ export default function Treasury() {
           <div className="card-elevated p-6 mb-6 text-center text-muted-foreground">
             أرصدة الخزينة غير متاحة لدورك. يمكنك تسجيل الحركات فقط.
           </div>
-          {movementFilters}
+          {onVoucherTab ? null : movementFilters}
         </>
       )}
 
@@ -703,11 +727,11 @@ export default function Treasury() {
         </TabsList>
 
         <TabsContent value="receipts" className="mt-4">
-          <VouchersTable branchId={branchId} type="receipt" />
+          <VouchersTable branchId={branchId} type="receipt" newInHeader />
         </TabsContent>
 
         <TabsContent value="payments" className="mt-4">
-          <VouchersTable branchId={branchId} type="payment" />
+          <VouchersTable branchId={branchId} type="payment" newInHeader />
         </TabsContent>
 
 
@@ -1061,6 +1085,10 @@ export default function Treasury() {
 
 
       {va.dialogs}
+      {branchId && newVoucher && (
+        <VoucherDialog open onOpenChange={(v) => { if (!v) setNewVoucher(null); }} branchId={branchId} type={newVoucher}
+          onSuccess={() => { window.dispatchEvent(new Event("vouchers:refresh")); window.dispatchEvent(new Event("treasury:refresh")); }} />
+      )}
     </BranchLayout>
   );
 }
