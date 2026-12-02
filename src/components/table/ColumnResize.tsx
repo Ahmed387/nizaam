@@ -436,7 +436,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
       {host && heads.length > 1 && createPortal(
         <div className="sticky h-0" style={{ insetInlineEnd: 0 }}>
           <button type="button" ref={btnRef} aria-expanded={!!menu} data-testid="cols-button"
-            aria-label={hidden.length ? `الأعمدة (${hidden.length} مخفي)` : "الأعمدة"} title={hidden.length ? `الأعمدة — ${hidden.length} مخفي` : "الأعمدة"}
+            aria-label={hidden.length ? `الأعمدة والصفوف (${hidden.length} مخفي)` : "الأعمدة والصفوف"} title={hidden.length ? `الأعمدة والصفوف — ${hidden.length} مخفي` : "الأعمدة والصفوف"}
             onClick={() => { if (menu) setMenu(null); else place(); }}
             style={{ marginTop: "var(--cols-top, 4px)", marginInlineEnd: 6 }}
             // owner 2026-11-29 «زي اللي في كلود»: a 32px rounded square raised over the last title (opaque, thin border,
