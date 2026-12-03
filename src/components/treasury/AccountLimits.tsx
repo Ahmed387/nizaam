@@ -120,7 +120,8 @@ export function AccountLimitRow({ holder, number, balance, companyBalance, usage
     if (!b || !usage) return null;
     const byLimit = allowedNow(usage);
     if (b.by === "balance" && byLimit != null && left != null) {
-      return left === 0 ? "رصيد الرقم في هذا الفرع صفر — لا يمكن الإرسال منه الآن" : `الحد يسمح بـ ${num(byLimit)}، لكن رصيد الرقم في هذا الفرع ${num(left)} فقط — فالمتاح الفعلي ${num(left)}`;
+      const w = usage.balance_scope === "company" ? "رصيد الرقم في كل الفروع" : "رصيد الرقم في هذا الفرع";
+      return left === 0 ? `${w} صفر — لا يمكن الإرسال منه الآن` : `الحد يسمح بـ ${num(byLimit)}، لكن ${w} ${num(left)} فقط — فالمتاح الفعلي ${num(left)}`;
     }
     return b.note;
   })();
@@ -209,8 +210,10 @@ export function LimitSummaryLine({ list }: { list: AccountUsage[] }) {
  * the screens pass the usage with `balance` = the branch's balance (`vessel_account_balances(branch)`).
  */
 export function branchUsage(u: AccountUsage | undefined, branchBalance: number): AccountUsage | undefined {
-  return u ? { ...u, balance: branchBalance } : undefined;
+  return u ? { ...u, balance: branchBalance, balance_scope: "branch" } : undefined;
 }
+
+const balWord = (u: AccountUsage) => (u.balance_scope === "company" ? "رصيد الرقم في كل الفروع" : "رصيد الرقم في هذا الفرع");
 
 export function limitBind(u: AccountUsage) {
   const ld = u.daily_limit != null ? Number(u.daily_limit) - Number(u.sent_today) : null;
@@ -225,7 +228,7 @@ export function limitBind(u: AccountUsage) {
   const byBal = bal != null && (byLimit == null || bal < byLimit);
   const by = byBal ? ("balance" as const) : month ? ("month" as const) : ("day" as const);
   const note = by === "balance"
-    ? (left === 0 ? "رصيد الرقم في هذا الفرع صفر — لا يمكن الإرسال منه" : `رصيد الرقم في هذا الفرع هو الحاكم (${num(bal as number)})`)
+    ? (left === 0 ? `${balWord(u)} صفر — لا يمكن الإرسال منه` : `${balWord(u)} هو الحاكم (${num(bal as number)})`)
     : left === 0
       ? (month ? "استُنفد حد الشهر — يعود أول الشهر القادم" : "استُنفد حد اليوم — يعود غدًا")
       : month && ld != null ? "الحد الشهري هو الحاكم" : null;

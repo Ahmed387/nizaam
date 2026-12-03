@@ -136,7 +136,8 @@ export default function Treasury() {
   const { board: vesselBoard, reload: reloadVesselBoard } = useVesselCountBoard(branchId);
   // 0285: «تحويل الفلوس بين الفروع» — يبعت / يستلم per person per branch (owner sets them)
   const canTransfer = !!branchId && canInBranch("money_transfers.create", branchId);
-  const canSeeBalances = isAdmin || hasRole("branch_manager") || hasRole("viewer");
+  // 0312 (owner 2026-12-03): a permission, not only the role — «أرصدة الخزينة والأوعية» (default: managers; owner opens it per person)
+  const canSeeBalances = isAdmin || hasRole("viewer") || (!!branchId && canInBranch("treasury_balances.view", branchId));
 
   const [rows, setRows] = useState<any[]>([]);
   const [transfers, setTransfers] = useState<any[]>([]);

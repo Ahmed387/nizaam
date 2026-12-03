@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { Wallet } from "lucide-react";
 import { TreasuryMetricsGrid } from "./TreasuryMetricsGrid";
@@ -22,5 +22,25 @@ describe("كارت رصيد الخزينة — سهم الأوعية", () => {
     fireEvent.click(screen.getByTestId("balance-vessel-all").querySelector("button")!);
     expect(screen.getByTestId("card-balance").textContent).toContain("كل الأوعية");
     expect(screen.getByTestId("card-balance").textContent).toContain("1,250");
+  });
+
+  it("الضغط على سطر الرصيد يفتح الأوعية بس، وقفل القائمة ما ينزّلش للحركات (فيديو المالك 2026-12-03)", () => {
+    const onPick = vi.fn();
+    render(<TreasuryMetricsGrid cumulativeBalance={1250} periodRows={[]} channels={channels} showChannels={false} vesselBalances={vessels} onPick={onPick} />);
+    const trigger = screen.getByTestId("balance-vessels");
+    expect(trigger.textContent).toContain("رصيد الخزينة"); // the whole title line is the button
+    fireEvent.click(trigger);
+    expect(onPick).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("card-balance")); // the click that closes the list
+    expect(onPick).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }); // the list closes
+    expect(screen.queryByTestId("balance-vessel-all")).toBeNull();
+    fireEvent.click(screen.getByTestId("card-balance")); // right after closing: still swallowed
+    expect(onPick).not.toHaveBeenCalled();
+    const now = Date.now();
+    const spy = vi.spyOn(Date, "now").mockReturnValue(now + 1000);
+    fireEvent.click(screen.getByTestId("card-balance")); // later, a real click on the card
+    expect(onPick).toHaveBeenCalledWith({ kind: "balance" });
+    spy.mockRestore();
   });
 });

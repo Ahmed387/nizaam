@@ -1,8 +1,7 @@
 import type { TreasuryDetail } from "@/lib/treasuryVessels";
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { PermCard } from "@/contexts/PermCustomize";
 import { ArrowDownCircle, ArrowUpCircle, ChevronDown, Landmark, Scale } from "lucide-react";
-import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FinancialAmount } from "@/components/FinancialAmount";
@@ -85,6 +84,9 @@ interface Props {
 
 export function TreasuryMetricsGrid({ cumulativeBalance, openingBalance, periodRows, channels, loading, lowThresholdAlert, onPick, afterBalance, showChannels = true, vesselBalances }: Props) {
   const [picked, setPicked] = useState<string[]>(["cash"]);
+  const [vesselsOpen, setVesselsOpen] = useState(false);
+  /** when the vessel list last closed: the click that closed it must not open «كل الحركات» too */
+  const closing = useRef(0);
   const choices = vesselBalances ?? [];
   const allPicked = choices.length > 0 && choices.every((c) => picked.includes(c.value));
   const shownBalance = balanceShown(choices, picked, cumulativeBalance);
@@ -96,14 +98,20 @@ export function TreasuryMetricsGrid({ cumulativeBalance, openingBalance, periodR
   return (
     <div className="space-y-4 mb-6" dir="rtl">
       {/* 1. Global cumulative balance — independent of filters */}
-      <PermCard label="رصيد الخزينة الآن (كل الأوعية)"><Clickable onPick={pick({ kind: "balance" })} title="اضغط ترى كل حركات الخزينة من أول يوم" testId="card-balance"><div className="card-elevated p-6 text-center">
-        <div className="text-sm text-muted-foreground mb-1 flex items-center justify-center gap-1 flex-wrap">
-          {heroLabel}
-          {choices.length > 0 && (
-            <span onClick={stop} onKeyDown={stop}>
-              <Popover>
+      <PermCard label="رصيد الخزينة الآن (كل الأوعية)"><Clickable onPick={onPick ? () => { if (vesselsOpen || Date.now() - closing.current < 400) return; onPick({ kind: "balance" }); } : undefined}
+        title="اضغط ترى كل حركات الخزينة من أول يوم" testId="card-balance"><div className="card-elevated p-6 text-center">
+        {/* owner 2026-12-03 (video): the 24px arrow was hard to hit and a near miss — or the click that closed the list —
+            opened «كل الحركات» and scrolled the page down. The whole title line is now the button; the line never opens the
+            movements, and a click that closes the list is swallowed (`closing`). Only the big number opens the movements. */}
+        <div className="text-sm text-muted-foreground mb-1 flex items-center justify-center gap-1 flex-wrap" onClick={stop} onKeyDown={stop}>
+          {choices.length > 0 ? (
+            <span>
+              <Popover open={vesselsOpen} onOpenChange={(o) => { if (!o) closing.current = Date.now(); setVesselsOpen(o); }}>
                 <PopoverTrigger asChild>
-                  <button type="button" data-testid="balance-vessels" aria-label="اختيار الأوعية التي يُحسب رصيدها" className="inline-flex h-6 w-6 items-center justify-center rounded-md border bg-background hover:bg-muted"><ChevronDown className="h-4 w-4" /></button>
+                  <button type="button" data-testid="balance-vessels" aria-label="اختيار الأوعية التي يُحسب رصيدها"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border bg-background px-3 py-1.5 text-sm text-foreground hover:bg-muted">
+                    {heroLabel}<ChevronDown className={`h-4 w-4 transition-transform ${vesselsOpen ? "rotate-180" : ""}`} />
+                  </button>
                 </PopoverTrigger>
                 <PopoverContent align="center" className="w-64 p-2" dir="rtl">
                   <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 font-bold hover:bg-muted" data-testid="balance-vessel-all">
@@ -120,7 +128,7 @@ export function TreasuryMetricsGrid({ cumulativeBalance, openingBalance, periodR
                 </PopoverContent>
               </Popover>
             </span>
-          )}
+          ) : heroLabel}
           <span onClick={stop}><MetricHint
             label="شرح رصيد الخزينة الآن"
             meaning="صافي النقدية المتبقية فعليًا بكل أوعية هذا الفرع حتى اللحظة، ولا يتأثر بأي فلتر. الرقم السالب أي أن المصروفات وسندات الصرف والتحويلات الصادرة المسجلة تجاوزت المقبوضات المسجلة للفرع."

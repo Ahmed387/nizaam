@@ -23,7 +23,11 @@ export interface VesselAccount {
 /** 0246: one account's limits, what it sent today / this calendar month, and its balance. */
 export interface AccountUsage {
   id: string; payment_method: string; holder_name: string; account_number: string; is_active: boolean;
-  daily_limit: number | null; monthly_limit: number | null; sent_today: number; sent_month: number; balance: number;
+  daily_limit: number | null; monthly_limit: number | null; sent_today: number; sent_month: number;
+  /** what caps «المتاح» (setting «المتاح للإرسال», src/lib/vesselAvailable.ts); null = the limit only */
+  balance: number | null;
+  /** whose balance `balance` is — for the wording of the notes */
+  balance_scope?: "branch" | "company";
   /** 0310 — undefined until the migration is on the server */
   sent_count_today?: number | null; last_sent_at?: string | null;
 }

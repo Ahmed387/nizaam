@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, FileDown, FileSpreadsheet, FileText, Smartphone, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { DEFAULT_BASIS, fetchBasis, usageFor, type AvailableBasis } from "@/lib/vesselAvailable";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { formatEGP } from "@/lib/format";
@@ -13,7 +14,7 @@ import { MetricHint } from "@/components/ui/MetricHint";
 import { PermCard } from "@/contexts/PermCustomize";
 import { PermTable } from "@/components/PermTable";
 import { VesselAccountsPdfDialog } from "./VesselAccountBalances";
-import { AccountLimitRow, AccountLimitTable, branchUsage, byAvailable, limitBind, vesselIcon, vesselTint, type AccountPeriod } from "./AccountLimits";
+import { AccountLimitRow, AccountLimitTable, byAvailable, limitBind, vesselIcon, vesselTint, type AccountPeriod } from "./AccountLimits";
 import { usePeriodTotals, type PeriodTransaction, type TreasuryChannel, type TreasuryPick } from "./TreasuryMetricsGrid";
 
 /**
@@ -37,7 +38,10 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   narrowed?: boolean;
 }) {
   const { byChannel } = usePeriodTotals(periodRows, channels);
-  const { isOwner } = useAuth() as any;
+  const { isOwner, tenantId } = useAuth() as any;
+  // «المتاح للإرسال» is computed as the owner chose in settings → طرق الدفع (one setting for the company)
+  const [basis, setBasis] = useState<AvailableBasis>(DEFAULT_BASIS);
+  useEffect(() => { let on = true; fetchBasis(tenantId).then((b) => { if (on) setBasis(b); }).catch(() => {}); return () => { on = false; }; }, [tenantId]);
   const [accounts, setAccounts] = useState<VesselAccountRow[]>([]);
   const [usage, setUsage] = useState<AccountUsage[]>([]);
   const [methods, setMethods] = useState<PaymentMethodOption[]>([]);
@@ -116,7 +120,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
       return {
         "الوعاء": v.label.replace(/^حركة\s+/, ""), "صاحب الحساب": r.holder_name ?? "", "الرقم": r.account_number ?? "", "الرصيد في الفرع": Number(r.balance), "في كل الفروع": u ? Number(u.balance) : "",
         "الليميت اليومي": u?.daily_limit ?? "", "المُرسل اليوم": u ? Number(u.sent_today) : "", "الليميت الشهري": u?.monthly_limit ?? "", "المُرسل هذا الشهر": u ? Number(u.sent_month) : "",
-        "المتاح الآن": u ? (limitBind(branchUsage(u, Number(r.balance))!).left ?? "مفتوح") : "", "حالة الحساب": r.is_active ? "نشط" : "موقوف",
+        "المتاح الآن": u ? (limitBind(usageFor(u, basis, Number(r.balance))!).left ?? "مفتوح") : "", "حالة الحساب": r.is_active ? "نشط" : "موقوف",
       };
     }));
     return { vessels, accs };
@@ -216,7 +220,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                     <tr className="border-b border-border" data-testid={`unassigned-${v.method}`}><td colSpan={6} className="px-2 py-1.5 ps-9">
                       <div className="flex flex-wrap items-center gap-2 rounded-lg bg-warning/10 px-3 py-1.5 text-sm text-warning">
                         <Smartphone className="h-4 w-4" />
-                        <span>غير موزّع على رقم: <b className="tabular-nums">{formatEGP(unassigned)}</b> — لذلك يظهر «المتاح» على الأرقام أقل من الحقيقي</span>
+                        <span>غير موزّع على رقم: <b className="tabular-nums">{formatEGP(unassigned)}</b>{basis !== "limit" ? " — لذلك يظهر «المتاح» على الأرقام أقل من الحقيقي" : ""}</span>
                         <Link to={`/admin/accounting/opening-balances?section=vessels&branch=${branchId}&method=${encodeURIComponent(v.method)}`}
                           onClick={stop} className="font-semibold underline">وزّعه من الأرصدة الافتتاحية</Link>
                       </div>
@@ -224,14 +228,14 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                   )}
                   {!isOpen && list.length > 0 && (
                     <tr className="border-b border-border"><td colSpan={6} className="px-2 pb-2 pt-0 ps-9">
-                      <AccountLimitTable icon={vesselIcon(v.method, name)} rows={list.map((r) => ({ key: r.vessel_account_id ?? `${v.method}-none`, holder: r.holder_name ?? "من غير حساب", number: r.account_number, active: r.is_active, usage: r.vessel_account_id ? branchUsage(usageById.get(r.vessel_account_id), Number(r.balance)) : undefined, balance: Number(r.balance), period: (r.vessel_account_id && periodByAccount.get(r.vessel_account_id)) || emptyPeriod }))} />
+                      <AccountLimitTable icon={vesselIcon(v.method, name)} rows={list.map((r) => ({ key: r.vessel_account_id ?? `${v.method}-none`, holder: r.holder_name ?? "من غير حساب", number: r.account_number, active: r.is_active, usage: r.vessel_account_id ? usageFor(usageById.get(r.vessel_account_id), basis, Number(r.balance)) : undefined, balance: Number(r.balance), period: (r.vessel_account_id && periodByAccount.get(r.vessel_account_id)) || emptyPeriod }))} />
                     </td></tr>
                   )}
                   {isOpen && (
                     <tr className="border-b border-border bg-muted/30">
                       <td colSpan={6} className="px-4 py-3">
                         <div className="grid gap-2">
-                          {byAvailable(list.map((r) => ({ ...r, active: r.is_active, usage: r.vessel_account_id ? branchUsage(usageById.get(r.vessel_account_id), Number(r.balance)) : undefined }))).map((r) => {
+                          {byAvailable(list.map((r) => ({ ...r, active: r.is_active, usage: r.vessel_account_id ? usageFor(usageById.get(r.vessel_account_id), basis, Number(r.balance)) : undefined }))).map((r) => {
                             const u = r.usage;
                             const acc = `${r.holder_name ?? "من غير حساب"}${r.account_number ? ` ${r.account_number}` : ""}`;
                             const key = r.vessel_account_id ?? `${v.method}-none`;

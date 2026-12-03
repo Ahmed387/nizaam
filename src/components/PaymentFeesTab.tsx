@@ -13,6 +13,7 @@ import { Loader2, Save, Smartphone, CreditCard, Landmark, Banknote, Plus, Trash2
 import { loadTransferFees } from "@/lib/paymentMethods";
 import { confirmAlert } from "@/components/ConfirmDialog";
 import { VesselAccountsEditor } from "@/components/settings/VesselAccountsEditor";
+import { AvailableBasisCard } from "@/components/settings/AvailableBasisCard";
 
 interface FeeRow {
   payment_method: string;
@@ -139,6 +140,8 @@ export function PaymentFeesTab() {
           <Plus className="w-4 h-4" /> إضافة طريقة
         </Button>
       </div>
+
+      <AvailableBasisCard />
 
       {/* Cash */}
       <div className="card-elevated p-5 opacity-90">

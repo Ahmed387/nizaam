@@ -59,6 +59,8 @@ export const BRANCH_PERMISSION_GROUPS: PermGroup[] = [
   // 0262 (owner 2026-11-18 «خليهم اوبشن واحد»): ONE switch for customers AND suppliers — `suppliers.*` reads `customers.*`
   { key: "customers", label: "العملاء والموردين", actions: ["view", "create", "update", "delete"] },
   { key: "treasury", label: "الخزينة", actions: ["view"] },
+  // 0312 (owner 2026-12-03 «عطيت الموظف الصلاحيات وبردو قافل كارت الرصيد»): the balance cards were tied to the role only
+  { key: "treasury_balances", label: "أرصدة الخزينة والأوعية (كارت الرصيد، الأوعية، الكروت)", actions: ["view"] },
   // 0139: «تحويل بين الأوعية» inside one branch (cash ↔ wallet ↔ bank …), optional fee = expense
   { key: "vessel_transfers", label: "التحويل بين أوعية الفرع (نقدي / محافظ / بنك)", actions: ["create"] },
   // 0294: «تسوية الوعاء» — counts the real money of a vessel; works only when the owner sets «الموظف يعدّ والمالك يوافق»
@@ -189,6 +191,7 @@ export const PERM_HELP: Record<string, string> = {
   customers: "ملف العملاء وأرصدتهم وكشوف حسابهم.",
   suppliers: "ملف الموردين والمستحق عليهم أو لهم.",
   treasury: "خزينة الفرع: الوارد والصادر والرصيد الحالي — يرى أموال الفرع.",
+  treasury_balances: "يرى أرصدة الخزينة: كارت الرصيد الآن، كارت الأوعية والأرقام، وكروت الدخل والخرج. بدونها يسجّل الحركات فقط.",
   receipt_vouchers: "سندات القبض — تحصيل أموال من عميل ودخولها الخزينة.",
   payment_vouchers: "سندات الصرف — خرج أموال من الخزينة (مصاريف أو دفع لمورد). هذه صلاحية حساسة.",
   employees: "ملفات موظفين الفرع (بياناتهم ومرتباتهم وسلفهم).",
