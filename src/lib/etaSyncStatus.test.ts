@@ -68,6 +68,7 @@ describe("etaErrorAdvice", () => {
   });
   it("server down / unreachable → nothing for the user to do", () => {
     expect(etaErrorAdvice("غير قادرين نوصل لسيرفر الضرائب الآن — جرّب آخر بعد قليلاً", n, true).reason).toMatch(/المشكلة لديهم/);
+    expect(etaErrorAdvice("تعذّر الوصول إلى خادم الضرائب الآن — حاول مرة أخرى بعد قليل", n, true).reason).toMatch(/المشكلة لديهم/);
     expect(etaErrorAdvice("ETA search 500: x", n, true).reason).toMatch(/المشكلة لديهم/);
   });
   it("unknown → show it as is and send it to support if it repeats", () => {

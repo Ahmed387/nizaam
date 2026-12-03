@@ -78,16 +78,16 @@ Deno.serve(async (req) => {
         method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form,
       });
     } catch {
-      throw new Error("غير قادرين نوصل لسيرفر الضرائب الآن — حاول مرة أخرى بعد قليلاً");
+      throw new Error("تعذّر الوصول إلى خادم الضرائب الآن — حاول مرة أخرى بعد قليل");
     }
     if (!tr.ok) {
       const t = await tr.text().catch(() => "");
       throw new Error(tr.status === 400 || tr.status === 401
         ? `Client ID أو Client Secret خطأ، أو النظام غير متسجّل في بيئة «${cred.env === "preprod" ? "التجريبية" : "الحقيقية"}» على البوابة`
-        : `سيرفر الضرائب رد بـ ${tr.status}: ${t.slice(0, 200)}`);
+        : `ردّ خادم الضرائب بـ ${tr.status}: ${t.slice(0, 200)}`);
     }
     const t = (await tr.json())?.access_token as string;
-    if (!t) throw new Error("سيرفر الضرائب مرجّعش مفتاح دخول");
+    if (!t) throw new Error("لم يُرجع خادم الضرائب مفتاح دخول");
     return t;
   };
 
@@ -117,7 +117,7 @@ Deno.serve(async (req) => {
     // the official printout, exactly as the portal gives it (owner 2026-11-27 «نفس ال PDF اللي علي المنصة»)
     const uuids = (Array.isArray(body?.uuids) ? body.uuids : [body?.uuid]).map((u: unknown) => String(u ?? ""));
     if (!uuids.length || uuids.length > 5 || uuids.some((u: string) => !/^[A-Za-z0-9]{10,40}$/.test(u))) {
-      return json({ ok: false, error: "أرسل من 1 لـ 5 فواتير في المرة" }, 400);
+      return json({ ok: false, error: "أرسل من 1 إلى 5 فواتير في المرة" }, 400);
     }
     const lang = body?.lang === "en" ? "en" : "ar";
     const { data: own } = await admin.from("eta_documents").select("eta_uuid").eq("tenant_id", tenantId).in("eta_uuid", uuids);
@@ -145,13 +145,13 @@ Deno.serve(async (req) => {
           await sleep(wait * 1000);
         }
         if (!r!.ok) {
-          throw new Error(r!.status === 404 ? "المنظومة غير لاقية ملف هذه الفاتورة"
-            : r!.status === 403 ? "النظام ليس له صلاحية يحمّل هذه الفاتورة على البوابة"
+          throw new Error(r!.status === 404 ? "لم تجد المنظومة ملف هذه الفاتورة"
+            : r!.status === 403 ? "النظام ليس له صلاحية تحميل هذه الفاتورة على البوابة"
             : r!.status === 429 ? "المنظومة مشغولة — حاول مرة أخرى بعد دقيقة"
             : `منظومة الضرائب أعادت ${r!.status} وهي تجلب الـ PDF`);
         }
         const bytes = new Uint8Array(await r!.arrayBuffer());
-        if (bytes.length < 5 || String.fromCharCode(...bytes.subarray(0, 4)) !== "%PDF") throw new Error("المنظومة أعادت شيء غير PDF");
+        if (bytes.length < 5 || String.fromCharCode(...bytes.subarray(0, 4)) !== "%PDF") throw new Error("أعادت المنظومة ملفًا ليس PDF");
         files.push({ uuid: u, ok: true, pdf: toB64(bytes), size: bytes.length });
       } catch (e) {
         files.push({ uuid: u, ok: false, error: errText(e) });
@@ -169,8 +169,8 @@ Deno.serve(async (req) => {
       const r = await fetch(`${host.api}/api/v1.0/documents/search?${q}`, {
         headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
       });
-      if (r.status === 403) throw new Error("الدخول نجح فقط النظام ليس له صلاحية يقرا الفواتير — راجع صلاحيات نظام الـ ERP على البوابة");
-      if (!r.ok) throw new Error(`البحث في الفواتير رد بـ ${r.status}`);
+      if (r.status === 403) throw new Error("نجح الدخول لكن النظام ليس له صلاحية قراءة الفواتير — راجع صلاحيات نظام الـ ERP على البوابة");
+      if (!r.ok) throw new Error(`ردّ البحث في الفواتير بـ ${r.status}`);
       const page = await r.json();
       sample = (page?.result ?? []).length;
       ok = true;

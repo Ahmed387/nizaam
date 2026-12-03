@@ -57,7 +57,7 @@ export function etaErrorAdvice(err: string, next: string, isOwner: boolean): Eta
     return { reason: "أوقفت منظومة الضرائب الطلبات مؤقتاً لكثرتها المتتالية.", todo: `انتظر قليلاً — النظام سيحاول مرة أخرى تلقائياً ${next}.` };
   if (/\b401\b/.test(e))
     return { reason: "مفتاح الدخول للمنظومة انتهى في النص.", todo: `لا شيء مطلوبة — اضغط «اسحب الآن» أو انتظر السحب القادم ${next}.` };
-  if (err.includes("غير قادرين نوصل") || /\b5\d\d\b/.test(e) || e.includes("fetch") || e.includes("timeout") || e.includes("network"))
+  if (err.includes("غير قادرين نوصل") || err.includes("تعذّر الوصول") || /\b5\d\d\b/.test(e) || e.includes("fetch") || e.includes("timeout") || e.includes("network"))
     return {
       reason: "منظومة الضرائب لا تستجيب الآن — المشكلة لديهم وليست لديك.",
       todo: `لا شيء مطلوبة منك — النظام سيحاول مرة أخرى تلقائياً ${next}. لو مستعجل اضغط «اسحب الآن» بعد قليلاً.`,
