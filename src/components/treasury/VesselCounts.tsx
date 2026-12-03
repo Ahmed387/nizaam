@@ -63,7 +63,7 @@ function useActiveEmployees(branchId: string, on: boolean) {
 }
 
 /** The owner's choice for a difference: cards (+ the employee when it is on one) and the reason. */
-function TreatmentPicker({ diff, branchId, treatment, setTreatment, employeeId, setEmployeeId, reason, setReason }: {
+export function TreatmentPicker({ diff, branchId, treatment, setTreatment, employeeId, setEmployeeId, reason, setReason }: {
   diff: number; branchId: string; treatment: Treatment | ""; setTreatment: (t: Treatment) => void;
   employeeId: string; setEmployeeId: (v: string) => void; reason: string; setReason: (v: string) => void;
 }) {

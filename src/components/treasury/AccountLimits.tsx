@@ -103,8 +103,10 @@ export function vesselTint(method: string, label = ""): string {
  *  3. the two limit bars side by side, each with when it starts again
  *  4. «المتاح للإرسال الآن» · the sends of today and the last one, and under them why «المتاح» is what it is
  */
-export function AccountLimitRow({ holder, number, balance, usage, active = true, onPick, testId, icon: Icon = Wallet, tint = "bg-primary/10 text-primary", period, now }: {
+export function AccountLimitRow({ holder, number, balance, companyBalance, usage, active = true, onPick, testId, icon: Icon = Wallet, tint = "bg-primary/10 text-primary", period, now }: {
   holder: string; number?: string | null; balance: number; usage?: AccountUsage; active?: boolean; onPick?: () => void; testId?: string;
+  /** the number's money in every branch (one wallet) — shown under this branch's share when it differs */
+  companyBalance?: number | null;
   icon?: ComponentType<{ className?: string }>; tint?: string; period?: AccountPeriod; now?: Date;
 }) {
   const b = usage ? limitBind(usage) : null;
@@ -118,7 +120,7 @@ export function AccountLimitRow({ holder, number, balance, usage, active = true,
     if (!b || !usage) return null;
     const byLimit = allowedNow(usage);
     if (b.by === "balance" && byLimit != null && left != null) {
-      return left === 0 ? "رصيد الرقم صفر — لا يمكن الإرسال منه الآن" : `الحد يسمح بـ ${num(byLimit)}، لكن رصيد الرقم ${num(left)} فقط — فالمتاح الفعلي ${num(left)}`;
+      return left === 0 ? "رصيد الرقم في هذا الفرع صفر — لا يمكن الإرسال منه الآن" : `الحد يسمح بـ ${num(byLimit)}، لكن رصيد الرقم في هذا الفرع ${num(left)} فقط — فالمتاح الفعلي ${num(left)}`;
     }
     return b.note;
   })();
@@ -150,8 +152,11 @@ export function AccountLimitRow({ holder, number, balance, usage, active = true,
           ) : null}
         </div>
         <div className="text-end">
-          <div className="text-xs text-muted-foreground">رصيد الرقم</div>
+          <div className="text-xs text-muted-foreground">رصيد الرقم في الفرع</div>
           <div className={`text-xl tabular-nums font-bold ${balance < 0 ? "text-destructive" : ""}`}>{formatEGP(balance)}</div>
+          {companyBalance != null && Math.abs(Number(companyBalance) - balance) >= 0.01 && (
+            <div className="text-xs text-muted-foreground tabular-nums" data-testid="company-balance">في كل الفروع: {formatEGP(Number(companyBalance))}</div>
+          )}
         </div>
       </div>
       {period && (
@@ -199,11 +204,19 @@ export function LimitSummaryLine({ list }: { list: AccountUsage[] }) {
  * What holds a number back now (owner picture 2026-12-03 «ب / ج» + «اعمل الشكل بعد مقترحاتك»): the limit whose remainder is
  * smaller decides «المتاح»; its use colours the amount, and a short note says why when it is not the day's limit.
  */
+/**
+ * owner 2026-12-03 «الاختيار (أ)»: «المتاح» in a branch is capped by THAT branch's share of the number, not by the whole wallet —
+ * the screens pass the usage with `balance` = the branch's balance (`vessel_account_balances(branch)`).
+ */
+export function branchUsage(u: AccountUsage | undefined, branchBalance: number): AccountUsage | undefined {
+  return u ? { ...u, balance: branchBalance } : undefined;
+}
+
 export function limitBind(u: AccountUsage) {
   const ld = u.daily_limit != null ? Number(u.daily_limit) - Number(u.sent_today) : null;
   const lm = u.monthly_limit != null ? Number(u.monthly_limit) - Number(u.sent_month) : null;
   const byLimit = allowedNow(u);
-  // owner 2026-12-03 «ايوة»: nothing can be sent above what the number holds — its balance in the whole company (one wallet)
+  // owner 2026-12-03 «ايوة» + «(أ)»: nothing can be sent above what the number holds for this branch (see branchUsage)
   const bal = u.balance == null ? null : Math.max(0, Math.round(Number(u.balance) * 100) / 100);
   const left = byLimit == null ? bal : bal == null ? byLimit : Math.min(byLimit, bal);
   if (left == null) return { left, pct: null as number | null, tone: "none" as const, note: null as string | null, by: null as null | "day" | "month" | "balance" };
@@ -212,7 +225,7 @@ export function limitBind(u: AccountUsage) {
   const byBal = bal != null && (byLimit == null || bal < byLimit);
   const by = byBal ? ("balance" as const) : month ? ("month" as const) : ("day" as const);
   const note = by === "balance"
-    ? (left === 0 ? "رصيد الرقم صفر — لا يمكن الإرسال منه" : `رصيد الرقم هو الحاكم (${num(bal as number)})`)
+    ? (left === 0 ? "رصيد الرقم في هذا الفرع صفر — لا يمكن الإرسال منه" : `رصيد الرقم في هذا الفرع هو الحاكم (${num(bal as number)})`)
     : left === 0
       ? (month ? "استُنفد حد الشهر — يعود أول الشهر القادم" : "استُنفد حد اليوم — يعود غدًا")
       : month && ld != null ? "الحد الشهري هو الحاكم" : null;

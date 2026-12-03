@@ -17,7 +17,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { Banknote, Boxes, Users, Save, Scale, Search, ShieldAlert } from "lucide-react";
+import { Banknote, Boxes, Users, Save, Scale, Search, ShieldAlert, Smartphone } from "lucide-react";
+import { VesselNumbersSplit } from "@/components/treasury/VesselNumbersSplit";
 import { useBranchScope } from "@/lib/branchScope";
 import { FinancialAmount } from "@/components/FinancialAmount";
 
@@ -244,12 +245,19 @@ export default function OpeningBalances() {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue={sp.get("section") === "contacts" ? "contacts" : sp.get("section") === "inventory" ? "inventory" : "cash"}>
-        <TabsList className="grid w-full grid-cols-3">
+      <Tabs defaultValue={sp.get("section") === "contacts" ? "contacts" : sp.get("section") === "inventory" ? "inventory" : sp.get("section") === "vessels" && isOwner ? "vessels" : "cash"}>
+        <TabsList className={`grid w-full ${isOwner ? "grid-cols-4" : "grid-cols-3"}`}>
           <TabsTrigger value="cash" className="gap-2"><Banknote className="h-4 w-4" /> نقدية الخزن</TabsTrigger>
           <TabsTrigger value="contacts" className="gap-2"><Users className="h-4 w-4" /> العملاء والموردين</TabsTrigger>
           <TabsTrigger value="inventory" className="gap-2"><Boxes className="h-4 w-4" /> المخزون</TabsTrigger>
+          {/* 0311 (owner 2026-12-03): owner only — the server refuses anybody else too */}
+          {isOwner && <TabsTrigger value="vessels" className="gap-2"><Smartphone className="h-4 w-4" /> أرصدة الأوعية بالأرقام</TabsTrigger>}
         </TabsList>
+        {isOwner && (
+          <TabsContent value="vessels">
+            <VesselNumbersSplit initialBranch={sp.get("branch")} initialMethod={sp.get("method")} />
+          </TabsContent>
+        )}
 
         <TabsContent value="cash">
           <Card>

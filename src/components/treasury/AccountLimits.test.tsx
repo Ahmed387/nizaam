@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { opsLine, AccountLimitRow, AccountLimitTable, LimitSummaryLine, byAvailable, limitBind, limitSummary, limitTone, renewals, vesselIcon } from "./AccountLimits";
+import { opsLine, branchUsage, AccountLimitRow, AccountLimitTable, LimitSummaryLine, byAvailable, limitBind, limitSummary, limitTone, renewals, vesselIcon } from "./AccountLimits";
 import type { AccountUsage } from "@/lib/vesselAccounts";
+import { formatEGP } from "@/lib/format";
 
 const u = (o: Partial<AccountUsage> = {}): AccountUsage => ({
   id: "a", payment_method: "vodafone", holder_name: "احمد ناصر", account_number: "0101", is_active: true,
@@ -79,9 +80,9 @@ describe("الحد اللي حاكم المتاح", () => {
     expect(byAvailable(rows).map((r) => r.k)).toEqual(["b", "d", "a", "c"]);
   });
   it("المتاح لا يزيد عن رصيد الرقم (المالك: «ايوة»)", () => {
-    expect(limitBind(u({ balance: 900, sent_today: 57000, sent_month: 80000 }))).toMatchObject({ left: 900, by: "balance", tone: "bad", note: "رصيد الرقم هو الحاكم (900)" });
+    expect(limitBind(u({ balance: 900, sent_today: 57000, sent_month: 80000 }))).toMatchObject({ left: 900, by: "balance", tone: "bad", note: "رصيد الرقم في هذا الفرع هو الحاكم (900)" });
     expect(limitBind(u({ balance: 12500 }))).toMatchObject({ left: 12500, by: "balance", tone: "warn" });
-    expect(limitBind(u({ balance: 0 }))).toMatchObject({ left: 0, by: "balance", tone: "bad", note: "رصيد الرقم صفر — لا يمكن الإرسال منه" });
+    expect(limitBind(u({ balance: 0 }))).toMatchObject({ left: 0, by: "balance", tone: "bad", note: "رصيد الرقم في هذا الفرع صفر — لا يمكن الإرسال منه" });
     expect(limitBind(u({ balance: -300 }))).toMatchObject({ left: 0 });
     expect(limitBind(u({ balance: 20000 }))).toMatchObject({ left: 15000, by: "day", note: null });
     expect(limitBind(u({ daily_limit: null, monthly_limit: null, balance: 5000 }))).toMatchObject({ left: 5000, by: "balance" });
@@ -110,7 +111,7 @@ describe("التجديد والأيقونة والحالة", () => {
     expect(screen.getByTestId("account-period").textContent).toContain("38,000");
     expect(screen.getByTestId("account-period").textContent).toContain("3 عمليات");
     expect(screen.getByTestId("allowed-now").textContent).toContain("12,500");
-    expect(screen.getByTestId("allowed-why").textContent).toBe("الحد يسمح بـ 15,000، لكن رصيد الرقم 12,500 فقط — فالمتاح الفعلي 12,500");
+    expect(screen.getByTestId("allowed-why").textContent).toBe("الحد يسمح بـ 15,000، لكن رصيد الرقم في هذا الفرع 12,500 فقط — فالمتاح الفعلي 12,500");
   });
   it("الموقوف يظهر «موقوف»", () => {
     render(<AccountLimitRow holder="منى" balance={0} usage={u()} active={false} />);
@@ -128,5 +129,16 @@ describe("عدد العمليات وآخر عملية", () => {
   it("الكارت المفتوح يعرضه", () => {
     render(<AccountLimitRow holder="احمد" balance={1} usage={u({ sent_count_today: 3 })} />);
     expect(screen.getByTestId("ops-line").textContent).toContain("3 عمليات");
+  });
+
+  it("المتاح على نصيب الفرع مش الرقم كله (المالك «الاختيار (أ)»)", () => {
+    // محمود علاء: الموبايل عليه 150,000 — نصيب عبدالمنعم 50,000، الليمت اليومي 60,000
+    const whole = u({ daily_limit: 60000, sent_today: 0, monthly_limit: null, sent_month: 0, balance: 150000 });
+    expect(limitBind(whole)).toMatchObject({ left: 60000, by: "day" });
+    expect(limitBind(branchUsage(whole, 50000)!)).toMatchObject({ left: 50000, by: "balance", note: "رصيد الرقم في هذا الفرع هو الحاكم (50,000)" });
+    expect(branchUsage(undefined, 5)).toBeUndefined();
+    render(<AccountLimitRow holder="ا/محمود علاء" number="01032890092" balance={50000} companyBalance={150000} usage={branchUsage(whole, 50000)} />);
+    expect(screen.getByTestId("company-balance").textContent).toBe("في كل الفروع: " + formatEGP(150000));
+    expect(screen.getByTestId("allowed-why").textContent).toBe("الحد يسمح بـ 60,000، لكن رصيد الرقم في هذا الفرع 50,000 فقط — فالمتاح الفعلي 50,000");
   });
 });
