@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import type { TableView } from "@/lib/tableView";
 
 const ATTRS = ["data-cr-split", "data-cr-state", "data-cr-sel", "data-cr-open"];
-const bodyRows = (table: HTMLElement) => Array.from(table.querySelectorAll<HTMLTableRowElement>(":scope > tbody > tr:not([data-xf-detail])"));
+const bodyRows = (table: HTMLElement) => Array.from(table.querySelectorAll<HTMLTableRowElement>(":scope > tbody > tr:not([data-xf-detail]):not([data-xf-keep])"));
 const shown = (r: HTMLElement) => getComputedStyle(r).display !== "none";
 const setAttr = (el: HTMLElement, name: string, on: string | null) => {
   if (on === null) { if (el.hasAttribute(name)) el.removeAttribute(name); } else if (el.getAttribute(name) !== on) el.setAttribute(name, on);

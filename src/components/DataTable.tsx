@@ -1,8 +1,9 @@
 import { useCardLabels } from "@/components/table/MobileCards";
-import { useMemo, Fragment, forwardRef, ReactNode, Ref, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useMemo, Fragment, forwardRef, ReactNode, Ref, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ExcelLayer, FilterBar, type ServerAdapter } from "@/components/table/ExcelFilter";
 import { ColumnResizeLayer } from "@/components/table/ColumnResize";
-import { isActive, type CellKind } from "@/lib/tableFilter";
+import { isActive, parseCell, type CellKind } from "@/lib/tableFilter";
+import { findFoldGroups, moveKey, notifyTableFeatures, onLayoutApplied, setTableFeatures, type TableFeatures } from "@/components/table/tableFeatures";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentPermPage, usePermCustomize } from "@/contexts/PermCustomize";
@@ -26,6 +27,9 @@ interface DataTableProps<T> {
     total?: boolean;
     /** a control shown in the title cell before its text (e.g. «تحديد الكل» box); not part of the column's name */
     headerExtra?: ReactNode;
+    /** columns with the same group can be folded into one column from «الأعمدة والصفوف» (payment-method columns
+     *  next to each other fold as «طرق الدفع» without it) */
+    group?: string;
   }[];
   rows: T[];
   loading?: boolean;
@@ -94,27 +98,97 @@ function DataTableInner<T>(
   }: DataTableProps<T>,
   ref: Ref<HTMLDivElement>
 ) {
+  const isActionsColumn = (c: { key: string; header: any }) =>
+    c.key === "actions" || (typeof c.header === "string" && c.header.includes("إجراءات"));
   const [page, setPage] = useState(0);
   const [tableEl, setTableEl] = useState<HTMLTableElement | null>(null);
   useCardLabels(tableEl, !!mobileCards);
   // column order (owner 2026-11-11 «انقل عمود مكان عمود عن طريق السحب»): drag a header onto another header; the order is
   // remembered per person's browser, per page and table (localStorage `colo:v1:<path>:<table>`), by column key.
-  const orderKey = `colo:v1:${typeof window === "undefined" ? "" : window.location.pathname}:${permTable ?? (excel ? excel.id : undefined) ?? "t"}`;
-  const [order, setOrder] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(orderKey) || "[]") || []; } catch { return []; } });
-  useEffect(() => { try { setOrder(JSON.parse(localStorage.getItem(orderKey) || "[]") || []); } catch { setOrder([]); } }, [orderKey]);
-  const columns = useMemo(() => {
+  const tail = `${typeof window === "undefined" ? "" : window.location.pathname}:${permTable ?? (excel ? excel.id : undefined) ?? "t"}`;
+  const orderKey = `colo:v1:${tail}`;
+  // batches 4 / 5 (owner 2026-12-03): folded column groups («طرق الدفع» in one column) and the column the rows are grouped by
+  const foldKey = `colf:v1:${tail}`;
+  const groupKey = `colg:v1:${tail}`;
+  const readList = (k: string): string[] => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; } catch { return []; } };
+  const readGroup = (k: string): string | null => { try { return localStorage.getItem(k) || null; } catch { return null; } };
+  const store = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ } };
+  const [order, setOrder] = useState<string[]>(() => readList(orderKey));
+  const [folded, setFolded] = useState<string[]>(() => readList(foldKey));
+  const [groupBy, setGroupBy] = useState<string | null>(() => readGroup(groupKey));
+  useEffect(() => { setOrder(readList(orderKey)); setFolded(readList(foldKey)); setGroupBy(readGroup(groupKey)); }, [orderKey, foldKey, groupKey]);
+  // a named layout was applied from the ⋯ menu: read our keys again
+  useEffect(() => onLayoutApplied(() => [orderKey, foldKey, groupKey], () => { setOrder(readList(orderKey)); setFolded(readList(foldKey)); setGroupBy(readGroup(groupKey)); }), [orderKey, foldKey, groupKey]);
+  const ordered = useMemo(() => {
     if (!order.length) return columnsProp;
     const pos = new Map(order.map((k, i) => [k, i]));
     return columnsProp.map((c, i) => ({ c, i })).sort((a, b) => (pos.get(a.c.key) ?? 1000 + a.i) - (pos.get(b.c.key) ?? 1000 + b.i)).map((x) => x.c);
   }, [columnsProp, order]);
+  const foldGroups = useMemo(() => findFoldGroups(ordered), [ordered]);
+  const toggleFold = (id: string) => {
+    const n = folded.includes(id) ? folded.filter((x) => x !== id) : [...folded, id];
+    setFolded(n); store(foldKey, n.length ? JSON.stringify(n) : null);
+  };
+  // the columns drawn: a folded group becomes ONE column where its first member was, showing the members that have a value
+  const columns = useMemo(() => {
+    const live = foldGroups.filter((g) => folded.includes(g.id));
+    const open = foldGroups.filter((g) => !folded.includes(g.id));
+    if (!live.length && !open.length) return ordered;
+    const out: typeof ordered = [];
+    for (const c of ordered) {
+      const g = live.find((x) => x.members.includes(c.key));
+      if (g) {
+        if (out.some((x) => x.key === `__fold_${g.id}`)) continue;
+        const members = g.members.map((k) => ordered.find((x) => x.key === k)!).filter(Boolean);
+        out.push({
+          key: `__fold_${g.id}`, header: g.label, filter: false, total: false,
+          headerExtra: (
+            <button type="button" data-fold-toggle="" onClick={(e) => { e.stopPropagation(); toggleFold(g.id); }}
+              aria-label={`افتح أعمدة ${g.label}`} title={`افتح أعمدة ${g.label} (${members.length})`}
+              className="rounded px-1 text-xs text-primary hover:bg-primary/10">▸ {members.length}</button>
+          ),
+          render: (row: T) => (
+            <span data-fold-cell="" className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              {members.map((m) => (
+                <span key={m.key} data-gm="">
+                  <span className="text-[11px] font-normal text-muted-foreground">{typeof m.header === "string" ? m.header : m.key}</span>{" "}
+                  <span data-gm-val="">{m.render ? m.render(row) : ((row as any)[m.key] ?? "—")}</span>
+                </span>
+              ))}
+              <span data-gm-none="" className="text-muted-foreground">—</span>
+            </span>
+          ),
+        });
+        continue;
+      }
+      const og = open.find((x) => x.members[0] === c.key);
+      out.push(og ? {
+        ...c,
+        headerExtra: (
+          <>
+            {c.headerExtra}
+            <button type="button" data-fold-toggle="" onClick={(e) => { e.stopPropagation(); toggleFold(og.id); }}
+              aria-label={`اطوِ أعمدة ${og.label} في عمود واحد`} title={`اطوِ أعمدة ${og.label} في عمود واحد`}
+              className="rounded px-1 text-xs text-muted-foreground opacity-0 transition-opacity hover:bg-muted group-hover/th:opacity-100 focus:opacity-100">◂</button>
+          </>
+        ),
+      } : c);
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ordered, foldGroups, folded]);
   const dragCol = useRef<string | null>(null);
   const [overCol, setOverCol] = useState<string | null>(null);
-  const dropCol = (target: string) => {
+  const dropCol = (dropped: string) => {
+    let target = dropped;
     const from = dragCol.current; dragCol.current = null; setOverCol(null);
+    // a folded group stands for its first column
+    const real = (k: string) => (k.startsWith("__fold_") ? foldGroups.find((g) => `__fold_${g.id}` === k)?.members[0] ?? k : k);
+    target = real(target);
     if (!from || from === target) return;
     // dropped on a column that comes AFTER it → goes after that column; on one BEFORE it → goes before it
     // (always inserting «before» made a move toward the end do nothing on the next column — owner 2026-11-12)
-    const all = columns.map((c) => c.key);
+    const all = ordered.map((c) => c.key);
     const forward = all.indexOf(from) < all.indexOf(target);
     const keys = all.filter((k) => k !== from);
     keys.splice(keys.indexOf(target) + (forward ? 1 : 0), 0, from);
@@ -122,11 +196,119 @@ function DataTableInner<T>(
     try { localStorage.setItem(orderKey, JSON.stringify(keys)); } catch { /* private mode */ }
   };
   const resetOrder = () => { setOrder([]); try { localStorage.removeItem(orderKey); } catch { /* private mode */ } };
+  /** ▲ / ▼ in the «الأعمدة» list; `visible` = the keys of the columns the person sees (a folded group moves as one) */
+  const moveCol = (key: string, dir: -1 | 1, visible?: string[]) => {
+    const units = (visible ?? columns.map((c) => c.key)).map((k) => foldGroups.find((g) => `__fold_${g.id}` === k)?.members ?? [k]);
+    const all = ordered.map((c) => c.key);
+    const own = foldGroups.find((g) => `__fold_${g.id}` === key)?.members[0] ?? key;
+    const keys = moveKey(all, own, dir, units);
+    if (keys === all) return;
+    setOrder(keys); store(orderKey, JSON.stringify(keys));
+  };
+
+  // rows grouped by one column (owner 2026-12-03 «التجميع»): the text each row SHOWS in that column is read from the page
+  // after a render (a date column groups by its day), the rows of a group follow each other in the order they had, each
+  // group under a title row with its count and the totals of its amount columns, and a group can be closed
+  const groupCol = groupBy && columns.some((c) => c.key === groupBy) ? groupBy : null;
+  const [groupText, setGroupText] = useState<Map<string, string>>(new Map());
+  const [closedGroups, setClosedGroups] = useState<Set<string>>(new Set());
+  const setGroupCol = (k: string | null) => { setGroupBy(k); store(groupKey, k); setClosedGroups(new Set()); };
+  useEffect(() => { if (!groupCol) setGroupText((m) => (m.size ? new Map() : m)); }, [groupCol]);
   const server = excel ? excel.server : undefined;
   useEffect(() => { setPage(0); }, [rows.length]);
   const pageCount = pageSize ? Math.max(1, Math.ceil(rows.length / pageSize)) : 1;
   const safePage = Math.min(page, pageCount - 1);
   const visibleRows = pageSize ? rows.slice(safePage * pageSize, (safePage + 1) * pageSize) : rows;
+  const keyOf = (row: T, i: number) => getRowKey?.(row, i) ?? String(i);
+  // the index of a column's cell in a row = the index of its title in the header row (the «#» column counts)
+  const cellIndex = (key: string) => (tableEl ? Array.from(tableEl.querySelectorAll(":scope > thead > tr:last-child > th")).findIndex((th) => (th as HTMLElement).dataset.xfCol === key) : -1);
+  // read what each row shows in the grouping column (after every render; only a change re-renders)
+  useLayoutEffect(() => {
+    if (!groupCol || !tableEl) return;
+    const idx = cellIndex(groupCol);
+    if (idx < 0) return;
+    const next = new Map<string, string>();
+    tableEl.querySelectorAll<HTMLTableRowElement>(":scope > tbody > tr[data-dt-key]").forEach((tr) => {
+      const cell = tr.cells[idx] as HTMLElement | undefined;
+      const clone = cell?.cloneNode(true) as HTMLElement | undefined;
+      clone?.querySelectorAll("[data-xf-ui],[data-ra-holder],[data-cr-holder]").forEach((n) => n.remove());
+      const text = (clone?.textContent ?? "").replace(/\s+/g, " ").trim();
+      const c = parseCell(text);
+      next.set(tr.dataset.dtKey as string, c.day ? c.day.split("-").reverse().join("/") : c.blank ? "بدون قيمة" : text);
+    });
+    setGroupText((prev) => (prev.size === next.size && [...next].every(([k, v]) => prev.get(k) === v) ? prev : next));
+  });
+  // the groups, in the order their first row comes
+  const groups = useMemo(() => {
+    if (!groupCol || !groupText.size) return null;
+    const out = new Map<string, { row: T; i: number }[]>();
+    visibleRows.forEach((row, i) => {
+      const g = groupText.get(keyOf(row, i)) ?? "…";
+      if (!out.has(g)) out.set(g, []);
+      out.get(g)!.push({ row, i });
+    });
+    return [...out].map(([label, list]) => ({ label, list }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupCol, groupText, visibleRows]);
+  // each group's title: how many of its rows are shown (the Excel filters hide rows) and the totals of its amount columns
+  const sumCols = columns.filter((c) => !c.key.startsWith("__fold_") && (c.total === true || (c.numeric && c.total !== false)));
+  useLayoutEffect(() => {
+    if (!groups || !tableEl) return;
+    const idx = sumCols.map((c) => ({ c, i: cellIndex(c.key) })).filter((x) => x.i >= 0);
+    const fill = () => {
+      tableEl.querySelectorAll<HTMLTableSectionElement>(":scope > tbody[data-dt-gbody]").forEach((tb) => {
+        const shownRows = Array.from(tb.rows).filter((tr) => tr.dataset.dtKey !== undefined && !tr.hidden);
+        const parts = [`${shownRows.length.toLocaleString("en-US")} ${shownRows.length === 1 ? "صف" : "صفوف"}`];
+        for (const { c, i } of idx) {
+          let sum = 0, any = false;
+          for (const tr of shownRows) { const n = parseCell(tr.cells[i]?.textContent ?? "").num; if (n !== undefined) { sum += n; any = true; } }
+          if (any) parts.push(`${typeof c.header === "string" ? c.header : c.key} ${sum.toLocaleString("en-US", { maximumFractionDigits: 2 })}`);
+        }
+        const head = tb.previousElementSibling?.querySelector("[data-dt-gsum]");
+        const text = parts.join(" · ");
+        if (head && head.textContent !== text) head.textContent = text;
+      });
+    };
+    fill();
+    // the Excel filters hide / show rows after our render
+    const mo = new MutationObserver(fill);
+    mo.observe(tableEl, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    return () => mo.disconnect();
+  });
+  // a folded group's members with no value are left out of its cell («—» when none has one)
+  useLayoutEffect(() => {
+    if (!tableEl || !folded.length) return;
+    tableEl.querySelectorAll<HTMLElement>("[data-gm-val]").forEach((v) => {
+      const empty = !/[1-9]/.test((v.textContent ?? "").replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)));
+      const gm = v.parentElement as HTMLElement;
+      if (empty) { if (!gm.hasAttribute("data-gm-empty")) gm.setAttribute("data-gm-empty", ""); }
+      else if (gm.hasAttribute("data-gm-empty")) gm.removeAttribute("data-gm-empty");
+    });
+  });
+
+  // what the «⋯» menu of the column layer may do with this table
+  const features: TableFeatures = {
+    order: { keys: ordered.map((c) => c.key), move: moveCol, changed: order.length > 0, reset: resetOrder },
+    fold: foldGroups.length ? { groups: foldGroups.map((g) => ({ ...g, folded: folded.includes(g.id) })), toggle: toggleFold } : undefined,
+    rowGroup: {
+      options: columns.filter((c) => !c.key.startsWith("__fold_") && typeof c.header === "string" && c.header.trim() !== "" && !isActionsColumn(c) && !c.numeric && c.header !== "#").map((c) => ({ key: c.key, label: c.header as unknown as string })),
+      current: groupCol,
+      set: setGroupCol,
+      count: groups?.length ?? 0,
+      closed: groups ? groups.filter((g) => closedGroups.has(g.label)).length : 0,
+      foldAll: (closed) => setClosedGroups(closed && groups ? new Set(groups.map((g) => g.label)) : new Set()),
+    },
+    storageKeys: [orderKey, foldKey, groupKey],
+  };
+  const featRef = useRef(features);
+  featRef.current = features;
+  useEffect(() => {
+    if (!tableEl) return;
+    setTableFeatures(tableEl, () => featRef.current);
+    return () => setTableFeatures(tableEl, null);
+  }, [tableEl]);
+  const featSig = `${featRef.current.order?.keys.join("|")}|${order.length}|${folded.join("|")}|${foldGroups.map((g) => g.id).join("|")}|${groupCol}|${groups?.length ?? 0}|${closedGroups.size}|${columns.length}`;
+  useEffect(() => { notifyTableFeatures(); }, [featSig]);
   // tell the host what the column filters leave (only when it changed, or the rows were reloaded)
   const viewRef = useRef<{ sig: string; rows: T[] | null }>({ sig: "", rows: null });
   const reportView = (nat: number[] | null) => {
@@ -150,8 +332,6 @@ function DataTableInner<T>(
   const cellPad = wide ? "px-4 py-3 lg:px-2 lg:py-2.5" : "px-2 md:px-3 py-3 md:py-3.5";
   const textMode = wide ? "whitespace-nowrap lg:whitespace-normal lg:break-words" : "break-words whitespace-normal";
 
-  const isActionsColumn = (c: { key: string; header: any }) =>
-    c.key === "actions" || (typeof c.header === "string" && c.header.includes("إجراءات"));
 
   const Header =
     title || description ? (
@@ -193,6 +373,12 @@ function DataTableInner<T>(
       <>
       {excel !== false && <ExcelLayer table={tableEl} storageId={excel?.id ?? permTable} server={server} onVisibleChange={server ? undefined : reportView} />}
       <ColumnResizeLayer table={tableEl} storageId={excel ? excel.id ?? permTable : permTable} />
+      {(groups || folded.length > 0) && (
+        <style>{`tbody[data-dt-closed] > tr { display: none !important; }
+[data-fold-cell] > [data-gm][data-gm-empty] { display: none; }
+[data-fold-cell]:has(> [data-gm]:not([data-gm-empty])) > [data-gm-none] { display: none; }
+@media print { tbody[data-dt-ghead] button span[aria-hidden] { display: none; } }`}</style>
+      )}
       {order.length > 0 && (
         <div className="px-3 py-1 text-xs text-muted-foreground print:hidden" data-no-print="">
           ترتيب الأعمدة متغيّر — <button type="button" className="underline hover:text-foreground" onClick={resetOrder}>أعد الترتيب الأصلي</button>
@@ -230,7 +416,7 @@ function DataTableInner<T>(
                 >
                   {/* «مقبض النقل»: a small pill above the title moves the column (the title itself no longer drags); its ⠿ is drawn
                       by CSS so the column's name (read from the title's text by the filter and the widths) stays clean */}
-                  {!isActionsColumn(c) && (
+                  {!isActionsColumn(c) && !c.key.startsWith("__fold_") && (
                     <span draggable data-col-pill="" data-xf-ignore="" data-no-print="" aria-label={`انقل العمود`} title="اسحب لأن تنقل العمود"
                       onDragStart={(e) => { e.stopPropagation(); dragCol.current = c.key; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", c.key); } catch { /* ignore */ } }}
                       onDragEnd={() => { dragCol.current = null; setOverCol(null); }}
@@ -243,14 +429,15 @@ function DataTableInner<T>(
               ))}
             </tr>
           </thead>
-          <tbody>
-            {visibleRows.map((row, i) => {
-              const rowKey = getRowKey?.(row, i) ?? String(i);
+          {(() => {
+            const renderRow = (row: T, i: number) => {
+              const rowKey = keyOf(row, i);
               const expanded = Boolean(isRowExpanded?.(row));
               return (
                 <Fragment key={rowKey}>
                   <tr
                     data-xf-nat={2 * i}
+                    data-dt-key={rowKey}
                     onClick={() => onRowClick?.(row)}
                     aria-expanded={renderExpandedRow ? expanded : undefined}
                     className={`border-b border-border/60 transition-colors hover:bg-primary/5 group ${onRowClick ? "cursor-pointer" : ""} ${i % 2 === 1 ? "bg-surface-2/30" : "bg-card"}`}
@@ -278,8 +465,35 @@ function DataTableInner<T>(
                   )}
                 </Fragment>
               );
-            })}
-          </tbody>
+            };
+            if (!groups) return <tbody>{visibleRows.map(renderRow)}</tbody>;
+            const span = columns.length + (indexColumn ? 1 : 0);
+            return groups.map((g) => {
+              const closed = closedGroups.has(g.label);
+              const flip = () => setClosedGroups((s) => { const n = new Set(s); if (n.has(g.label)) n.delete(g.label); else n.add(g.label); return n; });
+              return (
+                <Fragment key={`g:${g.label}`}>
+                  {/* the title of a group lives in its own body (the Excel sort moves rows inside a body) and is never a data row (data-xf-keep) */}
+                  <tbody data-dt-ghead="">
+                    <tr data-xf-keep="" data-dt-group="" className="border-b border-border bg-surface-2">
+                      <td colSpan={span} className="px-3 py-1.5 text-sm" style={{ background: "hsl(var(--muted))" }}>
+                        {/* a block as wide as its words sits at the start edge whatever the tables' centring rule says; sticky keeps
+                            it on the visible edge while a wide table scrolls sideways */}
+                        <div className="sticky flex w-max max-w-[85vw] items-center gap-2" style={{ insetInlineStart: 12 }}>
+                        <button type="button" onClick={flip} aria-expanded={!closed} data-testid="dt-group-toggle"
+                          className="inline-flex items-center gap-1.5 rounded px-1 font-bold hover:bg-muted">
+                          <span aria-hidden className="w-3 text-xs">{closed ? "▸" : "▾"}</span>{g.label}
+                        </button>
+                        <span className="truncate text-xs text-muted-foreground tabular-nums" data-dt-gsum="" />
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                  <tbody data-dt-gbody="" data-dt-closed={closed ? "" : undefined}>{g.list.map(({ row, i }) => renderRow(row, i))}</tbody>
+                </Fragment>
+              );
+            });
+          })()}
           {footer && (
             <tfoot className="bg-surface-2 border-t-2 border-border font-extrabold">
               {footer}

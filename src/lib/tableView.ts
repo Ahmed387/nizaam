@@ -62,7 +62,7 @@ const PAD: Record<Exclude<Density, "auto">, string> = { tight: "0.2rem", loose: 
 /** the CSS of the view for the table marked `data-cr="uid"` ("" when nothing was changed) */
 export function viewCss(uid: string, v: TableView, ctx: { numCol?: number; actions?: number[] } = {}): string {
   const t = `[data-cr="${uid}"]`;
-  const body = `${t} > tbody > tr:not([data-xf-detail])`;
+  const body = `${t} > tbody > tr:not([data-xf-detail]):not([data-xf-keep])`;
   const out: string[] = [];
   if (v.mode === "wrap") {
     out.push(`${body} > td:not([colspan]) { white-space: normal !important; max-width: none !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }`);
@@ -74,7 +74,7 @@ export function viewCss(uid: string, v: TableView, ctx: { numCol?: number; actio
   if (v.zebra) out.push(`${body}:nth-child(even) > td:not(.sticky) { background-color: hsl(var(--muted) / 0.45); }`);
   if (v.hover) out.push(`${body}:hover > td:not(.sticky) { background-color: hsl(var(--muted) / 0.7); }`);
   if (v.numbering && ctx.numCol) {
-    out.push(`${t} > tbody { counter-reset: crrow; }\n${body} { counter-increment: crrow; }\n${body} > :nth-child(${ctx.numCol}):not([colspan])::before { content: counter(crrow) "\\00a0\\00b7\\00a0"; color: hsl(var(--muted-foreground)); font-size: 0.8em; }`);
+    out.push(`${t} { counter-reset: crrow; }\n${body} { counter-increment: crrow; }\n${body} > :nth-child(${ctx.numCol}):not([colspan])::before { content: counter(crrow) "\\00a0\\00b7\\00a0"; color: hsl(var(--muted-foreground)); font-size: 0.8em; }`);
   }
   if (v.split) out.push(`${t} > tbody > tr[data-cr-split] > td { border-top: 2px solid hsl(var(--primary) / 0.35) !important; }`);
   if (v.state) {
@@ -82,8 +82,8 @@ export function viewCss(uid: string, v: TableView, ctx: { numCol?: number; actio
     out.push(`${t} > tbody > tr[data-cr-state="late"] > td { background-color: hsl(var(--warning, 45 93% 47%) / 0.14); }`);
   }
   if (v.cancelled === "hide") out.push(`${t} > tbody > tr[data-cr-state="cancelled"] { display: none !important; }`);
-  if (v.cancelled === "only") out.push(`${t} > tbody > tr:not([data-xf-detail]):not([data-cr-state="cancelled"]) { display: none !important; }`);
-  if (v.selOnly) out.push(`${t} > tbody > tr:not([data-xf-detail]):not([data-cr-sel]) { display: none !important; }`);
+  if (v.cancelled === "only") out.push(`${t} > tbody > tr:not([data-xf-detail]):not([data-xf-keep]):not([data-cr-state="cancelled"]) { display: none !important; }`);
+  if (v.selOnly) out.push(`${t} > tbody > tr:not([data-xf-detail]):not([data-xf-keep]):not([data-cr-sel]) { display: none !important; }`);
   if (v.keys) out.push(`${body}:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: -2px; }`);
   if (v.dbl) {
     out.push(`${t} > tbody > tr[data-cr-open] > td:not([colspan]) { white-space: normal !important; max-width: none !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }`);

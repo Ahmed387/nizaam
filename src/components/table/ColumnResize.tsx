@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MoreHorizontal } from "lucide-react";
+import { ChevronDown, ChevronUp, MoreHorizontal, Printer, Trash2 } from "lucide-react";
 import { avgLen, colKind, fixedWidth, isEssential, KIND_MIN, matchCol, pickFlex, pinOffsets, scaleWidths, shortView, TABLE_MODES, tableMinWidth, type ColKind } from "@/lib/tableLayout";
 import { DEFAULT_VIEW, DENSITIES, LINES, isDefaultView, parseView, viewCss, type TableView } from "@/lib/tableView";
 import { useRowGestures, useRowMarks } from "@/components/table/rowTools";
@@ -8,6 +8,9 @@ import { selectionToolsFor, subscribeSelectionTools } from "@/components/table/s
 import { RowActionsLayer } from "@/components/table/RowActions";
 import { setColumnTools } from "@/components/table/columnTools";
 import { headLabel, holderOf } from "@/components/table/holder";
+import { announceLayout, subscribeTableFeatures, tableFeaturesOf } from "@/components/table/tableFeatures";
+import { applyLayout, currentLayout, deleteLayout, layoutsKey, loadLayouts, MAX_LAYOUTS, saveLayout, type TableLayout } from "@/lib/tableLayouts";
+import { PrintPreview } from "@/components/table/PrintPreview";
 export { holderOf };
 
 /**
@@ -110,6 +113,15 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
   // the ⋯ menu also offers «تحديد كل الصفحة / كل النتائج» of the bar above the table
   const [, setSelTick] = useState(0);
   useEffect(() => subscribeSelectionTools(() => setSelTick((n) => n + 1)), []);
+  // what the table's own component offers (DataTable: column order, folded groups, row grouping — tableFeatures.ts)
+  const [, setFeatTick] = useState(0);
+  useEffect(() => subscribeTableFeatures(() => setFeatTick((n) => n + 1)), []);
+  const [preview, setPreview] = useState(false);
+  // named layouts of this table (tableLayouts.ts)
+  const layKey = layoutsKey(pathname, storageId ?? "t");
+  const [layouts, setLayouts] = useState<TableLayout[]>([]);
+  const [layName, setLayName] = useState("");
+  useEffect(() => { setLayouts(loadLayouts(layKey)); }, [layKey]);
   const [pinned, setPinned] = useState<string[]>([]);
   useEffect(() => { setHidden(loadList(hideKey)); }, [hideKey]);
   useEffect(() => { setPinned(loadList(pinKey)); }, [pinKey]);
@@ -407,13 +419,13 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
     const el = btnRef.current;
     if (!el || !el.isConnected) { setMenu(null); return; }
     const r = el.getBoundingClientRect();
-    // the button sits on the table's end edge: the 240px list opens from it toward the inside of the page
+    // the button sits on the table's end edge: the 288px list opens from it toward the inside of the page
     // 2026-11-30: never past the bottom of the screen — little room below → it opens above the button
     const below = window.innerHeight - r.bottom - 10, above = r.top - 10;
     const up = below < 220 && above > below;
     const maxH = Math.max(160, Math.min(320, up ? above : below));
     const next = { top: Math.round(Math.min(Math.max(8, up ? r.top - 2 - maxH : r.bottom + 2), window.innerHeight - 168)), maxH: Math.round(maxH),
-      right: Math.round(Math.min(Math.max(4, window.innerWidth - r.left - 240), Math.max(4, window.innerWidth - r.right))) };
+      right: Math.round(Math.min(Math.max(4, window.innerWidth - r.left - 288), Math.max(4, window.innerWidth - r.right))) };
     setMenu((m) => (m && m.top === next.top && m.right === next.right && m.maxH === next.maxH ? m : next));
   }, []);
   const open = !!menu || !!colMenu;
@@ -433,8 +445,22 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
     return () => { cancelAnimationFrame(raf); window.removeEventListener("scroll", follow, true); window.removeEventListener("resize", follow); document.removeEventListener("pointerdown", away, true); document.removeEventListener("keydown", esc); };
   }, [open, place, menu]);
   const [q, setQ] = useState("");
-  const [tab, setTab] = useState<"selection" | "rows" | "columns">("columns");
+  const [tab, setTab] = useState<"selection" | "rows" | "columns" | "layouts">("columns");
   if (!table || heads.length === 0) return null;
+  const feat = tableFeaturesOf(table);
+  const layoutKeys = [key, hideKey, pinKey, modeKey, ...(feat.storageKeys ?? []), ...(table.dataset.xfKey ? [table.dataset.xfKey] : [])];
+  const layNow = currentLayout(layouts, layoutKeys);
+  const pickLayout = (l: TableLayout) => {
+    const changed = applyLayout(l, layoutKeys);
+    setWidths(load(key)); setHidden(loadList(hideKey)); setPinned(loadList(pinKey));
+    try { setView(parseView(JSON.parse(localStorage.getItem(modeKey) || "{}"))); } catch { setView(DEFAULT_VIEW); }
+    natural.current = {};
+    setTick((t) => t + 1);
+    announceLayout(changed);
+  };
+  const keepLayout = () => { if (!layName.trim()) return; setLayouts(saveLayout(layKey, layName, layoutKeys)); setLayName(""); };
+  // the keys of the columns the person sees now (▲ / ▼ jump over hidden ones)
+  const visibleKeys = heads.filter((h) => !hidden.includes(h.label)).map((h) => h.el.dataset.xfCol).filter((k): k is string => !!k);
   const labels = heads.filter((h) => kindOf(h.label) !== "check" && !/^#\d*$/.test(h.label)).map((h) => h.label);
   // a check-box or «#» column (no title) is not a column anyone hides
   const listed = heads.filter((h) => kindOf(h.label) !== "check" && !/^#\d*$/.test(h.label));
@@ -443,14 +469,26 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
   const isShort = hidden.length > 0 && JSON.stringify([...hidden].sort()) === JSON.stringify([...shortView(labels)].sort());
   const Switch = ({ h }: { h: Head }) => {
     const on = !hidden.includes(h.label);
+    const ck = h.el.dataset.xfCol;
+    // ▲ / ▼ only where the table's own component can move its columns (DataTable); a folded group moves as one
+    const movable = !!feat.order && !!ck && on && (feat.order.keys.includes(ck) || ck.startsWith("__fold_"));
+    const at = ck ? visibleKeys.indexOf(ck) : -1;
     return (
-      <button type="button" role="switch" aria-checked={on} onClick={() => toggleHidden(h.label)} data-testid={`col-switch-${h.label}`}
-        className="flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-right hover:bg-muted">
-        <span className="truncate">{h.label}{pinned.includes(h.label) ? <span className="text-[10px] text-primary ms-1">مثبّت</span> : null}</span>
-        <span aria-hidden className={`relative inline-flex h-4 w-7 shrink-0 rounded-full transition-colors ${on ? "bg-primary" : "bg-muted-foreground/40"}`}>
-          <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all ${on ? "right-0.5" : "right-3.5"}`} />
-        </span>
-      </button>
+      <div className="flex items-center gap-0.5">
+        <button type="button" role="switch" aria-checked={on} onClick={() => toggleHidden(h.label)} data-testid={`col-switch-${h.label}`}
+          className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded px-2 py-1 text-right hover:bg-muted">
+          <span className="truncate">{h.label}{pinned.includes(h.label) ? <span className="text-[10px] text-primary ms-1">مثبّت</span> : null}</span>
+          <span aria-hidden className={`relative inline-flex h-4 w-7 shrink-0 rounded-full transition-colors ${on ? "bg-primary" : "bg-muted-foreground/40"}`}>
+            <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all ${on ? "right-0.5" : "right-3.5"}`} />
+          </span>
+        </button>
+        {movable && (<>
+          <button type="button" data-testid={`col-up-${h.label}`} aria-label={`انقل عمود ${h.label} للأمام`} title="للأمام (يمين)" disabled={at <= 0}
+            onClick={() => feat.order!.move(ck!, -1, visibleKeys)} className="rounded p-0.5 hover:bg-muted disabled:opacity-25"><ChevronUp className="h-3.5 w-3.5" aria-hidden /></button>
+          <button type="button" data-testid={`col-down-${h.label}`} aria-label={`انقل عمود ${h.label} للخلف`} title="للخلف (يسار)" disabled={at < 0 || at >= visibleKeys.length - 1}
+            onClick={() => feat.order!.move(ck!, 1, visibleKeys)} className="rounded p-0.5 hover:bg-muted disabled:opacity-25"><ChevronDown className="h-3.5 w-3.5" aria-hidden /></button>
+        </>)}
+      </div>
     );
   };
   const group = (title: string, list: Head[]) => {
@@ -466,7 +504,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
   const menuHead = colMenu ? heads.find((h) => h.label === colMenu.label) : undefined;
   const sel = selectionToolsFor(table);
   const hasSel = !!(sel && (sel.onSelectPage || sel.onSelectAll));
-  const tabs: { id: "selection" | "rows" | "columns"; label: string }[] = [...(hasSel ? [{ id: "selection" as const, label: "التحديد" }] : []), { id: "rows", label: "الصفوف" }, { id: "columns", label: "الأعمدة" }];
+  const tabs: { id: "selection" | "rows" | "columns" | "layouts"; label: string }[] = [...(hasSel ? [{ id: "selection" as const, label: "التحديد" }] : []), { id: "rows", label: "الصفوف" }, { id: "columns", label: "الأعمدة" }, { id: "layouts", label: "التخطيطات" }];
   const tabNow = tabs.some((x) => x.id === tab) ? tab : "columns";
   const chip = (on: boolean, label: string, hint: string, id: string, run: () => void) => (
     <button key={id} type="button" data-testid={id} title={hint} aria-pressed={on} onClick={run}
@@ -493,11 +531,11 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
             )}
           </button>
           {menu && createPortal(
-            <div className="fixed z-[100] max-h-80 w-60 overflow-y-auto overscroll-contain rounded-lg border bg-popover p-1.5 text-[13px] shadow-lg" dir="rtl" style={{ top: menu.top, right: menu.right, maxHeight: menu.maxH }} data-testid="cols-menu" data-cols-menu data-xf-ignore onPointerDown={(e) => e.stopPropagation()}>
+            <div className="fixed z-[100] max-h-80 w-72 overflow-y-auto overscroll-contain rounded-lg border bg-popover p-1.5 text-[13px] shadow-lg" dir="rtl" style={{ top: menu.top, right: menu.right, maxHeight: menu.maxH }} data-testid="cols-menu" data-cols-menu data-xf-ignore onPointerDown={(e) => e.stopPropagation()}>
               <div role="tablist" data-testid="cols-tabs" className="mb-1.5 flex gap-1 border-b pb-1">
                 {tabs.map((x) => (
                   <button key={x.id} type="button" role="tab" aria-selected={tabNow === x.id} data-testid={`cols-tab-${x.id}`} onClick={() => setTab(x.id)}
-                    className={`flex-1 rounded-md px-2 py-1 text-xs ${tabNow === x.id ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{x.label}</button>
+                    className={`flex-1 whitespace-nowrap rounded-md px-1.5 py-1 text-xs ${tabNow === x.id ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{x.label}</button>
                 ))}
               </div>
               {tabNow === "selection" && sel && (
@@ -539,6 +577,47 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
                       {chip(view.keys, "لوحة المفاتيح", "الأسهم للتنقل بين الصفوف والمسافة للتحديد", "cols-keys", () => saveView({ keys: !view.keys }))}
                     </div>
                   </>)}
+                  {feat.rowGroup && feat.rowGroup.options.length > 0 && (<>
+                    <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">تجميع الصفوف حسب</div>
+                    <div className="flex items-center gap-1 px-0.5 pb-1.5">
+                      <select data-testid="cols-group-by" value={feat.rowGroup.current ?? ""} onChange={(e) => feat.rowGroup!.set(e.target.value || null)}
+                        aria-label="تجميع الصفوف حسب عمود" className="h-7 min-w-0 flex-1 rounded-md border bg-background px-1.5 text-xs">
+                        <option value="">بدون تجميع</option>
+                        {feat.rowGroup.options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+                      </select>
+                    </div>
+                    {feat.rowGroup.current && feat.rowGroup.count > 0 && (
+                      <div className="flex flex-wrap gap-1 px-0.5 pb-1.5">
+                        {chip(feat.rowGroup.closed === 0, "افتح الكل", "كل المجموعات مفتوحة", "cols-groups-open", () => feat.rowGroup!.foldAll(false))}
+                        {chip(feat.rowGroup.closed === feat.rowGroup.count, "اقفل الكل", "يظهر عنوان كل مجموعة وإجمالياتها فقط", "cols-groups-close", () => feat.rowGroup!.foldAll(true))}
+                        <span className="self-center text-[10px] text-muted-foreground">{feat.rowGroup.count.toLocaleString("en-US")} مجموعة</span>
+                      </div>
+                    )}
+                  </>)}
+                </div>
+              )}
+              {tabNow === "layouts" && (
+                <div data-testid="cols-layouts">
+                  <div className="px-2 pt-0.5 pb-1 text-[10px] leading-4 text-muted-foreground">احفظ شكل الجدول الحالي (الأعمدة والمقاسات والترتيب والصفوف والفلاتر) باسم، وارجع له بضغطة.</div>
+                  {layouts.length === 0 && <div className="px-2 pb-1.5 text-xs text-muted-foreground">لا توجد تخطيطات محفوظة لهذا الجدول.</div>}
+                  {layouts.map((l) => (
+                    <div key={l.name} className="flex items-center gap-1">
+                      <button type="button" data-testid={`cols-layout-${l.name}`} onClick={() => pickLayout(l)} aria-pressed={layNow === l.name}
+                        title={`تطبيق «${l.name}»`}
+                        className={`min-w-0 flex-1 truncate rounded px-2 py-1 text-right ${layNow === l.name ? "bg-primary/10 font-bold text-primary" : "hover:bg-muted"}`}>
+                        {layNow === l.name ? "✓ " : ""}{l.name}
+                      </button>
+                      <button type="button" data-testid={`cols-layout-del-${l.name}`} aria-label={`حذف التخطيط ${l.name}`} title="حذف"
+                        onClick={() => setLayouts(deleteLayout(layKey, l.name))} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive"><Trash2 className="h-3.5 w-3.5" aria-hidden /></button>
+                    </div>
+                  ))}
+                  <form className="mt-1.5 flex gap-1 border-t px-0.5 pt-1.5" onSubmit={(e) => { e.preventDefault(); keepLayout(); }}>
+                    <input value={layName} onChange={(e) => setLayName(e.target.value)} maxLength={40} placeholder="اسم التخطيط" aria-label="اسم التخطيط" data-testid="cols-layout-name"
+                      className="h-7 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs outline-none focus:ring-1 focus:ring-primary" />
+                    <button type="submit" data-testid="cols-layout-save" disabled={!layName.trim()}
+                      className="rounded-md border px-2 text-[11px] hover:bg-muted disabled:opacity-40">حفظ الحالي</button>
+                  </form>
+                  {layouts.length >= MAX_LAYOUTS && <div className="px-2 pt-1 text-[10px] text-muted-foreground">الحد {MAX_LAYOUTS} تخطيطاً — الجديد يحل محل الأقدم.</div>}
                 </div>
               )}
               {tabNow === "columns" && (
@@ -561,6 +640,12 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
                     {chip(view.tabular, "أرقام موحّدة العرض", "أرقام بعرض واحد فتصطف المبالغ تحت بعضها", "cols-tabular", () => saveView({ tabular: !view.tabular }))}
                     {chip(view.reading, "قراءة مريحة", "خط أكبر وتباعد أوسع", "cols-reading", () => saveView({ reading: !view.reading }))}
                   </div>
+                  {feat.fold && (<>
+                    <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-bold text-muted-foreground">طي مجموعات الأعمدة</div>
+                    <div className="flex flex-wrap gap-1 px-0.5 pb-1.5" data-testid="cols-fold">
+                      {feat.fold.groups.map((g) => chip(g.folded, `${g.label} (${g.members.length})`, g.folded ? `أعمدة ${g.label} مطوية في عمود واحد — اضغط لفتحها` : `اطوِ أعمدة ${g.label} في عمود واحد يعرض ما فيه قيمة`, `cols-fold-${g.id}`, () => feat.fold!.toggle(g.id)))}
+                    </div>
+                  </>)}
               <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن عمود" data-testid="cols-search"
                 className="mb-1 h-7 w-full rounded-md border bg-background px-2 text-xs outline-none focus:ring-1 focus:ring-primary" />
               <div className="flex gap-1 px-0.5 pb-1">
@@ -569,8 +654,14 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
                 <button type="button" data-testid="cols-all" onClick={() => setHiddenSaved([])}
                   className={`rounded-md border px-2 py-0.5 text-[11px] ${hidden.length === 0 ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>الكل</button>
               </div>
-              {group("أساسي", essential)}
-              {group("تفاصيل", details)}
+              {feat.order ? group("بترتيب الجدول — ▲▼ لنقل العمود", listed) : (<>
+                {group("أساسي", essential)}
+                {group("تفاصيل", details)}
+              </>)}
+              {feat.order?.changed && (
+                <button type="button" data-testid="cols-reset-order" onClick={() => feat.order!.reset()}
+                  className="mt-1 block w-full rounded-md border-t px-2 py-1.5 text-right text-xs hover:bg-muted">أعد ترتيب الأعمدة الأصلي</button>
+              )}
               <button type="button" data-testid="cols-reset-widths" disabled={!active} onClick={putAllBack}
                 title={active ? "تعود كل الأعمدة إلى عرضها الأصلي — ويبقى المخفي مخفيًا" : "لم يتغيّر مقاس أي عمود"}
                 className="mt-1 block w-full rounded-md border-t px-2 py-1.5 text-right text-xs hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent">
@@ -583,7 +674,9 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
                 className="mt-1 block w-full rounded-md border-t px-2 py-1.5 text-right text-xs hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent">
                 إعادة ضبط الكل
               </button>
-              <div className="mt-1 flex justify-end border-t px-2 pt-1 text-xs">
+              <div className="mt-1 flex items-center justify-between border-t px-2 pt-1 text-xs">
+                <button type="button" data-testid="cols-print-preview" onClick={() => { setMenu(null); setPreview(true); }}
+                  className="inline-flex items-center gap-1 rounded px-1 py-0.5 hover:bg-muted"><Printer className="h-3.5 w-3.5" aria-hidden />معاينة الطباعة</button>
                 <button type="button" className="underline" onClick={() => setMenu(null)}>تم</button>
               </div>
             </div>, document.body)}
@@ -659,6 +752,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
               className="block w-full rounded px-2 py-1.5 text-right hover:bg-muted">{it.t}</button>
           ))}
         </div>, document.body)}
+      {preview && <PrintPreview table={table} onClose={() => setPreview(false)} />}
       {/* every table (owner 2026-11-28 «عممها على الكل»); a table opts out with `data-no-row-menu` */}
       {!table.closest("[data-no-row-menu]") && heads.some((h) => kindOf(h.label) === "actions") && (
         <RowActionsLayer table={table} uid={uid} cols={heads.filter((h) => kindOf(h.label) === "actions").map((h) => h.idx)} />

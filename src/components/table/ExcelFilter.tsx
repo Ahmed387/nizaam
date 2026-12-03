@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { createPortal } from "react-dom";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, ChevronDown, MoreHorizontal, Search, X } from "lucide-react";
 import { columnToolsOf, type ColumnTool } from "@/components/table/columnTools";
+import { onLayoutApplied } from "@/components/table/tableFeatures";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -112,6 +113,8 @@ function measure(table: HTMLTableElement, wantCells: boolean): Measure {
   for (const tb of bodies) {
     let last: DataRow | null = null;
     for (const tr of Array.from(tb.rows)) {
+      // a row a table draws for itself (a group's title): never data, never hidden by the filters
+      if (tr.dataset.xfKeep !== undefined) { last = null; continue; }
       const cells = Array.from(tr.cells);
       const span = cells.reduce((s, c) => s + (c.colSpan || 1), 0);
       const isData = heads.length > 0 && cells.length === heads.length && span === spanSum && tr.dataset.xfDetail === undefined;
@@ -196,6 +199,12 @@ export function ExcelLayer({ table, storageId, server, disabled, minRows = 2, on
     }
   }, [server]);
 
+  // a named layout was applied from the ⋯ menu: read the remembered filters again
+  useEffect(() => {
+    if (server) return;
+    return onLayoutApplied(() => (keyRef.current ? [keyRef.current] : []), () => { if (keyRef.current) setOwn(loadState(keyRef.current)); });
+  }, [server]);
+
   // after every render of the host: read the table, apply the filters, refresh what the bar / totals show
   useLayoutEffect(() => {
     if (!table || disabled) return;
@@ -204,6 +213,7 @@ export function ExcelLayer({ table, storageId, server, disabled, minRows = 2, on
     measureRef.current = m;
     const sig = m.cols.map((c) => c.id).join("|");
     const key = `xf:v1:${window.location.pathname}:${storageId ?? hashText(sig)}`;
+    if (!server && table.dataset.xfKey !== key) table.dataset.xfKey = key;   // saved with a named layout (tableLayouts.ts)
     if (!server && keyRef.current !== key) {
       keyRef.current = key;
       const loaded = loadState(key);
