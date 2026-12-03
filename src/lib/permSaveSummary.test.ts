@@ -71,3 +71,12 @@ describe("linkedToggle — one switch for a card and the permission it needs", (
     expect(linkedToggle({ roles, rolePerms, draft: {}, key: filters.key, branch: null, writeBranch: null })).toEqual({ [filters.key]: false });
   });
 });
+
+describe("pageForPath — the till belongs to «الخزينة» (owner 2026-12-03)", () => {
+  it("a route shared by several pages goes to the page named like it", async () => {
+    const { pageForPath } = await import("@/lib/permissionCatalog");
+    expect(pageForPath("/branch/b1/treasury")?.key).toBe("treasury");
+    expect(pageForPath("/branch/b1/invoices")?.key).toBe("invoices");
+    expect(pageForPath("/branch/b1/invoices/123")?.key).toBe("invoices");
+  });
+});

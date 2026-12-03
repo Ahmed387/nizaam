@@ -33,3 +33,19 @@ describe("row «⋮» menu items (owner 2026-11-28)", () => {
     expect(360 - phone.right - 176).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe("row «⋮» items as boxes the owner shows / hides (owner 2026-12-03)", () => {
+  it("one key per item label on the page; an item inside a switchable button keeps that button's key", async () => {
+    const { rowActionKey } = await import("@/components/table/RowActions");
+    const td = cell(`<button title="تعديل الفاتورة"></button><div data-perm-part="part.invoices.btn_abc.view"><button title="طباعة الفاتورة"></button></div>`);
+    const items = rowItems(td);
+    expect(rowActionKey(items[0], "invoices")).toMatch(/^part\.invoices\.rowact_[a-z0-9]+\.view$/);
+    expect(rowActionKey(items[1], "invoices")).toBe("part.invoices.btn_abc.view");
+    // the same label on another row → the same key (one rule for every row)
+    expect(rowActionKey(rowItems(cell(`<button title="تعديل الفاتورة"></button>`))[0], "invoices")).toBe(rowActionKey(items[0], "invoices"));
+  });
+  it("the show / hide switch of a box is never taken as a menu item", () => {
+    const items = rowItems(cell(`<div data-perm-part="k"><button title="طباعة"></button><button data-am-skip aria-label="إخفاء زر «طباعة» عن أحمد"></button></div><button title="تعديل"></button>`));
+    expect(items.map((i) => i.label)).toEqual(["طباعة", "تعديل"]);
+  });
+});

@@ -391,6 +391,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** The auth context or null outside its provider (shared table pieces used in tests / stand-alone renders). */
+export const useAuthMaybe = () => useContext(Ctx);
+
 export const useAuth = () => {
   const c = useContext(Ctx);
   if (!c) {

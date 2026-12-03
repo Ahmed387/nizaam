@@ -1,4 +1,7 @@
-import { MoreVertical } from "lucide-react";
+import { Eye, EyeOff, MoreVertical } from "lucide-react";
+import { useAuthMaybe } from "@/contexts/AuthContext";
+import { autoPartId, usePermCustomize, useCurrentPermPage } from "@/contexts/PermCustomize";
+import { partKey } from "@/lib/permissionCatalog";
 import { shownBackground } from "@/lib/opaqueBg";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -92,8 +95,35 @@ export function placeMenu(r: { top: number; bottom: number; left: number; right:
   if (top + h > vh - 4) top = Math.round(Math.max(4, r.top - h - 2));                 // no room below → above the ⋮
   return { top, right };
 }
+/**
+ * Each item of a row's ⋮ menu is a box the owner can show / hide per person (owner 2026-12-03 «زرار الاجراءات(⋮) اية اللي
+ * يظهر واية اللي يختفي»): key `part.<page>.rowact_<hash of its label>.view` — one rule for every row of the page's tables;
+ * an item that is already a switchable button (a PermButton / PermPart around it) keeps that button's own key.
+ */
+export function rowActionKey(it: Pick<Item, "el" | "label">, page: string | null): string | null {
+  const own = it.el.closest("[data-perm-part]")?.getAttribute("data-perm-part");
+  if (own) return own;
+  return page ? partKey(page, autoPartId("rowact", it.label)) : null;
+}
+
 export function useActionMenu(testId = "row-actions-menu") {
   const [open, setOpen] = useState<MenuOpen | null>(null);
+  const perItem = testId === "row-actions-menu";
+  const auth = useAuthMaybe();
+  const custom = usePermCustomize();
+  const page = useCurrentPermPage();
+  const keyOf = (it: Item) => (perItem ? rowActionKey(it, page) : null);
+  // customize mode: the open menu's items are boxes of the page (listed in the bar / the save summary)
+  const { register, active } = custom;
+  useEffect(() => {
+    if (!open || !active || !perItem) return;
+    const offs = open.items.map((it) => {
+      const k = keyOf(it);
+      return k && !k.includes(".rowact_") ? null : k ? register(k, { page: page ?? "", part: k.split(".")[2], label: `إجراء «${it.label}»` }) : null;
+    });
+    return () => offs.forEach((f) => f?.());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, active, perItem, page, register]);
   const menuRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!open) return;
@@ -126,7 +156,11 @@ export function useActionMenu(testId = "row-actions-menu") {
   }, [open]);
   const toggle = (box: HTMLElement, btn: HTMLElement) => {
     if (open?.box === box) { setOpen(null); return; }
-    const items = rowItems(box);
+    // a person who may not see an item does not get it (customize mode lists them all, each with its switch)
+    const items = rowItems(box).filter((it) => {
+      const k = keyOf(it);
+      return !k || custom.active || !auth?.can || auth.can(k);
+    });
     setOpen({ box, btn, ...placeMenu(btn.getBoundingClientRect(), items.length), items });
   };
   const choose = (it: Item) => {
@@ -144,11 +178,27 @@ export function useActionMenu(testId = "row-actions-menu") {
       {open.items.map((it, i) => (
         <div key={i}>
           {it.danger && (i === 0 || !open.items[i - 1].danger) && i > 0 && <div className="my-1 border-t" />}
-          <button type="button" role="menuitem" disabled={it.disabled} data-testid={`row-action-${it.label}`} onClick={() => choose(it)}
-            className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-right disabled:opacity-40 ${it.danger ? "text-destructive hover:bg-destructive/10" : "hover:bg-muted"}`}>
-            {it.icon ? <span aria-hidden className="inline-flex h-4 w-4 shrink-0 [&>svg]:h-4 [&>svg]:w-4" dangerouslySetInnerHTML={{ __html: it.icon }} /> : <span className="w-4" />}
-            <span className="truncate">{it.label}</span>
-          </button>
+          {(() => {
+            const k = custom.active && !custom.preview ? keyOf(it) : null;
+            const shown = k ? custom.isVisible(k) : true;
+            return (
+              <div className="flex items-center gap-1">
+                <button type="button" role="menuitem" disabled={it.disabled} data-testid={`row-action-${it.label}`} onClick={() => choose(it)}
+                  className={`flex min-w-0 flex-1 items-center gap-2 rounded px-2 py-1.5 text-right disabled:opacity-40 ${it.danger ? "text-destructive hover:bg-destructive/10" : "hover:bg-muted"} ${shown ? "" : "opacity-50 line-through"}`}>
+                  {it.icon ? <span aria-hidden className="inline-flex h-4 w-4 shrink-0 [&>svg]:h-4 [&>svg]:w-4" dangerouslySetInnerHTML={{ __html: it.icon }} /> : <span className="w-4" />}
+                  <span className="truncate">{it.label}</span>
+                </button>
+                {k && (
+                  <button type="button" data-testid={`row-action-switch-${it.label}`} aria-pressed={shown}
+                    aria-label={`${shown ? "إخفاء" : "إظهار"} «${it.label}» عن ${custom.targetName}`} title={shown ? "ظاهر — اضغط للإخفاء" : "مخفي — اضغط للإظهار"}
+                    onClick={(e) => { e.stopPropagation(); custom.toggle(k); }}
+                    className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${shown ? "bg-emerald-50 text-emerald-700 border-emerald-300" : "bg-white text-rose-600 border-rose-300"}`}>
+                    {shown ? <Eye className="h-3.5 w-3.5" aria-hidden="true" /> : <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />}
+                  </button>
+                )}
+              </div>
+            );
+          })()}
           {open.confirm === it && (
             <div className="m-1 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs leading-5" data-testid="row-action-confirm">
               <div className="text-destructive font-semibold">تأكيد {it.label}؟</div>
@@ -168,6 +218,12 @@ export function useActionMenu(testId = "row-actions-menu") {
 export function RowActionsLayer({ table, uid, cols }: { table: HTMLTableElement; uid: string; cols: number[] }) {
   const [cells, setCells] = useState<HTMLTableCellElement[]>([]);
   const colsSig = cols.join(",");
+  // a row with ONE button follows the same rule as the ⋮ items (owner 2026-12-03): hidden for him → not shown
+  const auth = useAuthMaybe();
+  const custom = usePermCustomize();
+  const page = useCurrentPermPage();
+  const canRef = useRef<(k: string) => boolean>(() => true);
+  canRef.current = (k: string) => custom.active || !auth?.can || auth.can(k);
   useEffect(() => {
     let timer: number | undefined;
     const scan = () => {
@@ -177,7 +233,9 @@ export function RowActionsLayer({ table, uid, cols }: { table: HTMLTableElement;
           const td = tr.children[k - 1] as HTMLTableCellElement | undefined;
           if (!td || td.tagName !== "TD" || (td.colSpan || 1) !== 1) return;
           // ONE button stays as it is; two or more become the ⋮ menu
-          if (rowItems(td).length >= 2) { next.push(td); td.setAttribute("data-ra", ""); } else td.removeAttribute("data-ra");
+          const its = rowItems(td);
+          its.forEach((it) => { const k = rowActionKey(it, page); if (k && !canRef.current(k)) it.el.setAttribute("data-ra-off", ""); else it.el.removeAttribute("data-ra-off"); });
+          if (its.length >= 2) { next.push(td); td.setAttribute("data-ra", ""); } else td.removeAttribute("data-ra");
         });
       });
       next.forEach((td) => holderOf(td, "data-ra-holder"));
@@ -190,7 +248,7 @@ export function RowActionsLayer({ table, uid, cols }: { table: HTMLTableElement;
     mo.observe(table, { childList: true, subtree: true });
     return () => { mo.disconnect(); window.clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [table, colsSig]);
+  }, [table, colsSig, page, custom.active, auth?.can]);
   // owner 2026-11-29 «عمود الإجراءات مش واخد نفس لون الجدول»: each row (and the title row) carries the opaque colour it
   // really shows in --ra-bg; the sticky ⋮ cells paint it (striped rows are see-through over the card)
   useEffect(() => {
@@ -244,6 +302,7 @@ export function RowActionsLayer({ table, uid, cols }: { table: HTMLTableElement;
   [data-cr="${uid}"] > tbody > tr > td:nth-child(${k}):not([colspan]),
   [data-cr="${uid}"] > thead > tr:last-child > th:nth-child(${k}) { position: sticky; inset-inline-end: 0; z-index: 2; background-color: var(--ra-bg, hsl(var(--card))); box-shadow: inset 1px 0 0 hsl(var(--border)); }` : ""}
 }
+[data-cr="${uid}"] > tbody > tr > td [data-ra-off] { display: none !important; }
 @media (max-width: 767px) { [data-cr="${uid}"] [data-ra-button] { display: none !important; } }
 @media print { [data-cr="${uid}"] [data-ra-button] { display: none !important; } }`).join("\n"), [cols, uid, last]);
   return (

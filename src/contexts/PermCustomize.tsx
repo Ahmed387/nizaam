@@ -328,7 +328,7 @@ export function PermPart({ page, part, label, auto, group, children, className }
   return (
     <div className={`relative rounded-xl ${visible ? "ring-2 ring-emerald-400/60" : "ring-2 ring-dashed ring-rose-400/70"} ${className ?? ""}`} data-perm-part={key}>
       <div className={visible ? "" : "opacity-40 pointer-events-none select-none"} aria-hidden={!visible}><InPart.Provider value={inside}>{children}</InPart.Provider></div>
-      <button type="button" aria-pressed={visible} aria-label={`${visible ? "إخفاء" : "إظهار"} ${name} عن ${c.targetName}`} onClick={() => c.toggle(key, need)}
+      <button type="button" data-am-skip="" aria-pressed={visible} aria-label={`${visible ? "إخفاء" : "إظهار"} ${name} عن ${c.targetName}`} onClick={() => c.toggle(key, need)}
         className={`absolute -top-3 left-3 z-10 flex items-center gap-1 min-h-[32px] rounded-full px-3 text-xs font-extrabold shadow ${visible ? "bg-emerald-50 text-emerald-800 border border-emerald-300" : "bg-white text-rose-700 border border-rose-300"}`}>
         {visible ? <Eye className="w-3.5 h-3.5" aria-hidden="true" /> : <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />}
         {visible ? "ظاهر" : "مخفي — أظهره"}
@@ -424,7 +424,7 @@ function AutoTabInner({ page, value, label, as, children }: { page: string; valu
     return (
       <span className={`inline-flex items-center gap-0.5 rounded-md ${visible ? "" : "ring-2 ring-dashed ring-rose-400/70"}`} data-perm-part={key}>
         <span className={visible ? "" : "opacity-40"}>{children}</span>
-        <button type="button" aria-pressed={visible} aria-label={`${visible ? "إخفاء" : "إظهار"} ${name} عن ${c.targetName}`} onClick={() => c.toggle(key)}
+        <button type="button" data-am-skip="" aria-pressed={visible} aria-label={`${visible ? "إخفاء" : "إظهار"} ${name} عن ${c.targetName}`} onClick={() => c.toggle(key)}
           className={`inline-flex items-center justify-center w-7 h-7 rounded-full border ${visible ? "bg-emerald-50 text-emerald-700 border-emerald-300" : "bg-white text-rose-600 border-rose-300"}`}>
           {visible ? <Eye className="w-3.5 h-3.5" aria-hidden="true" /> : <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />}
         </button>

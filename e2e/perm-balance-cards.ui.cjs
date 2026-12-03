@@ -165,7 +165,9 @@ const sw = (page, verb, card) => page.getByRole("button", { name: `${verb} ${car
   const rows = save?.body.p_rows ?? [];
   check("الحفظ فتح «أرصدة الخزينة والأوعية» له", rows.some((r) => r.key === "treasury_balances.view" && r.allowed === true), JSON.stringify(rows).slice(0, 300));
   // the other cards were already hidden for him by their own default (no row needed); only one card was opened
-  check("مفيش كارت تاني اتفتح له غير كارت الرصيد", rows.filter((r) => /\.card_[a-z0-9]+\.view$/.test(r.key) && r.allowed === true).length === 1);
+  // the other cards follow «الخزينة» (open for him), so they are saved hidden; no card but the balance one is opened
+  check("الكروت التانية اتحفظت مخفية ومفيش كارت تاني اتفتح", rows.some((r) => /\.card_[a-z0-9]+\.view$/.test(r.key) && r.allowed === false)
+    && rows.filter((r) => /\.card_[a-z0-9]+\.view$/.test(r.key) && r.allowed === true).length <= 1);
   const e1 = db.calls.filter((c) => c.pageerror); if (e1.length) check("مفيش أخطاء في الصفحة (المالك)", false, e1.map((x) => x.pageerror).join(" | "));
   await ctx.close();
 

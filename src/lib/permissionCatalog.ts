@@ -271,13 +271,20 @@ export function pageForPath(pathname: string): CatalogPage | null {
   // exact route first; then the longest route the path starts with («/branch/x/invoices/123» → invoices)
   let best: CatalogPage | null = null;
   let bestLen = -1;
+  // several pages may share one route (the till: «الخزينة», «أرصدة الخزينة والأوعية», «تحويلات الفلوس»): the page named
+  // like the route's last part owns it (owner 2026-12-03: the till's cards / ⋮ items followed «تحويلات الفلوس»)
+  let exact: CatalogPage | null = null;
   for (const s of PERMISSION_CATALOG) for (const p of s.pages) {
     if (!p.route) continue;
     const base = p.route.replace(":branch", "[^/]+");
-    if (new RegExp("^" + base + "/?$").test(pathname)) return p;
+    if (new RegExp("^" + base + "/?$").test(pathname)) {
+      if (p.route.split("/").pop() === p.key) return p;
+      exact = exact ?? p;
+      continue;
+    }
     if (new RegExp("^" + base + "/").test(pathname) && p.route.length > bestLen) { best = p; bestLen = p.route.length; }
   }
-  return best;
+  return exact ?? best;
 }
 
 /** Plain search over pages, tabs and parts (labels and help). */
