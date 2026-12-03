@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { deleteEmployee } from "@/lib/employeeDelete";
 import { PermCard, autoButtons } from "@/contexts/PermCustomize";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -273,13 +274,11 @@ export default function AllEmployees() {
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
-    const { data, error } = await supabase.functions.invoke("admin-delete-employee", {
-      body: { employee_id: deleteTarget.id },
-    });
+    // owner 2026-12-03: a failed delete says why in Arabic; «تم الحذف» only once he is really gone
+    const r = await deleteEmployee(deleteTarget.id);
     setDeleting(false);
-    const errMsg = (data as any)?.error ?? error?.message;
-    if (errMsg) return toast.error(errMsg);
-    if ((data as any)?.warning) toast.warning((data as any).warning);
+    if (r.ok === false) { toast.error(r.error, { duration: 10000 }); load(); return; }
+    if (r.warning) toast.warning(r.warning);
     else toast.success("تم حذف الموظف نهائياً");
     setDeleteTarget(null);
     load();

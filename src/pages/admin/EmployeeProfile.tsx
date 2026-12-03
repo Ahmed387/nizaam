@@ -1,4 +1,5 @@
 import { ActionsMenu } from "@/components/table/ActionsMenu";
+import { deleteEmployee } from "@/lib/employeeDelete";
 import { useEffect, useState } from "react";
 import { PermCard } from "@/contexts/PermCustomize";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -235,12 +236,10 @@ export default function EmployeeProfile() {
   };
 
   const remove = async () => {
-    const { data, error } = await supabase.functions.invoke("admin-delete-employee", {
-      body: { employee_id: emp.id },
-    });
-    const errMsg = (data as any)?.error ?? error?.message;
-    if (errMsg) return toast.error(errMsg);
-    if ((data as any)?.warning) toast.warning((data as any).warning);
+    // owner 2026-12-03: a failed delete says why in Arabic; «تم الحذف» only once he is really gone
+    const r = await deleteEmployee(emp.id);
+    if (r.ok === false) { toast.error(r.error, { duration: 10000 }); load(); return; }
+    if (r.warning) toast.warning(r.warning);
     else toast.success("تم حذف الموظف نهائياً (مع حساب الدخول)");
     nav("/admin/employees");
   };
