@@ -301,7 +301,7 @@ export default function Treasury() {
     setPeriodLoading(true);
     try {
       const data = await fetchAllRows<PeriodTransaction>(() =>
-        applyFilters(supabase.from("treasury").select("id,type,payment_method,amount")).order("transaction_date").order("id"));
+        applyFilters(supabase.from("treasury").select("id,type,payment_method,amount,vessel_account_id")).order("transaction_date").order("id"));
       setPeriodRows(data);
     } finally { setPeriodLoading(false); }
     // opening balance = balance now − the net of EVERY movement from the period's first day on (no other filter applies)

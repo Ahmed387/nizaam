@@ -11,7 +11,7 @@ import { MetricHint } from "@/components/ui/MetricHint";
 import { PermCard } from "@/contexts/PermCustomize";
 import { PermTable } from "@/components/PermTable";
 import { VesselAccountsPdfDialog } from "./VesselAccountBalances";
-import { AccountLimitRow, AccountLimitTable, byAvailable } from "./AccountLimits";
+import { AccountLimitRow, AccountLimitTable, byAvailable, limitBind, vesselIcon, type AccountPeriod } from "./AccountLimits";
 import { usePeriodTotals, type PeriodTransaction, type TreasuryChannel, type TreasuryPick } from "./TreasuryMetricsGrid";
 
 /**
@@ -38,7 +38,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   const [accounts, setAccounts] = useState<VesselAccountRow[]>([]);
   const [usage, setUsage] = useState<AccountUsage[]>([]);
   const [methods, setMethods] = useState<PaymentMethodOption[]>([]);
-  const [fees, setFees] = useState<{ payment_method: string | null; amount: number; type: string }[] | null>(null);
+  const [fees, setFees] = useState<{ payment_method: string | null; amount: number; type: string; vessel_account_id?: string | null }[] | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [pdfOpen, setPdfOpen] = useState(false);
   /** owner 2026-12-02: closed = only the cash drawer; the arrow opens the other vessels */
@@ -55,7 +55,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
     let off = false;
     setFees(null);
     fetchAllRows<any>(() => {
-      let q: any = supabase.from("treasury").select("id,payment_method,amount,type").eq("is_fee", true).eq("branch_id", branchId);
+      let q: any = supabase.from("treasury").select("id,payment_method,amount,type,vessel_account_id").eq("is_fee", true).eq("branch_id", branchId);
       if (from) q = q.gte("transaction_date", from);
       if (to) q = q.lte("transaction_date", to);
       return q.order("id");
@@ -80,6 +80,24 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   // (2026-12-03: a second switch `expanded` that nothing ever turned on kept the card on one row whatever the button said)
   const rows = allOpen ? shown : (shown.length ? [shown.find((v) => v.method === "cash") ?? allShown[0]].filter(Boolean) : allShown.slice(0, 1));
   const usageById = useMemo(() => new Map(usage.map((u) => [u.id, u])), [usage]);
+  // each number's period (owner 2026-12-03): its own till rows in the filter, fees counted apart like the vessel row
+  const periodByAccount = useMemo(() => {
+    const out = new Map<string, AccountPeriod>();
+    const at = (id: string) => { let p = out.get(id); if (!p) { p = { income: 0, expense: 0, fee: 0, feeCount: 0 }; out.set(id, p); } return p; };
+    for (const r of periodRows) {
+      if (!r.vessel_account_id) continue;
+      const p = at(r.vessel_account_id);
+      if (r.type === "income") p.income += Number(r.amount) || 0; else p.expense += Number(r.amount) || 0;
+    }
+    for (const f of fees ?? []) {
+      if (!f.vessel_account_id) continue;
+      const p = at(f.vessel_account_id);
+      p.fee += f.type === "income" ? -Number(f.amount) : Number(f.amount);
+      p.feeCount += f.type === "income" ? -1 : 1;
+    }
+    return out;
+  }, [periodRows, fees]);
+  const emptyPeriod: AccountPeriod = { income: 0, expense: 0, fee: 0, feeCount: 0 };
   const toggle = (m: string) => setOpen((p) => { const n = new Set(p); if (n.has(m)) n.delete(m); else n.add(m); return n; });
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const cell = "px-2 py-2.5 text-center tabular-nums whitespace-nowrap";
@@ -95,7 +113,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
       return {
         "الوعاء": v.label.replace(/^حركة\s+/, ""), "صاحب الحساب": r.holder_name ?? "", "الرقم": r.account_number ?? "", "الرصيد": Number(r.balance),
         "الليميت اليومي": u?.daily_limit ?? "", "المُرسل اليوم": u ? Number(u.sent_today) : "", "الليميت الشهري": u?.monthly_limit ?? "", "المُرسل هذا الشهر": u ? Number(u.sent_month) : "",
-        "المتاح الآن": u ? (allowedNow(u) ?? "مفتوح") : "", "حالة الحساب": r.is_active ? "نشط" : "موقوف",
+        "المتاح الآن": u ? (limitBind(u).left ?? "مفتوح") : "", "حالة الحساب": r.is_active ? "نشط" : "موقوف",
       };
     }));
     return { vessels, accs };
@@ -191,7 +209,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                   </tr>
                   {!isOpen && list.length > 0 && (
                     <tr className="border-b border-border"><td colSpan={6} className="px-2 pb-2 pt-0 ps-9">
-                      <AccountLimitTable rows={list.map((r) => ({ key: r.vessel_account_id ?? `${v.method}-none`, holder: r.holder_name ?? "من غير حساب", number: r.account_number, active: r.is_active, usage: r.vessel_account_id ? usageById.get(r.vessel_account_id) : undefined }))} />
+                      <AccountLimitTable icon={vesselIcon(v.method, name)} rows={list.map((r) => ({ key: r.vessel_account_id ?? `${v.method}-none`, holder: r.holder_name ?? "من غير حساب", number: r.account_number, active: r.is_active, usage: r.vessel_account_id ? usageById.get(r.vessel_account_id) : undefined, balance: Number(r.balance), period: (r.vessel_account_id && periodByAccount.get(r.vessel_account_id)) || emptyPeriod }))} />
                     </td></tr>
                   )}
                   {isOpen && (
@@ -203,6 +221,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                             const acc = `${r.holder_name ?? "من غير حساب"}${r.account_number ? ` ${r.account_number}` : ""}`;
                             const key = r.vessel_account_id ?? `${v.method}-none`;
                             return <AccountLimitRow key={key} holder={r.holder_name ?? "من غير حساب"} number={r.account_number} balance={Number(r.balance)} usage={u}
+                              icon={vesselIcon(v.method, name)} period={(r.vessel_account_id && periodByAccount.get(r.vessel_account_id)) || emptyPeriod}
                               active={r.is_active} testId={`vessel-row-${key}`}
                               onPick={onPickAccount ? () => onPickAccount({ method: v.method, methodLabel: labels[v.method] ?? name, accountId: r.vessel_account_id, accountName: acc }) : undefined} />;
                           })}

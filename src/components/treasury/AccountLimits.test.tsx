@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { opsLine, AccountLimitRow, AccountLimitTable, LimitSummaryLine, byAvailable, limitBind, limitSummary, limitTone } from "./AccountLimits";
+import { opsLine, AccountLimitRow, AccountLimitTable, LimitSummaryLine, byAvailable, limitBind, limitSummary, limitTone, renewals, vesselIcon } from "./AccountLimits";
 import type { AccountUsage } from "@/lib/vesselAccounts";
 
 const u = (o: Partial<AccountUsage> = {}): AccountUsage => ({
   id: "a", payment_method: "vodafone", holder_name: "احمد ناصر", account_number: "0101", is_active: true,
-  daily_limit: 60000, monthly_limit: 200000, sent_today: 45000, sent_month: 120000, balance: 4210, ...o,
+  daily_limit: 60000, monthly_limit: 200000, sent_today: 45000, sent_month: 120000, balance: 100000, ...o,
 });
 
 describe("حدود الحسابات", () => {
@@ -57,7 +57,7 @@ describe("جدول الحسابات المختصر (الوعاء مقفول)", (
     expect(order).toEqual(["limit-row-0092", "limit-row-4488", "limit-row-8055", "limit-row-stop"]);
     const left = screen.getAllByTestId("limit-left").map((x) => [x.textContent, x.className.includes("text-destructive") ? "red" : x.className.includes("text-warning") ? "yellow" : "plain"]);
     expect(left.slice(0, 3)).toEqual([["60,000 ج.م", "plain"], ["15,000 ج.م", "yellow"], ["3,000 ج.م", "red"]]);
-    expect(screen.getAllByTestId("limit-row-4488")[0].textContent).toContain("4488..");
+    expect(screen.getAllByTestId("limit-row-4488")[0].textContent).toContain("01017144488");
   });
   it("مفيش ولا رقم له ليميت: مفيش جدول", () => {
     const { container } = render(<AccountLimitTable rows={[{ key: "1", holder: "x", usage: u({ daily_limit: null, monthly_limit: null }) }]} />);
@@ -71,12 +71,50 @@ describe("الحد اللي حاكم المتاح", () => {
     expect(limitBind(u({ sent_today: 20000, sent_month: 190000 }))).toMatchObject({ left: 10000, pct: 95, tone: "bad", note: "الحد الشهري هو الحاكم" });
     expect(limitBind(u({ sent_today: 60000 }))).toMatchObject({ left: 0, tone: "bad", note: "استُنفد حد اليوم — يعود غدًا" });
     expect(limitBind(u({ sent_today: 10000, sent_month: 200000 }))).toMatchObject({ left: 0, note: "استُنفد حد الشهر — يعود أول الشهر القادم" });
-    expect(limitBind(u({ daily_limit: null, monthly_limit: null }))).toMatchObject({ left: null, tone: "none" });
-    expect(limitBind(u({ daily_limit: null, sent_month: 50000 }))).toMatchObject({ left: 150000, note: null });
+    expect(limitBind(u({ daily_limit: null, monthly_limit: null, balance: null as any }))).toMatchObject({ left: null, tone: "none" });
+    expect(limitBind(u({ daily_limit: null, sent_month: 50000, balance: 500000 }))).toMatchObject({ left: 150000, note: null });
   });
-  it("الترتيب: من غير حد أولاً، ثم الأكبر متاحًا، والموقوف آخرًا", () => {
-    const rows = [{ k: "a", usage: u() }, { k: "b", usage: u({ daily_limit: null, monthly_limit: null }) }, { k: "c", usage: u({ sent_today: 0 }), active: false }, { k: "d", usage: u({ sent_today: 0 }) }];
+  it("الترتيب: الأكبر متاحًا أولاً، والموقوف آخرًا", () => {
+    const rows = [{ k: "a", usage: u() }, { k: "b", usage: u({ daily_limit: null, monthly_limit: null, balance: 90000 }) }, { k: "c", usage: u({ sent_today: 0 }), active: false }, { k: "d", usage: u({ sent_today: 0 }) }];
     expect(byAvailable(rows).map((r) => r.k)).toEqual(["b", "d", "a", "c"]);
+  });
+  it("المتاح لا يزيد عن رصيد الرقم (المالك: «ايوة»)", () => {
+    expect(limitBind(u({ balance: 900, sent_today: 57000, sent_month: 80000 }))).toMatchObject({ left: 900, by: "balance", tone: "bad", note: "رصيد الرقم هو الحاكم (900)" });
+    expect(limitBind(u({ balance: 12500 }))).toMatchObject({ left: 12500, by: "balance", tone: "warn" });
+    expect(limitBind(u({ balance: 0 }))).toMatchObject({ left: 0, by: "balance", tone: "bad", note: "رصيد الرقم صفر — لا يمكن الإرسال منه" });
+    expect(limitBind(u({ balance: -300 }))).toMatchObject({ left: 0 });
+    expect(limitBind(u({ balance: 20000 }))).toMatchObject({ left: 15000, by: "day", note: null });
+    expect(limitBind(u({ daily_limit: null, monthly_limit: null, balance: 5000 }))).toMatchObject({ left: 5000, by: "balance" });
+  });
+});
+
+describe("التجديد والأيقونة والحالة", () => {
+  it("اليوم عند منتصف الليل والشهر أول الشهر — بتوقيت القاهرة", () => {
+    // 2026-12-03 07:50 القاهرة = 05:50 UTC
+    expect(renewals(new Date("2026-12-03T05:50:00Z"))).toEqual({ day: "يتجدد عند منتصف الليل (بعد 16 ساعة)", month: "يتجدد أول يناير (بعد 29 يومًا)" });
+    // 23:30 القاهرة آخر يوم في الشهر
+    expect(renewals(new Date("2026-11-30T21:30:00Z"))).toEqual({ day: "يتجدد عند منتصف الليل (بعد 30 دقيقة)", month: "يتجدد أول ديسمبر (بعد يوم)" });
+    expect(renewals(new Date("2026-02-27T10:00:00Z")).month).toBe("يتجدد أول مارس (بعد يومين)");
+  });
+  it("أيقونة حسب نوع الوعاء", () => {
+    expect(vesselIcon("vodafone").displayName ?? vesselIcon("vodafone").name).not.toBe(vesselIcon("bank").displayName ?? vesselIcon("bank").name);
+    expect(vesselIcon("vodafone_cash")).toBe(vesselIcon("wallet"));
+    expect(vesselIcon("instapay")).not.toBe(vesselIcon("vodafone"));
+  });
+  it("كارت الرقم: الحالة والتجديد ودخل وخرج الفترة والعمولة", () => {
+    render(<AccountLimitRow holder="أحمد ناصر" number="01017144488" balance={12500} usage={u({ balance: 12500 })} active
+      period={{ income: 38000, expense: 45000, fee: 75, feeCount: 3 }} now={new Date("2026-12-03T05:50:00Z")} />);
+    expect(screen.getByTestId("account-state").textContent).toContain("شغّال");
+    expect(screen.getByTestId("renew-day").textContent).toContain("منتصف الليل");
+    expect(screen.getByTestId("renew-month").textContent).toContain("أول يناير");
+    expect(screen.getByTestId("account-period").textContent).toContain("38,000");
+    expect(screen.getByTestId("account-period").textContent).toContain("3 عملية");
+    expect(screen.getByTestId("allowed-now").textContent).toContain("12,500");
+    expect(screen.getByTestId("allowed-why").textContent).toContain("رصيد الرقم هو الحاكم");
+  });
+  it("الموقوف يظهر «موقوف»", () => {
+    render(<AccountLimitRow holder="منى" balance={0} usage={u()} active={false} />);
+    expect(screen.getByTestId("account-state").textContent).toContain("موقوف");
   });
 });
 

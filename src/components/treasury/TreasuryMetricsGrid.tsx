@@ -13,6 +13,8 @@ export interface PeriodTransaction {
   type: "income" | "expense" | string;
   payment_method: string | null;
   amount: number | string;
+  /** the number of the vessel the money went through (0244); lets the «الأوعية» card show each number's period */
+  vessel_account_id?: string | null;
 }
 
 export interface TreasuryChannel {
