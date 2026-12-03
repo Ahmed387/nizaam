@@ -39,9 +39,15 @@ export function PartyCombobox({ type, value, onChange, placeholder, branchId: br
   // Employees only — contacts are searched server-side through ContactLookup.
   const loadItems = useCallback(async () => {
     if (type !== "employee") { setItems([]); return; }
-    const { data } = await supabase.from("employees").select("id, name").order("name");
-    setItems((data ?? []).map((d: any) => ({ id: d.id, name: d.name })));
-  }, [type]);
+    // stopped employees are not offered (owner 2026-12-03); one already on the voucher keeps its name
+    const { data } = await supabase.from("employees").select("id, name").eq("is_active", true).order("name");
+    const list = (data ?? []).map((d: any) => ({ id: d.id, name: d.name }));
+    if (value && !list.some((x) => x.id === value)) {
+      const { data: one } = await supabase.from("employees").select("id, name").eq("id", value).maybeSingle();
+      if (one) list.push({ id: (one as any).id, name: `${(one as any).name} (موقوف)` });
+    }
+    setItems(list);
+  }, [type, value]);
 
   useEffect(() => { loadItems(); }, [loadItems]);
   // realtime على الجداول الحقيقية (contacts / employees) + حدث محلي فوري بعد الإضافة

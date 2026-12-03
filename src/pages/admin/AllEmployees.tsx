@@ -23,7 +23,7 @@ import { isTplRole, tplId, tplRole } from "@/lib/companyRoles";
 import { MANAGED_ROLES } from "@/lib/roles";
 import { formatEGP, formatDate } from "@/lib/format";
 import { toast } from "sonner";
-import { Plus, FileSpreadsheet, Users, UserCheck, UserX, Wallet, Pencil, Trash2, ClipboardCheck, Eye, EyeOff, CalendarRange, UserCircle, CalendarDays, Coins } from "lucide-react";
+import { Plus, FileSpreadsheet, Users, UserCheck, UserX, Wallet, Pencil, Trash2, ClipboardCheck, Eye, EyeOff, CalendarRange, UserCircle, CalendarDays, Coins, RotateCcw } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FinancialAmount } from "@/components/FinancialAmount";
 import AllAttendance from "./AllAttendance";
@@ -69,7 +69,8 @@ export default function AllEmployees() {
 
   const [search, setSearch] = useState("");
   const [branchFilter, setBranchFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  // owner 2026-12-03: a stopped employee shows nowhere but here, under «الموقوفين», until «إرجاع»
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("active");
   const [accessFilter, setAccessFilter] = useState<"all" | "with" | "without">("all");
   const [payFilter, setPayFilter] = useState<"all" | PayType>("all");
   const [payEdit, setPayEdit] = useState<{ payType: PayType; dailyWage: string }>({ payType: "monthly", dailyWage: "" });
@@ -271,6 +272,13 @@ export default function AllEmployees() {
 
 
 
+  const restore = async (r: any) => {
+    const { error } = await supabase.from("employees").update({ is_active: true }).eq("id", r.id);
+    if (error) return toast.error(error.message);
+    toast.success(`تم إرجاع «${r.name}» — يظهر الآن في كل أنحاء النظام ويستطيع الدخول`);
+    load();
+  };
+
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -338,11 +346,13 @@ export default function AllEmployees() {
           <div className="text-xs text-muted-foreground flex items-center gap-1"><Users className="w-3 h-3" /> إجمالي الموظفين</div>
           <div className="text-2xl font-bold mt-1">{stats.total}</div>
         </div></PermCard>
-        <PermCard label="النشطين"><div className="p-4 rounded-lg border bg-success/5 border-success/30">
+        <PermCard label="النشطين"><div role="button" tabIndex={0} aria-pressed={statusFilter === "active"} data-testid="emp-card-active" onClick={() => setStatusFilter("active")}
+          className={`p-4 rounded-lg border bg-success/5 border-success/30 cursor-pointer ${statusFilter === "active" ? "ring-2 ring-success" : ""}`}>
           <div className="text-xs text-success flex items-center gap-1"><UserCheck className="w-3 h-3" /> النشطين</div>
           <div className="text-2xl font-bold mt-1 text-success">{stats.active}</div>
         </div></PermCard>
-        <PermCard label="موقوفين"><div className="p-4 rounded-lg border bg-muted">
+        <PermCard label="موقوفين"><div role="button" tabIndex={0} aria-pressed={statusFilter === "inactive"} data-testid="emp-card-inactive" onClick={() => setStatusFilter(statusFilter === "inactive" ? "active" : "inactive")}
+          className={`p-4 rounded-lg border bg-muted cursor-pointer ${statusFilter === "inactive" ? "ring-2 ring-foreground/40" : ""}`}>
           <div className="text-xs text-muted-foreground flex items-center gap-1"><UserX className="w-3 h-3" /> موقوفين</div>
           <div className="text-2xl font-bold mt-1">{stats.inactive}</div>
         </div></PermCard>
@@ -357,6 +367,11 @@ export default function AllEmployees() {
         </div></PermCard>
       </div>
 
+      {statusFilter === "inactive" && (
+        <div role="status" data-testid="emp-inactive-note" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+          تعرض الآن <b>الموقوفين</b>: لا يظهرون في أي مكان آخر في النظام ولا يستطيعون الدخول. اضغط <b>«إرجاع»</b> بجانب الموظف ليعود كما كان.
+        </div>
+      )}
       <div className="flex gap-3 mb-4 flex-wrap">
         <Input placeholder="ابحث بالاسم أو الوظيفة أو التليفون" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-sm" />
         <Select value={branchFilter} onValueChange={setBranchFilter}>
@@ -369,9 +384,9 @@ export default function AllEmployees() {
         <Select value={statusFilter} onValueChange={(v: any) => setStatusFilter(v)}>
           <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">كل الحالات</SelectItem>
-            <SelectItem value="active">نشط</SelectItem>
-            <SelectItem value="inactive">موقوف</SelectItem>
+            <SelectItem value="active">النشطين</SelectItem>
+            <SelectItem value="inactive">الموقوفين</SelectItem>
+            <SelectItem value="all">الكل</SelectItem>
           </SelectContent>
         </Select>
         <Select value={accessFilter} onValueChange={(v: any) => setAccessFilter(v)}>
@@ -401,7 +416,16 @@ export default function AllEmployees() {
         columns={[
           { key: "name", header: "الاسم", align: "right", width: "14%", render: (r: any) => (
             <div className="text-right leading-tight">
-              <div><EmployeeLink id={r.id} name={r.name} /></div>
+              {/* a stopped employee: «إرجاع» on the name's own line (rows have one fixed height) */}
+              <div className="flex items-center gap-1.5 min-w-0">
+                {!r.is_active && (
+                  <button type="button" aria-label={`إرجاع ${r.name}`} title="إرجاع — يظهر في كل النظام ويستطيع الدخول" onClick={(e) => { e.stopPropagation(); restore(r); }}
+                    className="shrink-0 inline-flex items-center gap-1 rounded-md border border-success/40 bg-success/10 px-1.5 py-0.5 text-xs font-bold text-success hover:bg-success/20">
+                    <RotateCcw className="w-3 h-3" /> إرجاع
+                  </button>
+                )}
+                <span className="min-w-0 truncate"><EmployeeLink id={r.id} name={r.name} /></span>
+              </div>
               <div className="text-xs text-muted-foreground mt-0.5">{r.job_title}</div>
             </div>
           )},

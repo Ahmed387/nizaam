@@ -63,7 +63,7 @@ export default function BranchProfile() {
       { data: rets },
     ] = await Promise.all([
       supabase.from("branches").select("*").eq("id", branchId).maybeSingle(),
-      supabase.from("employees").select("*").eq("branch_id", branchId).order("name"),
+      supabase.from("employees").select("*").eq("branch_id", branchId).eq("is_active", true).order("name"),
       fetchAllRows<any>(() => supabase.from("products").select("*").eq("branch_id", branchId).is("archived_at", null).order("quantity").order("id")).then((data) => ({ data })),
       fetchAllRows<any>(() => supabase.from("invoices").select("*").eq("branch_id", branchId).order("created_at", { ascending: false }).order("id")).then((data) => ({ data })),
       fetchAllRows<any>(() => supabase.from("shipments").select("*, contacts:contact_id(name)").eq("branch_id", branchId).eq("status", "active").order("arrival_date", { ascending: false }).order("id")).then((data) => ({ data })),

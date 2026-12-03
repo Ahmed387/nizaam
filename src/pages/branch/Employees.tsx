@@ -77,6 +77,7 @@ export default function Employees() {
       .from("employees")
       .select("*")
       .eq("branch_id", branchId)
+      .eq("is_active", true) // stopped employees only under «الموقوفين» in the company employees page (owner 2026-12-03)
       .order("created_at", { ascending: false });
     setRows(data ?? []);
     setLoading(false);

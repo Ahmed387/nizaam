@@ -95,7 +95,7 @@ export function EmployeesPermissions() {
       supabase.from("user_roles").select("user_id, role").eq("tenant_id", tenantId),
       supabase.from("branch_users").select("user_id, branch_id, access_level, full_access, branch_role, branch_template"),
       (supabase.from("branches") as any).select("id, name").eq("tenant_id", tenantId).eq("is_system", false).order("name"),
-      supabase.from("employees").select("id, user_id").eq("tenant_id", tenantId).not("user_id", "is", null),
+      supabase.from("employees").select("id, user_id, is_active").eq("tenant_id", tenantId).not("user_id", "is", null),
       supabase.from("role_permissions" as any).select("role, permission_key, allowed").eq("tenant_id", tenantId),
       supabase.from("permission_templates" as any).select("id, name, base_role, perms").order("name"),
       supabase.from("user_permissions" as any).select("user_id, permission_key, allowed").eq("tenant_id", tenantId),
@@ -113,7 +113,16 @@ export function EmployeesPermissions() {
     const ocount: Record<string, number> = {};
     ((ups.data ?? []) as any[]).forEach((r) => (ocount[r.user_id] = (ocount[r.user_id] ?? 0) + 1));
     const ownerId = (tenant as any)?.owner_user_id;
+    // a stopped employee (every employee row of his login stopped, and no active partner link) is not listed
+    // here — he shows only under «الموقوفين» in the employees page until «إرجاع» (owner 2026-12-03)
+    const { data: puAll } = await supabase.from("partner_users" as any).select("user_id, is_active").eq("tenant_id", tenantId);
+    const empRows = (emps.data ?? []) as any[];
+    const stopped = (uid: string) => {
+      const mine = empRows.filter((e) => e.user_id === uid);
+      return mine.length > 0 && !mine.some((e) => e.is_active !== false) && !((puAll ?? []) as any[]).some((p) => p.user_id === uid && p.is_active !== false);
+    };
     setPeople(((profs.data ?? []) as any[]).filter((u) => {
+      if (stopped(u.id)) return false;
       const rs = rmap[u.id] ?? [];
       if (u.id === user?.id || u.id === ownerId || rs.some((r) => NEVER_MANAGED.includes(r))) return false;
       // managers and partners are changed by the owner only
