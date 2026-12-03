@@ -2,7 +2,7 @@ import { useCardLabels } from "@/components/table/MobileCards";
 import { useMemo, Fragment, forwardRef, ReactNode, Ref, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ExcelLayer, FilterBar, type ServerAdapter } from "@/components/table/ExcelFilter";
 import { ColumnResizeLayer } from "@/components/table/ColumnResize";
-import { isActive, parseCell, type CellKind } from "@/lib/tableFilter";
+import { isActive, isSummable, parseCell, type CellKind } from "@/lib/tableFilter";
 import { findFoldGroups, moveKey, notifyTableFeatures, onLayoutApplied, setTableFeatures, type TableFeatures } from "@/components/table/tableFeatures";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -251,7 +251,8 @@ function DataTableInner<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupCol, groupText, visibleRows]);
   // each group's title: how many of its rows are shown (the Excel filters hide rows) and the totals of its amount columns
-  const sumCols = columns.filter((c) => !c.key.startsWith("__fold_") && (c.total === true || (c.numeric && c.total !== false)));
+  // the same rule as the Excel totals row: a balance («الرصيد بعد الحركة») is never added up; signed amounts add as signed
+  const sumCols = columns.filter((c) => !c.key.startsWith("__fold_") && (c.total === true || (c.numeric && c.total !== false && isSummable(String(c.header), "number", [{ text: "1", blank: false }]))));
   useLayoutEffect(() => {
     if (!groups || !tableEl) return;
     const idx = sumCols.map((c) => ({ c, i: cellIndex(c.key) })).filter((x) => x.i >= 0);
