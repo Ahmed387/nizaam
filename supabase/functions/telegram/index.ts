@@ -48,7 +48,7 @@ async function fonts() {
   if (fontCache) return fontCache;
   const get = async (u: string) => {
     const r = await fetch(u);
-    if (!r.ok) throw new Error(`غير قادر أجيب الخط (${r.status})`);
+    if (!r.ok) throw new Error(`تعذّر تحميل الخط (${r.status})`);
     return new Uint8Array(await r.arrayBuffer());
   };
   const [regular, bold] = await Promise.all([get(FONT_URLS.regular), get(FONT_URLS.bold)]);
@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
   const token: string | null = bot?.token ?? null;
 
   const tg = async (method: string, body: unknown): Promise<any> => {
-    if (!token) throw new Error("بوت التليجرام غير متجهز");
+    if (!token) throw new Error("بوت تليجرام غير مُجهَّز");
     for (let i = 0; i < 2; i++) {
       const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
     }
   };
   const tgFile = async (chat: number, name: string, bytes: Uint8Array, caption?: string) => {
-    if (!token) throw new Error("بوت التليجرام غير متجهز");
+    if (!token) throw new Error("بوت تليجرام غير مُجهَّز");
     const form = new FormData();
     form.append("chat_id", String(chat));
     form.append("document", new Blob([bytes as unknown as BlobPart], { type: "application/pdf" }), name);
@@ -117,22 +117,22 @@ Deno.serve(async (req) => {
           chat_id: chat, parse_mode: "HTML",
           text: res?.ok
             ? (res.group
-                ? `✅ هذا المجموعة تم ربطه بشركة <b>${company}</b>.\nأي فاتورة إلكترونية أو إشعار دائن / مدين يتقبل على المنظومة سينقص هنا، وكل الذي في المجموعة يراه.`
-                : `✅ تم ربط تليجرامك بشركة <b>${company}</b>.\nسيصلك هنا تقرير النشاط اليومي (ولو لا توجد مجموعة، الفواتير الإلكترونية أيضاً).`)
-            : res?.reason === "need_group" ? `هذا الكود لربط مجموعة، لا في محادثة خاصة. اكتبه داخل المجموعة هكذا: /link ${m.code}`
-            : res?.reason === "need_private" ? "هذا الكود لتليجرامك الشخصي، غير للمجموعة. أرسله للبوت في محادثة خاصة (غير في المجموعة)."
-            : res?.reason === "too_many" ? "تم إرساله أكواد خطأ كثير. انتظر ساعة، وبعدين أنشئ كود جديد من صفحة الربط وابعته."
-            : "هذا الكود خطأ أو انتهى (الكود نشط 15 دقيقة ولمرة واحدة). أنشئ كود جديد من صفحة الربط في النظام وابعته هنا.",
+                ? `✅ تم ربط هذه المجموعة بشركة <b>${company}</b>.\nستصل هنا كل فاتورة إلكترونية أو إشعار دائن / مدين يُقبل على المنظومة، ويراها كل من في المجموعة.`
+                : `✅ تم ربط تليجرامك بشركة <b>${company}</b>.\nسيصلك هنا تقرير النشاط اليومي (وإن لم توجد مجموعة، فالفواتير الإلكترونية أيضاً).`)
+            : res?.reason === "need_group" ? `هذا الكود لربط مجموعة، لا لمحادثة خاصة. اكتبه داخل المجموعة هكذا: /link ${m.code}`
+            : res?.reason === "need_private" ? "هذا الكود لتليجرامك الشخصي، لا للمجموعة. أرسله إلى البوت في محادثة خاصة (لا في المجموعة)."
+            : res?.reason === "too_many" ? "أُرسلت أكواد خاطئة كثيرة. انتظر ساعة، ثم أنشئ كودًا جديدًا من صفحة الربط وأرسله."
+            : "هذا الكود خاطئ أو منتهٍ (الكود صالح 15 دقيقة ولمرة واحدة). أنشئ كودًا جديدًا من صفحة الربط في النظام وأرسله هنا.",
         });
       } else if (m === "bare") {
         await tg("sendMessage", {
           chat_id: chat, parse_mode: "HTML",
           text: isGroup
             ? "👋 لربط هذه المجموعة: افتح النظام ← الإعدادات ← «صاحب الشركة وتليجرام» ← «اربط المجموعة»، ثم اكتب هنا:\n<code>/link الكود</code>\n(الكود 6 أرقام ظاهر في الصفحة)"
-            : "👋 أهلاً! أرسل لي هنا <b>الكود</b> الذي ظاهر في صفحة الربط في النظام (6 أرقام) وخلاص.\nمكانه: الإعدادات ← «صاحب الشركة وتليجرام» ← «اربط تليجرامك».",
+            : "👋 أهلاً! أرسل لي هنا <b>الكود</b> الظاهر في صفحة الربط في النظام (6 أرقام) فقط.\nمكانه: الإعدادات ← «صاحب الشركة وتليجرام» ← «اربط تليجرامك».",
         });
       } else if (!isGroup) {
-        await tg("sendMessage", { chat_id: chat, text: "هذا البوت للتنبيهات فقط. لو تريد تربط: أرسل لي الكود (6 أرقام) الذي ظاهر في النظام ← الإعدادات ← «صاحب الشركة وتليجرام»." });
+        await tg("sendMessage", { chat_id: chat, text: "هذا البوت للتنبيهات فقط. للربط: أرسل لي الكود (6 أرقام) الظاهر في النظام ← الإعدادات ← «صاحب الشركة وتليجرام»." });
       }
     } catch (e) { console.error("webhook", errText(e)); }
     return json({ ok: true });
@@ -204,7 +204,7 @@ Deno.serve(async (req) => {
     if (!chat && !group) return json({ ok: false, error: "تليجرام غير مربوط بعد" });
     try {
       if (chat) await tg("sendMessage", { chat_id: chat, text: "👋 رسالة تجربة من النظام — تليجرامك الشخصي مربوط (هنا التقرير اليومي)." });
-      if (group) await tg("sendMessage", { chat_id: group, text: "👋 رسالة تجربة من النظام — المجموعة مربوط (هنا الفواتير الإلكترونية)." });
+      if (group) await tg("sendMessage", { chat_id: group, text: "👋 رسالة تجربة من النظام — المجموعة مربوطة (هنا الفواتير الإلكترونية)." });
       await admin.rpc("tg_record_send", { p_tenant: tenants[0], p_ok: true, p_error: null, p_what: "تجربة" });
       return json({ ok: true });
     } catch (e) {
@@ -264,7 +264,7 @@ Deno.serve(async (req) => {
     for (const it of (items ?? []) as DocPayload[]) {
       try {
         if (it.skip || !it.chat) {
-          await admin.rpc("tg_doc_mark", { p_id: it.id, p_state: "skipped", p_error: it.why ?? (it.chat ? null : "المجموعة غير مربوط") });
+          await admin.rpc("tg_doc_mark", { p_id: it.id, p_state: "skipped", p_error: it.why ?? (it.chat ? null : "المجموعة غير مربوطة") });
           skipped++;
           continue;
         }
@@ -315,9 +315,9 @@ Deno.serve(async (req) => {
 });
 
 function tgError(desc: string): string {
-  if (/blocked by the user/i.test(desc)) return "صاحب الشركة إغلاق البوت على تليجرام — يفتحه ويدوس Start";
-  if (/chat not found|kicked|not a member/i.test(desc)) return "الشات أو المجموعة غير موجود أو البوت تمت إزالته منه — اربط من جديد";
-  if (/Unauthorized/i.test(desc)) return "مفتاح البوت خطأ أو تم تغييره";
+  if (/blocked by the user/i.test(desc)) return "أغلق صاحب الشركة البوت على تليجرام — ليفتحه ويضغط Start";
+  if (/chat not found|kicked|not a member/i.test(desc)) return "المحادثة أو المجموعة غير موجودة أو أُزيل البوت منها — اربط من جديد";
+  if (/Unauthorized/i.test(desc)) return "مفتاح البوت خاطئ أو تم تغييره";
   return desc;
 }
 

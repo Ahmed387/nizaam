@@ -59,7 +59,7 @@ export async function buildReportPdf(lib: any, fontkit: any, fonts: { regular: U
   textR(r.company, RIGHT - 10, y - 38, reg, 10, muted);
   y -= 58;
   const t = r.totals ?? {};
-  para(`${t.users ?? 0} مستخدم دخلوا — ${t.documents ?? 0} مستند جديد — ${t.sales_n ?? 0} فاتورة بيع بإجمالي ${money(t.sales_total)} — ${t.cancels ?? 0} إلغاء — ${t.edits ?? 0} تعديل`, reg, 10, ink);
+  para(`${t.users ?? 0} مستخدم دخلوا النظام — ${t.documents ?? 0} مستند جديد — ${t.sales_n ?? 0} فاتورة بيع بإجمالي ${money(t.sales_total)} — ${t.cancels ?? 0} إلغاء — ${t.edits ?? 0} تعديل`, reg, 10, ink);
   y -= 6;
 
   // columns of the movements table (right to left)

@@ -106,7 +106,7 @@ export function etaMessage(d: EtaPending, appUrl?: string): string {
   }
   if ((d.type_name ?? "").toUpperCase() === "I") {
     out.push(d.matched_number ? `في النظام: ✅ مربوطة بفاتورة شراء ${esc(d.matched_number)}`
-      : d.match_mode === "ignore" ? "في النظام: غير فاتورة شراء" : "في النظام: ⚠️ غير مسجلة لدينا بعد");
+      : d.match_mode === "ignore" ? "في النظام: ليست فاتورة شراء" : "في النظام: ⚠️ غير مسجلة لدينا بعد");
   }
   if (appUrl) out.push(`<a href="${esc(appUrl)}/admin/eta-invoices/${esc(d.id)}">افتحها في النظام</a>`);
   return out.join("\n");
