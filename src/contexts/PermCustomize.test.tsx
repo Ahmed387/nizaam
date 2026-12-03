@@ -27,7 +27,13 @@ function q(table: string) {
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: (t: string) => q(t), rpc: (...a: unknown[]) => rpc(...a) } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-import { PermCustomizeProvider, PermPart } from "./PermCustomize";
+import { PermCustomizeProvider, PermNeed, PermPart } from "./PermCustomize";
+
+/** «حفظ» opens the summary first (owner 2026-12-03); «تأكيد الحفظ» saves. */
+async function saveAndConfirm() {
+  fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+  fireEvent.click(await screen.findByRole("button", { name: "تأكيد الحفظ" }));
+}
 
 const Page = () => (
   <>
@@ -72,7 +78,7 @@ describe("PermPart — customize on the page (owner)", () => {
     fireEvent.click(screen.getByRole("button", { name: "راجعها بعينه" }));
     expect(screen.queryByText("كارت رصيد الخزينة")).toBeNull();
     expect(screen.getByText("كارت مبيعات اليوم")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    await saveAndConfirm();
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_user_permissions", {
       p_user: "u2",
       p_rows: [{ key: "part.dashboard.sales_month.view", allowed: false }, { key: "part.dashboard.till_balance.view", allowed: false }],
@@ -93,7 +99,7 @@ describe("per-branch customize («هذا الفرع فقط»)", () => {
     show("/branch/b1/dashboard?perm_for=u2&perm_scope=branch");
     expect(await screen.findByRole("radio", { name: "هذا الفرع فقط" })).toHaveAttribute("aria-checked", "true");
     fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزينة عن mohayassr07/ }));
-    fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    await saveAndConfirm();
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_user_permissions", {
       p_user: "u2",
       p_rows: [{ key: "part.dashboard.sales_month.view", allowed: false }, { key: "part.dashboard.till_balance.view", allowed: false, branch: "b1" }],
@@ -104,7 +110,7 @@ describe("per-branch customize («هذا الفرع فقط»)", () => {
     show("/branch/b1/dashboard?perm_for=u2&perm_scope=branch");
     fireEvent.click(await screen.findByRole("radio", { name: "كل الفروع" }));
     fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزينة عن mohayassr07/ }));
-    fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    await saveAndConfirm();
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_user_permissions", {
       p_user: "u2",
       p_rows: [{ key: "part.dashboard.sales_month.view", allowed: false }, { key: "part.dashboard.till_balance.view", allowed: false }],
@@ -120,7 +126,7 @@ describe("customize a whole role on the page (owner 2026-10-25)", () => {
     expect(await screen.findByText(/تضبط دور «cashier» — يتم تطبيق على كل الموظفين الذين عليه/)).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "هذا الفرع فقط" })).toBeNull(); // a role is for every branch
     fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزينة عن cashier/ }));
-    fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    await saveAndConfirm();
     await waitFor(() => expect(writes.find((w) => w.table === "role_permissions")).toMatchObject({
       op: "upsert", rows: [{ tenant_id: "t1", role: "cashier", permission_key: "part.dashboard.till_balance.view", allowed: false }],
     }));
@@ -130,7 +136,7 @@ describe("customize a whole role on the page (owner 2026-10-25)", () => {
     show("/branch/b1/dashboard?perm_role=tpl:tp1");
     expect(await screen.findByText(/تضبط دور «مندوب مبيعات»/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزينة عن مندوب مبيعات/ }));
-    fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    await saveAndConfirm();
     await waitFor(() => expect(writes.find((w) => w.table === "permission_templates")).toMatchObject({ op: "update", x: { perms: { "part.dashboard.till_balance.view": false } } }));
   });
 
@@ -143,3 +149,35 @@ describe("customize a whole role on the page (owner 2026-10-25)", () => {
   });
 });
 
+
+describe("save summary and linked balance cards (owner 2026-12-03)", () => {
+  beforeEach(() => { auth.isAdmin = true; auth.isOwner = true; rpc.mockReset(); rpc.mockResolvedValue({ data: 1, error: null }); sessionStorage.clear(); });
+
+  it("«حفظ» shows what will be shown / hidden and the changes; «الرجوع للتعديل» saves nothing", async () => {
+    show("/branch/b1/dashboard?perm_for=u2");
+    fireEvent.click(await screen.findByRole("button", { name: /إخفاء رصيد الخزينة عن mohayassr07/ }));
+    fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    const dlg = await screen.findByTestId("perm-save-summary");
+    expect(dlg).toHaveTextContent("حفظ ما سيظهر لـ mohayassr07");
+    expect(screen.getByRole("region", { name: "سيظهر" })).toHaveTextContent("مبيعات اليوم");
+    expect(screen.getByRole("region", { name: "سيختفي" })).toHaveTextContent(/رصيد الخزينة.*مبيعات الشهر|مبيعات الشهر.*رصيد الخزينة/);
+    expect(screen.getByRole("region", { name: "ما تغير" })).toHaveTextContent(/رصيد الخزينة: ظاهر ← مخفي/);
+    fireEvent.click(screen.getByRole("button", { name: "الرجوع للتعديل" }));
+    await waitFor(() => expect(screen.queryByTestId("perm-save-summary")).toBeNull());
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("a card that needs «أرصدة الخزينة والأوعية» has ONE switch: showing it opens the permission too", async () => {
+    render(<MemoryRouter initialEntries={["/branch/b1/dashboard?perm_for=u2"]}><PermCustomizeProvider>
+      <PermNeed perm="treasury_balances.view"><PermPart page="dashboard" part="sales_today" label="كارت الرصيد"><div>كارت الرصيد</div></PermPart></PermNeed>
+    </PermCustomizeProvider></MemoryRouter>);
+    // the cashier has no treasury_balances.view: the card shows hidden even though the card itself has no rule
+    fireEvent.click(await screen.findByRole("button", { name: /إظهار .* عن mohayassr07/ }));
+    expect(screen.getByRole("button", { name: /إخفاء .* عن mohayassr07/ })).toBeInTheDocument();
+    await saveAndConfirm();
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_user_permissions", {
+      p_user: "u2",
+      p_rows: [{ key: "part.dashboard.sales_month.view", allowed: false }, { key: "treasury_balances.view", allowed: true }],
+    }));
+  });
+});

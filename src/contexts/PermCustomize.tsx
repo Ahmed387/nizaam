@@ -7,7 +7,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { AppRole, DEFAULT_ROLE_PERMISSIONS, ROLE_LABELS } from "@/lib/roles";
 import { PERMISSION_CATALOG, PagePart, pageForPath, partKey } from "@/lib/permissionCatalog";
-import { Overrides, RolePerms, effective, fromRows, setOverride, toRows } from "@/lib/permissionModel";
+import { Overrides, RolePerms, effective, fromRows, keyLabel, toRows } from "@/lib/permissionModel";
+import { linkedToggle, partShown, saveSummary } from "@/lib/permSaveSummary";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { rpcErrorText } from "@/lib/rpcError";
 import { CompanyRole, isTplRole, tplId, withCompanyRole } from "@/lib/companyRoles";
 
@@ -17,13 +19,13 @@ import { CompanyRole, isTplRole, tplId, withCompanyRole } from "@/lib/companyRol
  * («الفرع ده بس») or for every branch («كل الفروع»). «شوفها بعينه» shows the page as he will see it.
  * Owner / manager only; saving goes through save_user_permissions (migration 0114).
  */
-type Meta = { page: string; part: string; info?: PagePart; label?: string };
+type Meta = { page: string; part: string; info?: PagePart; label?: string; need?: string };
 interface Customize {
   active: boolean;
   preview: boolean;
   targetName: string;
-  isVisible: (key: string) => boolean;
-  toggle: (key: string) => void;
+  isVisible: (key: string, need?: string) => boolean;
+  toggle: (key: string, need?: string) => void;
   register: (key: string, meta: Meta) => () => void;
 }
 
@@ -113,23 +115,22 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
 
   const active = allowed && !!state && state.key === targetKey;
   const writeBranch = !roleMode && scopeBranch && urlBranch ? urlBranch : null;
-  const isVisible = useCallback((key: string) => (state ? effective(state.roles, state.rolePerms, state.draft, key, urlBranch) : true), [state, urlBranch]);
-  const toggle = useCallback((key: string) => setState((s) => {
-    if (!s) return s;
-    const now = effective(s.roles, s.rolePerms, s.draft, key, urlBranch);
-    let d = setOverride(s.roles, s.rolePerms, s.draft, key, !now, writeBranch);
-    // «كل الفروع» on a branch page: a branch-only rule for this box would still win here, so it goes
-    if (!writeBranch && urlBranch) { d = { ...d }; delete d[`${key}@${urlBranch}`]; }
-    return { ...s, draft: d };
-  }), [urlBranch, writeBranch]);
+  // a box inside <PermNeed perm> is shown only when that permission is open too — ONE switch for both (2026-12-03)
+  const isVisible = useCallback((key: string, need?: string) => (state ? partShown(state.roles, state.rolePerms, state.draft, key, need, urlBranch) : true), [state, urlBranch]);
+  const siblingsOf = (need?: string) => (need ? Array.from(registry.current.entries()).filter(([, m]) => m.need === need).map(([k]) => k) : []);
+  const toggle = useCallback((key: string, need?: string) => setState((s) =>
+    (s ? { ...s, draft: linkedToggle({ roles: s.roles, rolePerms: s.rolePerms, draft: s.draft, key, need, branch: urlBranch, writeBranch, siblings: siblingsOf(need) }) } : s)), [urlBranch, writeBranch]);
+  // names of every box met while setting him up (also on pages left since), for the summary before saving
+  const labels = useRef(new Map<string, string>());
   const register = useCallback((key: string, meta: Meta) => {
     registry.current.set(key, meta);
+    labels.current.set(key, meta.info?.label ?? meta.label ?? meta.part);
     bump((n) => n + 1);
     return () => { registry.current.delete(key); bump((n) => n + 1); };
   }, []);
 
   const parts = Array.from(registry.current.entries());
-  const hiddenCount = parts.filter(([k]) => !isVisible(k)).length;
+  const hiddenCount = parts.filter(([k, m]) => !isVisible(k, m.need)).length;
   const dirty = !!state && JSON.stringify(state.draft) !== JSON.stringify(state.saved);
 
   const exit = () => {
@@ -174,12 +175,23 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
   const setAll = (visible: boolean | null) => setState((s) => {
     if (!s) return s;
     let d = { ...s.draft };
-    parts.forEach(([k]) => {
-      if (visible === null) { delete d[k]; if (urlBranch) delete d[`${k}@${urlBranch}`]; }
-      else d = setOverride(s.roles, s.rolePerms, d, k, visible, writeBranch);
+    parts.forEach(([k, m]) => {
+      if (visible === null) {
+        [k, m.need].forEach((x) => { if (!x) return; delete d[x]; if (urlBranch) delete d[`${x}@${urlBranch}`]; });
+      } else if (!partShown(s.roles, s.rolePerms, d, k, m.need, urlBranch)) {
+        d = linkedToggle({ roles: s.roles, rolePerms: s.rolePerms, draft: d, key: k, need: m.need, branch: urlBranch, writeBranch, siblings: siblingsOf(m.need) });
+      }
     });
     return { ...s, draft: d };
   });
+  // «حفظ» first shows what he will see (owner 2026-12-03 «يظهر شاشة يقول انت هتظهر للموظف كذا»)
+  const [confirm, setConfirm] = useState<null | { andExit: boolean }>(null);
+  const summary = state && confirm ? saveSummary({
+    roles: state.roles, rolePerms: state.rolePerms, saved: state.saved, draft: state.draft, branch: urlBranch,
+    parts: parts.map(([k, m]) => ({ key: k, label: m.info?.label ?? m.label ?? m.part, need: m.need })),
+    labelOf: (k) => labels.current.get(k) ?? keyLabel(k),
+  }) : null;
+  const branchName = (id: string | null) => (id ? branches.find((b: any) => b.id === id)?.name ?? "فرع" : null);
 
   const value = useMemo<Customize>(() => ({ active, preview, targetName: state?.name ?? "", isVisible, toggle, register }), [active, preview, state?.name, isVisible, toggle, register]);
   const pages = PERMISSION_CATALOG.flatMap((s) => s.pages.map((p) => ({ ...p, section: s.label }))).filter((p) => p.route);
@@ -216,8 +228,8 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
             <button type="button" aria-pressed={preview} onClick={() => setPreview((v) => !v)} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800">{preview ? "أعد الأزرار" : "راجعها بعينه"}</button>
             <button type="button" onClick={() => setAll(true)} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800">أظهر الكل</button>
             <button type="button" onClick={() => setAll(null)} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800"><RotateCcw className="w-3.5 h-3.5 inline ml-1" aria-hidden="true" />أعده للقالب</button>
-            <button type="button" disabled={saving || !dirty} onClick={() => save(false)} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800 disabled:opacity-50">حفظ</button>
-            <button type="button" disabled={saving} onClick={() => (dirty ? save(true) : exit())} className="min-h-[34px] rounded-lg bg-white text-slate-900 px-3 font-extrabold disabled:opacity-50">
+            <button type="button" disabled={saving || !dirty} onClick={() => setConfirm({ andExit: false })} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800 disabled:opacity-50">حفظ</button>
+            <button type="button" disabled={saving} onClick={() => (dirty ? setConfirm({ andExit: true }) : exit())} className="min-h-[34px] rounded-lg bg-white text-slate-900 px-3 font-extrabold disabled:opacity-50">
               {saving ? <Loader2 className="w-4 h-4 animate-spin inline" /> : <Save className="w-4 h-4 inline ml-1" aria-hidden="true" />} {dirty ? "حفظ وخروج" : "خروج"}
             </button>
           </div>
@@ -225,9 +237,9 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
             <div className="flex flex-wrap items-center gap-2 px-4 pb-2.5 text-xs">
               <span className="text-slate-300">أجزاء غير باينة الآن:</span>
               {offscreen.map(([k, m]) => {
-                const v = isVisible(k);
+                const v = isVisible(k, m.need);
                 return (
-                  <button key={k} type="button" aria-pressed={v} onClick={() => toggle(k)}
+                  <button key={k} type="button" aria-pressed={v} onClick={() => toggle(k, m.need)}
                     className={`min-h-[32px] rounded-full px-3 font-bold border ${v ? "bg-emerald-500/20 border-emerald-400 text-emerald-100" : "bg-transparent border-rose-400 text-rose-200"}`}>
                     {m.info ? `${m.info.kind}: ${m.info.label}` : (m.label ?? m.part)} — {v ? "ظاهر ✓" : "مخفي"}
                   </button>
@@ -236,6 +248,45 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
             </div>
           )}
         </div>
+      )}
+      {summary && (
+        <Dialog open onOpenChange={(o) => { if (!o) setConfirm(null); }}>
+          <DialogContent dir="rtl" overlayClassName="z-[70]" className="z-[70] max-w-lg max-h-[85vh] overflow-y-auto" data-testid="perm-save-summary">
+            <DialogHeader>
+              <DialogTitle>{roleMode ? <>حفظ دور «{state!.name}»</> : <>حفظ ما سيظهر لـ {state!.name}</>}</DialogTitle>
+              <DialogDescription>
+                {roleMode ? "يتم تطبيقه على كل الموظفين الذين عليه." : writeBranch ? `في ${branchName(writeBranch)} فقط.` : "في كل الفروع."} راجع القائمة قبل التأكيد.
+              </DialogDescription>
+            </DialogHeader>
+            {summary.changed.length > 0 && (
+              <section aria-label="ما تغير" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+                <h3 className="font-extrabold mb-1">ما تغير منذ آخر حفظ ({summary.changed.length})</h3>
+                <ul className="space-y-1">
+                  {summary.changed.map((c, i) => (
+                    <li key={i}>✏️ {c.label}{c.branch ? ` — ${branchName(c.branch)}` : ""}: <b>{c.from ? "ظاهر" : "مخفي"}</b> ← <b className={c.to ? "text-emerald-700" : "text-rose-700"}>{c.to ? "ظاهر" : "مخفي"}</b></li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {parts.length > 0 && (
+              <div className="grid gap-3 sm:grid-cols-2 text-sm">
+                <section aria-label="سيظهر" className="rounded-lg border border-emerald-300 bg-emerald-50 p-3">
+                  <h3 className="font-extrabold mb-1 text-emerald-800">✅ سيظهر في هذه الصفحة ({summary.show.length})</h3>
+                  {summary.show.length ? <ul className="space-y-0.5">{summary.show.map((x, i) => <li key={i}>{x}</li>)}</ul> : <p className="text-muted-foreground">لا شيء</p>}
+                </section>
+                <section aria-label="سيختفي" className="rounded-lg border border-rose-300 bg-rose-50 p-3">
+                  <h3 className="font-extrabold mb-1 text-rose-800">🚫 سيختفي في هذه الصفحة ({summary.hide.length})</h3>
+                  {summary.hide.length ? <ul className="space-y-0.5">{summary.hide.map((x, i) => <li key={i}>{x}</li>)}</ul> : <p className="text-muted-foreground">لا شيء</p>}
+                </section>
+              </div>
+            )}
+            <DialogFooter className="gap-2 sm:gap-2">
+              <button type="button" onClick={() => setConfirm(null)} className="min-h-[40px] rounded-lg border px-4 font-bold">الرجوع للتعديل</button>
+              <button type="button" disabled={saving} onClick={async () => { const x = confirm!.andExit; setConfirm(null); await save(x); }}
+                className="min-h-[40px] rounded-lg bg-primary text-primary-foreground px-4 font-extrabold disabled:opacity-50">تأكيد الحفظ</button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
       {children}
     </Ctx.Provider>
@@ -251,6 +302,13 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
 /** true inside a PermPart, so a card / table that tags itself automatically doesn't get a second switch. */
 const InPart = createContext(false);
 
+/** The permission the boxes inside need (treasury balances → «أرصدة الخزينة والأوعية»): their switch opens it too. */
+const NeedCtx = createContext<string | undefined>(undefined);
+/** `perm` left out: the boxes inside need nothing more (e.g. the till filters drawn inside the balance grid). */
+export function PermNeed({ perm, children }: { perm?: string; children: ReactNode }) {
+  return <NeedCtx.Provider value={perm}>{children}</NeedCtx.Provider>;
+}
+
 export function PermPart({ page, part, label, auto, group, children, className }: { page: string; part: string; label?: string; auto?: boolean; group?: boolean; children: ReactNode; className?: string }) {
   const { can } = useAuth();
   // a hand-tagged box covers the cards inside it; an automatic one (a Card by its title) lets them keep their own switch
@@ -261,15 +319,16 @@ export function PermPart({ page, part, label, auto, group, children, className }
   const key = partKey(page, part);
   const info = partInfo(page, part);
   const name = info?.label ?? label ?? part;
+  const need = useContext(NeedCtx);
   const { register, active } = c;
-  useEffect(() => (active ? register(key, { page, part, info, label }) : undefined), [active, register, key, page, part, info, label]);
+  useEffect(() => (active ? register(key, { page, part, info, label, need }) : undefined), [active, register, key, page, part, info, label, need]);
   if (!c.active) return can(key) ? <InPart.Provider value={inside}>{children}</InPart.Provider> : null;
-  const visible = c.isVisible(key);
+  const visible = c.isVisible(key, need);
   if (c.preview || info?.offscreen) return visible ? <InPart.Provider value={inside}>{children}</InPart.Provider> : null;
   return (
     <div className={`relative rounded-xl ${visible ? "ring-2 ring-emerald-400/60" : "ring-2 ring-dashed ring-rose-400/70"} ${className ?? ""}`} data-perm-part={key}>
       <div className={visible ? "" : "opacity-40 pointer-events-none select-none"} aria-hidden={!visible}><InPart.Provider value={inside}>{children}</InPart.Provider></div>
-      <button type="button" aria-pressed={visible} aria-label={`${visible ? "إخفاء" : "إظهار"} ${name} عن ${c.targetName}`} onClick={() => c.toggle(key)}
+      <button type="button" aria-pressed={visible} aria-label={`${visible ? "إخفاء" : "إظهار"} ${name} عن ${c.targetName}`} onClick={() => c.toggle(key, need)}
         className={`absolute -top-3 left-3 z-10 flex items-center gap-1 min-h-[32px] rounded-full px-3 text-xs font-extrabold shadow ${visible ? "bg-emerald-50 text-emerald-800 border border-emerald-300" : "bg-white text-rose-700 border border-rose-300"}`}>
         {visible ? <Eye className="w-3.5 h-3.5" aria-hidden="true" /> : <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />}
         {visible ? "ظاهر" : "مخفي — أظهره"}

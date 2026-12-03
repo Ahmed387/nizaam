@@ -7,7 +7,7 @@ import { useDocUsers, docUserOptions, useUserOptions } from "@/lib/docUsers";
 import { amountIn, dayIn, hasAny, searchHas } from "@/lib/listFilter";
 import { MOVEMENT_PAYMENT_OPTIONS, methodMatches } from "@/lib/docMeta";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PermPart, usePartVisible } from "@/contexts/PermCustomize";
+import { PermNeed, PermPart, usePartVisible, usePermCustomize } from "@/contexts/PermCustomize";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 import { NumberedPagination } from "@/components/NumberedPagination";
 
@@ -138,6 +138,10 @@ export default function Treasury() {
   const canTransfer = !!branchId && canInBranch("money_transfers.create", branchId);
   // 0312 (owner 2026-12-03): a permission, not only the role — «أرصدة الخزينة والأوعية» (default: managers; owner opens it per person)
   const canSeeBalances = isAdmin || hasRole("viewer") || (!!branchId && canInBranch("treasury_balances.view", branchId));
+  // «افتح الصفحة وظبطها»: the page shows whole; each balance card's switch also opens / leaves
+  // «أرصدة الخزينة والأوعية» for that person (PermNeed) — one switch, what is green is what he sees (2026-12-03)
+  const customizing = usePermCustomize().active;
+  const showBalances = canSeeBalances || customizing;
 
   const [rows, setRows] = useState<any[]>([]);
   const [transfers, setTransfers] = useState<any[]>([]);
@@ -723,8 +727,8 @@ export default function Treasury() {
         </div>}
       />
 
-      {canSeeBalances ? (
-        <TreasuryMetricsGrid
+      {showBalances ? (
+        <PermNeed perm="treasury_balances.view"><TreasuryMetricsGrid
           cumulativeBalance={Number(walletBalances.total_balance)}
           vesselBalances={channels.map((c) => ({ value: c.method, label: c.label, balance: (() => { if (c.method === "cash") return Number(walletBalances.cash_balance) || 0; const accs = vesselAccountRows.filter((a) => a.payment_method === c.method); return accs.length ? accs.reduce((t, a) => t + Number(a.balance || 0), 0) : Number((walletBalances as any)[`${c.method}_balance`]) || 0; })() }))}
           periodRows={periodRows}
@@ -732,7 +736,7 @@ export default function Treasury() {
           channels={channels}
           loading={periodLoading}
           onPick={showDetails}
-          afterBalance={filterBox}
+          afterBalance={<PermNeed>{filterBox}</PermNeed>}
           showChannels={false}
           lowThresholdAlert={lowThreshold > 0 && walletBalances.total_balance < lowThreshold ? (
             <div className="mt-4 flex items-center justify-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive border border-destructive/30">
@@ -740,7 +744,7 @@ export default function Treasury() {
               <span className="font-semibold">تنبيه: الرصيد أقل من الحد المسموح ({formatEGP(lowThreshold)})</span>
             </div>
           ) : null}
-        />
+        /></PermNeed>
       ) : (
         <>
           <div className="card-elevated p-6 mb-6 text-center text-muted-foreground">
@@ -751,10 +755,10 @@ export default function Treasury() {
       )}
 
       {/* owner 2026-11-30 «الاول»: the vessel cards + «حسابات الأوعية» + «عمولات التحويل» are ONE card */}
-      {canSeeBalances && branchId && <PermPart page="treasury" part="transfer_fees" group><VesselsCard branchId={branchId} channels={channels} periodRows={periodRows}
+      {showBalances && branchId && <PermNeed perm="treasury_balances.view"><PermPart page="treasury" part="transfer_fees" group><VesselsCard branchId={branchId} channels={channels} periodRows={periodRows}
         cashBalance={Number(walletBalances.cash_balance)} walletBalances={walletBalances as unknown as Record<string, number>}
         from={fromDate || undefined} to={toDate || undefined} loading={periodLoading}
-        onPick={showDetails} onPickAccount={(a) => showDetails({ kind: "account", ...a })} narrowed={!!detailLabel} /></PermPart>}
+        onPick={showDetails} onPickAccount={(a) => showDetails({ kind: "account", ...a })} narrowed={!!detailLabel} /></PermPart></PermNeed>}
 
       {pendingIncoming.length > 0 && (
         <PermPart page="treasury" part="pending_incoming"><div className="card-elevated p-4 mb-6 border border-warning/40 bg-warning/5">
