@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canEditReturn, capsForEdit, editDiff, fullEditDiff, oldAmountByProduct, oldQtyByProduct } from "./returnEdit";
+import { canEditReturn, capsForEdit, editDiff, fullEditDiff, oldAmountByProduct, oldQtyByProduct, refundStateOf } from "./returnEdit";
 import { DEFAULT_ROLE_PERMISSIONS, MANAGED_ROLES } from "./roles";
 
 describe("oldQtyByProduct", () => {
@@ -101,5 +101,24 @@ describe("«قبل ← بعد» كامل لطلب تعديل المردود (own
       { product_id: "p1", product_name: "تلاجة", quantity: 2, unit: 12000 },
       { product_id: "p2", product_name: "خلاط", quantity: 1, unit: 500 },
     ], fmt)).toEqual([]);
+  });
+});
+
+describe("refundStateOf — the edit opens on the saved refund", () => {
+  it("money + on account = mixed with both parts (a sale return stores its vessel as the method)", () => {
+    expect(refundStateOf({ refund_method: "vodafone", refund_cash_amount: 0, refund_transfer_amount: 700, refund_balance_amount: 300 }))
+      .toEqual({ mode: "mixed", method: "vodafone", cash: 0, transfer: 700, balance: 300 });
+    expect(refundStateOf({ refund_method: "cash", refund_cash_amount: 400, refund_transfer_amount: 0, refund_balance_amount: 600 }))
+      .toEqual({ mode: "mixed", method: null, cash: 400, transfer: 0, balance: 600 });
+  });
+  it("one part = that way", () => {
+    expect(refundStateOf({ refund_method: "instapay", refund_transfer_amount: 1000 }).mode).toBe("transfer");
+    expect(refundStateOf({ refund_method: "instapay", refund_transfer_amount: 1000 }).method).toBe("instapay");
+    expect(refundStateOf({ refund_method: "balance", refund_balance_amount: 1000 }).mode).toBe("balance");
+    expect(refundStateOf({ refund_method: "cash", refund_cash_amount: 1000 }).mode).toBe("cash");
+  });
+  it("old rows with no parts follow the method", () => {
+    expect(refundStateOf({ refund_method: "bank" })).toMatchObject({ mode: "transfer", method: "bank" });
+    expect(refundStateOf({ refund_method: null }).mode).toBe("cash");
   });
 });

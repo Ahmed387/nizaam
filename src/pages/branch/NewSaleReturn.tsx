@@ -39,7 +39,7 @@ import { logAudit } from "@/lib/roles";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
 import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
-import { canEditReturn, capsForEdit, fullEditDiff, oldAmountByProduct, oldQtyByProduct } from "@/lib/returnEdit";
+import { refundStateOf, canEditReturn, capsForEdit, fullEditDiff, oldAmountByProduct, oldQtyByProduct } from "@/lib/returnEdit";
 import { submitDocumentEdit, submitMessage } from "@/lib/documentEdit";
 
 interface Line extends VariantAttrs {
@@ -217,7 +217,7 @@ export default function NewSaleReturn() {
     (async () => {
       const { data: r } = await supabase
         .from("returns")
-        .select("id, invoice_id, return_number, status, invoice_date, created_at, migration_batch_id, reason, notes, refund_method, refund_reference, refund_account, total_refund")
+        .select("id, invoice_id, return_number, status, invoice_date, created_at, migration_batch_id, reason, notes, refund_method, refund_reference, refund_account, total_refund, refund_cash_amount, refund_transfer_amount, refund_balance_amount")
         .eq("id", editId).maybeSingle();
       if (!r) { toast.error("المردود غير موجود"); return; }
       if (!canEditReturn(r as any, canInBranch("returns.update", branchId!))) {
@@ -234,9 +234,11 @@ export default function NewSaleReturn() {
       if (rr.reason && COMMON_REASONS.includes(rr.reason)) setReasonPick(rr.reason);
       else if (rr.reason) { setReasonPick("أخرى"); setReasonOther(rr.reason); }
       setNotes(rr.notes ?? "");
-      const m = String(rr.refund_method ?? "cash");
-      if (m === "cash" || m === "balance" || m === "mixed") setRefundMode(m as RefundMode);
-      else { setRefundMode("transfer"); setTransferMethod(m); }
+      // the saved refund: its way AND its parts (a «مختلط» opened with empty parts before)
+      const rs = refundStateOf(rr as any);
+      setRefundMode(rs.mode as RefundMode);
+      if (rs.method) setTransferMethod(rs.method);
+      if (rs.mode === "mixed") { setCashPart(rs.cash); setTransferPart(rs.transfer); setBalancePart(rs.balance); }
       setRefundRef(rr.refund_reference ?? "");
       setRefundAccount(rr.refund_account ?? "");
       await pickInvoice(rr.invoice_id, qty);

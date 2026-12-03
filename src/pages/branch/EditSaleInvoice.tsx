@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { toast } from "sonner";
 import { formatEGP } from "@/lib/format";
 import { belowCostLines, netUnit } from "@/lib/sellBelowCost";
@@ -133,11 +134,12 @@ export default function EditSaleInvoice() {
       const [{ data: inv }, { data: its }, { data: p }, { data: pays }, { data: plan }] = await Promise.all([
         supabase.from("invoices").select("*").eq("id", invoiceId).maybeSingle(),
         supabase.from("invoice_items").select("*").eq("invoice_id", invoiceId),
-        supabase
+        // every product of the branch (945 today — a plain read stops at 1,000)
+        fetchAllRows<any>(() => supabase
           .from("products")
           .select("id, name, sku, quantity, cost_price, selling_price, market_price")
           .eq("branch_id", branchId)
-          .order("name"),
+          .order("name").order("id")).then((data) => ({ data })),
         supabase.from("invoice_payments").select("*").eq("invoice_id", invoiceId).order("created_at"),
         supabase
           .from("payment_plans")

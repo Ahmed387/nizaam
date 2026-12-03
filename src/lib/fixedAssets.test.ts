@@ -47,4 +47,10 @@ describe("cancel effect", () => {
   it("only active assets are in the totals", () => {
     expect(liveAssets([{ status: "active" as const }, { status: "cancelled" as const }, { status: "disposed" as const }])).toHaveLength(1);
   });
+  it("paid from a wallet: the edit opens on its account, the same account is no change", () => {
+    const paid = { ...asset, funding: "paid" as const, payment_method: "vodafone", account: "01066565891" };
+    expect(assetMoneyChanged(paid, formOfAsset(paid), "01066565891")).toBe(false);
+    expect(assetMoneyChanged(paid, { ...formOfAsset(paid), name: "x" }, "01066565891")).toBe(false);
+    expect(assetMoneyChanged(paid, formOfAsset(paid), "01032890092")).toBe(true);
+  });
 });

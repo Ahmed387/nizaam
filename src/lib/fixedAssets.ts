@@ -14,6 +14,8 @@ export type AssetLike = {
   useful_life_months: number;
   funding: "opening" | "paid" | null;
   payment_method?: string | null;
+  /** the wallet / bank account it was paid from (its till row's transfer_from_account) */
+  account?: string | null;
   status: AssetStatus;
 };
 
@@ -42,7 +44,7 @@ export function assetMoneyChanged(a: AssetLike, f: AssetForm, account = ""): boo
     Number(f.useful_life_months) !== Number(a.useful_life_months) ||
     f.funding !== (a.funding ?? "") ||
     (f.funding === "paid" && (f.method || "cash") !== (a.payment_method || "cash")) ||
-    (f.funding === "paid" && account.trim() !== "")
+    (f.funding === "paid" && account.trim() !== (a.account ?? "").trim())
   );
 }
 

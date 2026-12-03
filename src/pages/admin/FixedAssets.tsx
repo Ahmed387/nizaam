@@ -114,10 +114,16 @@ export default function FixedAssets() {
     setForm({ ...emptyForm(), branch_id: branches.length === 1 ? branches[0].id : "" });
     setOpen(true);
   };
-  const openEdit = (a: FixedAsset) => {
-    setEditing(a);
+  const openEdit = async (a: FixedAsset) => {
+    // the account it was paid from lives on its till row — the edit opens on it (an empty one blocked every save)
+    let account = "";
+    if ((a as any).funding === "paid" && (a as any).treasury_id) {
+      const { data } = await supabase.from("treasury").select("transfer_from_account").eq("id", (a as any).treasury_id).maybeSingle();
+      account = (data as any)?.transfer_from_account ?? "";
+    }
+    setEditing({ ...a, account } as FixedAsset);
     setForm(formOfAsset(a));
-    setBuyAcc("");
+    setBuyAcc(account);
     setEditReason("");
     setOpen(true);
   };

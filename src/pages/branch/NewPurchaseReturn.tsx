@@ -39,7 +39,7 @@ import { loadAllPaymentMethods, choosable, PaymentMethodOption, methodRequiresRe
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
 import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
-import { canEditReturn, capsForEdit, fullEditDiff, oldAmountByProduct, oldQtyByProduct } from "@/lib/returnEdit";
+import { refundStateOf, canEditReturn, capsForEdit, fullEditDiff, oldAmountByProduct, oldQtyByProduct } from "@/lib/returnEdit";
 import { submitDocumentEdit, submitMessage } from "@/lib/documentEdit";
 
 interface Line extends VariantAttrs {
@@ -204,7 +204,7 @@ export default function NewPurchaseReturn() {
     if (!editId) return;
     (async () => {
       const { data: r } = await (supabase.from("purchase_returns" as any) as any)
-        .select("id, shipment_id, return_number, status, invoice_date, created_at, migration_batch_id, reason, notes, refund_method, refund_reference, refund_account, total_amount, refund_balance_amount")
+        .select("id, shipment_id, return_number, status, invoice_date, created_at, migration_batch_id, reason, notes, refund_method, refund_reference, refund_account, total_amount, refund_cash_amount, refund_transfer_amount, refund_balance_amount")
         .eq("id", editId).maybeSingle();
       if (!r) { toast.error("المردود غير موجود"); return; }
       if (!r.shipment_id || !canEditReturn(r, canInBranch("returns.update", branchId!))) {
@@ -219,9 +219,11 @@ export default function NewPurchaseReturn() {
       if (r.reason && COMMON_REASONS.includes(r.reason)) setReasonPick(r.reason);
       else if (r.reason) { setReasonPick("أخرى"); setReasonOther(r.reason); }
       setNotes(r.notes ?? "");
-      const m = String(r.refund_method ?? "cash");
-      if (m === "cash" || m === "balance" || m === "mixed") setRefundMode(m as RefundMode);
-      else { setRefundMode("transfer"); setTransferMethod(m); }
+      // the saved refund: its way AND its parts (a «مختلط» opened with empty parts before)
+      const rs = refundStateOf(r as any);
+      setRefundMode(rs.mode as RefundMode);
+      if (rs.method) setTransferMethod(rs.method);
+      if (rs.mode === "mixed") { setCashPart(rs.cash); setTransferPart(rs.transfer); setBalancePart(rs.balance); }
       setRefundRef(r.refund_reference ?? "");
       setRefundAccount(r.refund_account ?? "");
       await pickShipment(r.shipment_id, qty);

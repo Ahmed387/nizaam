@@ -136,3 +136,22 @@ export function fullEditDiff(
   if (out.length || Math.abs(bt - at) >= 0.01) out.push(`إجمالي المردود: ${fmt(bt)} ← ${fmt(at)}`);
   return out;
 }
+
+/** The refund answer a saved return opens with (owner 2026-12-03 «شاشات التعديل تفتح بالمحفوظ»): from its saved parts —
+ *  more than one part = «مختلط» with each part; one part = that way (a transfer keeps its vessel); nothing = cash.
+ *  A sale return saved «مختلط» stores its vessel in refund_method, so the parts decide, not the method. */
+export type RefundState = { mode: "cash" | "transfer" | "balance" | "mixed"; method: string | null; cash: number; transfer: number; balance: number };
+export function refundStateOf(r: { refund_method?: string | null; refund_cash_amount?: number | string | null; refund_transfer_amount?: number | string | null; refund_balance_amount?: number | string | null }): RefundState {
+  const m = String(r.refund_method ?? "cash");
+  const vessel = ["cash", "balance", "mixed", ""].includes(m) ? null : m;
+  const c = Number(r.refund_cash_amount ?? 0) || 0, t = Number(r.refund_transfer_amount ?? 0) || 0, b = Number(r.refund_balance_amount ?? 0) || 0;
+  const parts = [c, t, b].filter((x) => x > 0.005).length;
+  if (parts > 1) return { mode: "mixed", method: vessel, cash: c, transfer: t, balance: b };
+  if (b > 0.005) return { mode: "balance", method: null, cash: 0, transfer: 0, balance: b };
+  if (t > 0.005) return { mode: "transfer", method: vessel ?? "vodafone", cash: 0, transfer: t, balance: 0 };
+  if (c > 0.005) return { mode: "cash", method: null, cash: c, transfer: 0, balance: 0 };
+  // no parts saved (old rows): the method alone
+  if (m === "balance") return { mode: "balance", method: null, cash: 0, transfer: 0, balance: 0 };
+  if (vessel) return { mode: "transfer", method: vessel, cash: 0, transfer: 0, balance: 0 };
+  return { mode: "cash", method: null, cash: 0, transfer: 0, balance: 0 };
+}
