@@ -23,8 +23,8 @@ do $dry$
 declare t uuid := '5316fbfe-b862-4c91-b48b-1d81c8aa5a71'; owner uuid := '85c76e60-3d27-4a99-8cd7-c8f8b39d914a'; mgr uuid := '9aa41d69-13ef-41d8-a6ca-b6c722c95c62';
   sk uuid := '1329f6cc-a4a5-418c-9e91-cccd651b3142'; ab uuid := '7a9f9e1b-d6ae-47c0-9965-bf23d0d31213';
   n1 uuid := '944b468e-a6c9-45bc-bf71-7b9f40141a5d'; n2 uuid := '4830d903-00ed-4a79-b64a-fec7cc465bb2'; n3 uuid := '94a0d0cf-a1ad-4305-b1f4-37e14c619dc0';
-  ip uuid := '2f5df077-c1ee-45d0-a7d7-ebe94eb86768';
-  o text := ''; r jsonb; b jsonb; sys numeric; sys2 numeric; w0 text; p0 numeric; d0 date := date_trunc('month', cairo_today())::date; x numeric;
+  ip uuid := '2f5df077-c1ee-45d0-a7d7-ebe94eb86768'; sh uuid := 'f2b47364-4837-4e1b-84b0-e39f78940d59';
+  o text := ''; r jsonb; b jsonb; sys numeric; sys2 numeric; sys3 numeric; w0 text; p0 numeric; p1 numeric; d0 date := date_trunc('month', cairo_today())::date;
 begin
   create temp table _seq on commit drop as select schemaname, sequencename, last_value from pg_sequences where schemaname='public' and last_value is not null;
   SET CONSTRAINTS ALL IMMEDIATE;
@@ -56,17 +56,26 @@ begin
   o := concat(o, E'\nC4 إعادة توزيع: رقم1 ', pg_temp.nb(sk, n1, 'vodafone'), ' رقم2 ', pg_temp.nb(sk, n2, 'vodafone'), ' رقم3 ', pg_temp.nb(sk, n3, 'vodafone'),
     ' من غير حساب ', pg_temp.nb(sk, null, 'vodafone'), ' فرق ', r->>'difference',
     ' سطور: ', (select string_agg(before_balance || '→' || target, '، ') from vessel_allocation_lines where allocation_id = (r->>'id')::uuid));
-  -- C5 shortage 1,000 without / with a treatment
+  -- C5 shortage 1,000 in شلبى (positive till), without / with a treatment; سكة's whole till is below zero (guard check_treasury_balance)
+  sys3 := pg_temp.vb(sh, 'vodafone');
   begin
-    perform save_vessel_allocation(sk, 'vodafone', jsonb_build_array(jsonb_build_object('id', n1, 'target', 99000)));
+    perform save_vessel_allocation(sh, 'vodafone', jsonb_build_array(jsonb_build_object('id', n1, 'target', sys3 - 1000)));
     o := concat(o, E'\nC5a عجز من غير اختيار اتقبل!!');
   exception when others then o := concat(o, E'\nC5a عجز 1,000 من غير اختيار: ', left(sqlerrm, 70)); end;
-  r := save_vessel_allocation(sk, 'vodafone', jsonb_build_array(jsonb_build_object('id', n1, 'target', 99000)), 'loss', null, 'تجربة');
-  o := concat(o, E'\nC5b عجز على الشركة: تسوية ', r->>'count_number', ' فرق ', r->>'difference', ' | الوعاء ', pg_temp.vb(sk, 'vodafone'), ' = ', sys - 1000,
+  p1 := pg_temp.pr(d0, cairo_today());
+  r := save_vessel_allocation(sh, 'vodafone', jsonb_build_array(jsonb_build_object('id', n1, 'target', sys3 - 1000)), 'loss', null, 'تجربة');
+  o := concat(o, E'\nC5b شلبى عجز على الشركة: تسوية ', r->>'count_number', ' فرق ', r->>'difference', ' | الوعاء ', pg_temp.vb(sh, 'vodafone'), ' = ', sys3 - 1000,
+    ' | رقم1 ', pg_temp.nb(sh, n1, 'vodafone'), ' من غير حساب ', pg_temp.nb(sh, null, 'vodafone'),
+    ' | الربح نقص ', p1 - pg_temp.pr(d0, cairo_today()), ' | ', pg_temp.books());
+  p1 := pg_temp.pr(d0, cairo_today());
+  r := save_vessel_allocation(sk, 'vodafone', jsonb_build_array(jsonb_build_object('id', n1, 'target', 101000)), 'gain', null, 'تجربة');
+  o := concat(o, E'\nC5c سكة زيادة 1,000 ربح: تسوية ', r->>'count_number', ' فرق ', r->>'difference', ' | الوعاء ', pg_temp.vb(sk, 'vodafone'), ' = ', sys + 1000,
     ' | رقم1 ', pg_temp.nb(sk, n1, 'vodafone'), ' من غير حساب ', pg_temp.nb(sk, null, 'vodafone'),
-    ' | الربح نقص ', p0 - pg_temp.pr(d0, cairo_today()), ' | ', pg_temp.books());
+    ' | الربح زاد ', pg_temp.pr(d0, cairo_today()) - p1, ' | ', pg_temp.books());
+  begin perform save_vessel_allocation(sk, 'vodafone', jsonb_build_array(jsonb_build_object('id', n1, 'target', 100000)), 'loss', null, 'تجربة');
+    o := concat(o, E'\nC5d عجز في سكة اتقبل'); exception when others then o := concat(o, E'\nC5d عجز في سكة (الخزنة كلها تحت الصفر): ', left(sqlerrm, 60)); end;
   -- C6 refusals
-  begin perform save_vessel_allocation(sk, 'vodafone', jsonb_build_array(jsonb_build_object('id', n1, 'target', 99000)));
+  begin perform save_vessel_allocation(sk, 'vodafone', jsonb_build_array(jsonb_build_object('id', n1, 'target', 101000)));
     o := concat(o, E'\nC6a مفيش تغيير اتقبل!!'); exception when others then o := concat(o, E'\nC6a مفيش تغيير: ', left(sqlerrm, 60)); end;
   begin perform save_vessel_allocation(sk, 'vodafone', jsonb_build_array(jsonb_build_object('id', n1, 'target', -5)));
     o := concat(o, E'\nC6b سالب اتقبل!!'); exception when others then o := concat(o, E'\nC6b سالب: ', left(sqlerrm, 60)); end;

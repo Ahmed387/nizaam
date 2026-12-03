@@ -238,7 +238,7 @@ BEGIN
   INSERT INTO public.audit_log (tenant_id, user_id, user_name, branch_id, action, entity, entity_id, details, source)
   VALUES (v_t, v_uid, (SELECT name FROM public.profiles WHERE id = v_uid), p_branch, 'vessel_allocation', 'vessel_allocations', v_id::text,
           jsonb_build_object('number', v_num, 'branch', p_branch, 'method', p_method, 'system', v_sys, 'total', v_total, 'difference', v_diff,
-                             'count', v_count->>'number', 'lines', p_lines), 'rpc');
+                             'count', v_count->>'number', 'lines', p_lines), 'server');
   RETURN jsonb_build_object('id', v_id, 'number', v_num, 'system', v_sys, 'total', v_total, 'difference', v_diff,
                             'count_number', v_count->>'number');
 END $function$;
