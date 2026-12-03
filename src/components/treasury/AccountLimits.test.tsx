@@ -91,9 +91,9 @@ describe("الحد اللي حاكم المتاح", () => {
 describe("التجديد والأيقونة والحالة", () => {
   it("اليوم عند منتصف الليل والشهر أول الشهر — بتوقيت القاهرة", () => {
     // 2026-12-03 07:50 القاهرة = 05:50 UTC
-    expect(renewals(new Date("2026-12-03T05:50:00Z"))).toEqual({ day: "يتجدد عند منتصف الليل (بعد 16 ساعة)", month: "يتجدد أول يناير (بعد 29 يومًا)" });
+    expect(renewals(new Date("2026-12-03T05:50:00Z"))).toEqual({ day: "يتجدد الليلة 12:00 ص (بعد 16 ساعة)", month: "يتجدد أول يناير (بعد 29 يومًا)" });
     // 23:30 القاهرة آخر يوم في الشهر
-    expect(renewals(new Date("2026-11-30T21:30:00Z"))).toEqual({ day: "يتجدد عند منتصف الليل (بعد 30 دقيقة)", month: "يتجدد أول ديسمبر (بعد يوم)" });
+    expect(renewals(new Date("2026-11-30T21:30:00Z"))).toEqual({ day: "يتجدد الليلة 12:00 ص (بعد 30 دقيقة)", month: "يتجدد أول ديسمبر (بعد يوم)" });
     expect(renewals(new Date("2026-02-27T10:00:00Z")).month).toBe("يتجدد أول مارس (بعد يومين)");
   });
   it("أيقونة حسب نوع الوعاء", () => {
@@ -105,12 +105,12 @@ describe("التجديد والأيقونة والحالة", () => {
     render(<AccountLimitRow holder="أحمد ناصر" number="01017144488" balance={12500} usage={u({ balance: 12500 })} active
       period={{ income: 38000, expense: 45000, fee: 75, feeCount: 3 }} now={new Date("2026-12-03T05:50:00Z")} />);
     expect(screen.getByTestId("account-state").textContent).toContain("شغّال");
-    expect(screen.getByTestId("renew-day").textContent).toContain("منتصف الليل");
+    expect(screen.getByTestId("renew-day").textContent).toContain("يتجدد الليلة 12:00 ص");
     expect(screen.getByTestId("renew-month").textContent).toContain("أول يناير");
     expect(screen.getByTestId("account-period").textContent).toContain("38,000");
-    expect(screen.getByTestId("account-period").textContent).toContain("3 عملية");
+    expect(screen.getByTestId("account-period").textContent).toContain("3 عمليات");
     expect(screen.getByTestId("allowed-now").textContent).toContain("12,500");
-    expect(screen.getByTestId("allowed-why").textContent).toContain("رصيد الرقم هو الحاكم");
+    expect(screen.getByTestId("allowed-why").textContent).toBe("الحد يسمح بـ 15,000، لكن رصيد الرقم 12,500 فقط — فالمتاح الفعلي 12,500");
   });
   it("الموقوف يظهر «موقوف»", () => {
     render(<AccountLimitRow holder="منى" balance={0} usage={u()} active={false} />);

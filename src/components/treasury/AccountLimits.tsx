@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
-import { ArrowLeftRight, Banknote, CalendarClock, CircleCheck, CircleSlash, CreditCard, Landmark, RefreshCw, Smartphone, Tag, Wallet } from "lucide-react";
+import { ArrowLeftRight, Banknote, CalendarClock, CircleCheck, CircleSlash, Clock, Copy, CreditCard, Landmark, RefreshCw, Send, Smartphone, Tag, Wallet } from "lucide-react";
+import { toast } from "sonner";
 import { formatEGP } from "@/lib/format";
 import { allowedNow, usedPct, type AccountUsage } from "@/lib/vesselAccounts";
 
@@ -25,17 +26,20 @@ export function limitSummary(list: AccountUsage[]) {
 
 const num = (n: number) => Math.round(n).toLocaleString("en-US");
 
-function LimitBar({ label, sent, limit }: { label: string; sent: number; limit: number | null }) {
+function LimitBar({ label, sent, limit, renew, renewIcon: RIcon, testId }: {
+  label: string; sent: number; limit: number | null; renew?: string; renewIcon?: ComponentType<{ className?: string }>; testId?: string;
+}) {
   const pct = usedPct(sent, limit);
   const tone = limitTone(pct);
-  if (pct == null) return <div className="text-[11px] text-muted-foreground">{label}: أُرسل {formatEGP(sent)} — بلا حد</div>;
+  if (pct == null) return <div className="text-sm text-muted-foreground text-start">{label}: أُرسل {formatEGP(sent)} — بلا حد</div>;
   return (
-    <div>
-      <div className="flex justify-between text-xs"><span>{label}</span><span className={`tabular-nums font-semibold ${TXT[tone]}`}>{Math.round(pct)}%</span></div>
-      <div className="my-1 h-2 overflow-hidden rounded bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+    <div className="text-start">
+      <div className="flex justify-between text-sm"><span>{label}</span><span className={`tabular-nums font-semibold ${TXT[tone]}`}>{Math.round(pct)}%</span></div>
+      <div className="my-1.5 h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
         <div className={`h-full ${BAR[tone]}`} style={{ width: `${pct}%` }} />
       </div>
-      <div className="text-[11px] text-muted-foreground tabular-nums">{num(sent)} من {num(Number(limit))} · المتبقي {num(Math.max(0, Number(limit) - sent))}</div>
+      <div className="text-sm text-muted-foreground tabular-nums">{num(sent)} من {num(Number(limit))} · المتبقي {num(Math.max(0, Number(limit) - sent))}</div>
+      {renew && <div className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground" data-testid={testId}>{RIcon && <RIcon className="h-3.5 w-3.5" />}{renew}</div>}
     </div>
   );
 }
@@ -77,77 +81,102 @@ export function renewals(now = new Date()) {
   const inMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const toFirst = inMonth - d + 1;
   return {
-    day: `يتجدد عند منتصف الليل (بعد ${toMidnight < 60 ? `${toMidnight} دقيقة` : hoursWord(Math.floor(toMidnight / 60))})`,
+    day: `يتجدد الليلة 12:00 ص (بعد ${toMidnight < 60 ? `${toMidnight} دقيقة` : hoursWord(Math.floor(toMidnight / 60))})`,
     month: `يتجدد أول ${AR_MONTHS[m % 12]} (بعد ${daysWord(toFirst)})`,
   };
 }
 
-/** one open account (owner picture «ب» + 2026-12-03): kind icon · name, number under it · «شغّال / موقوف» · its balance;
- *  what came in / went out / its fees in the period; the two limit bars with when each starts again; what can be sent now
- *  and why; the sends of today and the last one */
-export function AccountLimitRow({ holder, number, balance, usage, active = true, onPick, testId, icon: Icon = Wallet, period, now }: {
+/** the tint of a vessel kind's round icon (Vodafone red, like the picture) */
+export function vesselTint(method: string, label = ""): string {
+  const t = `${method} ${label}`.toLowerCase();
+  if (/vodafone|فودافون/.test(t)) return "bg-destructive/10 text-destructive";
+  if (/insta|انستا|إنستا/.test(t)) return "bg-accent/10 text-accent";
+  if (/bank|بنك/.test(t)) return "bg-primary/10 text-primary";
+  if (/cash|نقد/.test(t)) return "bg-success/10 text-success";
+  return "bg-primary/10 text-primary";
+}
+
+/**
+ * one open account, the whole width of the card (owner picture 2026-12-03 «عاوزه زي كدا»):
+ *  1. kind icon · name + «شغّال / موقوف» · the number with a copy button · its balance
+ *  2. three boxes: دخل الفترة · خرج الفترة · العمولة
+ *  3. the two limit bars side by side, each with when it starts again
+ *  4. «المتاح للإرسال الآن» · the sends of today and the last one, and under them why «المتاح» is what it is
+ */
+export function AccountLimitRow({ holder, number, balance, usage, active = true, onPick, testId, icon: Icon = Wallet, tint = "bg-primary/10 text-primary", period, now }: {
   holder: string; number?: string | null; balance: number; usage?: AccountUsage; active?: boolean; onPick?: () => void; testId?: string;
-  icon?: ComponentType<{ className?: string }>; period?: AccountPeriod; now?: Date;
+  icon?: ComponentType<{ className?: string }>; tint?: string; period?: AccountPeriod; now?: Date;
 }) {
   const b = usage ? limitBind(usage) : null;
   const left = b ? b.left : null;
   const ops = opsLine(usage);
-  const chip = left === 0 || b?.tone === "bad" ? "bg-destructive/10 text-destructive" : b?.tone === "warn" ? "bg-warning/10 text-warning" : "bg-success/10 text-success";
+  const chip = left === 0 || b?.tone === "bad" ? "bg-destructive/10 text-destructive" : b?.tone === "warn" ? "bg-warning/15 text-warning" : "bg-success/10 text-success";
   const limited = !!usage && (usage.daily_limit != null || usage.monthly_limit != null);
   const r = renewals(now);
-  const stat = "rounded-lg bg-muted/60 px-2.5 py-1.5";
+  const box = "rounded-xl bg-muted/60 px-4 py-3 text-start";
+  const why = (() => {
+    if (!b || !usage) return null;
+    const byLimit = allowedNow(usage);
+    if (b.by === "balance" && byLimit != null && left != null) {
+      return left === 0 ? "رصيد الرقم صفر — لا يمكن الإرسال منه الآن" : `الحد يسمح بـ ${num(byLimit)}، لكن رصيد الرقم ${num(left)} فقط — فالمتاح الفعلي ${num(left)}`;
+    }
+    return b.note;
+  })();
+  const copy = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!number) return;
+    try { await navigator.clipboard.writeText(number.replace(/\s+/g, "")); toast.success("تم نسخ الرقم"); } catch { toast.error("تعذّر نسخ الرقم"); }
+  };
   return (
-    <div className={`rounded-xl border border-border bg-card p-3 ${active ? "" : "opacity-70"} ${onPick ? "cursor-pointer hover:bg-primary/5" : ""}`}
+    <div className={`rounded-2xl border border-border bg-card p-4 ${active ? "" : "opacity-70"} ${onPick ? "cursor-pointer hover:border-primary/40" : ""}`}
       role={onPick ? "button" : undefined} tabIndex={onPick ? 0 : undefined} onClick={onPick}
       onKeyDown={onPick ? (e) => { if (e.key === "Enter") onPick(); } : undefined}
       title={onPick ? "اضغط لعرض حركات هذا الرقم" : undefined} data-testid={testId}>
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary" data-testid="account-icon"><Icon className="h-5 w-5" /></div>
+      <div className="flex items-start gap-3">
+        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${tint}`} data-testid="account-icon"><Icon className="h-6 w-6" /></div>
         <div className="min-w-0 flex-1 text-start">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate font-semibold">{holder}</span>
+            <span className="truncate text-lg font-bold">{holder}</span>
             {active
-              ? <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] text-success" data-testid="account-state"><CircleCheck className="h-3 w-3" />شغّال</span>
-              : <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground" data-testid="account-state"><CircleSlash className="h-3 w-3" />موقوف</span>}
+              ? <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2.5 py-0.5 text-xs text-success" data-testid="account-state"><CircleCheck className="h-3.5 w-3.5" />شغّال</span>
+              : <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground" data-testid="account-state"><CircleSlash className="h-3.5 w-3.5" />موقوف</span>}
           </div>
-          {number ? <div className="text-xs text-muted-foreground tabular-nums" dir="ltr" style={{ textAlign: "right" }}>{number}</div> : null}
+          {number ? (
+            <div className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+              <span className="tabular-nums" dir="ltr">{number}</span>
+              <button type="button" onClick={copy} aria-label={`انسخ الرقم ${number}`} title="انسخ الرقم" data-testid="copy-number"
+                className="rounded p-0.5 text-primary hover:bg-primary/10"><Copy className="h-4 w-4" /></button>
+            </div>
+          ) : null}
         </div>
         <div className="text-end">
-          <div className="text-[11px] text-muted-foreground">رصيد الرقم</div>
-          <div className={`tabular-nums font-bold ${balance < 0 ? "text-destructive" : ""}`}>{formatEGP(balance)}</div>
+          <div className="text-xs text-muted-foreground">رصيد الرقم</div>
+          <div className={`text-xl tabular-nums font-bold ${balance < 0 ? "text-destructive" : ""}`}>{formatEGP(balance)}</div>
         </div>
       </div>
-      {/* the card takes the whole width (owner 2026-12-03 «البوكس واخد عرض الشاشة»): on a wide screen the period figures and
-          the two limit bars sit side by side in one row; on a narrow one they stack */}
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
       {period && (
-        <div className="grid grid-cols-3 gap-2 text-center" data-testid="account-period">
-          <div className={stat}><div className="text-[11px] text-muted-foreground">دخل الفترة</div><div className="tabular-nums font-semibold text-success">{num(period.income)}</div></div>
-          <div className={stat}><div className="text-[11px] text-muted-foreground">خرج الفترة</div><div className="tabular-nums font-semibold text-destructive">{num(period.expense)}</div></div>
-          <div className={stat}><div className="text-[11px] text-muted-foreground">العمولة</div><div className="tabular-nums font-semibold">{period.feeCount ? <>{num(period.fee)} <span className="text-[10px] font-normal text-muted-foreground">({period.feeCount} عملية)</span></> : "—"}</div></div>
+        <div className="mt-4 grid grid-cols-3 gap-3" data-testid="account-period">
+          <div className={box}><div className="text-xs text-muted-foreground">دخل الفترة</div><div className="mt-1 text-xl tabular-nums font-bold text-success">+ {num(period.income)}</div></div>
+          <div className={box}><div className="text-xs text-muted-foreground">خرج الفترة</div><div className="mt-1 text-xl tabular-nums font-bold text-destructive">− {num(period.expense)}</div></div>
+          <div className={box}><div className="text-xs text-muted-foreground">العمولة</div><div className="mt-1 text-xl tabular-nums font-bold">{period.feeCount ? <>{num(period.fee)} <span className="text-sm font-normal text-muted-foreground">({period.feeCount} {period.feeCount === 1 ? "عملية" : "عمليات"})</span></> : "—"}</div></div>
         </div>
       )}
       {limited && usage && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <LimitBar label="اليوم" sent={Number(usage.sent_today)} limit={usage.daily_limit} />
-            {usage.daily_limit != null && <div className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground" data-testid="renew-day"><RefreshCw className="h-3 w-3" />{r.day}</div>}
-          </div>
-          <div>
-            <LimitBar label="هذا الشهر" sent={Number(usage.sent_month)} limit={usage.monthly_limit} />
-            {usage.monthly_limit != null && <div className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground" data-testid="renew-month"><CalendarClock className="h-3 w-3" />{r.month}</div>}
-          </div>
+        <div className="mt-4 grid gap-6 sm:grid-cols-2">
+          <LimitBar label="اليوم" sent={Number(usage.sent_today)} limit={usage.daily_limit} renew={usage.daily_limit != null ? r.day : undefined} renewIcon={RefreshCw} testId="renew-day" />
+          <LimitBar label="هذا الشهر" sent={Number(usage.sent_month)} limit={usage.monthly_limit} renew={usage.monthly_limit != null ? r.month : undefined} renewIcon={CalendarClock} testId="renew-month" />
         </div>
       )}
-      </div>
       {usage && (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <div className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs ${chip}`} data-testid="allowed-now">
-            المتاح للإرسال الآن: <b className="tabular-nums">{left == null ? "مفتوح" : formatEGP(left)}</b>
+        <>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm ${chip}`} data-testid="allowed-now">
+              <Send className="h-4 w-4" />المتاح للإرسال الآن: <b className="tabular-nums">{left == null ? "مفتوح" : num(left)}</b>
+            </div>
+            {ops && <div className="inline-flex items-center gap-2 rounded-xl bg-primary/10 px-3 py-1.5 text-sm text-primary" data-testid="ops-line"><Clock className="h-4 w-4" />{ops}</div>}
           </div>
-          {b?.note && <span className={`text-[11px] ${left === 0 ? "text-destructive" : "text-warning"}`} data-testid="allowed-why">{b.note}</span>}
-          {ops && <div className="inline-flex items-center rounded-lg bg-accent/10 px-2.5 py-1 text-xs text-accent" data-testid="ops-line">{ops}</div>}
-        </div>
+          {why && <div className={`mt-2 text-start text-sm ${left === 0 ? "text-destructive" : "text-warning"}`} data-testid="allowed-why">{why}</div>}
+        </>
       )}
     </div>
   );

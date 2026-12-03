@@ -11,7 +11,7 @@ import { MetricHint } from "@/components/ui/MetricHint";
 import { PermCard } from "@/contexts/PermCustomize";
 import { PermTable } from "@/components/PermTable";
 import { VesselAccountsPdfDialog } from "./VesselAccountBalances";
-import { AccountLimitRow, AccountLimitTable, byAvailable, limitBind, vesselIcon, type AccountPeriod } from "./AccountLimits";
+import { AccountLimitRow, AccountLimitTable, byAvailable, limitBind, vesselIcon, vesselTint, type AccountPeriod } from "./AccountLimits";
 import { usePeriodTotals, type PeriodTransaction, type TreasuryChannel, type TreasuryPick } from "./TreasuryMetricsGrid";
 
 /**
@@ -221,7 +221,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                             const acc = `${r.holder_name ?? "من غير حساب"}${r.account_number ? ` ${r.account_number}` : ""}`;
                             const key = r.vessel_account_id ?? `${v.method}-none`;
                             return <AccountLimitRow key={key} holder={r.holder_name ?? "من غير حساب"} number={r.account_number} balance={Number(r.balance)} usage={u}
-                              icon={vesselIcon(v.method, name)} period={(r.vessel_account_id && periodByAccount.get(r.vessel_account_id)) || emptyPeriod}
+                              icon={vesselIcon(v.method, name)} tint={vesselTint(v.method, name)} period={(r.vessel_account_id && periodByAccount.get(r.vessel_account_id)) || emptyPeriod}
                               active={r.is_active} testId={`vessel-row-${key}`}
                               onPick={onPickAccount ? () => onPickAccount({ method: v.method, methodLabel: labels[v.method] ?? name, accountId: r.vessel_account_id, accountName: acc }) : undefined} />;
                           })}
