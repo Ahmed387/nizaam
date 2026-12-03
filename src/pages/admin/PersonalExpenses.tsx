@@ -1565,7 +1565,7 @@ export default function PersonalExpenses() {
             <Card className="p-5">
               <div className="text-sm font-bold mb-1">متوسط المصاريف الشهرية — لكل سنة</div>
               <div className="text-xs text-muted-foreground mb-4">
-                بنقسم إجمالي مصاريف السنة على عدد الشهور الذي فيها حركة فعلاً
+                نقسم إجمالي مصاريف السنة على عدد الشهور التي فيها حركة فعلاً
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {yearlyAverages.map(y => {

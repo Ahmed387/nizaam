@@ -132,7 +132,7 @@ export default function OwnerContactTelegram() {
       <Card>
         <CardHeader>
           <CardTitle>بيانات صاحب الشركة</CardTitle>
-          <CardDescription>الاسم والموبايل والبريد الإلكتروني الذي بنتواصل بيهم مع صاحب الشركة.</CardDescription>
+          <CardDescription>الاسم والموبايل والبريد الإلكتروني التي نتواصل بها مع صاحب الشركة.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-3">
           <div><Label>الاسم</Label><Input value={form.name} disabled={!owner} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
@@ -150,7 +150,7 @@ export default function OwnerContactTelegram() {
         <CardHeader>
           <CardTitle>تنبيهات تليجرام (مجانًا)</CardTitle>
           <CardDescription>
-            المجموعة: تنبيهات الشركة لكل ما فيه (أنت بتضيف موظفينك للمجموعة من تليجرام). تليجرامك الشخصي: تقرير نشاط الموظفين
+            المجموعة: تنبيهات الشركة لكل ما فيه (أنت تضيف موظفيك إلى المجموعة من تليجرام). تليجرامك الشخصي: تقرير نشاط الموظفين
             الساعة 11:15 مساءً (لك تلقائياً).
           </CardDescription>
         </CardHeader>

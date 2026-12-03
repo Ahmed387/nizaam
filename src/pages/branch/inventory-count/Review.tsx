@@ -64,7 +64,7 @@ export default function Review() {
   };
 
   const backToCount = async () => {
-    const why = window.prompt("له بترجّعه للعد؟ (سيظهر في ملاحظات الجرد)") ?? "";
+    const why = window.prompt("لماذا تُرجعه للعدّ؟ (سيظهر في ملاحظات الجرد)") ?? "";
     setSaving(true);
     const { error } = await (supabase.rpc as any)("return_inventory_session", { p_session: sessionId, p_reason: why });
     setSaving(false);

@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
         const { data: target } = await admin.from('employees').select('role, branch_id, tenant_id').eq('id', employee_id).maybeSingle();
         if (!target || target.tenant_id !== tenantId) return json({ error: 'الموظف غير موجود' }, 404);
         if (target.role && !LIMITED_ROLES.includes(String(target.role))) {
-          return json({ error: 'بيانات المديرين والمحاسبين بيعدلها المالك أو المدير العام فقط' }, 403);
+          return json({ error: 'بيانات المديرين والمحاسبين يعدّلها المالك أو المدير العام فقط' }, 403);
         }
         if (target.branch_id) check.add(target.branch_id as string);
       }

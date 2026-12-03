@@ -546,7 +546,7 @@ export default function SystemHealth() {
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              بيدوّر على أي حركة شكلها غريب (خصم كبير، سعر أقل من التكلفة، حركة خزينة غير طبيعية) وبيبعتلك إشعار بيها.
+              يبحث عن أي حركة غير معتادة (خصم كبير، سعر أقل من التكلفة، حركة خزينة غير طبيعية) ويرسل إليك إشعارًا بها.
               يعمل تلقائي كل يوم، وتقدر تشغّله الآن من هنا.
             </p>
             <div className="flex items-center gap-3">

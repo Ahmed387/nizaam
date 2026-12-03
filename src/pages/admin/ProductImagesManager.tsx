@@ -189,7 +189,7 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
 
   const fixMissing = async () => {
     setBusy(true);
-    try { await setImage(missing, null); toast.success(`اتصلّح ${missing.length} منتج`); await load(); }
+    try { await setImage(missing, null); toast.success(`تم إصلاح ${missing.length} منتج`); await load(); }
     catch (e: any) { toast.error(e?.message ?? "لم أستطع أصلّحهم"); }
     finally { setBusy(false); }
   };

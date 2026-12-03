@@ -75,7 +75,7 @@ export const PAGE_PARTS: Record<string, PagePart[]> = {
     { id: "invoice_quick", label: "نافذة تفاصيل الفاتورة", kind: "نافذة", offscreen: true },
   ],
   admin_home: [
-    { id: "business_snapshot", label: "هل بنكسب؟ (ملخص الشهر)", kind: "بطاقة", sensitive: true },
+    { id: "business_snapshot", label: "هل نحقق ربحًا؟ (ملخص الشهر)", kind: "بطاقة", sensitive: true },
     { id: "follow_ups", label: "متابعة (طلبات، تحويلات، سلف الشركاء…)", kind: "بطاقة", sensitive: true },
     { id: "sales_today", label: "مبيعات اليوم", kind: "كارت" },
     { id: "low_stock", label: "أصناف قاربت على النفاد", kind: "كارت" },

@@ -197,7 +197,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   check("3. اتطلبوا على دفعتين (5 + 3)", calls.length === 2 && calls[0].uuids.length === 5 && calls[1].uuids.length === 3, calls.map((c) => c.uuids.length).join("+"));
   await page.waitForTimeout(300);
   const res = await t("eta-pdf-result").innerText();
-  check("3. الفاتورة اللي ماتحملتش مكتوبة بسببها", res.includes("1 فاتورة المنظومة مدّتهاش") && res.includes("10147065") && res.includes("مش لاقية"), res);
+  check("3. الفاتورة اللي ماتحملتش مكتوبة بسببها", res.includes("1 فاتورة لم تُرجعها المنظومة") && res.includes("10147065") && res.includes("مش لاقية"), res);
   await shot(page, "eta-pdf-3-result");
   await t("eta-pdf-close").click();
   await t("eta-pdf-clear").click();
@@ -207,7 +207,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   // 4) only failures: no file, a clear message
   await t("eta-pick-d4").click();
   await t("eta-pdf-merged").click(); await t("eta-pdf-result").waitFor({ timeout: 15000 });
-  check("4. فاتورة المنظومة مدّتهاش: «مفيش ولا فاتورة اتحمّلت»", (await t("eta-pdf-result").innerText()).includes("مفيش ولا فاتورة اتحمّلت"));
+  check("4. لم تُرجع المنظومة أي فاتورة: «لا توجد أي فاتورة تم تحميلها»", (await t("eta-pdf-result").innerText()).includes("لا توجد أي فاتورة تم تحميلها"));
   await t("eta-pdf-close").click(); await t("eta-pdf-clear").click();
 
   // 5) the invoice page

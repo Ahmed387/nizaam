@@ -183,7 +183,7 @@ export function MergeProductButton({ sku, name, me, icon = false, onDone }: {
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => { setKeepThis((v) => !v); setNote(""); resetChoices(); }}>
-                  <ArrowLeftRight className="w-4 h-4 ml-1" /> اعكس (مين يبقى)
+                  <ArrowLeftRight className="w-4 h-4 ml-1" /> اعكس (من يبقى)
                 </Button>
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => { setOther(null); setPreview(null); }}>اختر صنف آخر</Button>
                 {!preview && <Button size="sm" className="btn-gradient" disabled={busy || !finalName || levelsBad} onClick={() => run(false)}>{busy ? "بحسب…" : "معاينة قبل الدمج"}</Button>}

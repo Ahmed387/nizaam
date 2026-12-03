@@ -26,9 +26,9 @@ export function VesselCountSetting() {
   };
   return (
     <div className="card-elevated p-6 space-y-3 max-w-2xl mx-auto" data-testid="vessel-count-setting">
-      <div className="font-bold">تسوية الوعاء — مين يعدّ الأموال الفعلية؟</div>
+      <div className="font-bold">تسوية الوعاء — من يعدّ الأموال الفعلية؟</div>
       <p className="text-xs text-muted-foreground">
-        التسوية بتخلّي رصيد الوعاء في النظام (النقد، فودافون، إنستاباي…) مثل الأموال التي معك فعلاً. العجز أو الزيادة أنت الذي تختار يتسجلوا كيف كل مرة.
+        تجعل التسويةُ رصيدَ الوعاء في النظام (النقد، فودافون، إنستاباي…) مطابقًا للأموال التي معك فعلاً. وأنت من يختار كل مرة كيف يُسجَّل العجز أو الزيادة.
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         {MODES.map((m) => (

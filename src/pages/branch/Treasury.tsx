@@ -1003,7 +1003,7 @@ export default function Treasury() {
           <DialogHeader><DialogTitle>تحويل لفرع آخر</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="rounded-lg border-r-4 border-primary bg-primary/5 p-3 text-sm leading-7">
-              بتحوّل من <b>خزينة {branches.find((b) => b.id === branchId)?.name ?? "الفرع الحالي"}</b> (وعاء{" "}
+              تحوّل من <b>خزينة {branches.find((b) => b.id === branchId)?.name ?? "الفرع الحالي"}</b> (وعاء{" "}
               <b>{PAYMENT_METHOD_LABELS[tPayment.method]}</b>
               {canSeeBalances && <> — المتاح: <b className="tabular-nums">{formatEGP(walletBalances[`${tPayment.method}_balance` as keyof WalletBalances])}</b></>})
               {" "}لفرع <b>{branches.find((b) => b.id === tForm.to)?.name ?? "— اختر الفرع —"}</b>.

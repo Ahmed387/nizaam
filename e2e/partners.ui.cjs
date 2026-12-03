@@ -386,14 +386,14 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   await sp.getByTestId("split-available").waitFor({ timeout: 8000 }).catch(() => {});
   check("15a. المتاح 600,000 والمقترح 3 شركا (اللي ملوش رأس مال برا الجدول)", money(600000).test(await sp.getByTestId("split-available").innerText().catch(() => ""))
     && await vis(sp.getByTestId(`split-row-${P3}`)) && !(await vis(sp.getByTestId(`split-row-${P4}`))));
-  check("15b. من غير ما تكتب حاجة الإجمالي = المتاح", (await sp.getByTestId("split-diff").innerText()).includes("المتاح بالظبط"));
+  check("15b. من غير ما تكتب حاجة الإجمالي = المتاح", (await sp.getByTestId("split-diff").innerText()).includes("المتاح تماماً"));
   await sp.getByLabel("نسبة إبراهيم").fill("10"); await page.waitForTimeout(200);
   const amtI = await sp.getByLabel("مبلغ إبراهيم").inputValue();
   check("15c. 10% لإبراهيم = 60,000 والباقيين زي ما هما", amtI === "60000" && (await sp.getByLabel("مبلغ محمد").inputValue()) === "340000", amtI);
   check("15d. زيادة 26,666.67 عن المتاح والزرار مقفول", /زيادة .*26[,٬]?666\.67/.test(await sp.getByTestId("split-diff").innerText()) && await sp.getByTestId("split-go").isDisabled());
   await sp.getByLabel("مبلغ محمد").fill("313333.33"); await page.waitForTimeout(200);
   check("15e. محمد 313,333.33 → النسبة 52.22% والإجمالي = المتاح", (await sp.getByLabel("نسبة محمد").inputValue()) === "52.22"
-    && (await sp.getByTestId("split-diff").innerText()).includes("المتاح بالظبط") && !(await sp.getByTestId("split-go").isDisabled()));
+    && (await sp.getByTestId("split-diff").innerText()).includes("المتاح تماماً") && !(await sp.getByTestId("split-go").isDisabled()));
   await sp.getByLabel("مبلغ محمد").fill("250000"); await sp.getByLabel("مبلغ أحمد").fill("200000"); await sp.getByLabel("مبلغ إبراهيم").fill("50000"); await page.waitForTimeout(200);
   check("15f. فاضل 100,000 → لازم تختار أ ولا ب", /فاضل .*100[,٬]?000/.test(await sp.getByTestId("split-diff").innerText()) && await vis(sp.getByTestId("rest-choice"))
     && await sp.getByTestId("split-go").isDisabled() && (await sp.getByTestId("split-problem").innerText()).includes("الباقي"));

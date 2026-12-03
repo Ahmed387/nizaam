@@ -106,7 +106,7 @@ export function EtaConnectionWizard({ onChanged }: { onChanged?: () => void }) {
             </RadioGroup>
           </div>
           <Tip>
-            افتح البوابة وادخل بحساب الشركة التي عليه صلاحية <b>المسؤول (Admin)</b> — نفس الحساب الذي بتسجّل بيه الفواتير.
+            افتح البوابة وادخل بحساب الشركة التي عليه صلاحية <b>المسؤول (Admin)</b> — نفس الحساب الذي تسجّل به الفواتير.
             إن لم يكن لديك حساب، فالمحاسب أو المفوّض عن الشركة هو من يملكه.
           </Tip>
           <Button variant="outline" asChild onClick={() => setPortalOpened(true)}>

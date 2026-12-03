@@ -117,7 +117,7 @@ export function SettleToBalanceDialog({ contactId, contactName, side, sides, def
             </div>
           )}
 
-          {info === null ? <div className="text-muted-foreground">بيحمّل الرصيد…</div>
+          {info === null ? <div className="text-muted-foreground">جارٍ تحميل الرصيد…</div>
             : withBal.length === 0 ? (
               <div className="rounded-md border border-dashed p-3 text-center text-muted-foreground" data-testid="stb-empty">
                 لا يوجد رصيد على حساب ال{sd === "customer" ? "عميل" : "مورد"} في أي فرع — لا شيء تتسوّى.

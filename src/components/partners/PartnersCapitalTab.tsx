@@ -116,7 +116,7 @@ export function PartnersCapitalTab({ data }: { data: Data }) {
                   <div className="grid grid-cols-5 gap-1 pt-2 border-t">
                     {canWrite && <>
                       <CapAction testId={`cap-act-existing-${r.partner.id}`} icon={<Archive className="w-5 h-5" />} label="موجود بالفعل" tone="success"
-                        hint="أموال دفعها قبل النظام — بتزوّد رأس ماله ونسبته، من غير خزينة ولا قيد" onClick={() => setOldMoney({ kind: "in", cards: r })} />
+                        hint="أموال دفعها قبل النظام — تزيد رأس ماله ونسبته، دون خزينة ولا قيد" onClick={() => setOldMoney({ kind: "in", cards: r })} />
                       <CapAction testId={`cap-act-presys-${r.partner.id}`} icon={<History className="w-5 h-5" />} label="سحب قبل النظام" tone="warning"
                         hint="أموال سحبها قبل النظام — من رأس ماله ولا من الربح، من غير خزينة ولا قيد" onClick={() => setOldMoney({ kind: "out", cards: r })} />
                       <CapAction testId={`cap-act-in-${r.partner.id}`} icon={<ArrowUpCircle className="w-5 h-5" />} label="مساهمة" tone="primary"

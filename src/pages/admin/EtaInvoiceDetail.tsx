@@ -74,7 +74,7 @@ export default function EtaInvoiceDetail() {
         <div dir="rtl" className="text-right space-y-5">
           <PageHeader title="فاتورة إلكترونية واردة" actions={back} />
           <Card><CardContent className="py-10 text-center">
-            {loading ? <><Loader2 className="w-5 h-5 animate-spin inline" /> بنحمّل الفاتورة…</> : <span className="text-muted-foreground">{missing}</span>}
+            {loading ? <><Loader2 className="w-5 h-5 animate-spin inline" /> جارٍ تحميل الفاتورة…</> : <span className="text-muted-foreground">{missing}</span>}
           </CardContent></Card>
         </div>
       </AdminLayout>

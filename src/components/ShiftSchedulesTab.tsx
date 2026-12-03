@@ -128,7 +128,7 @@ export function ShiftSchedulesTab() {
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : (<><Plus className="w-4 h-4 me-2" />إضافة الوردية</>)}
         </Button>
         <div className="text-[11px] text-muted-foreground">
-          الوردية التي بتعدي منتصف الليل (مثلاً 16:15 إلى 00:00) مدعومة تلقائيًا. البيع يتم إيقافه قبل نهاية الوردية بـ 10 دقائق.
+          الوردية التي تتجاوز منتصف الليل (مثلاً 16:15 إلى 00:00) مدعومة تلقائيًا. البيع يتم إيقافه قبل نهاية الوردية بـ 10 دقائق.
         </div>
       </Card>
 

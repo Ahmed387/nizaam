@@ -70,7 +70,7 @@ export function PermissionEditor({ bind, personalNote }: { bind: EditorBinding; 
             <Lock className="w-5 h-5 text-warning shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
               <div className="font-extrabold">المصاريف الشخصية الخاصة بك أنت فقط</div>
-              <div className="text-sm text-muted-foreground leading-relaxed">{personalNote ?? "لا يتم فتحه من هنا. تختار مين يراها من تبويب «المصاريف الشخصية» كما هي الآن."}</div>
+              <div className="text-sm text-muted-foreground leading-relaxed">{personalNote ?? "لا يتم فتحه من هنا. تختار من يراها من تبويب «المصاريف الشخصية» كما هي الآن."}</div>
             </div>
           </div>
         )}

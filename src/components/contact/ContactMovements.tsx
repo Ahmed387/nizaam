@@ -233,7 +233,7 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
             return (
               <div className="flex items-center justify-center gap-1" onClick={(e) => e.stopPropagation()}>
                 {k && l.src_id && <PrintDocButton kind={k} id={l.src_id} />}
-                <Button size="icon" variant="ghost" className="h-7 w-7" title="تعديل: يفتح المستند — المالك بيعدّل مباشرة وغيره يرسل طلب موافقة" aria-label="تعديل"
+                <Button size="icon" variant="ghost" className="h-7 w-7" title="تعديل: يفتح المستند — يعدّل المالك مباشرة ويرسل غيره طلب موافقة" aria-label="تعديل"
                   onClick={() => nav(p)}><Pencil className="w-3.5 h-3.5" /></Button>
                 <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" aria-label="إلغاء"
                   title={directCancel(l) ? "إلغاء (يتم تسجيل عكسه)" : "إلغاء الفاتورة من داخلها — ستُسأل عن أموالها"}

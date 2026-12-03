@@ -315,7 +315,7 @@ export default function FixedAssets() {
                     <div className="col-span-2"><Label>ملاحظات</Label><Input value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
                     {editing && moneyChanged && (
                       <div className="col-span-2 space-y-2 p-2 rounded border border-warning/40 bg-warning/10 text-sm">
-                        <div>هذا التعديل بيغيّر الأموال أو الدفاتر، فـ {editing.code} سيتم إلغاء في أيامه (الشراء والإهلاك) ويُنشأ أصل جديد بالأرقام الصح. الاتنين يبقون في السجل.</div>
+                        <div>هذا التعديل يغيّر الأموال أو الدفاتر، لذلك يُلغى {editing.code} في أيامه (الشراء والإهلاك) ويُنشأ أصل جديد بالأرقام الصحيحة، ويبقى الاثنان في السجل.</div>
                         <div><Label>سبب التعديل *</Label><Input value={editReason} onChange={e => setEditReason(e.target.value)} placeholder="مثلاً: التكلفة تمت كتابتها بشكل خاطئ" /></div>
                       </div>
                     )}

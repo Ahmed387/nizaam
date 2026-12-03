@@ -133,7 +133,7 @@ export default function NewSession() {
                   className={`rounded-md border px-3 py-1.5 text-xs font-bold ${mode === m ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{COUNT_MODE_LABEL[m]}</button>
               ))}
             </div>
-            {!products && <div className="text-sm text-muted-foreground">بيحمّل أصناف الفرع…</div>}
+            {!products && <div className="text-sm text-muted-foreground">جارٍ تحميل أصناف الفرع…</div>}
             {mode === "words" && (
               <div>
                 <Input value={words} onChange={(e) => setWords(e.target.value)} placeholder="مثلاً: غسالة — أو: شاشة سامسونج" data-testid="count-words" />

@@ -281,7 +281,7 @@ export default function BranchDashboard() {
         <PermPart page="dashboard" part="gross_profit_today">
         <div className="card-elevated p-5">
           <div className="flex items-center justify-between mb-2">
-            <span className="flex items-center gap-1 text-base font-bold text-foreground">مجمل ربح اليوم <MetricHint meaning="ربح البضاعة اليوم قبل المصروفات (غير صافي ربح): البيع كامل في يومه، والمردود اليوم يخصم أمواله وبيرجّع تكلفته." source="فواتير اليوم (بتاريخ الفاتورة) وبنودها: unit_cost_at_sale وخصم الفاتورة، ومردودات اليوم بتكلفتها (sale_return_lines)." formula="(مبيعات اليوم − تكلفتها) − (أموال مردودات اليوم − التكلفة التي عادت)" /></span>
+            <span className="flex items-center gap-1 text-base font-bold text-foreground">مجمل ربح اليوم <MetricHint meaning="ربح البضاعة اليوم قبل المصروفات (غير صافي ربح): البيع كامل في يومه، ومردود اليوم يخصم أمواله ويُرجع تكلفته." source="فواتير اليوم (بتاريخ الفاتورة) وبنودها: unit_cost_at_sale وخصم الفاتورة، ومردودات اليوم بتكلفتها (sale_return_lines)." formula="(مبيعات اليوم − تكلفتها) − (أموال مردودات اليوم − التكلفة التي عادت)" /></span>
             <TrendingUp className="w-6 h-6 text-success" />
           </div>
            <FinancialAmount value={canViewNetProfit ? profitToday : NET_PROFIT_MASK} currency={canViewNetProfit} size="lg" className={`justify-start font-extrabold ${canViewNetProfit ? (profitToday >= 0 ? "text-success" : "text-destructive") : "text-muted-foreground"}`} />

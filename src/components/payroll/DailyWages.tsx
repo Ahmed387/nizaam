@@ -62,7 +62,7 @@ export function DailyPendingList({ branchId, employeeId, canPay, onPaid }: {
   useEffect(() => { load(); }, [load]);
   useRealtimeRefresh(["attendance", "daily_wages"], load);
 
-  if (rows === null) return <div className="text-sm text-muted-foreground">بيحمّل الأيام المستنية…</div>;
+  if (rows === null) return <div className="text-sm text-muted-foreground">جارٍ تحميل الأيام المنتظرة…</div>;
   return (
     <div className="space-y-2" data-testid="daily-pending">
       {err && <div className="text-sm text-destructive">{err}</div>}

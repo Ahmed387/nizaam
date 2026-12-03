@@ -353,7 +353,7 @@ export function EmployeesPermissions() {
   return (
     <div dir="rtl" className="flex flex-wrap gap-4 items-start">
       <aside aria-label="الموظفين" className="flex-[1_1_240px] max-w-[300px] rounded-xl border bg-card p-3 space-y-2">
-        <div role="tablist" aria-label="مين" className="grid grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1">
+        <div role="tablist" aria-label="من" className="grid grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1">
           {([["staff", `الموظفين (${staffCount})`], ["partners", `الشركاء (${partnerCount})`]] as const).map(([v, label]) => (
             <button key={v} type="button" role="tab" aria-selected={peopleTab === v} onClick={() => setPeopleTab(v)}
               className={`min-h-[36px] rounded-md text-sm font-bold ${peopleTab === v ? "bg-background shadow-sm text-primary" : "text-muted-foreground"}`}>{label}</button>

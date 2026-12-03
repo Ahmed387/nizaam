@@ -163,7 +163,7 @@ export function InvoicePaymentsDialog({
             <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-xs flex gap-2 leading-relaxed">
               <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
               <div>
-                <b>تعديل الدفعة</b> بيحدّث الرقم أو طريقة الدفع مباشرة في الصف نفسه، والخزينة ورصيد العميل والخطة يتم تحديثه تلقائياً بالفرق.
+                <b>تعديل الدفعة</b> يحدّث الرقم أو طريقة الدفع مباشرة في الصف نفسه، وتُحدَّث الخزينة ورصيد العميل والخطة تلقائياً بالفرق.
                 كل تعديل يتم تسجيله في <b>سجل التعديلات</b> بالقيمة القديمة والجديدة وسبب التعديل.
               </div>
             </div>

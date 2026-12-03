@@ -34,10 +34,10 @@ export default function ReportsHub() {
   const tab = requested && show[requested] ? requested : first;
   return (
     <AdminLayout>
-      <PageHeader title="التقارير" subtitle="ابدأ من «هل بنكسب؟» — وبعدها التفاصيل" />
+      <PageHeader title="التقارير" subtitle="ابدأ من «هل نحقق ربحًا؟» — ثم التفاصيل" />
       <Tabs value={tab} onValueChange={(v) => setParams({ tab: v })}>
         <TabsList className="flex-wrap h-auto">
-          {show.snapshot && <TabsTrigger value="snapshot">🎯 هل بنكسب؟ وبضاعة كل فرع</TabsTrigger>}
+          {show.snapshot && <TabsTrigger value="snapshot">🎯 هل نحقق ربحًا؟ وبضاعة كل فرع</TabsTrigger>}
           {show.central && <TabsTrigger value="central">🏢 العمليات (مركزية)</TabsTrigger>}
           {show.profitability && <TabsTrigger value="profitability">📊 الربحية</TabsTrigger>}
           {show.historical && <TabsTrigger value="historical">🕰️ الأرشيف والتحليل التاريخي</TabsTrigger>}

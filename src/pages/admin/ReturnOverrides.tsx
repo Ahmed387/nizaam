@@ -166,7 +166,7 @@ export default function ReturnOverrides({ embedded }: { embedded?: boolean } = {
 
   return (
     <AdminLayout>
-      <PageHeader title="تجاوزات نافذة المردودات" subtitle="كل مردود تم بعد انتهاء الفترة المسموحة — مين تجاوز، متى، والسبب" />
+      <PageHeader title="تجاوزات نافذة المردودات" subtitle="كل مردود تم بعد انتهاء الفترة المسموحة — من تجاوز، ومتى، والسبب" />
       {body}
     </AdminLayout>
   );

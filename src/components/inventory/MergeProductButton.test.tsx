@@ -73,7 +73,7 @@ describe("«دمج صنف آخر» (0298)", () => {
     show();
     fireEvent.click(screen.getByRole("button", { name: /دمج صنف آخر/ }));
     fireEvent.click(await screen.findByRole("button", { name: /سخان ميكانيكال 50 لتر هيرو عادى/ }));
-    fireEvent.click(screen.getByRole("button", { name: "اعكس (مين يبقى)" }));
+    fireEvent.click(screen.getByRole("button", { name: "اعكس (من يبقى)" }));
     fireEvent.click(screen.getByRole("button", { name: "معاينة قبل الدمج" }));
     expect(await screen.findByText(/أرباحه تم توزيعها على الشركاء/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "تأكيد الدمج" })).toBeNull();

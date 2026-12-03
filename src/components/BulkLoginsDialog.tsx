@@ -87,7 +87,7 @@ export function BulkLoginsDialog({
               <RadioGroupItem value="random" className="mt-1" />
               <div>
                 <div className="font-semibold text-sm">كلمة مرور عشوائية لكل موظف</div>
-                <div className="text-xs text-muted-foreground">الأأمن — هتنزّل ملف فيه كلمات المرور وتوزّعها.</div>
+                <div className="text-xs text-muted-foreground">الأكثر أمانًا — ستنزّل ملفًا فيه كلمات المرور وتوزّعها.</div>
               </div>
             </label>
             <label className="flex items-start gap-2 rounded-lg border p-3 cursor-pointer">

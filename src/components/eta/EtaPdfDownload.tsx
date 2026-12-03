@@ -63,23 +63,23 @@ export function useEtaPdfDownload() {
             {run.phase === "fetch" && (
               <>
                 <div className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />
-                  بنجيب ملف كل فاتورة من المنظومة: <b className="tabular-nums" data-testid="eta-pdf-count">{run.done} من {run.total}</b></div>
+                  جارٍ جلب ملف كل فاتورة من المنظومة: <b className="tabular-nums" data-testid="eta-pdf-count">{run.done} من {run.total}</b></div>
                 <Progress value={run.total ? (run.done / run.total) * 100 : 0} />
-                <p className="text-xs text-muted-foreground">المنظومة بتدّي فاتورة كل ثانية تقريباً — اترك الصفحة مفتوحة.</p>
+                <p className="text-xs text-muted-foreground">تُرسل المنظومة فاتورة كل ثانية تقريباً — اترك الصفحة مفتوحة.</p>
               </>
             )}
-            {run.phase === "build" && <div className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />بنجهّز الملف…</div>}
+            {run.phase === "build" && <div className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />جارٍ تجهيز الملف…</div>}
             {run.phase === "end" && (
               <div data-testid="eta-pdf-result" className="space-y-2">
                 {run.saved > 0
                   ? <div className="rounded-md border border-success/40 bg-success/10 p-2.5">
-                      اتحمّل <b>{run.saved}</b> فاتورة {run.file?.endsWith(".zip") ? "— ملف مضغوط (ZIP) جواه ملف لكل فاتورة" : run.saved > 1 ? "— في ملف PDF واحد" : ""}.
+                      تم تحميل <b>{run.saved}</b> فاتورة {run.file?.endsWith(".zip") ? "— ملف مضغوط (ZIP) بداخله ملف لكل فاتورة" : run.saved > 1 ? "— في ملف PDF واحد" : ""}.
                       <div className="text-xs text-muted-foreground mt-1">ستجده في التنزيلات.</div>
                     </div>
                   : <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2.5">لا توجد أي فاتورة تم تحميلها.</div>}
                 {run.failed.length > 0 && (
                   <div className="rounded-md border border-warning/40 bg-warning/10 p-2.5">
-                    <div className="font-semibold mb-1">{run.failed.length} فاتورة المنظومة مدّتهاش:</div>
+                    <div className="font-semibold mb-1">{run.failed.length} فاتورة لم تُرجعها المنظومة:</div>
                     <ul className="max-h-40 overflow-y-auto space-y-1 text-xs">
                       {run.failed.map((f) => <li key={f.doc.id}><b>{f.doc.internal_id || f.doc.eta_uuid}</b> — {f.doc.issuer_name}: {f.error}</li>)}
                     </ul>
@@ -92,8 +92,8 @@ export function useEtaPdfDownload() {
         )}
         <DialogFooter>
           {busy
-            ? <Button variant="outline" onClick={() => { signal.current.cancelled = true; }} disabled={run?.phase !== "fetch"} data-testid="eta-pdf-stop"><X className="w-4 h-4 ml-1" />وقّف</Button>
-            : <Button onClick={() => setRun(null)} data-testid="eta-pdf-close">تمام</Button>}
+            ? <Button variant="outline" onClick={() => { signal.current.cancelled = true; }} disabled={run?.phase !== "fetch"} data-testid="eta-pdf-stop"><X className="w-4 h-4 ml-1" />إيقاف</Button>
+            : <Button onClick={() => setRun(null)} data-testid="eta-pdf-close">حسنًا</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

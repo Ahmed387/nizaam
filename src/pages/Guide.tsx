@@ -180,7 +180,7 @@ export default function Guide() {
                   </span>
                 </div>
                 <p className="text-muted-foreground text-sm mt-1.5 leading-relaxed max-w-3xl">
-                  قائمة مهام متسلسلة بتحضّر النظام للتشغيل الفعلي. أكمل الـ 5 خطوات بالترتيب، وكل خطوة فيها زر يوديك للشاشة المعنية مباشرة.
+                  قائمة مهام متسلسلة تُجهّز النظام للتشغيل الفعلي. أكمل الـ 5 خطوات بالترتيب، وكل خطوة فيها زر ينقلك إلى الشاشة المعنية مباشرة.
                 </p>
               </div>
               <div className="shrink-0 text-center md:text-right">

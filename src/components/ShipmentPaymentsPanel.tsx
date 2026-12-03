@@ -107,7 +107,7 @@ export function ShipmentPaymentsPanel({ shipmentId, canEdit, onChanged }: Props)
 
       {loading ? (
         <div className="p-6 flex items-center justify-center text-muted-foreground gap-2">
-          <Loader2 className="w-4 h-4 animate-spin" /> بنحمّل الدفعات...
+          <Loader2 className="w-4 h-4 animate-spin" /> جارٍ تحميل الدفعات...
         </div>
       ) : !plan ? (
         <div className="p-6 space-y-3">

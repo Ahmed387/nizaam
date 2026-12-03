@@ -79,7 +79,7 @@ export function monthName(day: string): string {
 export function toBalanceEffect(side: SettleSide, net: number, target: number, day: string): string {
   const r = toBalanceResult(side, net, target);
   if (!r) return "";
-  const where = r.result === "loss" ? "على حساب «خسائر تسوية أرصدة» (يقلّل الربح)" : "على «إيرادات أخرى» (بيزوّد الربح)";
+  const where = r.result === "loss" ? "على حساب «خسائر تسوية أرصدة» (يقلّل الربح)" : "على «إيرادات أخرى» (يزيد الربح)";
   return `الرصيد من ${balanceText(side, net)} لـ ${balanceText(side, target)} — الفرق ${r.result === "loss" ? "خسارة" : "ربح"} ${formatEGP(r.amount)} `
     + `في ربح ${monthName(day)} ${where}. ولا تتحرك الخزن الحقيقية.`;
 }

@@ -172,7 +172,7 @@ export function StockMovementReport({ from, to }: { from: string; to: string }) 
             <PermTable className="w-full text-sm">
               {head("الصنف", true)}
               <tbody>
-                {products === null && <tr><td colSpan={COLS.length + 3} className="p-6 text-center text-muted-foreground">بيحمّل...</td></tr>}
+                {products === null && <tr><td colSpan={COLS.length + 3} className="p-6 text-center text-muted-foreground">جارٍ التحميل...</td></tr>}
                 {shown.map((p) => (
                   <tr key={p.product_id} className="border-t border-border/60">
                     <td className="px-3 py-2 text-right font-medium max-w-[280px]">{p.name}</td>

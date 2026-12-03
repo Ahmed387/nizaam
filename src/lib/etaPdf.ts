@@ -70,7 +70,7 @@ export async function fetchEtaPdfs(
     for (const d of part) {
       const f = files.find((x) => x.uuid === d.eta_uuid);
       if (f?.ok && f.pdf) out.push({ doc: d, bytes: base64ToBytes(f.pdf) });
-      else out.push({ doc: d, error: f?.error || whole || "المنظومة مردّتش" });
+      else out.push({ doc: d, error: f?.error || whole || "لم تردّ المنظومة" });
     }
     done += part.length;
     onProgress?.(done, docs.length);

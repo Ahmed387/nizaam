@@ -35,7 +35,7 @@ export function treatmentOptions(diff: number): TreatmentOption[] {
     { value: "prior_years", title: "على السنين الذين فاتت", effect: "تسوية من غير ما تأثر على ربح هذه السنة (أرباح محتجزة)" },
   ];
   return [
-    { value: "gain", title: "ربح", effect: "«إيرادات أخرى» — بتزوّد ربح هذا الشهر" },
+    { value: "gain", title: "ربح", effect: "«إيرادات أخرى» — تزيد ربح هذا الشهر" },
     { value: "prior_years", title: "على السنين الذين فاتت", effect: "تسوية من غير ما تأثر على ربح هذه السنة (أرباح محتجزة)" },
   ];
 }
