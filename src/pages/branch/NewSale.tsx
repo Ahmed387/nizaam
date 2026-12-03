@@ -26,7 +26,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { logAudit } from "@/lib/roles";
-import { belowCostLines, belowCostMessage, SELL_BELOW_COST_KEY } from "@/lib/sellBelowCost";
+import { belowCostLines, belowCostMessage, coveredByApproved, SELL_BELOW_COST_KEY, SELL_BELOW_COST_REQUEST_KEY, type BelowCostRequest } from "@/lib/sellBelowCost";
 import { formatEGP } from "@/lib/format";
 import { searchMatch, filterProductsBySearch } from "@/lib/search";
 import { toast } from "sonner";
@@ -526,6 +526,31 @@ export default function NewSale() {
     return () => { supabase.removeChannel(ch); };
     // eslint-disable-next-line
   }, [user?.id, branchId]);
+
+  // 0315: «البيع بأقل من سعر الشراء — يستنى موافقتك»
+  const belowCostApproved = async (lines: any[]) => {
+    if (!user || !branchId) return false;
+    const { data } = await (supabase.from("below_cost_requests" as any) as any).select("id, request_number, status, items")
+      .eq("cashier_id", user.id).eq("branch_id", branchId).eq("status", "approved").order("created_at", { ascending: false }).limit(20);
+    return coveredByApproved(lines, (data ?? []) as BelowCostRequest[]);
+  };
+  const askBelowCost = async () => {
+    if (!branchId) return;
+    const { data, error } = await (supabase.rpc as any)("request_below_cost_sale", { p_branch: branchId, p_items: items, p_note: invoiceNotes.trim() || null });
+    if (error) return toast.error(error.message);
+    toast.info(`في الفاتورة صنف بأقل من سعر الشراء — أُرسل طلب موافقة إلى المالك (${data?.number ?? ""}، الخسارة ${formatEGP(Number(data?.total_loss ?? 0))}). بعد موافقته اضغط «إنشاء» مرة أخرى بنفس الأسعار.`, { duration: 12000 });
+  };
+  useEffect(() => {
+    if (!user) return;
+    const ch = supabase.channel(`my-below-cost-${user.id}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "below_cost_requests", filter: `cashier_id=eq.${user.id}` }, (payload: any) => {
+        const r = payload.new;
+        if (r.status === "approved") toast.success(`وافق المالك على ${r.request_number} — اضغط «إنشاء» مرة أخرى بنفس الأسعار`, { duration: 12000 });
+        if (r.status === "rejected") toast.error(`رفض المالك ${r.request_number}${r.decision_note ? ` — ${r.decision_note}` : ""} — عدّل السعر`, { duration: 12000 });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [user?.id]);
 
   const [restoringDraft, setRestoringDraft] = useState(false);
   const loadDraftIntoForm = async () => {
@@ -1043,7 +1068,11 @@ export default function NewSale() {
     // employee) — the server refuses it too; the owner / admins get a notification for every such sale
     {
       const below = belowCostLines(items);
-      if (below.length && !canInBranch(SELL_BELOW_COST_KEY, branchId)) return toast.error(belowCostMessage(below[0], formatEGP));
+      if (below.length && !canInBranch(SELL_BELOW_COST_KEY, branchId)) {
+        // 0315 (owner 2026-12-03 «يستنى موافقتك»): ask the owner first; an approved request lets the same sale through once
+        if (!canInBranch(SELL_BELOW_COST_REQUEST_KEY, branchId)) return toast.error(belowCostMessage(below[0], formatEGP));
+        if (!(await belowCostApproved(below as any))) { await askBelowCost(); return; }
+      }
     }
 
     // owner 2026-11-14 «يتشال»: no «تخصم من تحت حسابه؟» — the invoice records only the money really paid on it; the

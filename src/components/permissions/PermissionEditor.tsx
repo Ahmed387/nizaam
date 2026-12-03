@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { actionLabel, CatalogPage, CatalogSection, PERMISSION_CATALOG, SectionId, searchCatalog } from "@/lib/permissionCatalog";
 import { pageKeys } from "@/lib/permissionModel";
+import { belowCostMode, belowCostModeKeys, type BelowCostMode } from "@/lib/sellBelowCost";
 
 export interface EditorBinding {
   get: (key: string) => boolean;
@@ -25,6 +26,33 @@ export interface EditorBinding {
 }
 
 export const pageOnKey = (p: CatalogPage) => `${p.key}.${p.actions.includes("view") ? "view" : p.actions[0]}`;
+
+/** 0315 (owner 2026-12-03): «البيع بأقل من سعر الشراء» is one choice of three, not a switch and chips */
+const BELOW_COST_CHOICES: { mode: BelowCostMode; label: string; help: string }[] = [
+  { mode: "off", label: "غير مسموح", help: "يرفض النظام الفاتورة" },
+  { mode: "direct", label: "يبيع مباشرة + إشعار لك", help: "تصلك رسالة بكل فاتورة" },
+  { mode: "approval", label: "ينتظر موافقتك", help: "يرسل لك طلباً وتوافق أو ترفض" },
+];
+
+function BelowCostChoice({ bind, label }: { bind: EditorBinding; label: string }) {
+  const mode = belowCostMode(bind.get);
+  const why = bind.locked?.("sell_below_cost.create") ?? null;
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
+      {BELOW_COST_CHOICES.map((c) => {
+        const sel = c.mode === mode;
+        return (
+          <button key={c.mode} type="button" role="radio" aria-checked={sel} disabled={!!why} title={why ?? c.help}
+            onClick={() => Object.entries(belowCostModeKeys(c.mode)).forEach(([k, v]) => { if (bind.get(k) !== v) bind.set(k, v); })}
+            className={`min-h-[40px] rounded-lg px-3 py-1 text-xs font-bold border text-right transition-colors ${sel ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground hover:border-primary/50"} ${why ? "opacity-60 cursor-not-allowed" : ""}`}>
+            <span className="block">{c.label}</span>
+            <span className={`block font-normal text-[11px] ${sel ? "opacity-90" : ""}`}>{c.help}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export function PermissionEditor({ bind, personalNote }: { bind: EditorBinding; personalNote?: React.ReactNode }) {
   const [tab, setTab] = useState<SectionId>("general");
@@ -77,6 +105,24 @@ export function PermissionEditor({ bind, personalNote }: { bind: EditorBinding; 
         {q.trim() && !pages.length && <div className="p-6 text-sm text-muted-foreground text-center">لا توجد صفحة بالاسم هذا.</div>}
 
         {pages.map((p) => {
+          if (p.key === "sell_below_cost") {
+            const changed = pageKeys(p).some((k) => bind.changed(k));
+            return (
+              <div key={p.key} className="border-b last:border-b-0 px-4 py-3 space-y-2">
+                <div className="flex flex-wrap items-center gap-2 font-extrabold">
+                  {p.label}
+                  {changed && <span className="text-[11px] font-bold rounded-full px-2 py-0.5 bg-warning/15 text-warning">متعدّل عن {bind.resetWord}</span>}
+                  {changed && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => bind.resetPage(p)} className="h-8 text-xs">
+                      <RotateCcw className="w-3.5 h-3.5 ml-1" /> أعدها لـ{bind.resetWord}
+                    </Button>
+                  )}
+                </div>
+                {p.help && <div className="text-xs text-muted-foreground leading-relaxed">{p.help}</div>}
+                <BelowCostChoice bind={bind} label={p.label} />
+              </div>
+            );
+          }
           const onKey = pageOnKey(p);
           const on = bind.get(onKey);
           const changed = pageKeys(p).some((k) => bind.changed(k));

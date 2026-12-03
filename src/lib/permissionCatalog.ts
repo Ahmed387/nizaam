@@ -18,7 +18,7 @@ import {
   SUBSECTION_PARENT,
 } from "@/lib/roles";
 
-export type PermAction = "view" | "create" | "update" | "delete";
+export type PermAction = "view" | "create" | "update" | "delete" | "request";
 export type SectionId = "general" | "ops" | "money" | "admin" | "personal";
 
 export interface PagePart {
@@ -51,7 +51,7 @@ export interface CatalogSection {
   pages: CatalogPage[];
 }
 
-export const ACTION_LABELS: Record<PermAction, string> = { view: "يرى", create: "يضيف", update: "يعدل", delete: "يلغي" };
+export const ACTION_LABELS: Record<PermAction, string> = { view: "يرى", create: "يضيف", update: "يعدل", delete: "يلغي", request: "يطلب موافقة" };
 /** the chip word of one action of one page */
 export const actionLabel = (p: Pick<CatalogPage, "actionLabels">, a: PermAction) => p.actionLabels?.[a] ?? ACTION_LABELS[a];
 

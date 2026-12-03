@@ -21,3 +21,24 @@ export const belowCostLines = (lines: SaleLineLike[]) => lines.filter(isBelowCos
 export function belowCostMessage(l: SaleLineLike, fmt: (n: number) => string): string {
   return `بيع «${l.product_name}» بـ ${fmt(netUnit(l))} أقل من سعر الشراء (${fmt(l.cost_price)}) — غير مسموحلك. صلاحية «البيع بأقل من سعر الشراء» يفتحها المالك`;
 }
+
+/**
+ * 0315 (owner 2026-12-03): «يستنى موافقتك» = `sell_below_cost.request` — the employee sends the lines to the owner
+ * (`request_below_cost_sale`), the owner answers (`decide_below_cost_request`), and an APPROVED request lets the same
+ * sale through once: each line's product with a net unit price not under the approved one and a quantity not above it.
+ */
+export const SELL_BELOW_COST_REQUEST_KEY = "sell_below_cost.request";
+
+export type BelowCostRequest = { id: string; request_number: string; status: string; items: { product_id: string; quantity: number; unit: number }[] };
+
+export function coveredByApproved(lines: (SaleLineLike & { product_id: string })[], approved: BelowCostRequest[]): boolean {
+  return lines.every((l) => approved.some((r) => r.status === "approved" && r.items.some((x) =>
+    x.product_id === l.product_id && netUnit(l) >= Number(x.unit) - 0.01 && l.quantity <= Number(x.quantity))));
+}
+
+/** the three ways of the permission, as the owner picks one for a person (permissions screen) */
+export type BelowCostMode = "off" | "direct" | "approval";
+export const belowCostMode = (get: (k: string) => boolean): BelowCostMode =>
+  get(SELL_BELOW_COST_KEY) ? "direct" : get(SELL_BELOW_COST_REQUEST_KEY) ? "approval" : "off";
+export const belowCostModeKeys = (m: BelowCostMode): Record<string, boolean> =>
+  ({ [SELL_BELOW_COST_KEY]: m === "direct", [SELL_BELOW_COST_REQUEST_KEY]: m === "approval" });

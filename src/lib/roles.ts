@@ -33,9 +33,9 @@ export const ROLE_LABELS: Record<AppRole, string> = {
 export const SELF_ONLY_ROLES: AppRole[] = ["worker", "driver"];
 
 type PermGroup = {
-  key: string; label: string; actions: ("view" | "create" | "update" | "delete")[];
+  key: string; label: string; actions: ("view" | "create" | "update" | "delete" | "request")[];
   /** words for the action chips when «يشوف / يضيف / يعدل» don't fit (0285 transfers) */
-  labels?: Partial<Record<"view" | "create" | "update" | "delete", string>>;
+  labels?: Partial<Record<"view" | "create" | "update" | "delete" | "request", string>>;
 };
 
 /** 0285: the three switches of a transfer between branches. */
@@ -255,7 +255,7 @@ export const PERM_HELP: Record<string, string> = {
 
   // تعديل المستندات (0257): صاحب الشركة بس اللي يفتحها، وكل تعديل بيروح له طلب موافقة
   contact_opening: "يحط أو يعدّل الرصيد الافتتاحي لحساب عميل / مورد من نموذج الحساب (بتاريخ 1/1/2026) — يتم تسجيل الفرق فقط. صاحب الشركة فقط من يفتحها، لموظف بعينه.",
-  sell_below_cost: "يبيع صنفاً بسعر (بعد خصم السطر) أقل من سعر شرائه — في فاتورة جديدة أو تعديل. وبدون هذه الصلاحية يرفض النظام الفاتورة. لا يمنحها إلا صاحب الشركة، لموظف بعينه، ويصله إشعار بكل عملية بيع كهذه.",
+  sell_below_cost: "بيع صنف بسعر (بعد خصم السطر) أقل من سعر شرائه — في فاتورة جديدة أو تعديل. ثلاثة اختيارات: غير مسموح (يرفض النظام الفاتورة)، أو يبيع مباشرة وتصلك رسالة بكل فاتورة، أو يرسل لك طلباً وينتظر موافقتك. لا يحددها إلا صاحب الشركة، لموظف بعينه.",
   doc_edit_sales: "يطلب تعديل فاتورة بيع (أصنافها أو تاريخها) أو استرجاعها من الملغاة. التعديل ينتظر موافقة صاحب الشركة.",
   doc_edit_purchases: "يطلب تعديل فاتورة شراء (أصنافها أو تاريخها) أو استرجاعها. التعديل ينتظر موافقة صاحب الشركة.",
   doc_edit_returns: "يطلب تعديل مردود بيع أو شراء أو استرجاعه. التعديل ينتظر موافقة صاحب الشركة.",
@@ -270,13 +270,13 @@ export const SENSITIVE_PERMISSION_GROUPS: PermGroup[] = [
   { key: "doc_edit_returns", label: "تعديل المردودات (بموافقة المالك)", actions: ["update"] },
   { key: "doc_edit_vouchers", label: "تعديل السندات (بموافقة المالك)", actions: ["update"] },
   // 0303 (owner 2026-11-29): owner-granted, one employee at a time; the server refuses a sale line under its purchase price
-  { key: "sell_below_cost", label: "البيع بأقل من سعر الشراء (المالك يفتحها)", actions: ["create"] },
+  { key: "sell_below_cost", label: "البيع بأقل من سعر الشراء (المالك يفتحها)", actions: ["create", "request"] },
   // 0307 (owner 2026-11-30 «(ب)»): owner-granted; the server refuses anybody else
   { key: "contact_opening", label: "تعديل الرصيد الافتتاحي (المالك يفتحها)", actions: ["update"] },
 ];
 
 /** 0257 / 0303 / 0307: keys only the company owner grants, one employee at a time — no role, template, manager or default gives them. */
-export const isOwnerOnlyKey = (key: string) => /^(doc_edit_[a-z]+\.update|sell_below_cost\.create|contact_opening\.update)$/.test(key);
+export const isOwnerOnlyKey = (key: string) => /^(doc_edit_[a-z]+\.update|sell_below_cost\.(create|request)|contact_opening\.update)$/.test(key);
 
 
 /** Full permission catalog used by the admin Role Permissions panel. */
