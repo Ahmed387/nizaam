@@ -11,8 +11,7 @@ import { MetricHint } from "@/components/ui/MetricHint";
 import { PermCard } from "@/contexts/PermCustomize";
 import { PermTable } from "@/components/PermTable";
 import { VesselAccountsPdfDialog } from "./VesselAccountBalances";
-import { AccountLimitRow, AccountLimitTable } from "./AccountLimits";
-import { AccountLimits, MiniBar, limitSummary } from "./LimitMeters";
+import { AccountLimitRow, AccountLimitTable, byAvailable } from "./AccountLimits";
 import { usePeriodTotals, type PeriodTransaction, type TreasuryChannel, type TreasuryPick } from "./TreasuryMetricsGrid";
 
 /**
@@ -42,8 +41,6 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   const [fees, setFees] = useState<{ payment_method: string | null; amount: number; type: string }[] | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [pdfOpen, setPdfOpen] = useState(false);
-  /** owner 2026-12-02: the card opens closed — only «الكاش (الدرج)» shows until the arrow is pressed */
-  const [expanded, setExpanded] = useState(false);
   /** owner 2026-12-02: closed = only the cash drawer; the arrow opens the other vessels */
   const [allOpen, setAllOpen] = useState(false);
 
@@ -79,8 +76,9 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   if (!narrowed && !loading) lastShown.current = new Set(allShown.map((v) => v.method));
   const others = allShown.filter((v) => v.method !== "cash").length;
   const shown = allOpen ? allShown : allShown.filter((v) => v.method === "cash");
-  const rows = expanded ? shown : (shown.filter((v) => v.method === "cash").length ? shown.filter((v) => v.method === "cash") : shown.slice(0, 1));
-  const more = shown.length - rows.length;
+  // closed = the cash drawer only (or the first vessel when there is no cash row); «باقي الأوعية» shows every vessel.
+  // (2026-12-03: a second switch `expanded` that nothing ever turned on kept the card on one row whatever the button said)
+  const rows = allOpen ? shown : (shown.length ? [shown.find((v) => v.method === "cash") ?? allShown[0]].filter(Boolean) : allShown.slice(0, 1));
   const usageById = useMemo(() => new Map(usage.map((u) => [u.id, u])), [usage]);
   const toggle = (m: string) => setOpen((p) => { const n = new Set(p); if (n.has(m)) n.delete(m); else n.add(m); return n; });
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
@@ -181,17 +179,6 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                           source="حركات خزينة الفرع الذي طريقة دفعها هذا الوعاء، وحسابات الوعاء، وسطور العمولة."
                           formula="صافي الفترة = المقبوضات − المدفوعات — أما الرصيد فمن أول يوم ولا يتغير بالفلتر" /></span>
                       </span>
-                      {!isOpen && list.length > 0 && (() => {
-                        const sm = limitSummary(list.map((r) => usageById.get(r.vessel_account_id ?? "")).filter((x): x is AccountUsage => !!x));
-                        if (!sm.count || (sm.todayPct == null && sm.monthPct == null && sm.left == null)) return null;
-                        return (
-                          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-normal" data-testid={`vessel-limits-${v.method}`}>
-                            <MiniBar pct={sm.todayPct} label="اليوم" />
-                            <MiniBar pct={sm.monthPct} label="الشهر" />
-                            <span className="text-[11px] text-muted-foreground">المتاح للإرسال: <b className="tabular-nums text-foreground">{sm.open ? "يوجد رقم مفتوح" : formatEGP(sm.left ?? 0)}</b></span>
-                          </span>
-                        );
-                      })()}
                     </td>
                     <td className={`${cell} font-bold ${v.balance < 0 ? "text-destructive" : ""}`}>{formatEGP(v.balance)}</td>
                     <td className={`${cell} text-success`}>{formatEGP(v.income)}</td>
@@ -211,8 +198,8 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                     <tr className="border-b border-border bg-muted/30">
                       <td colSpan={6} className="px-4 py-3">
                         <div className="grid gap-2 lg:grid-cols-2">
-                          {list.map((r) => {
-                            const u = r.vessel_account_id ? usageById.get(r.vessel_account_id) : undefined;
+                          {byAvailable(list.map((r) => ({ ...r, active: r.is_active, usage: r.vessel_account_id ? usageById.get(r.vessel_account_id) : undefined }))).map((r) => {
+                            const u = r.usage;
                             const acc = `${r.holder_name ?? "من غير حساب"}${r.account_number ? ` ${r.account_number}` : ""}`;
                             const key = r.vessel_account_id ?? `${v.method}-none`;
                             return <AccountLimitRow key={key} holder={r.holder_name ?? "من غير حساب"} number={r.account_number} balance={Number(r.balance)} usage={u}
@@ -242,7 +229,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
         </PermTable>
       </div>
       <p className="mt-2 text-[11px] text-muted-foreground" data-testid="vessels-hidden-note">
-        {expanded && hidden > 0 && `${hidden} ${hidden === 1 ? "وعاء غير ظاهر" : "أوعية غير ظاهرة"} لأنه لا يوجد فيها رصيد ولا حركة ولا عمولة — ستظهر تلقائيًا بمجرد أن يكون فيها رقم. `}
+        {allOpen && hidden > 0 && `${hidden} ${hidden === 1 ? "وعاء غير ظاهر" : "أوعية غير ظاهرة"} لأنه لا يوجد فيها رصيد ولا حركة ولا عمولة — ستظهر تلقائيًا بمجرد أن يكون فيها رقم. `}
         الرصيد هنا لهذا الفرع فقط، والحد على مستوى الشركة كلها لأن الحساب واحد. يكتب العمولةَ من يُجري العملية، والنقد ليس له عمولة.
       </p>
       <VesselAccountsPdfDialog open={pdfOpen} onOpenChange={setPdfOpen} usage={usage} labels={labels} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { opsLine, AccountLimitRow, AccountLimitTable, LimitSummaryLine, limitSummary, limitTone } from "./AccountLimits";
+import { opsLine, AccountLimitRow, AccountLimitTable, LimitSummaryLine, byAvailable, limitBind, limitSummary, limitTone } from "./AccountLimits";
 import type { AccountUsage } from "@/lib/vesselAccounts";
 
 const u = (o: Partial<AccountUsage> = {}): AccountUsage => ({
@@ -41,11 +41,42 @@ describe("جدول الحسابات المختصر (الوعاء مقفول)", (
     ]} />);
     expect(screen.getAllByRole("row")).toHaveLength(3); // رأس + صفّين (اللي من غير ليميت مش ظاهر)
     expect(screen.getByText("موقوف")).toBeTruthy();
-    expect(screen.getByText("75%")).toBeTruthy();
+    // شريط بس زي صورة المالك: النسبة والأرقام في التلميح، مش مكتوبة جنبه
+    expect(screen.queryByText("75%")).toBeNull();
+    expect(screen.getAllByRole("progressbar")[0].getAttribute("title")).toContain("45,000");
+    expect(screen.getAllByRole("progressbar")[0].getAttribute("title")).toContain("75%");
+  });
+  it("مترتّب بالمتاح من الأكبر، والموقوف في الآخر، والمتاح ملوّن بالحد اللي حاكمه", () => {
+    render(<AccountLimitTable rows={[
+      { key: "4488", holder: "أحمد ناصر", number: "01017144488", usage: u() },                          // 15,000 (اليوم 75%)
+      { key: "8055", holder: "أحمد ناصر", number: "01000008055", usage: u({ sent_today: 57000, sent_month: 80000 }) }, // 3,000 (اليوم 95%)
+      { key: "0092", holder: "محمود علاء", number: "01000000092", usage: u({ sent_today: 0, sent_month: 15000 }) },    // 60,000
+      { key: "stop", holder: "موقوف", usage: u({ sent_today: 0, sent_month: 0 }), active: false },
+    ]} />);
+    const order = screen.getAllByTestId(/^limit-row-/).map((r) => r.getAttribute("data-testid"));
+    expect(order).toEqual(["limit-row-0092", "limit-row-4488", "limit-row-8055", "limit-row-stop"]);
+    const left = screen.getAllByTestId("limit-left").map((x) => [x.textContent, x.className.includes("text-destructive") ? "red" : x.className.includes("text-warning") ? "yellow" : "plain"]);
+    expect(left.slice(0, 3)).toEqual([["60,000 ج.م", "plain"], ["15,000 ج.م", "yellow"], ["3,000 ج.م", "red"]]);
+    expect(screen.getAllByTestId("limit-row-4488")[0].textContent).toContain("4488..");
   });
   it("مفيش ولا رقم له ليميت: مفيش جدول", () => {
     const { container } = render(<AccountLimitTable rows={[{ key: "1", holder: "x", usage: u({ daily_limit: null, monthly_limit: null }) }]} />);
     expect(container.firstChild).toBeNull();
+  });
+});
+
+describe("الحد اللي حاكم المتاح", () => {
+  it("اليوم: لا ملاحظة؛ الشهر: «الحد الشهري هو الحاكم»؛ الخلصان: يعود غدًا / أول الشهر", () => {
+    expect(limitBind(u())).toMatchObject({ left: 15000, pct: 75, tone: "warn", note: null });
+    expect(limitBind(u({ sent_today: 20000, sent_month: 190000 }))).toMatchObject({ left: 10000, pct: 95, tone: "bad", note: "الحد الشهري هو الحاكم" });
+    expect(limitBind(u({ sent_today: 60000 }))).toMatchObject({ left: 0, tone: "bad", note: "استُنفد حد اليوم — يعود غدًا" });
+    expect(limitBind(u({ sent_today: 10000, sent_month: 200000 }))).toMatchObject({ left: 0, note: "استُنفد حد الشهر — يعود أول الشهر القادم" });
+    expect(limitBind(u({ daily_limit: null, monthly_limit: null }))).toMatchObject({ left: null, tone: "none" });
+    expect(limitBind(u({ daily_limit: null, sent_month: 50000 }))).toMatchObject({ left: 150000, note: null });
+  });
+  it("الترتيب: من غير حد أولاً، ثم الأكبر متاحًا، والموقوف آخرًا", () => {
+    const rows = [{ k: "a", usage: u() }, { k: "b", usage: u({ daily_limit: null, monthly_limit: null }) }, { k: "c", usage: u({ sent_today: 0 }), active: false }, { k: "d", usage: u({ sent_today: 0 }) }];
+    expect(byAvailable(rows).map((r) => r.k)).toEqual(["b", "d", "a", "c"]);
   });
 });
 
