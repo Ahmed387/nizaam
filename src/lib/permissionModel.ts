@@ -95,7 +95,7 @@ export const branchOverrides = (overrides: Overrides, branch: string | null) =>
 /** Readable label for any key (page action, tab, part); the branch name is added by the caller. */
 export function keyLabel(k: string): string {
   const { key } = parseKey(k);
-  const ACT: Record<string, string> = { view: "يشوف", create: "يضيف", update: "يعدل", delete: "يلغي" };
+  const ACT: Record<string, string> = { view: "يرى", create: "يضيف", update: "يعدل", delete: "يلغي" };
   for (const s of PERMISSION_CATALOG) for (const p of s.pages) {
     for (const a of p.actions) if (key === `${p.key}.${a}`) return `${p.label} — ${ACT[a]}`;
     for (const c of p.children) if (key === `${c.key}.view`) return `${p.label} ← ${c.label}`;

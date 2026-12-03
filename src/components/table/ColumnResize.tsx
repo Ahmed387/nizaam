@@ -572,14 +572,14 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
               {group("أساسي", essential)}
               {group("تفاصيل", details)}
               <button type="button" data-testid="cols-reset-widths" disabled={!active} onClick={putAllBack}
-                title={active ? "كل الأعمدة ترجع لعرضها الأصلي — المخفي يفضل مخفي" : "مفيش ولا عمود اتغير مقاسه"}
+                title={active ? "تعود كل الأعمدة إلى عرضها الأصلي — ويبقى المخفي مخفيًا" : "لم يتغيّر مقاس أي عمود"}
                 className="mt-1 block w-full rounded-md border-t px-2 py-1.5 text-right text-xs hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent">
-                رجّع المقاسات الافتراضية
+                أعد المقاسات الافتراضية
               </button>
                 </div>
               )}
               <button type="button" data-testid="cols-reset-all" disabled={isDefaultView(view) && !active} onClick={resetAll}
-                title="يرجّع نمط العرض والصفوف والمقاسات — الأعمدة المخفية والمثبّتة تبقى كما هي"
+                title="يعيد نمط العرض والصفوف والمقاسات — وتبقى الأعمدة المخفية والمثبّتة كما هي"
                 className="mt-1 block w-full rounded-md border-t px-2 py-1.5 text-right text-xs hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent">
                 إعادة ضبط الكل
               </button>
@@ -603,7 +603,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
         const prev = heads.slice(0, i).reverse().find((x) => !hidden.includes(x.label));
         const grip = (target: Head, side: "end" | "start", w: number) => (
           <span
-            role="separator" aria-orientation="vertical" aria-label={`تغيير عرض عمود ${target.label}`} title="اسحب لتغيير عرض العمود — دبل كليك يرجّعه"
+            role="separator" aria-orientation="vertical" aria-label={`تغيير عرض عمود ${target.label}`} title="اسحب لتغيير عرض العمود — انقر مرتين لإعادته"
             data-xf-ignore="" data-no-print="" data-cr-grip={side}
             onPointerDown={(e) => start(target, e)} onPointerMove={move} onPointerUp={end} onPointerCancel={end}
             onDoubleClick={(e) => reset(target, e)} onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.preventDefault()} draggable={false}

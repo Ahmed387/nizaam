@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     const roles = (roleRows ?? []).map((r: any) => r.role);
     // SEC-002: companies and their owners are created from the Super Admin dashboard only.
     const allowed = roles.includes("super_admin");
-    if (!allowed) return json({ error: "إنشاء الشركات متاح للسوبر أدمن فقط" }, 403);
+    if (!allowed) return json({ error: "إنشاء الشركات متاح للسوبر مدير فقط" }, 403);
 
     const body: Body = await req.json();
 
@@ -80,21 +80,21 @@ Deno.serve(async (req) => {
     if (!company_name?.trim() || !slug?.trim() || !admin_email?.trim() || !admin_password || !admin_name?.trim()) {
       return json({ error: "بيانات ناقصة" }, 400);
     }
-    if (admin_password.length < 6) return json({ error: "كلمة المرور قصيرة جداً (6 أحرف على الأقل)" }, 400);
+    if (admin_password.length < 6) return json({ error: "كلمة المرور قصيرة جداًً (6 أحرف على الأقل)" }, 400);
     if (!/^[a-z0-9-]{3,40}$/.test(slug)) {
       return json({ error: "المعرف (slug) يجب أن يكون أحرف إنجليزية صغيرة وأرقام و-" }, 400);
     }
-    if (!Number.isInteger(maxBranches) || maxBranches < 1) return json({ error: "عدد الفروع المسموح لازم يكون 1 أو أكتر" }, 400);
+    if (!Number.isInteger(maxBranches) || maxBranches < 1) return json({ error: "عدد الفروع المسموح يجب أن يكون 1 أو أكثر" }, 400);
     // The first branch is optional: the company owner adds the branches, within the limit.
     if (branches.length > maxBranches) return json({ error: `عدد الفروع أكبر من المسموح (${maxBranches})` }, 400);
-    if (branches.some(b => !b.name?.trim())) return json({ error: "كل الفروع لازم تكون بأسماء" }, 400);
+    if (branches.some(b => !b.name?.trim())) return json({ error: "كل الفروع يجب أن تكون بأسماء" }, 400);
 
     if (partners.length) {
       const totalCap = partners.reduce((s, p) => s + Number(p.capital_share || 0), 0);
       const totalOp = partners.reduce((s, p) => s + Number(p.operating_share || 0), 0);
-      if (Math.abs(totalCap - 100) > 0.01) return json({ error: `مجموع نسب رأس المال = ${totalCap}% (لازم = 100%)` }, 400);
-      if (Math.abs(totalOp - 100) > 0.01) return json({ error: `مجموع نسب التشغيل = ${totalOp}% (لازم = 100%)` }, 400);
-      if (partners.some(p => !p.name?.trim())) return json({ error: "كل الشركاء لازم يكونوا بأسماء" }, 400);
+      if (Math.abs(totalCap - 100) > 0.01) return json({ error: `مجموع نسب رأس المال = ${totalCap}% (يجب = 100%)` }, 400);
+      if (Math.abs(totalOp - 100) > 0.01) return json({ error: `مجموع نسب التشغيل = ${totalOp}% (يجب = 100%)` }, 400);
+      if (partners.some(p => !p.name?.trim())) return json({ error: "كل الشركاء يجب أن يكونوا بأسماء" }, 400);
     }
 
     const supabase = createClient(

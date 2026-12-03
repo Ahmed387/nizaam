@@ -91,8 +91,8 @@ export function PersonalExpensesAccessTab() {
   const revoke = async (d: Delegate) => {
     const ok = await confirmAlert({
       title: "إلغاء الصلاحية؟",
-      description: `هيتم سحب صلاحية «${d.full_name || d.email}» على المصاريف والإيداعات الشخصية فوراً.`,
-      confirmLabel: "أيوه، اسحب الصلاحية",
+      description: `سيتم سحب صلاحية «${d.full_name || d.email}» على المصاريف والإيداعات الشخصية فوراً.`,
+      confirmLabel: "نعم، اسحب الصلاحية",
       tone: "danger",
     });
     if (!ok) return;

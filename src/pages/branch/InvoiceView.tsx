@@ -156,7 +156,7 @@ export default function InvoiceView() {
   useEffect(() => {
     if (!waReady(params.toString())) return;
     setWaHi(true);
-    toast.success("رقم العميل اتسجل — دوس «ابعت للعميل واتساب»");
+    toast.success("رقم العميل تم تسجيله — اضغط «أرسل للعميل واتساب»");
     const next = new URLSearchParams(params); next.delete("wa"); setParams(next, { replace: true });
     const t = window.setTimeout(() => setWaHi(false), 8000);
     return () => window.clearTimeout(t);
@@ -292,9 +292,9 @@ export default function InvoiceView() {
             {inv.contacts?.address && <div className="text-xs text-muted-foreground">📍 {inv.contacts.address}</div>}
           </div>
           <div className="bg-surface-2 rounded-lg p-3 border border-border">
-            <div className="text-xs text-muted-foreground mb-1">🧾 الكاشير المسؤول</div>
+            <div className="text-xs text-muted-foreground mb-1">🧾 أمين الصندوق المسؤول</div>
             <div className="font-bold">{cashierName ?? "—"}</div>
-            <div className="text-xs text-muted-foreground mt-1">طريقة الدفع: {inv.payment_method === "cash" ? "كاش" : inv.payment_method}</div>
+            <div className="text-xs text-muted-foreground mt-1">طريقة الدفع: {inv.payment_method === "cash" ? "نقدي" : inv.payment_method}</div>
           </div>
         </div>
 
@@ -386,7 +386,7 @@ export default function InvoiceView() {
             <div className="font-bold mb-2">تفاصيل الدفع:</div>
             <div className="space-y-1 text-sm">
               {payments.map((p) => {
-                const label = ({ cash: "كاش", visa: "فيزا", vodafone_cash: "فودافون كاش", instapay: "انستاباي", bank_transfer: "تحويل بنكي" } as any)[p.payment_method] ?? p.payment_method;
+                const label = ({ cash: "نقدي", visa: "فيزا", vodafone_cash: "فودافون كاش", instapay: "انستاباي", bank_transfer: "تحويل بنكي" } as any)[p.payment_method] ?? p.payment_method;
                 return (
                   <div key={p.id} className="flex justify-between flex-wrap gap-2 pb-1 border-b border-dashed border-border/50">
                     <div>
@@ -502,7 +502,7 @@ export default function InvoiceView() {
             </div>
             {(inv.refund_amount > 0) && (
               <div className="text-xs text-center mt-1">
-                تم رد {formatEGP(inv.refund_amount)} عن طريق {inv.refund_method === "cash" ? "الكاش" : "رصيد العميل"}
+                تم رد {formatEGP(inv.refund_amount)} عن طريق {inv.refund_method === "cash" ? "النقد" : "رصيد العميل"}
                 {inv.cancelled_at ? ` — ${formatDateTime(inv.cancelled_at)}` : ""}
               </div>
             )}

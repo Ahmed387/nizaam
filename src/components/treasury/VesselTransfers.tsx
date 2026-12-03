@@ -60,9 +60,9 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
   const submit = async () => {
     const a = Number(amount);
     if (!(a > 0)) return toast.error("اكتب المبلغ");
-    if (fromHasAcc && !fromAcc) return toast.error("اختار الحساب اللي هيتحول منه");
-    if (toHasAcc && !toAcc) return toast.error("اختار الحساب اللي هيتحول عليه");
-    if (sameSide) return toast.error("اختار وعاءين مختلفين أو حسابين مختلفين في نفس الوعاء");
+    if (fromHasAcc && !fromAcc) return toast.error("اختر الحساب الذي سيتم تحويله منه");
+    if (toHasAcc && !toAcc) return toast.error("اختر الحساب الذي سيتم تحويله عليه");
+    if (sameSide) return toast.error("اختر وعاءين مختلفين أو حسابين مختلفين في نفس الوعاء");
     setSaving(true);
     const { error } = await supabase.rpc("transfer_between_vessels" as any, {
       p_branch: branchId, p_from: from, p_to: to, p_amount: a, p_fee_mode: feeMode, p_fee_value: Number(feeValue) || 0,
@@ -71,7 +71,7 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
     } as any);
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error, "التحويل بين الأوعية"));
-    toast.success(`اتحول ${formatEGP(a)} من ${label(from)} إلى ${label(to)}${fee > 0 ? ` — العمولة ${formatEGP(fee)} مصروف` : ""}`);
+    toast.success(`تم تحويل ${formatEGP(a)} من ${label(from)} إلى ${label(to)}${fee > 0 ? ` — العمولة ${formatEGP(fee)} مصروف` : ""}`);
     setOpen(false); setAmount(""); setFromAcc(""); setToAcc(""); setFeeMode("none"); setFeeValue(""); setNotes(""); setDate(cairoTodayDay());
     onDone?.();
   };
@@ -119,8 +119,8 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
             <div><Label>ملاحظات</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" /></div>
             {Number(amount) > 0 && !sameSide && (
               <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 leading-6">
-                {label(from)} هيقل <b>{formatEGP(Number(amount) + fee)}</b>، و{label(to)} هيزيد <b>{formatEGP(Number(amount))}</b>.
-                {fee > 0 && <> العمولة <b>{formatEGP(fee)}</b> هتتسجل مصروف «عمولات تحويل».</>}
+                {label(from)} سيقل <b>{formatEGP(Number(amount) + fee)}</b>، و{label(to)} سيزيد <b>{formatEGP(Number(amount))}</b>.
+                {fee > 0 && <> العمولة <b>{formatEGP(fee)}</b> سيتم تسجيل مصروف «عمولات تحويل».</>}
               </div>
             )}
           </div>
@@ -170,7 +170,7 @@ export function VesselTransfersTable({ branchId, canCancel, onPeriod, filterSlot
     if (!reason.trim()) return toast.error("اكتب سبب الإلغاء");
     const { error } = await supabase.rpc("cancel_vessel_transfer" as any, { p_id: cancelRow.id, p_reason: reason.trim() } as any);
     if (error) return toast.error(rpcErrorText(error, "إلغاء التحويل"));
-    toast.success("اتلغى التحويل في يومه");
+    toast.success("تم إلغاء التحويل في يومه");
     setCancelRow(null); setReason(""); load();
   };
 
@@ -182,7 +182,7 @@ export function VesselTransfersTable({ branchId, canCancel, onPeriod, filterSlot
         value={af} onChange={setAf} onReset={() => setAf(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(af)}
         searchLabel="بحث برقم المستند" searchPlaceholder="VT00012" showAmount showNotes
         statusOptions={[{ value: "active", label: "تم" }, { value: "cancelled", label: "ملغي" }]}
-        recipientOptions={userOpts} recipientLabel="اللي سجّل التحويل"
+        recipientOptions={userOpts} recipientLabel="من سجّل التحويل"
         extraFields={(d, set) => (
           <UnifiedDocumentFilters.Field label="العمولة">
             <UnifiedDocumentFilters.Select value={d.settleClass} options={[{ value: "fee", label: "بعمولة" }, { value: "nofee", label: "بدون عمولة" }]} onChange={(v) => set({ settleClass: v })} ariaLabel="العمولة" />
@@ -192,7 +192,7 @@ export function VesselTransfersTable({ branchId, canCancel, onPeriod, filterSlot
           <UnifiedDocumentFilters.Field label="من وعاء"><UnifiedDocumentFilters.Select value={d.fromBranch} options={vesselOpts} onChange={(v) => set({ fromBranch: v })} ariaLabel="من وعاء" /></UnifiedDocumentFilters.Field>
           <UnifiedDocumentFilters.Field label="إلى وعاء"><UnifiedDocumentFilters.Select value={d.toBranch} options={vesselOpts} onChange={(v) => set({ toBranch: v })} ariaLabel="إلى وعاء" /></UnifiedDocumentFilters.Field>
         </>)} /></FilterPortal>
-      <DataTable rows={shown} empty={hasAny(af) ? "مفيش تحويلات بالفلتر ده" : "مفيش تحويلات بين الأوعية"}
+      <DataTable rows={shown} empty={hasAny(af) ? "لا توجد تحويلات بهذا الفلتر" : "لا توجد تحويلات بين الأوعية"}
         columns={[
           { key: "doc_number", header: "الرقم", render: (r: any) => <span className="font-mono text-primary">{r.doc_number ?? "—"}</span> },
           { key: "transfer_date", header: "التاريخ", render: (r: any) => formatDate(r.transfer_date) },
@@ -221,7 +221,7 @@ export function VesselTransfersTable({ branchId, canCancel, onPeriod, filterSlot
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>إلغاء التحويل بين الأوعية</DialogTitle></DialogHeader>
           {cancelRow && <p className="text-sm text-muted-foreground leading-6">
-            هيرجع {formatEGP(cancelRow.amount)} من {lb(cancelRow.to_method)} إلى {lb(cancelRow.from_method)}
+            سيعود {formatEGP(cancelRow.amount)} من {lb(cancelRow.to_method)} إلى {lb(cancelRow.from_method)}
             {Number(cancelRow.fee_amount) > 0 ? ` والعمولة ${formatEGP(cancelRow.fee_amount)}` : ""} في يوم التحويل نفسه.
           </p>}
           <div><Label>سبب الإلغاء *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>

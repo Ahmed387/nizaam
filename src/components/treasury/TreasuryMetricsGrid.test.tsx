@@ -10,13 +10,13 @@ const channels = [
 const vessels = [{ value: "cash", label: "الكاش", balance: 1000 }, { value: "vodafone", label: "فودافون", balance: 250 }];
 const setup = () => render(<TreasuryMetricsGrid cumulativeBalance={1250} periodRows={[]} channels={channels} showChannels={false} vesselBalances={vessels} onPick={() => {}} />);
 
-describe("كارت رصيد الخزنة — سهم الأوعية", () => {
-  it("الافتراضي: الكاش (الدرج) بس", () => {
+describe("كارت رصيد الخزينة — سهم الأوعية", () => {
+  it("الافتراضي: الكاش (الدرج) فقط", () => {
     setup();
-    expect(screen.getByTestId("card-balance").textContent).toContain("رصيد الخزنة — الكاش (الدرج)");
+    expect(screen.getByTestId("card-balance").textContent).toContain("رصيد الخزينة — الكاش (الدرج)");
     expect(screen.getByTestId("card-balance").textContent).toContain("1,000");
   });
-  it("«جميع الأوعية» تجمع الكل، وتحديد وعاءين بيجمعهم", () => {
+  it("«جميع الأوعية» تجمع الكل، وتحديد وعاءين يجمعهما", () => {
     setup();
     fireEvent.click(screen.getByTestId("balance-vessels"));
     fireEvent.click(screen.getByTestId("balance-vessel-all").querySelector("button")!);

@@ -41,7 +41,7 @@ describe("Excel filters on the whole list (data mode)", () => {
   it("each list shows what the other filters leave, with counts; blanks are a value", async () => {
     const { hook } = setup({ filters: { total: { kind: "number", op: "lte", a: 900 } }, sort: null });
     const f = await hook.result.current.adapter.facets("customer", hook.result.current.state);
-    expect(f.map((x) => [x.label, x.count])).toEqual([["اسامة", 3], ["جارحي", 3], ["(فاضي)", 3]]);
+    expect(f.map((x) => [x.label, x.count])).toEqual([["اسامة", 3], ["جارحي", 3], ["(فارغ)", 3]]);
   });
 
   it("another filter of the screen (a clicked card) narrows rows and lists, not what the cards add up", async () => {
@@ -70,7 +70,7 @@ describe("Excel filters on the whole list (data mode)", () => {
   });
 });
 
-describe("remembered on this device («زي ما سبتها»)", () => {
+describe("remembered on this device («كما سبتها»)", () => {
   beforeEach(() => window.localStorage.clear());
 
   it("each key (tab) keeps its own filters", () => {

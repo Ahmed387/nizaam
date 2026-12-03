@@ -39,7 +39,7 @@ export function PartnerFormDialog({ initial, onClose, onDone }: { initial?: Part
     setBusy(true);
     try {
       const id = await savePartner(f);
-      toast.success(editing ? "اتحفظت بيانات الشريك" : "اتضاف الشريك — سجّل مساهمته من صفحته");
+      toast.success(editing ? "تم حفظ بيانات الشريك" : "تمت إضافة الشريك — سجّل مساهمته من صفحته");
       onDone(id);
       onClose();
     } catch (e: any) {
@@ -54,34 +54,34 @@ export function PartnerFormDialog({ initial, onClose, onDone }: { initial?: Part
       <DialogContent dir="rtl" className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{editing ? `بيانات الشريك — ${f.name}` : "شريك جديد"}</DialogTitle>
-          <DialogDescription>بعد ما تضيفه: رأس ماله من تاب «رأس المال»، ومرتبه من تاب «توزيع الأرباح».</DialogDescription>
+          <DialogDescription>بعد أن تضيفه: رأس ماله من تبويب «رأس المال»، ومرتبه من تبويب «توزيع الأرباح».</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4">
           <div className="space-y-2">
-            <Label>هو إيه؟</Label>
+            <Label>ما هو؟</Label>
             <RadioGroup value={f.role_kind} onValueChange={(v) => set({ role_kind: v as PartnerForm["role_kind"] })} className="grid grid-cols-2 gap-2">
               <label className={`rounded-lg border p-3 cursor-pointer ${f.role_kind === "partner" ? "border-primary bg-primary/5" : ""}`}>
-                <div className="flex items-center gap-2 font-semibold"><RadioGroupItem value="partner" /> شريك بس</div>
-                <div className="text-xs text-muted-foreground mt-1">بيحط فلوس وياخد نصيبه من الربح</div>
+                <div className="flex items-center gap-2 font-semibold"><RadioGroupItem value="partner" /> شريك فقط</div>
+                <div className="text-xs text-muted-foreground mt-1">يضع أموال وياخد نصيبه من الربح</div>
               </label>
               <label className={`rounded-lg border p-3 cursor-pointer ${f.role_kind === "employee_partner" ? "border-primary bg-primary/5" : ""}`}>
                 <div className="flex items-center gap-2 font-semibold"><RadioGroupItem value="employee_partner" /> موظف وشريك</div>
-                <div className="text-xs text-muted-foreground mt-1">موظف عندنا وبيدخل السيستم كشريك كمان</div>
+                <div className="text-xs text-muted-foreground mt-1">موظف لدينا وبيدخل النظام كشريك أيضاً</div>
               </label>
             </RadioGroup>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>{f.role_kind === "employee_partner" ? "الموظف" : "موظف عندنا؟ (اختياري)"}</Label>
+              <Label>{f.role_kind === "employee_partner" ? "الموظف" : "موظف لدينا؟ (اختياري)"}</Label>
               <Select value={f.employee_id ?? "none"} onValueChange={(v) => {
                 const e = employees.find((x) => x.id === v);
                 set({ employee_id: v === "none" ? null : v, ...(e && !f.name ? { name: e.name } : {}) });
               }}>
-                <SelectTrigger><SelectValue placeholder="اختار" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
                 <SelectContent>
-                  {f.role_kind === "partner" && <SelectItem value="none">مش موظف</SelectItem>}
+                  {f.role_kind === "partner" && <SelectItem value="none">غير موظف</SelectItem>}
                   {employees.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -98,14 +98,14 @@ export function PartnerFormDialog({ initial, onClose, onDone }: { initial?: Part
               <Input type="date" value={f.start_date} onChange={(e) => set({ start_date: e.target.value })} />
             </div>
             <div>
-              <Label>يتحاسب من إمتى</Label>
-              <Input type="date" value={f.accounting_from ?? ""} min={f.start_date || undefined} onChange={(e) => set({ accounting_from: e.target.value })} aria-label="يتحاسب من إمتى" />
-              <p className="text-[11px] text-muted-foreground mt-1">أول يوم نصيبه من الربح يتحسب منه — فاضي = من بداية الشراكة</p>
+              <Label>يُحاسَب من متى</Label>
+              <Input type="date" value={f.accounting_from ?? ""} min={f.start_date || undefined} onChange={(e) => set({ accounting_from: e.target.value })} aria-label="يُحاسَب من متى" />
+              <p className="text-[11px] text-muted-foreground mt-1">أول يوم نصيبه من الربح يُحتسب منه — فارغ = من بداية الشراكة</p>
             </div>
           </div>
 
           <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-            مرتب الشريك (ثابت / نسبة من الربح / الاتنين) بيتحدد من تاب «توزيع الأرباح» ← «حدد مرتبه»، ورأس ماله من تاب «رأس المال».
+            مرتب الشريك (ثابت / نسبة من الربح / الاتنين) يتم تحديده من تبويب «توزيع الأرباح» ← «حدد مرتبه»، ورأس ماله من تبويب «رأس المال».
           </p>
 
           <div>

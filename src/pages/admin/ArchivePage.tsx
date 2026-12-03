@@ -49,39 +49,39 @@ export default function ArchivePage() {
   const restoreContact = async (r: any) => {
     const { error } = await (supabase.rpc as any)("restore_contact", { p_id: r.id });
     if (error) return toast.error(error.message);
-    toast.success(`رجع الحساب «${r.name}»`); load();
+    toast.success(`عاد الحساب «${r.name}»`); load();
   };
   const restoreProduct = async (r: any) => {
     const { error } = await (supabase.rpc as any)("restore_product", { _product_id: r.id });
     if (error) return toast.error(error.message);
-    toast.success(`رجع الصنف «${r.name}»`); load();
+    toast.success(`عاد الصنف «${r.name}»`); load();
   };
   const typeName = (t: string) => (t === "customer" ? "عميل" : t === "supplier" ? "مورد" : "عميل ومورد");
 
   return (
     <Layout>
-      <PageHeader title="الأرشيف" subtitle="كل المتأرشف من الحسابات وكروت الصنف — مفيش حاجة بتتمسح نهائي" />
+      <PageHeader title="الأرشيف" subtitle="كل المتأرشف من الحسابات وكروت الصنف — لا شيء يتم حذفه نهائي" />
       <Tabs defaultValue="contacts">
         <TabsList>
           <TabsTrigger value="contacts">الحسابات ({contacts.length})</TabsTrigger>
           <TabsTrigger value="products">كروت الصنف ({products.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="contacts" className="mt-3">
-          <DataTable loading={loading} rows={contacts} indexColumn permTable="arc_c" getRowKey={(r: any) => r.id} empty="مفيش حسابات مؤرشفة"
+          <DataTable loading={loading} rows={contacts} indexColumn permTable="arc_c" getRowKey={(r: any) => r.id} empty="لا توجد حسابات مؤرشفة"
             columns={[
               { key: "account_no", header: "رقم الحساب", render: (r: any) => <span className="font-mono text-xs">{r.account_no ?? "—"}</span> },
               { key: "name", header: "اسم الحساب", render: (r: any) => <b>{r.name}</b> },
               { key: "type", header: "طبيعة الحساب", render: (r: any) => typeName(r.type) },
               { key: "phone", header: "التليفون", render: (r: any) => <span dir="ltr">{r.phone ?? "—"}</span> },
               { key: "branch", header: "الفرع", render: (r: any) => r.branches?.name ?? "—" },
-              { key: "why", header: "السبب", render: (r: any) => (r.merged_into ? "اتدمج في حساب تاني" : "أرشفة") },
+              { key: "why", header: "السبب", render: (r: any) => (r.merged_into ? "تم دمج في حساب آخر" : "أرشفة") },
               { key: "act", header: "الإجراءات", filter: false, render: (r: any) => (canInBranch("customers.delete", r.branch_id ?? null) && !r.merged_into ? (
                 <Button size="sm" variant="outline" className="h-8 gap-1 text-success border-success/40" onClick={() => restoreContact(r)}><ArchiveRestore className="w-4 h-4" /> استرجاع</Button>
               ) : null) },
             ]} />
         </TabsContent>
         <TabsContent value="products" className="mt-3">
-          <DataTable loading={loading} rows={products} indexColumn permTable="arc_p" getRowKey={(r: any) => r.id} empty="مفيش كروت صنف مؤرشفة"
+          <DataTable loading={loading} rows={products} indexColumn permTable="arc_p" getRowKey={(r: any) => r.id} empty="لا يوجد كروت صنف مؤرشفة"
             columns={[
               { key: "sku", header: "الكود", render: (r: any) => <span className="font-mono text-xs">{r.sku}</span> },
               { key: "name", header: "اسم الصنف", render: (r: any) => <b>{r.name}</b> },

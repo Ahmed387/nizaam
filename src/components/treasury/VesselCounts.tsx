@@ -72,7 +72,7 @@ function TreatmentPicker({ diff, branchId, treatment, setTreatment, employeeId, 
   if (!opts.length) return null;
   return (
     <div className="space-y-2">
-      <Label>{diff < 0 ? "العجز يتسجل إزاي؟ *" : "الزيادة تتسجل إزاي؟ *"}</Label>
+      <Label>{diff < 0 ? "العجز يُسجَّل كيف؟ *" : "الزيادة تُسجَّل كيف؟ *"}</Label>
       <div className="grid gap-2">
         {opts.map((o) => (
           <button key={o.value} type="button" data-testid={`treat-${o.value}`} onClick={() => setTreatment(o.value)}
@@ -87,7 +87,7 @@ function TreatmentPicker({ diff, branchId, treatment, setTreatment, employeeId, 
         <div>
           <Label>الموظف *</Label>
           <Select value={employeeId} onValueChange={setEmployeeId}>
-            <SelectTrigger className="mt-1.5" data-testid="vc-employee"><SelectValue placeholder="اختار من الموظفين الشغالين" /></SelectTrigger>
+            <SelectTrigger className="mt-1.5" data-testid="vc-employee"><SelectValue placeholder="اختر من الموظفين النشطين" /></SelectTrigger>
             <SelectContent>
               {emps.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}{e.branch ? ` — ${e.branch}` : ""}</SelectItem>)}
             </SelectContent>
@@ -126,8 +126,8 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
         treatment: isOwner && treatment ? treatment : null, employeeId: treatment === "employee" ? employeeId : null, reason,
       });
       toast.success(r.status === "pending"
-        ? `التسوية ${r.number} اتبعتت للمالك — الوعاء مش هيتغير غير لما يوافق`
-        : Math.abs(r.difference) < 0.01 ? `${r.number}: الوعاء مطابق` : `${r.number}: الوعاء اتسوّى${r.voucher ? ` — السند ${r.voucher}` : ""}`);
+        ? `أُرسلت التسوية ${r.number} إلى المالك — ولن يتغير الوعاء إلا بعد موافقته`
+        : Math.abs(r.difference) < 0.01 ? `${r.number}: الوعاء مطابق` : `${r.number}: تمت تسوية الوعاء${r.voucher ? ` — السند ${r.voucher}` : ""}`);
       setOpen(false); reset(); onDone?.();
     } catch (e: any) {
       toast.error(rpcErrorText(e, "تسوية الوعاء"));
@@ -139,15 +139,15 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
       <Button variant="outline" onClick={() => setOpen(true)} data-testid="vessel-count-open"><Scale className="w-4 h-4 ml-1" /> تسوية الوعاء</Button>
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>تسوية الوعاء — عدّ الفلوس اللي معاك</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>تسوية الوعاء — عدّ الأموال التي معك</DialogTitle></DialogHeader>
           <div className="space-y-3 text-sm">
             <div>
               <Label>الوعاء</Label>
               <Select value={method} onValueChange={(v) => { setMethod(v); setTreatment(""); }}>
-                <SelectTrigger className="mt-1.5" data-testid="vc-method"><SelectValue placeholder="اختار الوعاء" /></SelectTrigger>
+                <SelectTrigger className="mt-1.5" data-testid="vc-method"><SelectValue placeholder="اختر الوعاء" /></SelectTrigger>
                 <SelectContent>
                   {board.vessels.map((v) => (
-                    <SelectItem key={v.method} value={v.method}>{v.label} — في السيستم {formatEGP(v.balance)}</SelectItem>
+                    <SelectItem key={v.method} value={v.method}>{v.label} — في النظام {formatEGP(v.balance)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -155,17 +155,17 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
             {vessel && (
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-md border bg-muted/40 p-2">
-                  <div className="text-xs text-muted-foreground">في السيستم</div>
+                  <div className="text-xs text-muted-foreground">في النظام</div>
                   <div className="font-bold tabular-nums" data-testid="vc-system">{formatEGP(vessel.balance)}</div>
                 </div>
                 <div>
-                  <Label>الفلوس الفعلية *</Label>
+                  <Label>الأموال الفعلية *</Label>
                   <Input type="number" min={0} step="0.01" value={actual} onChange={(e) => { setActual(e.target.value); setTreatment(""); }}
                     className="mt-1" data-testid="vc-actual" />
                 </div>
               </div>
             )}
-            {pending && <div className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs">فيه تسوية للوعاء ده مستنية موافقة المالك — استنى ردّه الأول.</div>}
+            {pending && <div className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs">توجد تسوية للوعاء هذا مستنية موافقة المالك — انتظر ردّه أولاً.</div>}
             {diff !== null && (
               <div data-testid="vc-diff" className={cn("rounded-md border p-2.5 font-semibold",
                 Math.abs(diff) < 0.01 ? "border-success/40 bg-success/10 text-success"
@@ -178,7 +178,7 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
                 employeeId={employeeId} setEmployeeId={setEmployeeId} reason={reason} setReason={setReason} />
             )}
             {!isOwner && diff !== null && Math.abs(diff) >= 0.01 && (
-              <p className="text-xs text-muted-foreground">التسوية هتتبعت للمالك، وهو اللي يختار الفرق يتسجل إزاي. الوعاء مش هيتغير غير لما يوافق.</p>
+              <p className="text-xs text-muted-foreground">ستُرسل التسوية إلى المالك، وهو الذي يحدد كيف يُسجَّل الفرق. ولن يتغير الوعاء إلا بعد موافقته.</p>
             )}
             {isOwner && <div><Label>التاريخ</Label><Input type="date" value={date} max={cairoTodayDay()} min="2026-01-01" onChange={(e) => setDate(e.target.value)} className="mt-1.5" /></div>}
             <div><Label>ملاحظات</Label><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} className="mt-1.5" /></div>
@@ -186,7 +186,7 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>رجوع</Button>
             <Button onClick={submit} disabled={saving || pending} data-testid="vc-submit">
-              {saving ? "..." : isOwner ? "سجّل التسوية" : "ابعت للمالك"}
+              {saving ? "..." : isOwner ? "سجّل التسوية" : "أرسل للمالك"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -226,17 +226,17 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
     const p = countProblem({ method: decide.method, actual: String(decide.actual), isOwner: true, diff: Number(decide.difference), treatment, employeeId, reason });
     if (p) return toast.error(p);
     run(() => decideVesselCount({ id: decide.id, approve: true, treatment: treatment || null, employeeId: treatment === "employee" ? employeeId : null, reason }),
-      `${decide.number}: اتوافق والوعاء اتسوّى`, "الموافقة على التسوية");
+      `${decide.number}: تمت الموافقة وتسوية الوعاء`, "الموافقة على التسوية");
   };
   const reject = () => {
     if (!decide) return;
     if (!reason.trim()) return toast.error("اكتب سبب الرفض");
-    run(() => decideVesselCount({ id: decide.id, approve: false, reason }), `${decide.number}: اترفضت`, "رفض التسوية");
+    run(() => decideVesselCount({ id: decide.id, approve: false, reason }), `${decide.number}: تم رفض`, "رفض التسوية");
   };
   const doCancel = () => {
     if (!cancel) return;
     if (!reason.trim()) return toast.error("اكتب سبب الإلغاء");
-    run(() => cancelVesselCount(cancel.id, reason), `${cancel.number}: اتلغت في يومها`, "إلغاء التسوية");
+    run(() => cancelVesselCount(cancel.id, reason), `${cancel.number}: أُلغيت في يومها`, "إلغاء التسوية");
   };
 
   return (
@@ -245,23 +245,23 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
         <FilterPortal slot={filterSlot}><UnifiedDocumentFilters
           title="تسويات الأوعية" noun="تسوية" shown={{ from: rows.length ? 1 : 0, to: rows.length, total: rows.length }}
           value={shared} onChange={onShared} onReset={() => onShared(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(shared)}
-          searchLabel="بحث (الرقم، الوعاء، اللي عدّها)" searchPlaceholder="رقم التسوية أو الوعاء..." showAmount showNotes
+          searchLabel="بحث (الرقم، الوعاء، من عدّها)" searchPlaceholder="رقم التسوية أو الوعاء..." showAmount showNotes
           paymentOptions={vesselOptions} exports={false} /></FilterPortal>
       )}
       <div className="text-xs text-muted-foreground">
-        الطريقة دلوقتي: <b>{board?.mode === "approval" ? "الموظف يعدّ والمالك يوافق" : "المالك بس"}</b> (بتتغير من الإعدادات ← الفلوس والخزائن).
-        {pendingCount > 0 && <span className="text-warning font-semibold"> — فيه {pendingCount} مستنية موافقة</span>}
+        الطريقة الآن: <b>{board?.mode === "approval" ? "الموظف يعدّ والمالك يوافق" : "المالك فقط"}</b> (يتم تغيير من الإعدادات ← الأموال والخزائن).
+        {pendingCount > 0 && <span className="text-warning font-semibold"> —يوجد {pendingCount} مستنية موافقة</span>}
       </div>
-      <DataTable rows={rows} empty={shared && hasAny(shared) ? "مفيش تسويات بالفلتر ده" : "مفيش تسويات أوعية لسه"}
+      <DataTable rows={rows} empty={shared && hasAny(shared) ? "لا توجد تسويات بهذا الفلتر" : "لا توجد تسويات أوعية حتى الآن"}
         columns={[
           { key: "number", header: "الرقم", render: (r: VesselCountRow) => <span className="font-mono text-primary">{r.number}</span> },
           { key: "date", header: "التاريخ", render: (r: VesselCountRow) => formatDate(r.date) },
           { key: "label", header: "الوعاء", render: (r: VesselCountRow) => r.label },
-          { key: "system", header: "في السيستم", render: (r: VesselCountRow) => formatEGP(r.system) },
+          { key: "system", header: "في النظام", render: (r: VesselCountRow) => formatEGP(r.system) },
           { key: "actual", header: "الفعلي", render: (r: VesselCountRow) => formatEGP(r.actual) },
           { key: "difference", header: "الفرق", render: (r: VesselCountRow) => Math.abs(r.difference) < 0.01 ? <span className="text-success">مطابق</span>
               : <b className={r.difference < 0 ? "text-destructive" : "text-primary"}>{r.difference < 0 ? "عجز " : "زيادة "}{formatEGP(Math.abs(r.difference))}</b> },
-          { key: "treatment", header: "اتسجل كـ", render: (r: VesselCountRow) => r.treatment
+          { key: "treatment", header: "تم تسجيل كـ", render: (r: VesselCountRow) => r.treatment
               ? <span>{TREATMENT_LABEL[r.treatment]}{r.employee ? ` — ${r.employee}` : ""}{r.voucher ? <span className="font-mono text-xs text-muted-foreground"> ({r.voucher})</span> : null}</span> : "—" },
           { key: "who", header: "عدّها", render: (r: VesselCountRow) => r.counted_by ?? "—" },
           { key: "status", header: "الحالة", render: (r: VesselCountRow) => (
@@ -274,9 +274,9 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
                 {/* عرض + طباعة A4 / 80مم (owner 2026-11-28); the owner's decide / cancel stay as they were */}
                 <SlipActions title={`تسوية وعاء ${r.number}`} testId={`vc-slip-${r.number}`} lines={[
                   ["الرقم", r.number], ["التاريخ", formatDate(r.date)], ["الوعاء", r.label],
-                  ["في السيستم", formatEGP(r.system)], ["الفعلي", formatEGP(r.actual)],
+                  ["في النظام", formatEGP(r.system)], ["الفعلي", formatEGP(r.actual)],
                   ["الفرق", Math.abs(r.difference) < 0.01 ? "مطابق" : `${r.difference < 0 ? "عجز" : "زيادة"} ${formatEGP(Math.abs(r.difference))}`],
-                  ["اتسجل كـ", r.treatment ? `${TREATMENT_LABEL[r.treatment]}${r.employee ? ` — ${r.employee}` : ""}${r.voucher ? ` (${r.voucher})` : ""}` : "—"],
+                  ["تم تسجيل كـ", r.treatment ? `${TREATMENT_LABEL[r.treatment]}${r.employee ? ` — ${r.employee}` : ""}${r.voucher ? ` (${r.voucher})` : ""}` : "—"],
                   ["عدّها", r.counted_by ?? "—"], ["الحالة", STATUS_LABEL[r.status]],
                   ...(r.reason ? [["السبب", r.reason] as [string, string]] : []), ...(r.cancel_reason ? [["سبب الإلغاء", r.cancel_reason] as [string, string]] : []),
                 ]} />
@@ -293,7 +293,7 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
           {decide && (
             <div className="space-y-3 text-sm">
               <p className="leading-6">
-                عدّها <b>{decide.counted_by ?? "—"}</b>: في السيستم <b>{formatEGP(decide.system)}</b> والفعلي <b>{formatEGP(decide.actual)}</b>.
+                عدّها <b>{decide.counted_by ?? "—"}</b>: في النظام <b>{formatEGP(decide.system)}</b> والفعلي <b>{formatEGP(decide.actual)}</b>.
                 {decide.note ? <> ملاحظته: «{decide.note}»</> : null}
               </p>
               <div className={cn("rounded-md border p-2.5 font-semibold", decide.difference < 0 ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-primary/40 bg-primary/10 text-primary")}>
@@ -318,8 +318,8 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>إلغاء التسوية {cancel?.number}</DialogTitle></DialogHeader>
           {cancel && <p className="text-sm text-muted-foreground leading-6">
-            الوعاء «{cancel.label}» هيرجع زي ما كان قبل التسوية ({cancel.difference < 0 ? "يزيد" : "يقل"} {formatEGP(Math.abs(cancel.difference))}) في يوم التسوية نفسه
-            {cancel.treatment === "employee" ? "، والسلفة اللي على الموظف هتتلغي (لو لسه متخصمتش)" : ""}.
+            الوعاء «{cancel.label}» سيعود كما كان قبل التسوية ({cancel.difference < 0 ? "يزيد" : "يقل"} {formatEGP(Math.abs(cancel.difference))}) في يوم التسوية نفسه
+            {cancel.treatment === "employee" ? "، وستُلغى السلفة التي على الموظف (إن لم تكن قد خُصمت بعد)" : ""}.
           </p>}
           <div><Label>سبب الإلغاء *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" data-testid="vc-cancel-reason" /></div>
           <DialogFooter>

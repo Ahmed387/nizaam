@@ -73,9 +73,9 @@ export default function ProductImagesBulk({ onDone }: { onDone?: () => void } = 
         return { ...r, target, status: !target || tooBig ? "skip" : "wait", error: tooBig ? "أكبر من 25 ميجا" : undefined };
       });
       setItems(list); setDoneCount(0);
-      if (!list.length) toast.error("مفيش صور في اللي اخترته");
+      if (!list.length) toast.error("لا يوجد صور فيما اخترته");
     } catch (e: any) {
-      toast.error(e?.message ?? "مقدرتش أقرا الملفات");
+      toast.error(e?.message ?? "لم أستطع أقرا الملفات");
     } finally {
       setReading(false);
       if (input.current) input.current.value = "";
@@ -118,7 +118,7 @@ export default function ProductImagesBulk({ onDone }: { onDone?: () => void } = 
     await Promise.all([worker(), worker(), worker()]);
     setRunning(false);
     onDone?.();
-    toast.success("خلص الرفع — شوف التقرير تحت");
+    toast.success("انتهى الرفع — راجع التقرير تحت");
   };
 
   const stats = useMemo(() => {
@@ -141,14 +141,14 @@ export default function ProductImagesBulk({ onDone }: { onDone?: () => void } = 
       <div className="card-elevated p-4 space-y-2">
         <div className="flex items-center gap-2 font-extrabold"><ImagePlus className="w-5 h-5 text-primary" /> رفع صور المنتجات بالجملة</div>
         <p className="text-sm text-muted-foreground leading-7">
-          اختار ملف zip أو صور كتير مرة واحدة. كل صورة بتتصغّر <b>على جهازك قبل ما تترفع</b>: أكبر طول {PRODUCT_IMAGE.maxDim} بيكسل، صيغة WebP،
-          ومفيش صورة أكبر من {Math.round(PRODUCT_IMAGE.maxBytes / 1024)} KB — فالسيرفر مبيشوفش الحجم الكبير خالص.
-          الصورة بتتربط بمنتجها من <b>اسم الملف</b>: لو اسمها نفس اسم الصورة اللي المنتج مستنيها، أو نفس <b>كود المنتج</b>.
+          اختر ملف zip أو صور كثير مرة واحدة. تُصغَّر كل صورة <b>على جهازك قبل أن تُرفع</b>: أكبر طول {PRODUCT_IMAGE.maxDim} بيكسل، صيغة WebP،
+          ولا يوجد صورة أكبر من {Math.round(PRODUCT_IMAGE.maxBytes / 1024)} KB — فلا يصل الحجم الكبير إلى الخادم أبداً.
+          الصورة يتم ربطه بمنتجها من <b>اسم الملف</b>: لو اسمها نفس اسم الصورة التي المنتج مستنيها، أو نفس <b>كود المنتج</b>.
         </p>
         <div className="flex flex-wrap gap-2">
-          <input ref={input} type="file" multiple accept=".zip,image/*" className="hidden" onChange={(e) => pick(e.target.files)} aria-label="اختار الصور أو ملف zip" />
+          <input ref={input} type="file" multiple accept=".zip,image/*" className="hidden" onChange={(e) => pick(e.target.files)} aria-label="اختر الصور أو ملف zip" />
           <Button variant="outline" onClick={() => input.current?.click()} disabled={reading || running}>
-            {reading ? <Loader2 className="w-4 h-4 ml-1 animate-spin" /> : <FileArchive className="w-4 h-4 ml-1" />} اختار zip أو صور
+            {reading ? <Loader2 className="w-4 h-4 ml-1 animate-spin" /> : <FileArchive className="w-4 h-4 ml-1" />} اختر zip أو صور
           </Button>
           <Button onClick={run} disabled={running || !stats.wait}>
             {running ? <Loader2 className="w-4 h-4 ml-1 animate-spin" /> : <Upload className="w-4 h-4 ml-1" />} صغّر وارفع {stats.wait ? `(${stats.wait})` : ""}
@@ -159,15 +159,15 @@ export default function ProductImagesBulk({ onDone }: { onDone?: () => void } = 
       {items.length > 0 && (
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3" aria-label="ملخص الرفع">
-            <div className="card-elevated p-4"><div className="text-xs text-muted-foreground">صور اتقرت</div><div className="text-2xl font-extrabold">{stats.all}</div></div>
-            <div className="card-elevated p-4"><div className="text-xs text-muted-foreground">ليها منتج</div><div className="text-2xl font-extrabold text-success">{stats.byPhoto + stats.bySku}</div><div className="text-[11px] text-muted-foreground">بالاسم {stats.byPhoto} · بالكود {stats.bySku} · {stats.products} منتج</div></div>
-            <div className="card-elevated p-4"><div className="text-xs text-muted-foreground">ملهاش منتج (مش هتترفع)</div><div className="text-2xl font-extrabold text-warning">{stats.none}</div></div>
-            <div className="card-elevated p-4"><div className="text-xs text-muted-foreground">الحجم بعد التصغير</div><div className="text-2xl font-extrabold">{stats.done ? kb(stats.after) : "—"}</div><div className="text-[11px] text-muted-foreground">{stats.done ? `كان ${kb(stats.before)}` : "بيظهر بعد الرفع"}</div></div>
+            <div className="card-elevated p-4"><div className="text-xs text-muted-foreground">صور قُرئت</div><div className="text-2xl font-extrabold">{stats.all}</div></div>
+            <div className="card-elevated p-4"><div className="text-xs text-muted-foreground">لها منتج</div><div className="text-2xl font-extrabold text-success">{stats.byPhoto + stats.bySku}</div><div className="text-[11px] text-muted-foreground">بالاسم {stats.byPhoto} · بالكود {stats.bySku} · {stats.products} منتج</div></div>
+            <div className="card-elevated p-4"><div className="text-xs text-muted-foreground">ليس لها منتج (لن تُرفع)</div><div className="text-2xl font-extrabold text-warning">{stats.none}</div></div>
+            <div className="card-elevated p-4"><div className="text-xs text-muted-foreground">الحجم بعد التصغير</div><div className="text-2xl font-extrabold">{stats.done ? kb(stats.after) : "—"}</div><div className="text-[11px] text-muted-foreground">{stats.done ? `كان ${kb(stats.before)}` : "يظهر بعد الرفع"}</div></div>
           </div>
           {(running || stats.done + stats.fail > 0) && (
             <div className="space-y-1">
               <Progress value={total ? (doneCount / total) * 100 : 0} />
-              <div className="text-xs text-muted-foreground">اترفع {stats.done} · فشل {stats.fail} · فاضل {stats.wait}</div>
+              <div className="text-xs text-muted-foreground">تم رفع {stats.done} · فشل {stats.fail} · يتبقى {stats.wait}</div>
             </div>
           )}
           <div className="card-elevated overflow-x-auto">
@@ -180,11 +180,11 @@ export default function ProductImagesBulk({ onDone }: { onDone?: () => void } = 
                   <tr key={it.name} className="border-t border-border/60">
                     <td className="px-3 py-1.5 font-mono text-xs" dir="ltr">{it.name}</td>
                     <td className="px-3 py-1.5 text-center tabular-nums text-xs">{kb(it.size)}{it.after ? ` ← ${kb(it.after)}` : ""}</td>
-                    <td className="px-3 py-1.5 text-xs">{it.target ? `${it.target.products[0]?.name ?? ""}${it.target.products.length > 1 ? ` (+${it.target.products.length - 1} فرع)` : ""}${it.target.kind === "sku" ? " — بالكود" : ""}` : <span className="text-muted-foreground">ملهاش منتج</span>}</td>
+                    <td className="px-3 py-1.5 text-xs">{it.target ? `${it.target.products[0]?.name ?? ""}${it.target.products.length > 1 ? ` (+${it.target.products.length - 1} فرع)` : ""}${it.target.kind === "sku" ? " — بالكود" : ""}` : <span className="text-muted-foreground">ليس لها منتج</span>}</td>
                     <td className="px-3 py-1.5 text-center text-xs">
-                      {it.status === "done" ? <CheckCircle2 className="w-4 h-4 text-success inline" aria-label="اترفعت" />
+                      {it.status === "done" ? <CheckCircle2 className="w-4 h-4 text-success inline" aria-label="تم رفع" />
                         : it.status === "fail" ? <span className="text-destructive"><XCircle className="w-4 h-4 inline ml-1" />{it.error}</span>
-                        : it.status === "skip" ? <span className="text-muted-foreground">{it.error ?? "مش هتترفع"}</span>
+                        : it.status === "skip" ? <span className="text-muted-foreground">{it.error ?? "لن تُرفع"}</span>
                         : "مستنية"}
                     </td>
                   </tr>
@@ -192,7 +192,7 @@ export default function ProductImagesBulk({ onDone }: { onDone?: () => void } = 
               </tbody>
             </PermTable>
           </div>
-          <p className="text-xs text-muted-foreground flex gap-1.5"><Info className="w-3.5 h-3.5 mt-0.5 shrink-0" /> الصور الأصلية على جهازك مش بتتغير. رفع نفس الصورة تاني بيستبدل القديمة في نفس مكانها.</p>
+          <p className="text-xs text-muted-foreground flex gap-1.5"><Info className="w-3.5 h-3.5 mt-0.5 shrink-0" /> الصور الأصلية على جهازك لا يتم تغييره. رفع نفس الصورة مرة أخرى يستبدل القديمة في نفس مكانها.</p>
         </>
       )}
     </div>

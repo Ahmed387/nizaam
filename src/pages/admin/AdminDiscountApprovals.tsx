@@ -206,7 +206,7 @@ export default function AdminDiscountApprovals({ embedded }: { embedded?: boolea
 
   return (
     <Wrapper>
-      <PageHeader title="موافقات الخصم" subtitle="طلبات الكاشير لتخفيض الأسعار — كل الفروع" />
+      <PageHeader title="موافقات الخصم" subtitle="طلبات أمين الصندوق لتخفيض الأسعار — كل الفروع" />
 
       <div className="card-elevated p-4 mb-4 grid md:grid-cols-3 gap-3">
         <div>
@@ -233,7 +233,7 @@ export default function AdminDiscountApprovals({ embedded }: { embedded?: boolea
       <DataTable loading={loading} rows={filtered as any} columns={[
         { key: "created_at", header: "الوقت", render: (g: Group) => <span className="text-xs">{formatDateTime(g.created_at)}</span> },
         { key: "branch_name", header: "الفرع" },
-        { key: "cashier_name", header: "الكاشير" },
+        { key: "cashier_name", header: "أمين الصندوق" },
         { key: "items_count", header: "المنتجات", render: (g: Group) => `${g.items_count} صنف` },
         { key: "invoice_value", header: "قيمة الفاتورة", render: (g: Group) => formatEGP(g.invoice_value) },
         { key: "max_pct", header: "الخصم المطلوب %", render: (g: Group) => <span className="text-destructive font-bold">{g.max_pct.toFixed(1)}%</span> },
@@ -274,7 +274,7 @@ export default function AdminDiscountApprovals({ embedded }: { embedded?: boolea
           {decision && (
             <div className="space-y-2 text-sm">
               <div><b>الفرع:</b> {decision.group.branch_name}</div>
-              <div><b>الكاشير:</b> {decision.group.cashier_name}</div>
+              <div><b>أمين الصندوق:</b> {decision.group.cashier_name}</div>
               <div><b>عدد الأصناف:</b> {decision.group.items_count}</div>
               <div><b>قيمة الفاتورة:</b> {formatEGP(decision.group.invoice_value)}</div>
               <div><b>الخصم المطلوب:</b> {decision.group.max_pct.toFixed(1)}% (الحد {decision.group.allowed_pct}%)</div>

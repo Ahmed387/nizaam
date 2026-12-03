@@ -156,7 +156,7 @@ export default function StockMovements() {
         if (!r || r.branch_id !== branchId || ["draft", "cancelled"].includes(String(r.status ?? "active"))) return;
         list.push({
           date: r.invoice_date ?? r.created_at,
-          type: "مرتجع",
+          type: "مردود",
           qty: Number(it.quantity),
           reason: r.reason ?? "—",
           reference: r.return_number ?? "RET",
@@ -184,7 +184,7 @@ export default function StockMovements() {
         if (!r || r.branch_id !== branchId || r.status === "cancelled") return;
         list.push({
           date: r.invoice_date ?? r.created_at,
-          type: "مرتجع شراء",
+          type: "مردود شراء",
           qty: -Number(it.quantity),
           reason: r.reason ?? "—",
           reference: r.return_number ?? "PR",
@@ -311,9 +311,9 @@ export default function StockMovements() {
 
   const typeColor: Record<string, string> = {
     "بيع": "bg-destructive/15 text-destructive",
-    "مرتجع": "bg-success/15 text-success",
+    "مردود": "bg-success/15 text-success",
     "فاتورة شراء واردة": "bg-success/15 text-success",
-    "مرتجع شراء": "bg-destructive/15 text-destructive",
+    "مردود شراء": "bg-destructive/15 text-destructive",
     "تسوية مخزون": "bg-muted text-foreground",
     "نقل صادر": "bg-warning/15 text-warning",
     "نقل وارد": "bg-primary/15 text-primary",
@@ -332,7 +332,7 @@ export default function StockMovements() {
         actions={
           <div className="flex flex-wrap gap-2">
             {/* the item's actions in ONE «⋮ إجراءات» (owner 2026-11-28): edit / price, pack, price history, archive — the
-                same dialogs as the inventory row (opened there by ?act=…&pid=…) + «دمج صنف تاني» (owner, 0298) */}
+                same dialogs as the inventory row (opened there by ?act=…&pid=…) + «دمج صنف آخر» (owner, 0298) */}
             {product && (
               <ActionsMenu testId="product-actions">
                 {canInBranch("inventory.update", branchId ?? null) && <Button variant="outline" onClick={() => nav(`/branch/${branchId}/inventory?act=edit&pid=${product.id}`)}><Pencil className="w-4 h-4 ml-1" /> تعديل البيانات والسعر</Button>}
@@ -379,7 +379,7 @@ export default function StockMovements() {
       {unexplained !== 0 && !loading && (
         <div className="card-elevated p-3 mb-4 border-warning/40 bg-warning/10 text-sm">
           ⚠️ الرصيد الحالي ({product?.quantity ?? 0}) مختلف عن مجموع الحركات المسجلة بمقدار <b>{unexplained > 0 ? "+" : ""}{unexplained}</b> وحدة.
-          الفرق ده مش متسجل كحركة — راجع الجرد أو فحص سلامة البيانات (S1 / S3).
+          هذا الفرق غير مسجَّل كحركة — راجع الجرد أو فحص سلامة البيانات (S1 / S3).
         </div>
       )}
 

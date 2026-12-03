@@ -32,7 +32,7 @@ export function useEtaPdfDownload() {
     try {
       const res = await fetchEtaPdfs(docs, lang, (done, total) => setRun((r) => r && { ...r, done, total }), signal.current);
       const ok = res.filter((r): r is EtaPdfResult & { bytes: Uint8Array } => !!r.bytes);
-      const failed = res.filter((r) => !r.bytes && r.error !== "اتلغى");
+      const failed = res.filter((r) => !r.bytes && r.error !== "ملغى");
       setRun((r) => r && { ...r, phase: "build", failed });
       let file: string | null = null;
       if (ok.length === 1) {
@@ -47,17 +47,17 @@ export function useEtaPdfDownload() {
       }
       setRun((r) => r && { ...r, phase: "end", saved: ok.length, file });
       // one invoice that came fine needs no dialog left open
-      if (docs.length === 1 && ok.length === 1) { setRun(null); toast.success(`اتحمّلت الفاتورة ${ok[0].doc.internal_id || ""}`.trim()); }
+      if (docs.length === 1 && ok.length === 1) { setRun(null); toast.success(`تم تحميل الفاتورة ${ok[0].doc.internal_id || ""}`.trim()); }
     } catch (e: any) {
       setRun(null);
-      toast.error(`مقدرناش نعمل الملف: ${e?.message ?? e}`);
+      toast.error(`لم نستطع نعمل الملف: ${e?.message ?? e}`);
     }
   }
 
   const dialog = (
     <Dialog open={!!run} onOpenChange={(o) => { if (!o && !busy) setRun(null); }}>
       <DialogContent className="max-w-md" data-testid="eta-pdf-progress">
-        <DialogHeader><DialogTitle>تحميل الفواتير من منظومة الضرايب</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>تحميل الفواتير من منظومة الضرائب</DialogTitle></DialogHeader>
         {run && (
           <div className="space-y-3 text-sm">
             {run.phase === "fetch" && (
@@ -65,7 +65,7 @@ export function useEtaPdfDownload() {
                 <div className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />
                   بنجيب ملف كل فاتورة من المنظومة: <b className="tabular-nums" data-testid="eta-pdf-count">{run.done} من {run.total}</b></div>
                 <Progress value={run.total ? (run.done / run.total) * 100 : 0} />
-                <p className="text-xs text-muted-foreground">المنظومة بتدّي فاتورة كل ثانية تقريباً — سيب الصفحة مفتوحة.</p>
+                <p className="text-xs text-muted-foreground">المنظومة بتدّي فاتورة كل ثانية تقريباً — اترك الصفحة مفتوحة.</p>
               </>
             )}
             {run.phase === "build" && <div className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />بنجهّز الملف…</div>}
@@ -74,16 +74,16 @@ export function useEtaPdfDownload() {
                 {run.saved > 0
                   ? <div className="rounded-md border border-success/40 bg-success/10 p-2.5">
                       اتحمّل <b>{run.saved}</b> فاتورة {run.file?.endsWith(".zip") ? "— ملف مضغوط (ZIP) جواه ملف لكل فاتورة" : run.saved > 1 ? "— في ملف PDF واحد" : ""}.
-                      <div className="text-xs text-muted-foreground mt-1">هتلاقيه في التنزيلات.</div>
+                      <div className="text-xs text-muted-foreground mt-1">ستجده في التنزيلات.</div>
                     </div>
-                  : <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2.5">مفيش ولا فاتورة اتحمّلت.</div>}
+                  : <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2.5">لا توجد أي فاتورة تم تحميلها.</div>}
                 {run.failed.length > 0 && (
                   <div className="rounded-md border border-warning/40 bg-warning/10 p-2.5">
                     <div className="font-semibold mb-1">{run.failed.length} فاتورة المنظومة مدّتهاش:</div>
                     <ul className="max-h-40 overflow-y-auto space-y-1 text-xs">
                       {run.failed.map((f) => <li key={f.doc.id}><b>{f.doc.internal_id || f.doc.eta_uuid}</b> — {f.doc.issuer_name}: {f.error}</li>)}
                     </ul>
-                    <div className="text-xs text-muted-foreground mt-1">حدّدهم تاني وجرّب بعد دقيقة.</div>
+                    <div className="text-xs text-muted-foreground mt-1">حدّدهم مرة أخرى وجرّب بعد دقيقة.</div>
                   </div>
                 )}
               </div>
@@ -107,8 +107,8 @@ export function EtaPdfBar({ count, lang, setLang, busy, onMerged, onZip, onClear
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm" data-testid="eta-pdf-bar">
-      <span>اتحدد <b className="tabular-nums">{count}</b> فاتورة</span>
-      <span className="text-muted-foreground">— نفس الـ PDF اللي على المنظومة</span>
+      <span>تم تحديد <b className="tabular-nums">{count}</b> فاتورة</span>
+      <span className="text-muted-foreground">— نفس الـ PDF الذي على المنظومة</span>
       <div className="flex-1" />
       <Select value={lang} onValueChange={(v) => setLang(v as EtaPdfLang)}>
         <SelectTrigger className="h-8 w-28" data-testid="eta-pdf-lang"><SelectValue /></SelectTrigger>
@@ -116,7 +116,7 @@ export function EtaPdfBar({ count, lang, setLang, busy, onMerged, onZip, onClear
       </Select>
       <Button size="sm" onClick={onMerged} disabled={busy} data-testid="eta-pdf-merged"><FileStack className="w-4 h-4 ml-1" />PDF واحد مجمّع</Button>
       <Button size="sm" variant="outline" onClick={onZip} disabled={busy || count < 2} data-testid="eta-pdf-zip"
-        title={count < 2 ? "حدد فاتورتين أو أكتر" : "كل فاتورة ملف لوحدها جوه ملف مضغوط واحد"}><FolderArchive className="w-4 h-4 ml-1" />كل فاتورة ملف (ZIP)</Button>
+        title={count < 2 ? "حدد فاتورتين أو أكثر" : "كل فاتورة ملف تلقائياً داخل ملف مضغوط واحد"}><FolderArchive className="w-4 h-4 ml-1" />كل فاتورة ملف (ZIP)</Button>
       <Button size="sm" variant="ghost" onClick={onClear} data-testid="eta-pdf-clear"><X className="w-4 h-4 ml-1" />إلغاء التحديد</Button>
     </div>
   );

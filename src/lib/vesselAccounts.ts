@@ -96,5 +96,5 @@ export function vesselAccountError(
   if (!acc.length) return null;
   const keys = new Set(acc.map((a) => accountKey(a.account_number)));
   if (keys.has(accountKey(pm.transfer_to_account)) || keys.has(accountKey(pm.transfer_from_account))) return null;
-  return "اختار الحساب اللي الفلوس اتحولت عليه / منه";
+  return "اختر الحساب الذي الأموال تم تحويلها عليه / منه";
 }

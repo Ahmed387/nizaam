@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 export type VesselLevel = "hidden" | "view" | "use";
 export type VesselRule = { method: string; account_id: string | null; level: VesselLevel };
 
-export const LEVEL_LABEL: Record<VesselLevel, string> = { use: "يشوف ويستخدم", view: "يشوف بس مايدفعش", hidden: "مخفي خالص" };
+export const LEVEL_LABEL: Record<VesselLevel, string> = { use: "يرى ويستخدم", view: "يرى فقط لا يدفع", hidden: "مخفي تماماً" };
 const RANK: Record<VesselLevel, number> = { hidden: 0, view: 1, use: 2 };
 
 /** One account (or the vessel itself when `accountId` is empty): the account's rule, else the vessel's, else 'use'. */

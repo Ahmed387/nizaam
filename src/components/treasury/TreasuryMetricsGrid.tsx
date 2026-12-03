@@ -7,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Checkbox } from "@/components/ui/checkbox";
 import { FinancialAmount } from "@/components/FinancialAmount";
 import { MetricHint } from "@/components/ui/MetricHint";
+import { balanceShown, balanceTitle } from "@/lib/balanceTitle";
 
 export interface PeriodTransaction {
   type: "income" | "expense" | string;
@@ -84,10 +85,8 @@ export function TreasuryMetricsGrid({ cumulativeBalance, openingBalance, periodR
   const [picked, setPicked] = useState<string[]>(["cash"]);
   const choices = vesselBalances ?? [];
   const allPicked = choices.length > 0 && choices.every((c) => picked.includes(c.value));
-  const chosen = choices.filter((c) => picked.includes(c.value));
-  const shownBalance = !choices.length || allPicked ? cumulativeBalance : Math.round(chosen.reduce((t, c) => t + c.balance, 0) * 100) / 100;
-  const heroLabel = !choices.length || allPicked ? "رصيد الخزنة دلوقتي (كل الأوعية)"
-    : chosen.length === 1 ? `رصيد الخزنة — ${chosen[0].label}${chosen[0].value === "cash" ? " (الدرج)" : ""}` : chosen.length === 0 ? "رصيد الخزنة — لا وعاء" : `رصيد الخزنة — ${chosen.length} أوعية`;
+  const shownBalance = balanceShown(choices, picked, cumulativeBalance);
+  const heroLabel = balanceTitle(choices, picked);
   const toggle = (v: string) => setPicked((p) => (p.includes(v) ? p.filter((x) => x !== v) : [...p, v]));
   const pick = (p: TreasuryPick) => (onPick ? () => onPick(p) : undefined);
   const { overall, byChannel } = usePeriodTotals(periodRows, channels);
@@ -95,14 +94,14 @@ export function TreasuryMetricsGrid({ cumulativeBalance, openingBalance, periodR
   return (
     <div className="space-y-4 mb-6" dir="rtl">
       {/* 1. Global cumulative balance — independent of filters */}
-      <PermCard label="رصيد الخزنة دلوقتي (كل الأوعية)"><Clickable onPick={pick({ kind: "balance" })} title="اضغط تشوف كل حركات الخزنة من أول يوم" testId="card-balance"><div className="card-elevated p-6 text-center">
+      <PermCard label="رصيد الخزينة الآن (كل الأوعية)"><Clickable onPick={pick({ kind: "balance" })} title="اضغط ترى كل حركات الخزينة من أول يوم" testId="card-balance"><div className="card-elevated p-6 text-center">
         <div className="text-sm text-muted-foreground mb-1 flex items-center justify-center gap-1 flex-wrap">
           {heroLabel}
           {choices.length > 0 && (
             <span onClick={stop} onKeyDown={stop}>
               <Popover>
                 <PopoverTrigger asChild>
-                  <button type="button" data-testid="balance-vessels" aria-label="اختيار الأوعية اللي يتحسب رصيدها" className="inline-flex h-6 w-6 items-center justify-center rounded-md border bg-background hover:bg-muted"><ChevronDown className="h-4 w-4" /></button>
+                  <button type="button" data-testid="balance-vessels" aria-label="اختيار الأوعية التي يُحسب رصيدها" className="inline-flex h-6 w-6 items-center justify-center rounded-md border bg-background hover:bg-muted"><ChevronDown className="h-4 w-4" /></button>
                 </PopoverTrigger>
                 <PopoverContent align="center" className="w-64 p-2" dir="rtl">
                   <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 font-bold hover:bg-muted" data-testid="balance-vessel-all">
@@ -121,12 +120,12 @@ export function TreasuryMetricsGrid({ cumulativeBalance, openingBalance, periodR
             </span>
           )}
           <span onClick={stop}><MetricHint
-            label="شرح رصيد الخزنة دلوقتي"
-            meaning="صافي النقدية المتبقية فعليًا بكل أوعية هذا الفرع حتى اللحظة، ولا يتأثر بأي فلتر. الرقم السالب يعني أن المصروفات وسندات الصرف والتحويلات الصادرة المسجلة تجاوزت المقبوضات المسجلة للفرع."
+            label="شرح رصيد الخزينة الآن"
+            meaning="صافي النقدية المتبقية فعليًا بكل أوعية هذا الفرع حتى اللحظة، ولا يتأثر بأي فلتر. الرقم السالب أي أن المصروفات وسندات الصرف والتحويلات الصادرة المسجلة تجاوزت المقبوضات المسجلة للفرع."
             source="سجل حركات الخزينة للفرع كاملًا (get_branch_wallet_balances)."
             formula="Σ amount (type = income) − Σ amount (type = expense) لكل حركات الفرع منذ البداية"
           /></span>
-          <span className="text-xs">(من أول يوم — الفلاتر مش بتغيّره)</span>
+          <span className="text-xs">(من أول يوم — لا تغيّره الفلاتر)</span>
         </div>
         <FinancialAmount value={shownBalance} size="hero" className="gradient-text font-extrabold" />
         {lowThresholdAlert}
@@ -139,22 +138,22 @@ export function TreasuryMetricsGrid({ cumulativeBalance, openingBalance, periodR
         {openingBalance !== undefined && (
           <PeriodCard testId="card-opening" title="الرصيد الافتتاحي" tone="text-primary" icon={<Landmark className="w-5 h-5" />}
             value={openingBalance ?? 0} loading={loading || openingBalance === null}
-            hint={{ meaning: "رصيد الخزنة (كل الأوعية) في أول يوم من الفترة المختارة، قبل أي حركة فيها.", source: "رصيد الخزنة دلوقتي ناقص صافي كل الحركات من أول يوم في الفترة لحد دلوقتي.", formula: "الرصيد الافتتاحي = رصيد دلوقتي − (دخل − خرج) من أول الفترة" }} />
+            hint={{ meaning: "رصيد الخزينة (كل الأوعية) في أول يوم من الفترة المختارة، قبل أي حركة فيها.", source: "رصيد الخزينة الآن مطروحًا منه صافي كل الحركات من أول يوم في الفترة حتى الآن.", formula: "الرصيد الافتتاحي = الرصيد الآن − (المقبوضات − المدفوعات) منذ أول الفترة" }} />
         )}
-        <PeriodCard onPick={pick({ kind: "income" })} pickTitle="اضغط تشوف حركات الدخل بس في الفترة دي" testId="card-income"
-          title="إجمالي اللي دخل الخزنة في الفترة (+)" tone="text-success" icon={<ArrowDownCircle className="w-5 h-5" />}
+        <PeriodCard onPick={pick({ kind: "income" })} pickTitle="اضغط لعرض حركات الدخل فقط في هذه الفترة" testId="card-income"
+          title="إجمالي ما دخل الخزينة في الفترة (+)" tone="text-success" icon={<ArrowDownCircle className="w-5 h-5" />}
           value={overall.income} loading={loading}
           hint={{ meaning: "كل المقبوضات الداخلة للفرع ضمن الفلاتر المطبقة فقط.", source: "حركات الخزينة المفلترة (نفس فلاتر الجدول).", formula: "Σ amount حيث type = income ضمن النطاق المفلتر" }}
         />
-        <PeriodCard onPick={pick({ kind: "expense" })} pickTitle="اضغط تشوف حركات الخرج بس في الفترة دي" testId="card-expense"
-          title="إجمالي اللي خرج من الخزنة في الفترة (−)" tone="text-destructive" icon={<ArrowUpCircle className="w-5 h-5" />}
+        <PeriodCard onPick={pick({ kind: "expense" })} pickTitle="اضغط ترى حركات الخرج فقط في هذه الفترة" testId="card-expense"
+          title="إجمالي ما خرج من الخزينة في الفترة (−)" tone="text-destructive" icon={<ArrowUpCircle className="w-5 h-5" />}
           value={overall.expense} loading={loading}
           hint={{ meaning: "كل المصروفات وسندات الصرف والتحويلات الخارجة ضمن الفلاتر المطبقة فقط.", source: "حركات الخزينة المفلترة (نفس فلاتر الجدول).", formula: "Σ amount حيث type = expense ضمن النطاق المفلتر" }}
         />
-        <PeriodCard onPick={pick({ kind: "net" })} pickTitle="اضغط تشوف كل حركات الفترة دي" testId="card-net"
-          title="صافي حركة الخزنة في الفترة (دخل − خرج)" tone={overall.net < 0 ? "text-destructive" : "text-success"} icon={<Scale className="w-5 h-5" />}
+        <PeriodCard onPick={pick({ kind: "net" })} pickTitle="اضغط ترى كل حركات هذه الفترة" testId="card-net"
+          title="صافي حركة الخزينة في الفترة (دخل − خرج)" tone={overall.net < 0 ? "text-destructive" : "text-success"} icon={<Scale className="w-5 h-5" />}
           value={overall.net} loading={loading}
-          hint={{ meaning: "موجب = دخل الخزنة أكتر من اللي خرج في الفترة دي بس، سالب = خرج أكتر. ده مش رصيد الخزنة الكلي.", source: "حركات الخزينة المفلترة.", formula: "اللي دخل الخزنة في الفترة − اللي خرج منها في الفترة" }}
+          hint={{ meaning: "موجب = دخل الخزينة أكثر مما خرج في هذه الفترة فقط، سالب = خرج أكثر. هذا غير رصيد الخزينة الكلي.", source: "حركات الخزينة المفلترة.", formula: "ما دخل الخزينة في الفترة − الذي خرج منها في الفترة" }}
         />
       </div>
 
@@ -165,15 +164,15 @@ export function TreasuryMetricsGrid({ cumulativeBalance, openingBalance, periodR
           const Icon = c.icon;
           return (
             <PermCard key={c.method} label={`وعاء ${c.label}`}><Clickable onPick={pick({ kind: "channel", method: c.method, label: c.label })}
-              title={`${c.meaning ?? `اللي دخل وطلع من ${c.label} في الفترة دي`} — اضغط تشوف حركاته`} testId={`card-channel-${c.method}`}><div className="card-elevated p-4 h-full">
+              title={`${c.meaning ?? `ما دخل وطلع من ${c.label} في هذه الفترة`} — اضغط ترى حركاته`} testId={`card-channel-${c.method}`}><div className="card-elevated p-4 h-full">
               <div className="flex items-center justify-center gap-1.5 mb-3 text-sm font-semibold">
                 <Icon className={`w-5 h-5 ${c.color}`} />
                 {c.label}
                 <span onClick={stop}><MetricHint
                   label={`شرح ${c.label}`}
-                  meaning={c.meaning ?? `اللي دخل وطلع من «${c.label}» في الفترة اللي فوق بس — مش رصيده الكلي.`}
-                  source="حركات خزنة الفرع في الفترة دي، اللي طريقة دفعها الوعاء ده."
-                  formula={`الصافي = اللي دخل ${c.label} − اللي طلع منه`}
+                  meaning={c.meaning ?? `ما دخل وطلع من «${c.label}» في الفترة التي فوق فقط — غير رصيده الكلي.`}
+                  source="حركات خزينة الفرع في هذه الفترة، ما طريقة دفعها هذا الوعاء."
+                  formula={`الصافي = الذي دخل ${c.label} − الذي خرج منه`}
                 /></span>
               </div>
               <div className="space-y-1.5 text-sm">

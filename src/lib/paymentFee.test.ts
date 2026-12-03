@@ -23,7 +23,7 @@ describe("feeHint", () => {
     const t = feeHint({ fee: 100, amount: 10000, vessel: "انستاباي", direction: "in" });
     expect(t).toContain("9,900");
     expect(t).toContain("10,000 ج.م كاملة");
-    expect(t).toContain("بيقلل ربح الشهر");
+    expect(t).toContain("يقلّل ربح الشهر");
   });
   it("fee on the customer goes to other income", () => {
     const t = feeHint({ fee: 100, amount: 10000, vessel: "انستاباي", direction: "in", onCustomer: true });
@@ -36,9 +36,9 @@ describe("feeHint", () => {
     expect(t).toContain("لـالمورد");
   });
   it("between branches: the fee stays if refused", () => {
-    expect(feeHint({ fee: 15, amount: 20000, vessel: "انستاباي", direction: "both" })).toContain("العمولة بتفضل مصروف");
+    expect(feeHint({ fee: 15, amount: 20000, vessel: "انستاباي", direction: "both" })).toContain("العمولة تبقى مصروف");
   });
   it("no fee", () => {
-    expect(feeHint({ fee: 0, amount: 100, vessel: "x", direction: "in" })).toContain("مفيش عمولة");
+    expect(feeHint({ fee: 0, amount: 100, vessel: "x", direction: "in" })).toContain("لا توجد عمولة");
   });
 });

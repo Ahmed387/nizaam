@@ -32,7 +32,7 @@ export function FeeField({
     <div className={`rounded-md border border-warning/30 bg-warning/5 ${compact ? "p-2 text-xs" : "p-2.5 text-sm"} space-y-2`} data-testid="fee-box">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-bold">العمولة:</span>
-        {([["none", "مفيش"], ["fixed", "رقم ثابت"], ["percent", "نسبة %"]] as [FeeMode, string][]).map(([k, l]) => (
+        {([["none", "لا يوجد"], ["fixed", "رقم ثابت"], ["percent", "نسبة %"]] as [FeeMode, string][]).map(([k, l]) => (
           <button key={k} type="button" disabled={disabled} aria-pressed={m === k}
             onClick={() => onChange(k, k === "none" ? "" : value ?? "")}
             className={`text-xs px-3 py-1.5 rounded-full border ${m === k ? "bg-primary text-primary-foreground border-primary" : "bg-background"}`}>
@@ -52,7 +52,7 @@ export function FeeField({
           <div className="flex gap-2">
             <button type="button" disabled={disabled} onClick={() => onCustomerChange(true)}
               className={`text-xs px-3 py-1.5 rounded border flex-1 ${onCustomer ? "bg-primary text-primary-foreground border-primary" : "bg-background"}`}>
-              العميل (تتضاف على المبلغ)
+              العميل (تُضاف على المبلغ)
             </button>
             <button type="button" disabled={disabled} onClick={() => onCustomerChange(false)}
               className={`text-xs px-3 py-1.5 rounded border flex-1 ${!onCustomer ? "bg-primary text-primary-foreground border-primary" : "bg-background"}`}>

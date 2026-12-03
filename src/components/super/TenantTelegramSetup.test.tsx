@@ -38,24 +38,24 @@ describe("كارت تليجرام الشركة عند صاحب المنصة — 
 
   it("step 1: the group code with QR and «/link» fallback, from super_tg_invite('group')", async () => {
     render(<TenantTelegramSetup tenantId="t1" />);
-    fireEvent.click(await screen.findByRole("button", { name: /اعمل كود الجروب/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /أنشئ كود المجموعة/ }));
     await screen.findByTestId("tg-invite-group");
     expect(rpc).toHaveBeenCalledWith("super_tg_invite", { p_tenant: "t1", p_purpose: "group" });
     expect(screen.getByRole("link", { name: /افتح تليجرام/ }).getAttribute("href")).toBe(GROUP_URL);
     expect(screen.getByTestId("tg-invite-group").textContent).toContain("/link 778899");
   });
 
-  it("step 2: the owner's link goes to his saved mobile on WhatsApp, and the card says «اتربط» by itself", async () => {
+  it("step 2: the owner's link goes to his saved mobile on WhatsApp, and the card says «تم ربط» by itself", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     render(<TenantTelegramSetup tenantId="t1" />);
-    fireEvent.click(await screen.findByRole("button", { name: /اعمل لينك صاحب الشركة/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /أنشئ رابط صاحب الشركة/ }));
     await screen.findByTestId("tg-invite-owner");
     expect(rpc).toHaveBeenCalledWith("super_tg_invite", { p_tenant: "t1", p_purpose: "owner" });
     expect(screen.getByTestId("tg-code").textContent).toBe("004 512");
-    expect(screen.getByRole("link", { name: /ابعت اللينك واتساب/ }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/201001234567\?text=/);
+    expect(screen.getByRole("link", { name: /أرسل الرابط واتساب/ }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/201001234567\?text=/);
     ops = { ...ops, tg_linked: true, tg_username: "nasser" };
     await act(async () => { vi.advanceTimersByTime(3100); });
-    expect((await screen.findByTestId("tg-step-owner")).textContent).toContain("اتربط @nasser");
+    expect((await screen.findByTestId("tg-step-owner")).textContent).toContain("تم ربط @nasser");
     expect(screen.queryByTestId("tg-invite-owner")).toBeNull();
     vi.useRealTimers();
   });
@@ -63,7 +63,7 @@ describe("كارت تليجرام الشركة عند صاحب المنصة — 
   it("step 3 waits for the group, then the switch calls super_tg_docs_set", async () => {
     render(<TenantTelegramSetup tenantId="t1" />);
     const docs = await screen.findByTestId("tg-step-docs");
-    expect(docs.textContent).toContain("اربط الجروب الأول");
+    expect(docs.textContent).toContain("اربط المجموعة الأول");
     expect(within(docs).getByRole("switch")).toBeDisabled();
   });
 

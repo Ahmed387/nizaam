@@ -27,7 +27,7 @@ export function limitSummary(list: U[]) {
 export function MiniBar({ pct, label }: { pct: number | null; label: string }) {
   const tone = limitTone(pct);
   return (
-    <span className="inline-flex items-center gap-1" title={pct == null ? `${label}: من غير ليميت` : `${label}: ${pct}% من الليميت (أعلى رقم)`}>
+    <span className="inline-flex items-center gap-1" title={pct == null ? `${label}: بلا حد` : `${label}: ${pct}% من الليميت (أعلى رقم)`}>
       <span className="text-[11px] text-muted-foreground">{label}</span>
       <span className="h-1.5 w-14 rounded-full bg-muted overflow-hidden"><span className={`block h-full ${FILL[tone]}`} style={{ width: `${pct ?? 0}%` }} /></span>
       {pct != null && <span className={`text-[11px] tabular-nums ${TEXT[tone]}`}>{Math.round(pct)}%</span>}
@@ -37,13 +37,13 @@ export function MiniBar({ pct, label }: { pct: number | null; label: string }) {
 
 function Meter({ label, sent, limit }: { label: string; sent: number; limit: number | null }) {
   const pct = usedPct(sent, limit);
-  if (pct == null) return <div className="text-[11px] text-muted-foreground">{label}: اتبعت {formatEGP(sent)} — من غير ليميت</div>;
+  if (pct == null) return <div className="text-[11px] text-muted-foreground">{label}: أُرسل {formatEGP(sent)} — بلا حد</div>;
   const tone = limitTone(pct);
   return (
     <div data-testid="limit-meter" data-tone={tone}>
       <div className="flex justify-between text-xs"><span>{label}</span><span className={`tabular-nums font-semibold ${TEXT[tone]}`}>{Math.round(pct)}%</span></div>
       <div className="my-1 h-2 rounded-full bg-muted overflow-hidden"><div className={`h-full ${FILL[tone]}`} style={{ width: `${pct}%` }} /></div>
-      <div className="text-[11px] text-muted-foreground tabular-nums">{formatEGP(sent)} من {formatEGP(Number(limit))} · فاضل {formatEGP(Math.max(0, Number(limit) - sent))}</div>
+      <div className="text-[11px] text-muted-foreground tabular-nums">{formatEGP(sent)} من {formatEGP(Number(limit))} · المتبقي {formatEGP(Math.max(0, Number(limit) - sent))}</div>
     </div>
   );
 }
@@ -56,12 +56,12 @@ export function AccountLimits({ u }: { u: U }) {
     <div className="mt-2">
       {hasLimit && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Meter label="النهارده" sent={Number(u.sent_today)} limit={u.daily_limit} />
-          <Meter label="الشهر ده" sent={Number(u.sent_month)} limit={u.monthly_limit} />
+          <Meter label="اليوم" sent={Number(u.sent_today)} limit={u.daily_limit} />
+          <Meter label="هذا الشهر" sent={Number(u.sent_month)} limit={u.monthly_limit} />
         </div>
       )}
       <div className={`${hasLimit ? "mt-2" : ""} inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs ${left === 0 ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`} data-testid="limit-left">
-        المتاح تبعته دلوقتي: <b className="tabular-nums">{left == null ? "مفتوح (من غير ليميت)" : formatEGP(left)}</b>
+        المتاح للإرسال الآن: <b className="tabular-nums">{left == null ? "مفتوح (بلا حد)" : formatEGP(left)}</b>
       </div>
     </div>
   );

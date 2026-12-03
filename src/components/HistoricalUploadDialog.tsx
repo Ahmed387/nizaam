@@ -66,15 +66,15 @@ export function HistoricalUploadDialog({ open, onOpenChange, onDone }: Props) {
           out.push({
             ...plan,
             state: seen.has(sha) ? "duplicate" : plan.kind && c.docs ? "ready" : "error",
-            note: seen.has(sha) ? "الملف ده اترفع قبل كده — مش هيتكرر"
-              : !plan.kind ? "مش ملف فواتير / سندات من «سهل»" : !c.docs ? "مفيش مستندات في الملف" : undefined,
+            note: seen.has(sha) ? "سبق رفع هذا الملف — لن يتم تكراره"
+              : !plan.kind ? "غير ملف فواتير / سندات من «سهل»" : !c.docs ? "لا توجد مستندات في الملف" : undefined,
           });
         } catch (e: any) {
           out.push({ fileName: src.name, sha256: "", kind: null, branch: "", dateFrom: null, dateTo: null,
-            parsed: { invoices: [], vouchers: [], skipped: 0 }, state: "error", note: `مقدرتش أقرا الملف: ${e.message}` });
+            parsed: { invoices: [], vouchers: [], skipped: 0 }, state: "error", note: `لم أستطع أقرا الملف: ${e.message}` });
         }
       }
-      if (!sources.length) toast.error("اختار ملفات إكسيل (.xlsx) أو ملف zip فيه ملفات «سهل»");
+      if (!sources.length) toast.error("اختر ملفات إكسيل (.xlsx) أو ملف zip فيه ملفات «سهل»");
     } finally {
       setRows((prev) => [...prev, ...out]);
       setReading(false);
@@ -95,15 +95,15 @@ export function HistoricalUploadDialog({ open, onOpenChange, onDone }: Props) {
         const state: Row["state"] = res.status === "duplicate" ? "duplicate" : res.errors.length ? "error" : "done";
         if (state === "done") { ok++; rep += res.replaced; }
         setRows((p) => p.map((x, j) => (j === i ? { ...x, state,
-          note: res.status === "duplicate" ? "اترفع قبل كده" : res.errors.length ? res.errors.slice(0, 2).join(" / ")
-            : `اتحفظ: ${res.invoices + res.vouchers} مستند${res.items ? ` و ${res.items} صنف` : ""}${res.replaced ? ` — استبدل ${res.replaced} من رفعة قديمة لنفس الفترة` : ""}` } : x)));
+          note: res.status === "duplicate" ? "تم رفع من قبل" : res.errors.length ? res.errors.slice(0, 2).join(" / ")
+            : `تم حفظ: ${res.invoices + res.vouchers} مستند${res.items ? ` و ${res.items} صنف` : ""}${res.replaced ? ` — استبدل ${res.replaced} من رفعة قديمة لنفس الفترة` : ""}` } : x)));
       } catch (e: any) {
         setRows((p) => p.map((x, j) => (j === i ? { ...x, state: "error", note: e.message } : x)));
       }
     }
     setBusy(false);
     setProgress(null);
-    if (ok) toast.success(`اترفع ${ok} ملف${rep ? ` (استبدل ${rep} مستند قديم لنفس الفترات)` : ""}`);
+    if (ok) toast.success(`تم رفع ${ok} ملف${rep ? ` (استبدل ${rep} مستند قديم لنفس الفترات)` : ""}`);
     onDone();
   };
 
@@ -115,16 +115,16 @@ export function HistoricalUploadDialog({ open, onOpenChange, onDone }: Props) {
         <DialogHeader>
           <DialogTitle>رفع ملفات «سهل» للأرشيف</DialogTitle>
           <DialogDescription>
-            ارفع ملف أو كذا ملف أو ملف zip. السيستم بيعرف نوع كل ملف من الشيت، والفرع من اسم الملف (تقدر تعدّله)، والفترة من التواريخ.
-            الملف اللي اترفع قبل كده بيتخطى، ورفع نفس الفرع والنوع والفترة تاني بيستبدل القديم. الأرشيف بره السيستم ومش بيأثر على الخزنة ولا الحسابات ولا المخزون.
+            ارفع ملف أو كذا ملف أو ملف zip. النظام بيعرف نوع كل ملف من الشيت، والفرع من اسم الملف (يمكنك أن تعدّله)، والفترة من التواريخ.
+يتم تخطي الملف الذي سبق رفعه، أما رفع ملف بالفرع والنوع والفترة نفسها فيستبدل القديم. الأرشيف منفصل عن النظام ولا يؤثر على الخزينة ولا الحسابات ولا المخزون.
           </DialogDescription>
         </DialogHeader>
 
         <label className="cursor-pointer block">
           <div className="border-2 border-dashed rounded-xl p-6 text-center hover:bg-muted/40 transition">
             {reading ? <Loader2 className="w-6 h-6 mx-auto mb-2 animate-spin" /> : <Upload className="w-6 h-6 mx-auto mb-2 text-muted-foreground" />}
-            <div className="text-sm font-medium">{reading ? "بيقرا الملفات…" : "اضغط لاختيار ملفات «سهل» أو zip"}</div>
-            <div className="text-xs text-muted-foreground mt-1">.xlsx / .zip — تقدر تختار كذا ملف مرة واحدة</div>
+            <div className="text-sm font-medium">{reading ? "يقرأ الملفات…" : "اضغط لاختيار ملفات «سهل» أو zip"}</div>
+            <div className="text-xs text-muted-foreground mt-1">.xlsx / .zip — يمكنك أن تختار كذا ملف مرة واحدة</div>
           </div>
           <input type="file" accept=".xlsx,.xls,.zip" multiple className="hidden" data-testid="hist-files"
             onChange={(e) => { if (e.target.files?.length) addFiles(e.target.files); e.target.value = ""; }} />
@@ -157,7 +157,7 @@ export function HistoricalUploadDialog({ open, onOpenChange, onDone }: Props) {
                           {r.state === "error" && <AlertCircle className="w-3 h-3" />}
                           {r.state === "duplicate" && <Copy className="w-3 h-3" />}
                           {r.state === "uploading" && <Loader2 className="w-3 h-3 animate-spin" />}
-                          {r.note ?? (r.state === "ready" ? "جاهز للرفع" : r.state === "uploading" ? "بيرفع…" : "")}
+                          {r.note ?? (r.state === "ready" ? "جاهز للرفع" : r.state === "uploading" ? "يرفع…" : "")}
                         </span>
                       </td>
                     </tr>

@@ -45,12 +45,12 @@ export default function Branches({ embedded }: { embedded?: boolean } = {}) {
   };
 
   const sendRequest = async () => {
-    if (!req.branch_name.trim()) return toast.error("اكتب اسم الفرع اللي عاوز تضيفه");
+    if (!req.branch_name.trim()) return toast.error("اكتب اسم الفرع الذي تريد تضيفه");
     setSending(true);
     const { error } = await supabase.rpc("request_branch_increase" as any, { p_branch_name: req.branch_name, p_note: req.note || null } as any);
     setSending(false);
     if (error) return toast.error(rpcErrorText(error, "طلب فرع زيادة"));
-    toast.success("الطلب اتبعت لصاحب المنصة — هيوصلك تنبيه لما يرد");
+    toast.success("الطلب تم إرساله لصاحب المنصة — سيصلك تنبيه عندما يرد");
     setReq({ branch_name: "", note: "" });
     load();
   };
@@ -108,12 +108,12 @@ export default function Branches({ embedded }: { embedded?: boolean } = {}) {
             <p className="flex items-center gap-2 text-sm"><Clock className="w-4 h-4" /> طلبك لفرع «{limit.pending.branch_name}» وصل لصاحب المنصة ومستني ردّه.</p>
           ) : (
             <>
-              <p className="text-sm">تواصل مع صاحب المنصة لمناقشة طلبك. ابعت الطلب من هنا، وهيوصله على طول.</p>
+              <p className="text-sm">تواصل مع صاحب المنصة لمناقشة طلبك. أرسل الطلب من هنا وسيصله مباشرة.</p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="grid gap-1"><Label htmlFor="rq-name">اسم الفرع اللي عاوز تضيفه</Label><Input id="rq-name" value={req.branch_name} onChange={(e) => setReq({ ...req, branch_name: e.target.value })} placeholder="مثلاً: فرع المنصورة" /></div>
+                <div className="grid gap-1"><Label htmlFor="rq-name">اسم الفرع الذي تريد تضيفه</Label><Input id="rq-name" value={req.branch_name} onChange={(e) => setReq({ ...req, branch_name: e.target.value })} placeholder="مثلاً: فرع المنصورة" /></div>
                 <div className="grid gap-1"><Label htmlFor="rq-note">رسالة لصاحب المنصة (اختياري)</Label><Input id="rq-note" value={req.note} onChange={(e) => setReq({ ...req, note: e.target.value })} /></div>
               </div>
-              <div><Button className="btn-gradient" disabled={sending} onClick={sendRequest}>ابعت الطلب</Button></div>
+              <div><Button className="btn-gradient" disabled={sending} onClick={sendRequest}>أرسل الطلب</Button></div>
             </>
           )}
         </section>

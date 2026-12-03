@@ -67,12 +67,12 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
     setBusy(true);
     try {
       const r = await postPeriodShares(from, to, overrides());
-      toast.success(`اتسجل ${r.posted} — اتخصموا من ربح الفترة كمرتبات للشركاء`);
+      toast.success(`تم تسجيل ${r.posted} — تم خصم من ربح الفترة كمرتبات للشركاء`);
       setTyped({}); await loadPreview(); load(); setStepKey((k) => k + 1);
     } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
   };
   const cancel = async (reason: string) => {
-    try { await cancelPeriodShares(from, to, reason); toast.success("اتلغت مرتبات الفترة"); setAsking(false); await loadPreview(); load(); setStepKey((k) => k + 1); }
+    try { await cancelPeriodShares(from, to, reason); toast.success("أُلغيت مرتبات الفترة"); setAsking(false); await loadPreview(); load(); setStepKey((k) => k + 1); }
     catch (e: any) { toast.error(e.message); }
   };
 
@@ -83,7 +83,7 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
         <CardContent className="space-y-3">
           <PermTable className="w-full text-sm" permTable="pay" noFilter>
             <thead className="bg-muted/40">
-              <tr className="text-right"><th className="p-2">الشريك</th><th className="p-2">نصيبه من رأس المال</th><th className="p-2">مرتبه الشهر ده</th>{canWrite && <th className="p-2">إجراءات</th>}</tr>
+              <tr className="text-right"><th className="p-2">الشريك</th><th className="p-2">نصيبه من رأس المال</th><th className="p-2">مرتبه هذا الشهر</th>{canWrite && <th className="p-2">إجراءات</th>}</tr>
             </thead>
             <tbody>
               {active.map((r) => (
@@ -111,7 +111,7 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>لو الشهر كسب كام… كل واحد ياخد كام؟</CardTitle></CardHeader>
+        <CardHeader><CardTitle>إذا ربح الشهر كذا… فكم يستحق كل شريك؟</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-end gap-2">
             <div><Label htmlFor="dist-example">ربح الشهر</Label><Input id="dist-example" type="number" value={profit} onChange={(e) => setProfit(e.target.value)} className="w-44" /></div>
@@ -124,7 +124,7 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
       <Card>
         <CardHeader>
           <CardTitle>خطوة 1: سجّل مرتبات الشركاء للفترة</CardTitle>
-          <p className="text-xs text-muted-foreground">بتتخصم من ربح الفترة الأول (مصروف مرتبات) — والتوزيع مش هيقبل فترة فيها مرتب شريك مش متسجل.</p>
+          <p className="text-xs text-muted-foreground">تُخصم من ربح الفترة أولاً (مصروف مرتبات) — ولا يقبل التوزيع فترةً فيها مرتب شريك غير مسجّل.</p>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid grid-cols-2 gap-3 max-w-md">
@@ -149,10 +149,10 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
                 </PermTable>
               )}
               {preview.rows.length === 0 ? (
-                <div className="text-sm text-muted-foreground">مفيش شريك ليه مرتب في الفترة دي — روح على خطوة 2 على طول.</div>
+                <div className="text-sm text-muted-foreground">لا يوجد شريك له مرتب في هذه الفترة — انتقل إلى خطوة 2 مباشرة.</div>
               ) : (
                 <PermTable className="w-full text-sm" noFilter>
-                  <thead className="bg-muted/40"><tr className="text-right"><th className="p-2">الشريك</th><th className="p-2">النوع</th><th className="p-2">المحسوب</th><th className="p-2">هيتسجل</th></tr></thead>
+                  <thead className="bg-muted/40"><tr className="text-right"><th className="p-2">الشريك</th><th className="p-2">النوع</th><th className="p-2">المحسوب</th><th className="p-2">سيتم تسجيل</th></tr></thead>
                   <tbody>
                     {preview.rows.map((r) => (
                       <tr key={r.key} className="border-t">
@@ -171,7 +171,7 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
                 </PermTable>
               )}
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span>الإجمالي: <b>{formatEGP(preview.total)}</b>{preview.already && " — اتسجلت للفترة دي ✓"}</span>
+                <span>الإجمالي: <b>{formatEGP(preview.total)}</b>{preview.already && " — تم تسجيل للفترة هذه ✓"}</span>
                 {canWrite && !preview.already && preview.rows.length > 0 && <Button onClick={post} disabled={busy}>سجّل مرتبات الشركاء</Button>}
                 {canWrite && preview.already && <Button variant="destructive" size="sm" onClick={() => setAsking(true)}>الغي مرتبات الفترة</Button>}
               </div>
@@ -184,7 +184,7 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
         <CardHeader>
           <CardTitle>خطوة 2: وزّع الباقي على الشركا</CardTitle>
           <p className="text-xs text-muted-foreground">
-            النظام بيقترح النسب حسب رأس مال كل واحد في كل شهر — وانت تكتب النسبة أو المبلغ اللي تحبه لكل شريك. السلف المفتوحة بتتخصم من نصيبه الأول.
+يقترح النظام النسب حسب رأس مال كل شريك في كل شهر — وتكتب أنت النسبة أو المبلغ الذي تريده لكل شريك. وتُخصم السلف المفتوحة من نصيبه أولاً.
           </p>
         </CardHeader>
         <CardContent><PeriodSplit from={from} to={to} reloadKey={stepKey} onDone={() => { load(); setMovesKey((k) => k + 1); }} /></CardContent>
@@ -194,7 +194,7 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
       <PartnerTransactions embedded reloadKey={`${stepKey}-${movesKey}`} />
 
       {editing && <PartnerPayDialog cards={editing} active={active} shares={shares} rules={rules} onClose={() => setEditing(null)} onDone={load} />}
-      {asking && <ReasonDialog title="إلغاء مرتبات الفترة" description="المرتبات اللي اتسجلت للفترة دي هتتعكس في نفس يومها." onConfirm={cancel} onClose={() => setAsking(false)} />}
+      {asking && <ReasonDialog title="إلغاء مرتبات الفترة" description="المرتبات التي تم تسجيلها للفترة هذه سيتم عكسه في نفس يومها." onConfirm={cancel} onClose={() => setAsking(false)} />}
     </div>
   );
 }

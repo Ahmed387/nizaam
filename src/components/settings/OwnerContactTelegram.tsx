@@ -51,13 +51,13 @@ export default function OwnerContactTelegram() {
   const setDocsOn = async (on: boolean) => {
     const { error } = await (supabase.rpc as any)("tg_docs_set", { p_enabled: on });
     if (error) return toast.error(rpcErrorText(error));
-    toast.success(on ? "هيتبعت على الجروب كل مستند جديد" : "وقفت إرسال المستندات على الجروب");
+    toast.success(on ? "سيتم إرساله على المجموعة كل مستند جديد" : "وقفت إرسال المستندات على المجموعة");
     loadDocs();
   };
   const [now, setNow] = useState(Date.now());
   useEffect(() => { if (!invite) return; const t = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(t); }, [invite]);
   const copy = async (text: string, what: string) => {
-    try { await navigator.clipboard.writeText(text); toast.success(`اتنسخ ${what}`); } catch { toast.error("مقدرتش أنسخ — علّم على النص وانسخه بإيدك"); }
+    try { await navigator.clipboard.writeText(text); toast.success(`تم نسخ ${what}`); } catch { toast.error("لم أستطع أنسخ — علّم على النص وانسخه بإيدك"); }
   };
 
   const load = useCallback(async () => {
@@ -79,7 +79,7 @@ export default function OwnerContactTelegram() {
     setBusy("");
     if (error) return toast.error(rpcErrorText(error));
     setData(d as OwnerContact);
-    toast.success("اتحفظت بيانات صاحب الشركة");
+    toast.success("تم حفظ بيانات صاحب الشركة");
   };
 
   const link = async (purpose: Purpose) => {
@@ -101,12 +101,12 @@ export default function OwnerContactTelegram() {
       stopPoll();
       setInvite(null);
       await load();
-      toast.success(purpose === "group" ? "✓ الجروب اتربط" : "✓ تليجرامك اتربط");
+      toast.success(purpose === "group" ? "✓ المجموعة تم ربطه" : "✓ تليجرامك تم ربطه");
     }, 3000);
   };
 
   const unlink = async (which: Purpose) => {
-    if (!window.confirm(which === "group" ? "تفك ربط الجروب؟" : "تفك ربط تليجرامك؟ التقرير اليومي مش هيوصلك.")) return;
+    if (!window.confirm(which === "group" ? "تفك ربط المجموعة؟" : "هل تريد فك ربط تليجرام؟ لن يصلك التقرير اليومي.")) return;
     setBusy("unlink");
     const { data: d, error } = await (supabase.rpc as any)("tg_unlink", { p_which: which });
     setBusy("");
@@ -119,7 +119,7 @@ export default function OwnerContactTelegram() {
     const { data: d, error } = await supabase.functions.invoke("telegram", { body: { mode: "test" } });
     setBusy("");
     if (error || !(d as any)?.ok) return toast.error((d as any)?.error ?? rpcErrorText(error));
-    toast.success("اتبعتت رسالة تجربة — شوف تليجرام");
+    toast.success("تم إرسال رسالة تجربة — راجع تليجرام");
     load();
   };
 
@@ -132,12 +132,12 @@ export default function OwnerContactTelegram() {
       <Card>
         <CardHeader>
           <CardTitle>بيانات صاحب الشركة</CardTitle>
-          <CardDescription>الاسم والموبايل والإيميل اللي بنتواصل بيهم مع صاحب الشركة.</CardDescription>
+          <CardDescription>الاسم والموبايل والبريد الإلكتروني الذي بنتواصل بيهم مع صاحب الشركة.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-3">
           <div><Label>الاسم</Label><Input value={form.name} disabled={!owner} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
           <div><Label>الموبايل</Label><Input dir="ltr" value={form.phone} disabled={!owner} placeholder="01xxxxxxxxx" onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
-          <div><Label>الإيميل</Label><Input dir="ltr" type="email" value={form.email} disabled={!owner} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
+          <div><Label>البريد الإلكتروني</Label><Input dir="ltr" type="email" value={form.email} disabled={!owner} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
           {owner && (
             <div className="sm:col-span-3">
               <Button onClick={save} disabled={busy !== ""}>{busy === "save" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} حفظ</Button>
@@ -150,63 +150,63 @@ export default function OwnerContactTelegram() {
         <CardHeader>
           <CardTitle>تنبيهات تليجرام (مجانًا)</CardTitle>
           <CardDescription>
-            الجروب: تنبيهات الشركة لكل اللي فيه (إنت بتضيف موظفينك للجروب من تليجرام). تليجرامك الشخصي: تقرير نشاط الموظفين
-            الساعة 11:15 بالليل (ليك لوحدك).
+            المجموعة: تنبيهات الشركة لكل ما فيه (أنت بتضيف موظفينك للمجموعة من تليجرام). تليجرامك الشخصي: تقرير نشاط الموظفين
+            الساعة 11:15 مساءً (لك تلقائياً).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
           {!data.bot_ready && (
             <div className="flex items-center gap-2 rounded-md bg-warning/10 p-3 text-warning">
-              <AlertTriangle className="w-4 h-4" /> بوت التليجرام لسه مش متجهز من إدارة المنصة.
+              <AlertTriangle className="w-4 h-4" />بوت التليجرام غير مُجهَّز بعد من إدارة المنصة.
             </div>
           )}
 
           {/* ---------------- the group */}
           <div className="rounded-lg border p-3 space-y-2">
             <div className="flex items-center gap-2 font-bold">
-              جروب الشركة
-              {data.group_linked ? <Badge className="bg-success/15 text-success border-success/30">مربوط</Badge> : <Badge variant="outline">مش مربوط</Badge>}
+              مجموعة الشركة
+              {data.group_linked ? <Badge className="bg-success/15 text-success border-success/30">مربوط</Badge> : <Badge variant="outline">غير مربوط</Badge>}
             </div>
             {data.group_linked ? (
               <div className="space-y-2">
-                <div className="flex items-center gap-2" data-testid="tg-group-done"><CheckCircle2 className="w-4 h-4 text-success" /> «{data.group_title ?? "الجروب"}» من {when(data.group_linked_at)}</div>
+                <div className="flex items-center gap-2" data-testid="tg-group-done"><CheckCircle2 className="w-4 h-4 text-success" /> «{data.group_title ?? "المجموعة"}» من {when(data.group_linked_at)}</div>
                 {docs && (
                   <div className="rounded-md bg-muted/40 p-2 space-y-1" data-testid="tg-docs">
                     <label className="flex items-center gap-2 font-medium">
-                      <Switch checked={docs.enabled} disabled={!owner} onCheckedChange={setDocsOn} aria-label="ابعت كل المستندات على الجروب" />
-                      ابعت كل المستندات على الجروب
+                      <Switch checked={docs.enabled} disabled={!owner} onCheckedChange={setDocsOn} aria-label="أرسل كل المستندات على المجموعة" />
+                      أرسل كل المستندات على المجموعة
                     </label>
                     <p className="text-xs text-muted-foreground">
-                      كل فاتورة بيع وشراء ومرتجع وسند قبض وصرف بتنزل في الجروب كملف PDF (اسمه رقم المستند والفرع والموظف) في خلال دقيقة أو اتنين.
-                      السند اللي اتعمل مع الفاتورة بيكون جوه ملفها، ولما مستند يتلغي بتنزل رسالة «اتلغى».
+                      كل فاتورة بيع وشراء ومردود وسند قبض وصرف تنقص في المجموعة كملف PDF (اسمه رقم المستند والفرع والموظف) في خلال دقيقة أو اثنان.
+                      السند الذي تم إنشاؤه مع الفاتورة يكون داخل ملفها، ولما مستند يُلغى تنقص رسالة «تم إلغاء».
                     </p>
-                    {docs.enabled && <p className="text-xs">اتبعت النهارده: <b className="tabular-nums">{docs.today}</b>{docs.failed > 0 ? <span className="text-destructive"> — {docs.failed} ما اتبعتوش بعد 5 محاولات</span> : null}</p>}
+                    {docs.enabled && <p className="text-xs">تم إرساله اليوم: <b className="tabular-nums">{docs.today}</b>{docs.failed > 0 ? <span className="text-destructive"> — {docs.failed} لم تُرسل بعد 5 محاولات</span> : null}</p>}
                   </div>
                 )}
               </div>
             ) : (
               <ol className="list-decimal pr-5 space-y-1 text-muted-foreground" data-testid="tg-group-steps">
-                <li>اعمل جروب على تليجرام (مثلاً «الشركة») وضيف فيه الموظفين اللي عاوزهم يشوفوا التنبيهات. لازم تكون إنت أدمن الجروب.</li>
-                <li>دوس «اربط الجروب» تحت.</li>
-                <li><b>لو الصفحة دي على كمبيوتر:</b> صوّر الكود (QR) اللي هيظهر بكاميرا موبايلك. <b>لو على الموبايل:</b> دوس «افتح تليجرام».</li>
-                <li>تليجرام هيسألك: تضيف {bot} لأنهي جروب؟ ← اختار الجروب ← «إضافة».</li>
-                <li>الصفحة هتكتب «مربوط» لوحدها، والبوت هيكتب في الجروب إنه اتربط.</li>
-                <li>لو البوت اتضاف ومكتبش حاجة: اكتب جوه الجروب <b>‎/link‎</b> ومعاها الكود (6 أرقام) اللي هيظهر هنا.</li>
+                <li>أنشئ مجموعة على تليجرام (مثلاً «الشركة») وأضف إليها الموظفين الذين تريدهم أن يروا التنبيهات. ويجب أن تكون أنت مشرف المجموعة.</li>
+                <li>اضغط «اربط المجموعة» تحت.</li>
+                <li><b>لو هذه الصفحة على كمبيوتر:</b> صوّر الكود (QR) الذي سيظهر بكاميرا موبايلك. <b>لو على الموبايل:</b> اضغط «افتح تليجرام».</li>
+                <li>تليجرام سيسألك: تضيف {bot} لأنهي مجموعة؟ ← اختر المجموعة ← «إضافة».</li>
+                <li>الصفحة ستكتب «مربوط» تلقائياً، والبوت سيكتب في المجموعة إنه تم ربطه.</li>
+                <li>إذا أُضيف البوت ولم يكتب شيئاً: اكتب داخل المجموعة<b>‎/link‎</b> ومعاها الكود (6 أرقام) الذي سيظهر هنا.</li>
               </ol>
             )}
             {owner && !data.group_linked && invite?.purpose === "group" && (
               <InviteBox invite={invite} now={now} onCopy={copy} fallback={`/link ${invite.code}`}
-                fallbackText="لو البوت اتضاف ومكتبش «اتربط»، اكتب جوه الجروب:" />
+                fallbackText="إذا أُضيف البوت ولم يكتب «تم الربط»، فاكتب داخل المجموعة:" />
             )}
             {owner && (
               <div className="flex flex-wrap gap-2">
                 {!data.group_linked ? (
                   <Button onClick={() => link("group")} disabled={!data.bot_ready || busy !== ""}>
                     {busy === "link" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
-                    {invite?.purpose === "group" ? "اعمل كود جديد" : "اربط الجروب"}
+                    {invite?.purpose === "group" ? "أنشئ كود جديد" : "اربط المجموعة"}
                   </Button>
                 ) : (
-                  <Button variant="ghost" onClick={() => unlink("group")} disabled={busy !== ""}><Unlink className="w-4 h-4" /> فك ربط الجروب</Button>
+                  <Button variant="ghost" onClick={() => unlink("group")} disabled={busy !== ""}><Unlink className="w-4 h-4" /> فك ربط المجموعة</Button>
                 )}
               </div>
             )}
@@ -216,30 +216,30 @@ export default function OwnerContactTelegram() {
           <div className="rounded-lg border p-3 space-y-2">
             <div className="flex items-center gap-2 font-bold">
               تليجرامك الشخصي (التقرير اليومي)
-              {data.tg_linked ? <Badge className="bg-success/15 text-success border-success/30">مربوط</Badge> : <Badge variant="outline">مش مربوط</Badge>}
+              {data.tg_linked ? <Badge className="bg-success/15 text-success border-success/30">مربوط</Badge> : <Badge variant="outline">غير مربوط</Badge>}
             </div>
             {data.tg_linked ? (
               <div className="flex items-center gap-2" data-testid="tg-owner-done"><CheckCircle2 className="w-4 h-4 text-success" /> مربوط{data.tg_username ? ` بحساب @${data.tg_username}` : ""} من {when(data.tg_linked_at)}</div>
             ) : (
               <ol className="list-decimal pr-5 space-y-1 text-muted-foreground" data-testid="tg-owner-steps">
-                <li>دوس «اربط تليجرامك» تحت — هيظهر كود QR ورقم من 6 أرقام.</li>
-                <li><b>لو الصفحة دي على كمبيوتر:</b> صوّر الكود (QR) بكاميرا موبايلك ← تليجرام هيفتح ← دوس <b>Start</b> (أو «ابدأ»).</li>
-                <li><b>لو على الموبايل:</b> دوس «افتح تليجرام» ← <b>Start</b>.</li>
-                <li><b>لو التقرير لصاحب الشركة على موبايل تاني:</b> دوس «ابعت اللينك واتساب» ← يفتحه ويدوس Start.</li>
-                <li><b>لو تليجرام اتفتح ومفيش Start:</b> اكتب للبوت الـ 6 أرقام اللي ظاهرين وابعتهم.</li>
-                <li>الكود شغال 15 دقيقة ولمرة واحدة. الصفحة هتكتب «مربوط» لوحدها، وبعدها دوس «ابعت رسالة تجربة».</li>
+                <li>اضغط «اربط تليجرامك» تحت — سيظهر كود QR ورقم من 6 أرقام.</li>
+                <li><b>لو هذه الصفحة على كمبيوتر:</b> صوّر الكود (QR) بكاميرا موبايلك ← تليجرام سيفتح ← اضغط <b>Start</b> (أو «ابدأ»).</li>
+                <li><b>لو على الموبايل:</b> اضغط «افتح تليجرام» ← <b>Start</b>.</li>
+                <li><b>لو التقرير لصاحب الشركة على موبايل آخر:</b> اضغط «أرسل الرابط واتساب» ← يفتحه ويدوس Start.</li>
+                <li><b>لو تليجرام تم فتحه ولا يوجد Start:</b> اكتب للبوت الـ 6 أرقام التي ظاهرين وابعتهم.</li>
+                <li>الكود نشط 15 دقيقة ولمرة واحدة. الصفحة ستكتب «مربوط» تلقائياً، وبعدها اضغط «أرسل رسالة تجربة».</li>
               </ol>
             )}
             {owner && !data.tg_linked && invite?.purpose === "owner" && (
               <InviteBox invite={invite} now={now} onCopy={copy} whatsapp={tgWhatsappHref(invite.url, data.owner_phone)}
-                fallback={invite.code} fallbackText={`لو مفيش Start، ابعت الرقم ده لـ ${bot}:`} />
+                fallback={invite.code} fallbackText={`لو لا يوجد Start، أرسل هذا الرقم لـ ${bot}:`} />
             )}
             {owner && (
               <div className="flex flex-wrap gap-2">
                 {!data.tg_linked ? (
                   <Button variant="outline" onClick={() => link("owner")} disabled={!data.bot_ready || busy !== ""}>
                     {busy === "link" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
-                    {invite?.purpose === "owner" ? "اعمل كود جديد" : "اربط تليجرامك"}
+                    {invite?.purpose === "owner" ? "أنشئ كود جديد" : "اربط تليجرامك"}
                   </Button>
                 ) : (
                   <Button variant="ghost" onClick={() => unlink("owner")} disabled={busy !== ""}><Unlink className="w-4 h-4" /> فك الربط</Button>
@@ -248,7 +248,7 @@ export default function OwnerContactTelegram() {
             )}
           </div>
 
-          <div className="text-muted-foreground">آخر رسالة اتبعتت: {when(data.tg_last_sent_at)}</div>
+          <div className="text-muted-foreground">آخر رسالة تم إرسالها: {when(data.tg_last_sent_at)}</div>
           {data.tg_last_error && (
             <div className="flex items-start gap-2 rounded-md bg-destructive/10 p-3 text-destructive">
               <AlertTriangle className="w-4 h-4 mt-0.5" />
@@ -257,7 +257,7 @@ export default function OwnerContactTelegram() {
           )}
           {owner && (data.tg_linked || data.group_linked) && (
             <Button variant="outline" onClick={test} disabled={busy !== ""}>
-              {busy === "test" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} ابعت رسالة تجربة
+              {busy === "test" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} أرسل رسالة تجربة
             </Button>
           )}
         </CardContent>
@@ -279,7 +279,7 @@ export function InviteBox({ invite, now, onCopy, whatsapp, fallback, fallbackTex
   }, [invite.url]);
   const left = tgTimeLeft(invite.expiresAt, now);
   if (!left) return (
-    <div className="rounded-md bg-warning/10 p-2 text-warning">الكود خلص (عدّى 15 دقيقة) — دوس «اعمل كود جديد».</div>
+    <div className="rounded-md bg-warning/10 p-2 text-warning">الكود انتهى (عدّى 15 دقيقة) — اضغط «أنشئ كود جديد».</div>
   );
   return (
     <div className="rounded-md border border-primary/30 bg-primary/5 p-3" data-testid={`tg-invite-${invite.purpose}`}>
@@ -292,17 +292,17 @@ export function InviteBox({ invite, now, onCopy, whatsapp, fallback, fallbackTex
             <Button asChild size="sm"><a href={invite.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4" /> افتح تليجرام</a></Button>
             {whatsapp && (
               <Button asChild size="sm" variant="outline" className="border-success text-success hover:bg-success/10">
-                <a href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle className="w-4 h-4" /> ابعت اللينك واتساب</a>
+                <a href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle className="w-4 h-4" /> أرسل الرابط واتساب</a>
               </Button>
             )}
-            <Button size="sm" variant="outline" onClick={() => onCopy(invite.url, "اللينك")}><Copy className="w-4 h-4" /> انسخ اللينك</Button>
+            <Button size="sm" variant="outline" onClick={() => onCopy(invite.url, "الرابط")}><Copy className="w-4 h-4" /> انسخ الرابط</Button>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span>{fallbackText}</span>
             <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5">{fallback}</code>
             <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => onCopy(fallback, "الكود")}><Copy className="w-3.5 h-3.5" /></Button>
           </div>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="w-3.5 h-3.5 animate-spin" /> مستني الربط… الصفحة هتتحدث لوحدها</div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="w-3.5 h-3.5 animate-spin" /> مستني الربط… الصفحة سيتم تحديثه تلقائياً</div>
         </div>
       </div>
     </div>

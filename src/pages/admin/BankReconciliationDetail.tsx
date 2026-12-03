@@ -132,7 +132,7 @@ export default function BankReconciliationDetail() {
       debit, credit,
     });
     if (error) { toast.error(error.message); return; }
-    toast.success("تم إضافة البند");
+    toast.success("تمت إضافة البند");
     setOpenLine(false);
     setLineForm({ txn_date: stmt.statement_date, description: "", reference: "", debit: "0", credit: "0" });
     load();
@@ -149,11 +149,11 @@ export default function BankReconciliationDetail() {
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null }) as any[][];
       const parsed = parseStatementSheet(rows);
       const inside = parsed.filter((r) => r.txn_date >= stmt.period_start && r.txn_date <= stmt.period_end);
-      if (!parsed.length) { toast.error("ملقتش صفوف فيها تاريخ ومبلغ — اتأكد إن فيه عمود «التاريخ» وعمود مبلغ"); return; }
-      if (!inside.length) { toast.error(`الملف فيه ${parsed.length} صف، وكلهم بره فترة الكشف (${stmt.period_start} → ${stmt.period_end})`); return; }
+      if (!parsed.length) { toast.error("لم نجد صفوفاً فيها تاريخ ومبلغ — تأكد من وجود عمود «التاريخ» وعمود للمبلغ"); return; }
+      if (!inside.length) { toast.error(`الملف فيه ${parsed.length} صف، وكلهم خارج فترة الكشف (${stmt.period_start} → ${stmt.period_end})`); return; }
       const { error } = await supabase.from("bank_statement_lines" as any).insert(inside.map((r) => ({ ...r, statement_id: id, bank_account_id: stmt.bank_account_id })));
       if (error) throw error;
-      toast.success(`اتضاف ${inside.length} بند من الملف${parsed.length > inside.length ? ` — ${parsed.length - inside.length} صف بره الفترة اتسابوا` : ""}`);
+      toast.success(`تمت إضافة ${inside.length} بند من الملف${parsed.length > inside.length ? ` — ${parsed.length - inside.length} صف خارج الفترة لم تُضف` : ""}`);
       load();
     } catch (e: any) { toast.error(e?.message ?? "تعذر قراءة الملف"); }
   };
@@ -167,10 +167,10 @@ export default function BankReconciliationDetail() {
     const jNet = (j.debit || 0) - (j.credit || 0);
     if (Math.abs(sNet - jNet) > 0.01) {
       if (!(await confirmAlert({
-        title: "المبالغ مش متطابقة",
-        description: `كشف الحساب ${fmt(sNet)} مقابل القيد ${fmt(jNet)}. تحب تكمّل المطابقة برضه؟`,
-        confirmLabel: "أيوه، كمّل",
-        cancelLabel: "لأ، ارجع",
+        title: "المبالغ غير متطابقة",
+        description: `كشف الحساب ${fmt(sNet)} مقابل القيد ${fmt(jNet)}. تحب تكمّل المطابقة أيضاً؟`,
+        confirmLabel: "نعم، كمّل",
+        cancelLabel: "لا، تراجع",
         tone: "warning",
       }))) return;
     }
@@ -329,7 +329,7 @@ export default function BankReconciliationDetail() {
 
           {/* Journal lines */}
           <Card>
-            <CardHeader><CardTitle>{byWallet ? "حركات الوعاء في السيستم" : "قيود الدفاتر"} ({journal.length})</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{byWallet ? "حركات الوعاء في النظام" : "قيود الدفاتر"} ({journal.length})</CardTitle></CardHeader>
             <CardContent className="overflow-x-auto">
               <Table>
                 <TableHeader><TableRow>

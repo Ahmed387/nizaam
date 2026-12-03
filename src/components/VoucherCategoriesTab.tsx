@@ -50,8 +50,8 @@ export function VoucherCategoriesTab() {
   const removeCat = async (c: VoucherCategory) => {
     if (c.is_system) return toast.error("لا يمكن حذف تصنيف نظامي");
     const { count } = await supabase.from("vouchers" as any).select("id", { count: "exact", head: true }).eq("category_id", c.id);
-    if ((count ?? 0) > 0) return toast.error("التصنيف مرتبط بسندات — قم بتعطيله بدلاً من الحذف");
-    if (!(await confirmAlert({ title: `حذف "${c.name}"؟`, description: "الخطوة دي مش هتترجع تاني — متأكد؟", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if ((count ?? 0) > 0) return toast.error("التصنيف مرتبط بسندات — قم تُعطّله بدلاً من الحذف");
+    if (!(await confirmAlert({ title: `حذف "${c.name}"؟`, description: "لا يمكن التراجع عن هذه الخطوة — هل أنت متأكد؟", confirmLabel: "نعم، امسح", cancelLabel: "لا، اتركها", tone: "danger" }))) return;
     const { error } = await supabase.from("voucher_categories" as any).delete().eq("id", c.id);
     if (error) return toast.error(error.message);
     toast.success("تم الحذف");
@@ -127,7 +127,7 @@ export function VoucherCategoriesTab() {
             </div>
           </TooltipTrigger>
           <TooltipContent>
-            <p className="text-xs max-w-[280px]">سندات القبض بهذا التصنيف تُحسب كإيرادات أخرى وتُضاف لصافي الربح. لازم التصنيف يكون مربوط بحساب إيرادات في دليل الحسابات.</p>
+            <p className="text-xs max-w-[280px]">سندات القبض بهذا التصنيف تُحسب كإيرادات أخرى وتُضاف لصافي الربح. يجب التصنيف يكون مربوط بحساب إيرادات في دليل الحسابات.</p>
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>

@@ -74,7 +74,7 @@ export function PreOrderDialog({
     if (deposit < 0 || deposit > total) return toast.error("مبلغ العربون غير صحيح");
     // 0244: رقم العملية optional; our account required when the vessel has accounts
     if (deposit > 0 && payment !== "cash" && vesselAccountError({ method: payment, transfer_to_account: transferAccount }))
-      return toast.error("اختار حسابنا اللي العربون اتحول عليه");
+      return toast.error("اختر حسابنا الذي العربون تم تحويله عليه");
 
     setBusy(true);
     try {
@@ -214,7 +214,7 @@ export function PreOrderDialog({
                 <Label className="text-xs font-medium text-muted-foreground">طريقة الدفع</Label>
                 <div className="relative">
                   <select className={`${softInputCls} pr-9 h-10 appearance-none`} value={payment} onChange={(e) => setPayment(e.target.value)}>
-                    <option value="cash">كاش</option>
+                    <option value="cash">نقدي</option>
                     <option value="visa">فيزا</option>
                     <option value="vodafone_cash">فودافون كاش</option>
                     <option value="instapay">انستاباي</option>

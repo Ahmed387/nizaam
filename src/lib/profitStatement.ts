@@ -43,8 +43,8 @@ const n = (v: unknown) => Number(v ?? 0) || 0;
 export function statementLines(t: Partial<ProfitTotals> | null | undefined): StatementLine[] {
   const x = t ?? {};
   return [
-    { key: "sales", label: "المبيعات", value: n(x.sales), op: "+", hint: "بدون الضريبة، الفواتير الملغاة مش داخلة" },
-    { key: "returns", label: "المرتجعات", value: n(x.returns), op: "−", hint: "في شهر المرتجع نفسه" },
+    { key: "sales", label: "المبيعات", value: n(x.sales), op: "+", hint: "بدون الضريبة، الفواتير الملغاة غير داخلة" },
+    { key: "returns", label: "المردودات", value: n(x.returns), op: "−", hint: "في شهر المردود نفسه" },
     { key: "net_sales", label: "صافي المبيعات", value: n(x.net_sales), op: "=" },
     { key: "cogs", label: "تكلفة البضاعة المباعة", value: n(x.cogs), op: "−", hint: "متوسط التكلفة وقت البيع" },
     { key: "gross_profit", label: "مجمل الربح", value: n(x.gross_profit), op: "=" },
@@ -65,7 +65,7 @@ export function statementAddsUp(t: Partial<ProfitTotals> | null | undefined): bo
 
 export const GROUP_LABELS: Record<ProfitGroup, string> = {
   sales: "المبيعات",
-  returns: "المرتجعات",
+  returns: "المردودات",
   cogs: "تكلفة البضاعة المباعة",
   expenses: "المصروفات",
   other_income: "إيرادات أخرى",

@@ -104,7 +104,7 @@ export default function PartnerProfile() {
         />
 
         <div className="flex flex-wrap gap-2">
-          {Number(p.operating_share) > 0 && <Badge variant="outline">حصة تشغيل {pct(p.operating_share)} — بتتاخد الأول وتتسجل مرتبات</Badge>}
+          {Number(p.operating_share) > 0 && <Badge variant="outline">حصة تشغيل {pct(p.operating_share)} — تُؤخذ أولاً وتُسجَّل مرتبات</Badge>}
           {p.role_kind === "employee_partner" && <Badge variant="outline">{salaryText(p, p.salary_branch_id ? branches[p.salary_branch_id] : undefined)}</Badge>}
           {!p.is_active && <Badge variant="destructive">موقوف</Badge>}
         </div>

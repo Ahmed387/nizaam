@@ -41,4 +41,4 @@ export const netAfter = (net: number, move: BalanceMove, amount: unknown) => Mat
 export const netBefore = (netNow: number, move: BalanceMove, amount: unknown) => Math.round((netNow - moveDelta(move, amount)) * 100) / 100;
 
 /** Which balance a number is: a branch user sees his branch, an admin every branch — written next to the number. */
-export const balanceScope = (allBranches: boolean) => (allBranches ? "كل الفروع" : "الفرع ده");
+export const balanceScope = (allBranches: boolean) => (allBranches ? "كل الفروع" : "هذا الفرع");

@@ -57,7 +57,7 @@ export default function AllUsers() {
       <div className="card-elevated p-4 mb-4">
         <div className="relative">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم، الإيميل، أو الشركة..." className="pr-10" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم، البريد الإلكتروني، أو الشركة..." className="pr-10" />
         </div>
       </div>
 
@@ -72,7 +72,7 @@ export default function AllUsers() {
               <thead className="bg-muted/40">
                 <tr>
                   <th className="text-right p-3">المستخدم</th>
-                  <th className="text-right p-3">إيميل الدخول</th>
+                  <th className="text-right p-3">بريد إلكتروني الدخول</th>
                   <th className="text-right p-3">الشركة</th>
                   <th className="text-right p-3">الأدوار</th>
                   <th className="text-right p-3">الحالة</th>
@@ -94,11 +94,11 @@ export default function AllUsers() {
                     </td>
                     <td className="p-3 text-xs" dir="ltr">
                       {r.email}
-                      {r.is_partner_login && <div className="text-[10px] text-muted-foreground" dir="rtl">حساب شريك — بيدخل بـ «{r.username}»</div>}
+                      {r.is_partner_login && <div className="text-[10px] text-muted-foreground" dir="rtl">حساب شريك — يدخل بـ «{r.username}»</div>}
                     </td>
                     <td className="p-3">
                       {r.tenant_name ? <span className="font-medium">{r.tenant_name}</span>
-                        : <span className="text-destructive text-xs flex items-center gap-1"><AlertTriangle className="w-3.5 h-3.5" /> مش مربوط بشركة</span>}
+                        : <span className="text-destructive text-xs flex items-center gap-1"><AlertTriangle className="w-3.5 h-3.5" /> غير مربوط بشركة</span>}
                     </td>
                     <td className="p-3">
                       <div className="flex gap-1 flex-wrap">
@@ -110,7 +110,7 @@ export default function AllUsers() {
                     </td>
                     <td className="p-3">
                       <Badge variant={r.is_active ? "default" : "secondary"}>{r.is_active ? "نشط" : "معطل"}</Badge>
-                      {!r.has_profile && <div className="text-[10px] text-destructive mt-1">مفيش ملف مستخدم</div>}
+                      {!r.has_profile && <div className="text-[10px] text-destructive mt-1">لا يوجد ملف مستخدم</div>}
                     </td>
                     <td className="p-3 text-muted-foreground text-xs">
                       {r.last_sign_in_at ? new Date(r.last_sign_in_at).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }) : "لم يدخل"}
@@ -136,12 +136,12 @@ function SetPasswordDialog({ row, onClose, onDone }: { row: Row; onClose: () => 
   const [pwd, setPwd] = useState("");
   const [saving, setSaving] = useState(false);
   const submit = async () => {
-    if (pwd.length < 8 || !/[A-Za-z]/.test(pwd) || !/[0-9]/.test(pwd)) return toast.error("كلمة المرور لازم 8 حروف على الأقل وفيها حرف ورقم");
+    if (pwd.length < 8 || !/[A-Za-z]/.test(pwd) || !/[0-9]/.test(pwd)) return toast.error("كلمة المرور يجب 8 حروف على الأقل وفيها حرف ورقم");
     setSaving(true);
     const { data, error } = await supabase.functions.invoke("super-set-password", { body: { user_id: row.id, new_password: pwd } });
     setSaving(false);
     if (error || (data as any)?.error) return toast.error((data as any)?.error ?? (await edgeErrorMessage(error, data)) ?? "حصل خطأ");
-    toast.success("اتغيرت كلمة المرور — الحساب مفعّل ويقدر يدخل دلوقتي");
+    toast.success("تم تغيير كلمة المرور — الحساب مفعّل ويقدر يدخل الآن");
     onDone();
   };
   return (
@@ -150,7 +150,7 @@ function SetPasswordDialog({ row, onClose, onDone }: { row: Row; onClose: () => 
         <DialogHeader><DialogTitle>كلمة مرور جديدة لـ {row.name ?? row.email}</DialogTitle></DialogHeader>
         <div className="space-y-3 text-sm">
           <p className="text-muted-foreground">
-            بيدخل بـ <b dir="ltr">{row.is_partner_login ? row.username : row.email}</b>. الحساب هيتفعّل كمان لو كان موقوف أو الإيميل مش متأكد.
+            يدخل بـ <b dir="ltr">{row.is_partner_login ? row.username : row.email}</b>. وسيُفعَّل الحساب أيضاً إذا كان موقوفاً أو كان البريد الإلكتروني غير مؤكد.
           </p>
           <div><Label>كلمة المرور الجديدة</Label><Input type="text" dir="ltr" value={pwd} onChange={(e) => setPwd(e.target.value)} className="mt-1.5" /></div>
         </div>

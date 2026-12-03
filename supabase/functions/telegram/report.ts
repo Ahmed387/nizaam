@@ -113,18 +113,18 @@ export async function buildReportPdf(lib: any, fontkit: any, fonts: { regular: U
           row([timeText(it.at), `${actLabel(it.action)} ${docLabel(it.doc_type)}`, it.number ?? "—", it.party ?? "—",
                it.amount != null ? money(it.amount) : "—"], reg, 9);
         }
-        if (u.items_total > u.items.length) para(`و ${u.items_total - u.items.length} حركة كمان`, reg, 9, muted, 8);
+        if (u.items_total > u.items.length) para(`و ${u.items_total - u.items.length} حركة أيضاً`, reg, 9, muted, 8);
         y -= 2;
       }
       if (u.other?.length) {
-        para("تغييرات تانية:", bold, 10, accent);
+        para("تغييرات أخرى:", bold, 10, accent);
         para(u.other.map((o) => `${auditActLabel(o.action)} ${entityLabel(o.entity)} (${o.n})`).join("، "), reg, 10, ink, 8);
       }
       if (u.pages?.length) {
         para("فتح الصفحات:", bold, 10, accent);
         para(pagesSummary(u.pages), reg, 10, ink, 8);
       }
-      if (!u.docs?.length && !u.other?.length && !u.pages?.length) para("دخل السيستم بس", reg, 10, muted, 8);
+      if (!u.docs?.length && !u.other?.length && !u.pages?.length) para("دخل النظام فقط", reg, 10, muted, 8);
       y -= 10;
     }
   }

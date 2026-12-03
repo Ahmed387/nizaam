@@ -175,7 +175,7 @@ export default function AdvanceRequests({ embedded = false }: { embedded?: boole
       } else if (newStatus === "approved_pending_funds") {
         await notifyParties(row, {
           title: "⏳ السلفة معتمدة — في انتظار توفر الرصيد",
-          body: `وافق المدير العام على السلفة بقيمة ${formatEGP(row.amount)} للموظف ${row.employees?.name ?? ""}، لكن رصيد الخزنة غير كافٍ. سيتم الصرف فور توفر الرصيد.`,
+          body: `وافق المدير العام على السلفة بقيمة ${formatEGP(row.amount)} للموظف ${row.employees?.name ?? ""}، لكن رصيد الخزينة غير كافٍ. سيتم الصرف فور توفر الرصيد.`,
           type: "advance_pending_funds",
         });
       } else if (newStatus === "rejected") {
@@ -203,7 +203,7 @@ export default function AdvanceRequests({ embedded = false }: { embedded?: boole
   };
 
   const disburse = async (row: any) => {
-    if (!(await confirmAlert({ title: `صرف السلفة بقيمة ${formatEGP(row.amount)}؟ سيتم خصم المبلغ من الخزنة.`, description: "هيتخصم المبلغ من الخزنة على طول.", confirmLabel: "أيوه، اصرفها", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if (!(await confirmAlert({ title: `صرف السلفة بقيمة ${formatEGP(row.amount)}؟ سيتم خصم المبلغ من الخزينة.`, description: "سيتم خصم المبلغ من الخزينة مباشرة.", confirmLabel: "نعم، اصرفها", cancelLabel: "لا، اتركها", tone: "danger" }))) return;
     setBusy(true);
     try {
       const { error } = await supabase.rpc("disburse_pending_advance", { p_request_id: row.id });
@@ -365,7 +365,7 @@ export default function AdvanceRequests({ embedded = false }: { embedded?: boole
             <div><Label>الخصم الشهري *</Label><Input type="number" value={form.monthly_deduct} onChange={(e) => setForm({ ...form, monthly_deduct: e.target.value })} className="mt-1.5" /></div>
             <div><Label>السبب</Label><Textarea rows={2} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className="mt-1.5" /></div>
             <div className="text-xs text-muted-foreground bg-surface-2 rounded-lg p-3">
-              💡 الطلب هيتبعت للمدير العام مباشرة للموافقة. عند الموافقة هيتم خصم المبلغ من الخزنة وتسجيل السلفة على الموظف تلقائياً.
+              💡 الطلب سيتم إرساله للمدير العام مباشرة للموافقة. عند الموافقة سيتم خصم المبلغ من الخزينة وتسجيل السلفة على الموظف تلقائياً.
             </div>
           </div>
           <DialogFooter>
@@ -395,7 +395,7 @@ export default function AdvanceRequests({ embedded = false }: { embedded?: boole
                 <div className="space-y-2">
                   <div className="bg-surface-2 rounded-lg p-3 text-sm space-y-1">
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">رصيد خزنة الفرع:</span>
+                      <span className="text-muted-foreground">رصيد خزينة الفرع:</span>
                       <b className={balance >= Number(decisionRow.amount) ? "text-success" : "text-orange-400"}>
                         {formatEGP(balance)}
                       </b>
@@ -407,11 +407,11 @@ export default function AdvanceRequests({ embedded = false }: { embedded?: boole
                   </div>
                   {balance >= Number(decisionRow.amount) ? (
                     <div className="text-xs text-success bg-success/10 rounded-lg p-2">
-                      ✅ الرصيد كافٍ — هيتم صرف المبلغ من الخزنة فوراً وتسجيل السلفة على الموظف.
+                      ✅ الرصيد كافٍ — سيتم صرف المبلغ من الخزينة فوراً وتسجيل السلفة على الموظف.
                     </div>
                   ) : (
                     <div className="text-xs text-orange-400 bg-orange-500/10 rounded-lg p-2">
-                      ⚠️ رصيد الخزنة غير كافٍ. لو وافقت، السلفة هتتسجل بحالة <b>"معتمدة — في انتظار توفر الرصيد"</b> ومش هتتخصم من راتب الموظف لحد ما يتم صرفها فعلياً.
+                      ⚠️ رصيد الخزينة غير كافٍ. لو وافقت، السلفة سيتم تسجيله بحالة <b>"معتمدة — في انتظار توفر الرصيد"</b>ولن تُخصم من راتب الموظف حتى تُصرف فعلياً.
                     </div>
                   )}
                 </div>

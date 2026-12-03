@@ -25,7 +25,7 @@ export function slipHtml(title: string, lines: SlipLine[], size: "a4" | "80mm", 
   <h1>${esc(title)}</h1>${company ? `<div class="co">${esc(company)}</div>` : ""}
   <table>${rows}</table>
   <div class="sign"><span>المسلّم: ............</span><span>المستلم: ............</span></div>
-  <div class="co">اتطبع: ${esc(new Date().toLocaleString("ar-EG"))}</div>
+  <div class="co">تمت طباعة: ${esc(new Date().toLocaleString("ar-EG"))}</div>
 </div>
 <div class="print-bar"><button onclick="window.print()">🖨️ طباعة</button> <button onclick="window.close()">إغلاق</button></div>
 <script>setTimeout(function(){ window.focus(); window.print(); }, 250);</script>

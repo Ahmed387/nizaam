@@ -57,7 +57,7 @@ export function HideContactButton({ contactId, contactName, internalBranch, onCh
     setHidden(!hidden);
     setOpen(false);
     setReason("");
-    toast.success(!hidden ? `«${contactName}» اتخفى — مش هيظهر لحد غيرك` : `«${contactName}» رجع يظهر للكل`);
+    toast.success(!hidden ? `«${contactName}» تم إخفاؤه — ولن يظهر لأي شخص غيرك` : `«${contactName}» عاد يظهر للكل`);
     onChanged?.();
     void data;
   };
@@ -73,14 +73,14 @@ export function HideContactButton({ contactId, contactName, internalBranch, onCh
           <DialogHeader><DialogTitle>{hidden ? `إظهار «${contactName}»` : `إخفاء «${contactName}»`}</DialogTitle></DialogHeader>
           {hidden ? (
             <div className="text-sm leading-7">
-              الحساب وكل فواتيره وسنداته هيرجعوا يظهروا لكل اللي ليه صلاحية زي الأول.
+              الحساب وكل فواتيره وسنداته سيعودون يظهروا لكل ما له صلاحية كما في السابق.
             </div>
           ) : (
             <div className="text-sm leading-7 space-y-2">
-              <p>الحساب ده وكل فواتيره ومرتجعاته وسنداته وحركاته في الخزنة <b>هيختفوا عن أي حد غيرك</b> — الموظفين والمديرين والشركاء — من القوايم والبحث والتقارير والملفات.</p>
-              <p className="text-muted-foreground">فلوسه هتفضل محسوبة في رصيد الخزنة والأرباح والمخزن وإجمالي الأرصدة زي ما هي، فممكن حد يلاحظ إن الإجمالي أكبر من الحركات اللي قدامه.</p>
-              <p className="text-muted-foreground">إنت بس اللي تقدر تعمل له فاتورة أو سند بعد كده. وتقدر ترجّعه في أي وقت من «الحسابات المخفية».</p>
-              <Textarea value={reason} onChange={e => setReason(e.target.value)} placeholder="السبب (اختياري — بيظهر ليك بس)" />
+              <p>هذا الحساب وكل فواتيره ومردوداته وسنداته وحركاته في الخزينة <b>ستختفي عن أي أحد غيرك</b> — الموظفين والمديرين والشركاء — من القوائم والبحث والتقارير والملفات.</p>
+              <p className="text-muted-foreground">أمواله ستبقى محسوبة في رصيد الخزينة والأرباح والمخزن وإجمالي الأرصدة كما هي، فممكن حد يلاحظ إن الإجمالي أكبر من الحركات التي قدامه.</p>
+              <p className="text-muted-foreground">أنت فقط من يمكنك أن تعمل له فاتورة أو سند بعد ذلك. وتقدر ترجّعه في أي وقت من «الحسابات المخفية».</p>
+              <Textarea value={reason} onChange={e => setReason(e.target.value)} placeholder="السبب (اختياري — يظهر لك فقط)" />
             </div>
           )}
           <DialogFooter className="gap-2">

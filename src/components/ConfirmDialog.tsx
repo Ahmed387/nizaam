@@ -119,7 +119,7 @@ export function ConfirmDialogHost() {
             className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold ${t.btn}`}
           >
             <Check className="w-4 h-4" />
-            {pending.confirmLabel ?? "أيوه، كمّل"}
+            {pending.confirmLabel ?? "نعم، كمّل"}
           </button>
           <button
             type="button"
@@ -127,7 +127,7 @@ export function ConfirmDialogHost() {
             className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold border-2 border-border bg-card hover:bg-muted text-foreground"
           >
             <X className="w-4 h-4" />
-            {pending.cancelLabel ?? "لأ، ارجع"}
+            {pending.cancelLabel ?? "لا، تراجع"}
           </button>
         </div>
       </div>

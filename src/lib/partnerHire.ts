@@ -31,12 +31,12 @@ export const emptyHireForm = (today: string): HireForm => ({
 
 export function hireProblem(f: HireForm): string | null {
   const s = f.salary.trim() === "" ? 0 : Number(f.salary);
-  if (!Number.isFinite(s) || s < 0) return "المرتب لازم يكون رقم موجب";
-  if (f.mode === "existing") return f.employee_id ? null : "اختار الموظف";
+  if (!Number.isFinite(s) || s < 0) return "المرتب يجب أن يكون رقم موجب";
+  if (f.mode === "existing") return f.employee_id ? null : "اختر الموظف";
   if (!f.job_title.trim()) return "اكتب المسمى الوظيفي";
-  if (!f.branch_id) return "اختار الفرع";
-  if (!HIRE_ROLES.some((r) => r.value === f.role)) return "اختار الدور";
-  if (!f.hire_date) return "اختار تاريخ التعيين";
+  if (!f.branch_id) return "اختر الفرع";
+  if (!HIRE_ROLES.some((r) => r.value === f.role)) return "اختر الدور";
+  if (!f.hire_date) return "اختر تاريخ التعيين";
   return null;
 }
 

@@ -7,7 +7,7 @@ export async function currentTenantId(): Promise<string> {
   if (!auth?.user) throw new Error("غير مسجّل الدخول");
   const { data, error } = await supabase.from("profiles").select("tenant_id").eq("id", auth.user.id).maybeSingle();
   if (error) throw error;
-  if (!data?.tenant_id) throw new Error("مفيش شركة مرتبطة بالمستخدم");
+  if (!data?.tenant_id) throw new Error("لا توجد شركة مرتبطة بالمستخدم");
   return data.tenant_id as string;
 }
 

@@ -92,7 +92,7 @@ export default function NewPurchaseReturn() {
   useEffect(() => { if (__me && recipientName !== __me) setRecipientName(__me); }, [__me, recipientName]);
   const [invoiceDate, setInvoiceDate] = useState(cairoTodayDay());
   const [busy, setBusy] = useState(false);
-  useUnsavedChanges(lines.some((l) => (l.quantity ?? 0) > 0), "لديك مرتجع شراء غير محفوظ. هل تريد المغادرة وفقدان البيانات؟");
+  useUnsavedChanges(lines.some((l) => (l.quantity ?? 0) > 0), "لديك مردود شراء غير محفوظ. هل تريد المغادرة وفقدان البيانات؟");
   const [openSections, setOpenSections] = useState({ supplier: true, products: true, payment: true, summary: true });
   const toggleSection = (k: keyof typeof openSections) => setOpenSections((s) => focusSection(s, k));
 
@@ -206,9 +206,9 @@ export default function NewPurchaseReturn() {
       const { data: r } = await (supabase.from("purchase_returns" as any) as any)
         .select("id, shipment_id, return_number, status, invoice_date, created_at, migration_batch_id, reason, notes, refund_method, refund_reference, refund_account, total_amount, refund_balance_amount")
         .eq("id", editId).maybeSingle();
-      if (!r) { toast.error("المرتجع مش موجود"); return; }
+      if (!r) { toast.error("المردود غير موجود"); return; }
       if (!r.shipment_id || !canEditReturn(r, canInBranch("returns.update", branchId!))) {
-        toast.error("المرتجع ده مينفعش يتعدل (ملغي، أو قبل 2026، أو مش معاك صلاحية «تعديل المرتجعات»، أو مش مربوط بفاتورة)");
+        toast.error("لا يمكن تعديل هذا المردود (ملغي، أو قبل 2026، أو غير معك صلاحية «تعديل المردودات»، أو غير مربوط بفاتورة)");
         nav(`/branch/${branchId}/purchase-returns/${editId}`);
         return;
       }
@@ -318,17 +318,17 @@ export default function NewPurchaseReturn() {
     }
     if (editId && !editReason.trim()) return toast.error("اكتب سبب التعديل");
     for (const l of activeLines) {
-      if (!(l.unit_cost >= l.min_unit - 0.005)) return toast.error(`سعر مرتجع «${l.product_name}» مينفعش يبقى أقل من سعره في فاتورة الشراء (${formatEGP(l.min_unit)})`);
+      if (!(l.unit_cost >= l.min_unit - 0.005)) return toast.error(`سعر مردود «${l.product_name}» لا يمكن أن يكون أقل من سعره في فاتورة الشراء (${formatEGP(l.min_unit)})`);
     }
     const fullDiff = editId && editOld ? fullEditDiff(oldAmounts.current, activeLines.map((l) => ({ product_id: l.product_id, product_name: l.product_name, quantity: l.quantity, unit: l.unit_cost })), formatEGP, Object.fromEntries(lines.map((l) => [l.product_id, l.product_name]))) : [];
-    if (editId && editOld && fullDiff.length === 0 && !window.confirm("الكميات والأسعار زي ما هي — تحفظ التعديل (السبب / الملاحظات / طريقة الرد) برضه؟")) return;
+    if (editId && editOld && fullDiff.length === 0 && !window.confirm("الكميات والأسعار كما هي — تحفظ التعديل (السبب / الملاحظات / طريقة الرد) أيضاً؟")) return;
     if (!asDraft) {
-      if (!mixedValid) return toast.error("مجموع التوزيع لازم يساوي إجمالي المرتجع");
+      if (!mixedValid) return toast.error("مجموع التوزيع يجب أن يساوي إجمالي المردود");
       const needsRef = refundMode === "transfer" || (refundMode === "mixed" && transferPart > 0);
       // 0244: رقم العملية optional; the company account is required when the vessel has accounts
       if (needsRef && methodRequiresReference(transferMethod)
           && vesselAccountError({ method: transferMethod, transfer_to_account: refundAccount, transfer_from_account: refundAccount }))
-        return toast.error("اختار حسابنا اللي الفلوس اتحولت عليه" );
+        return toast.error("اختر حسابنا الذي الأموال تم تحويلها عليه" );
     }
 
     // 0274: the split is saved as chosen; on account beyond what we owe him makes him owe us — ask first
@@ -363,7 +363,7 @@ export default function NewPurchaseReturn() {
         // old recipient and the same purchase invoice; the date comes from the old return.
         const { shipment_id: _s, invoice_date: _d, recipient_name: _r, ...rest } = header;
         // 0141: the owner's edit runs now; anybody else's goes to the owner as «طلب موافقة» with «قبل ← بعد»
-        const label = `مرتجع شراء ${editOld?.number ?? ""}`.trim();
+        const label = `مردود شراء ${editOld?.number ?? ""}`.trim();
         const sub = await submitDocumentEdit({
           entity: "purchase_return", entityId: editId, label, reason: editReason.trim(),
           payload: { rpc: "edit_purchase_return", args: { _return_id: editId, _edit_reason: editReason.trim(), p_header: rest, p_items: itemsPayload },
@@ -381,14 +381,14 @@ export default function NewPurchaseReturn() {
         formDraft.clear();
         const back = Number(er.refund_cash_amount ?? 0) + Number(er.refund_transfer_amount ?? 0);
         docSuccess({
-          title: `تم تعديل المرتجع ${er.old_return_number} ← ${er.return_number}`,
+          title: `تم تعديل المردود ${er.old_return_number} ← ${er.return_number}`,
           docNumber: er.return_number,
           amount: Number(er.total_amount ?? total),
           description:
             `قبل: ${formatEGP(Number(er.old_total ?? 0))} • بعد: ${formatEGP(Number(er.total_amount ?? 0))}` +
             (Number(er.refund_balance_amount ?? 0) > 0 ? ` • من ذمة المورد: ${formatEGP(Number(er.refund_balance_amount))}` : "") +
-            (back > 0 ? ` • دخل الخزنة: ${formatEGP(back)}` : "") +
-            " • القديم اتلغى بنفس التاريخ",
+            (back > 0 ? ` • دخل الخزينة: ${formatEGP(back)}` : "") +
+            " • القديم تم إلغاؤه بنفس التاريخ",
         });
         setSavedNumber(er.return_number);
         setPrintOpen(true);
@@ -412,19 +412,19 @@ export default function NewPurchaseReturn() {
 
       formDraft.clear();
       docSuccess({
-        title: "تم تسجيل مرتجع الشراء بنجاح",
+        title: "تم تسجيل مردود الشراء بنجاح",
         docNumber: number,
         amount: total,
         description:
           `عدد الأصناف: ${activeLines.length}` +
-          (appliedToDebt > 0 ? ` • اتخصم من ذمة المورد: ${formatEGP(appliedToDebt)}` : "") +
-          (cashBack > 0 ? ` • دخل الخزنة كاش: ${formatEGP(cashBack)}` : ""),
+          (appliedToDebt > 0 ? ` • تم خصمه من ذمة المورد: ${formatEGP(appliedToDebt)}` : "") +
+          (cashBack > 0 ? ` • دخل الخزينة نقداً: ${formatEGP(cashBack)}` : ""),
       });
       setSavedNumber(number);
       setPrintOpen(true);
 
     } catch (err: any) {
-      docError({ title: editId ? "فشل تعديل مرتجع الشراء" : "فشل حفظ مرتجع الشراء", description: err.message ?? "خطأ غير متوقع" });
+      docError({ title: editId ? "فشل تعديل مردود الشراء" : "فشل حفظ مردود الشراء", description: err.message ?? "خطأ غير متوقع" });
     } finally {
       setBusy(false);
     }
@@ -455,7 +455,7 @@ export default function NewPurchaseReturn() {
         .tot{font-weight:bold;font-size:16px;margin-top:8px;display:flex;justify-content:space-between}
         .meta{font-size:12px;color:#444;margin:4px 0}
       </style></head><body>
-      <h2>إيصال مرتجع شراء</h2>
+      <h2>إيصال مردود شراء</h2>
       <div class="meta">رقم: ${savedNumber}</div>
       <div class="meta">المورد: ${supplier?.name}</div>
       <div class="meta">التاريخ: ${formatDateTime(new Date().toISOString())}</div>
@@ -477,14 +477,14 @@ export default function NewPurchaseReturn() {
   return (
     <BranchLayout>
       <PageHeader
-        title={editId ? `تعديل مرتجع شراء ${editOld?.number ?? ""}` : "مرتجع شراء جديد"}
-        subtitle={editId ? "عند الحفظ: المرتجع القديم بيتلغي والجديد بيتسجّل بنفس تاريخه" : "إرجاع بضاعة إلى المورد"}
+        title={editId ? `تعديل مردود شراء ${editOld?.number ?? ""}` : "مردود شراء جديد"}
+        subtitle={editId ? "عند الحفظ: المردود القديم يتم إلغاؤه والجديد يُسجَّل بنفس تاريخه" : "إرجاع بضاعة إلى المورد"}
       />
 
       {editId && editOld && (
         <div dir="rtl" className="mb-4 rounded-xl border-2 border-primary/40 bg-primary/5 p-4 text-sm font-medium space-y-1">
-          <div className="font-extrabold text-primary">✏️ بتعدّل المرتجع {editOld.number} — قيمته {formatEGP(editOld.total)} — بتاريخ {formatDate(editOld.day)}</div>
-          <div>اللي هيحصل لما تحفظ: المرتجع القديم هيتلغي (بيفضل في القايمة ملغي) وهيتسجّل مرتجع جديد بنفس التاريخ وبنفس فاتورة الشراء. في اليوم ده الخزنة والمخزن والقيد هيبيّنوا الفرق بس.</div>
+          <div className="font-extrabold text-primary">✏️ تعدّل المردود {editOld.number} — قيمته {formatEGP(editOld.total)} — بتاريخ {formatDate(editOld.day)}</div>
+          <div>ما سيحدث عند الحفظ: يُلغى المردود القديم (ويبقى في القائمة ملغياً) ويُسجَّل مردود جديد بنفس التاريخ وبنفس فاتورة الشراء. وفي هذا اليوم تُظهر الخزينة والمخزن والقيد الفرق فقط.</div>
         </div>
       )}
 
@@ -519,13 +519,13 @@ export default function NewPurchaseReturn() {
               <div className="space-y-2">
                 {editId ? (
                   <>
-                    <Label className="text-sm font-bold text-foreground">تاريخ المرتجع</Label>
+                    <Label className="text-sm font-bold text-foreground">تاريخ المردود</Label>
                     <div className="h-10 px-3 rounded-md border border-border bg-muted/40 flex items-center text-sm font-semibold">
-                      {editOld ? formatDate(editOld.day) : "…"} <span className="text-[11px] text-muted-foreground mr-2">(نفس تاريخ المرتجع القديم)</span>
+                      {editOld ? formatDate(editOld.day) : "…"} <span className="text-[11px] text-muted-foreground mr-2">(نفس تاريخ المردود القديم)</span>
                     </div>
                   </>
                 ) : (
-                  <InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} label="تاريخ المرتجع" />
+                  <InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} label="تاريخ المردود" />
                 )}
               </div>
               <div className="space-y-2">
@@ -557,7 +557,7 @@ export default function NewPurchaseReturn() {
             )}
             {shipment && (
               <div className="text-xs text-success flex items-center gap-1">
-                <Link2 className="w-3 h-3" /> مرتبط بفاتورة شراء — المنتجات والأسعار اتملت تلقائياً
+                <Link2 className="w-3 h-3" />مرتبط بفاتورة شراء — امتلأت المنتجات والأسعار تلقائياً
               </div>
             )}
           </div>
@@ -590,7 +590,7 @@ export default function NewPurchaseReturn() {
                       <VariantLine attrs={l as any} className="block" />
                       <div className="text-[11px] text-muted-foreground">
                         مستلم: {l.received_qty}
-                        {l.already_returned > 0 && <> • مرتجع سابق: {l.already_returned}</>}
+                        {l.already_returned > 0 && <> • مردود سابق: {l.already_returned}</>}
                         {" • "}<b>متاح للإرجاع: {l.max_qty}</b>
                       </div>
                     </div>
@@ -615,18 +615,18 @@ export default function NewPurchaseReturn() {
                         aria-label={`سعر الوحدة — ${l.product_name}`} className="h-8 text-center tabular-nums"
                         onChange={(e) => updateLine(i, { unit_cost: Number(e.target.value) || 0 })}
                         onBlur={() => { if (!(l.unit_cost >= l.min_unit)) updateLine(i, { unit_cost: l.min_unit }); }} />
-                      <div className="text-[10px] mt-0.5">سعره في الفاتورة {formatEGP(l.min_unit)} (أو أكتر)</div>
+                      <div className="text-[10px] mt-0.5">سعره في الفاتورة {formatEGP(l.min_unit)} (أو أكثر)</div>
                     </div>
                     <div className="col-span-2 text-sm text-center font-bold text-primary">
                       {formatEGP(l.quantity * l.unit_cost)}
                     </div>
                   </div>
                       ))}
-                      {/* شريط «صنف آخر» — بالنقر الصريح ينقلك لأول صنف لسه فاضي */}
+                      {/* شريط «صنف آخر» — بالنقر الصريح ينقلك إلى أول صنف ما زال فارغاً */}
                       {lines.some((x) => x.max_qty > 0 && (x.quantity ?? 0) === 0) && (
                         <AddAnotherBar
                           label="صنف آخر"
-                          hint="— اضغط هنا للانتقال للصنف اللي بعده"
+                          hint="— اضغط هنا للانتقال للصنف الذي بعده"
                           onActivate={() => {
                             const idx = lines.findIndex((x) => x.max_qty > 0 && (x.quantity ?? 0) === 0);
                             if (idx >= 0) { qtyRefs.current[idx]?.focus(); qtyRefs.current[idx]?.select?.(); }
@@ -710,7 +710,7 @@ export default function NewPurchaseReturn() {
                     <PaymentProofInput compact files={refundProofs} onChange={setRefundProofs} />
                   </div>
                   <div>
-                    <Label className="text-xs">{hasAccounts ? "حسابنا اللي الفلوس اتحولت عليه *" : methodAccountLabel(transferMethod)}</Label>
+                    <Label className="text-xs">{hasAccounts ? "حسابنا الذي الأموال تم تحويلها عليه *" : methodAccountLabel(transferMethod)}</Label>
                     <VesselAccountSelect method={transferMethod} className="mt-1.5" value={refundAccount} onChange={setRefundAccount} />
                   </div>
                 </div>
@@ -749,7 +749,7 @@ export default function NewPurchaseReturn() {
           onToggle={() => toggleSection("summary")}
         >
           <div className="p-5 space-y-3">
-            <div className="font-bold text-lg">ملخص المرتجع</div>
+            <div className="font-bold text-lg">ملخص المردود</div>
             <div className="flex justify-between text-sm"><span>عدد الأصناف</span><Badge variant="secondary">{lines.filter((l) => l.quantity > 0).length}</Badge></div>
             <div className="flex justify-between text-sm"><span>إجمالي الكمية</span><Badge variant="secondary">{lines.reduce((s, l) => s + l.quantity, 0)}</Badge></div>
             <div className="border-t pt-3 flex justify-between text-xl">
@@ -759,7 +759,7 @@ export default function NewPurchaseReturn() {
             {refundMode === "balance" && supplier && total > 0 && (
               <div className="text-xs bg-warning/10 border border-warning/30 rounded p-2 flex items-start gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5 mt-0.5 text-warning" />
-                <span>رصيد المورد هيتعدل من {formatEGP(supplier.balance ?? 0)} إلى {formatEGP(Number(supplier.balance ?? 0) - total)}</span>
+                <span>رصيد المورد سيتم تعديله من {formatEGP(supplier.balance ?? 0)} إلى {formatEGP(Number(supplier.balance ?? 0) - total)}</span>
               </div>
             )}
             {editId && editOld && (
@@ -768,17 +768,17 @@ export default function NewPurchaseReturn() {
                 {(() => {
                   const d = fullEditDiff(oldAmounts.current, lines.filter((l) => l.quantity > 0).map((l) => ({ product_id: l.product_id, product_name: l.product_name, quantity: l.quantity, unit: l.unit_cost })), formatEGP, Object.fromEntries(lines.map((l) => [l.product_id, l.product_name])));
                   return d.length === 0
-                    ? <div className="text-xs text-muted-foreground">الكميات والأسعار زي ما هي</div>
+                    ? <div className="text-xs text-muted-foreground">الكميات والأسعار كما هي</div>
                     : d.map((t) => <div key={t} className="text-xs" data-testid="return-edit-diff">{t}</div>);
                 })()}
                 <Label className="text-xs">سبب التعديل *</Label>
-                <Textarea rows={2} value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="مثال: المورد استلم 3 بس مش 5" />
+                <Textarea rows={2} value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="مثال: المورد استلم 3 فقط غير 5" />
               </div>
             )}
             <div className="grid grid-cols-1 gap-2">
               <Button onClick={() => submit(false)} disabled={busy || total === 0 || !shipment || (!!editId && !editOld)} className="w-full gap-2" size="lg">
                 {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-                {editId ? "حفظ التعديل" : "حفظ مرتجع الشراء"}
+                {editId ? "حفظ التعديل" : "حفظ مردود الشراء"}
               </Button>
             </div>
 
@@ -793,8 +793,8 @@ export default function NewPurchaseReturn() {
       {/* Print dialog */}
       <Dialog open={printOpen} onOpenChange={(o) => { setPrintOpen(o); if (!o) nav(`/branch/${branchId}/invoices?tab=purchase_return`); }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>طباعة إيصال المرتجع</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">تم حفظ مرتجع الشراء رقم {savedNumber}.</p>
+          <DialogHeader><DialogTitle>طباعة إيصال المردود</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">تم حفظ مردود الشراء رقم {savedNumber}.</p>
           <DialogFooter className="gap-2 flex-row">
             <Button variant="outline" onClick={() => { setPrintOpen(false); nav(`/branch/${branchId}/invoices?tab=purchase_return`); }}>تخطي</Button>
             <Button variant="outline" onClick={() => printReceipt("thermal")} className="gap-2"><Printer className="w-4 h-4" />حرارية</Button>

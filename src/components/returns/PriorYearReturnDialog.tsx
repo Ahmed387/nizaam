@@ -26,7 +26,7 @@ export function PriorYearReturnButton({ branchId, onDone }: { branchId: string; 
   if (!isOwner) return null;
   return (
     <>
-      <Button variant="outline" className="gap-2" onClick={() => setOpen(true)}><History className="w-4 h-4" /> مرتجع فاتورة قبل 2026</Button>
+      <Button variant="outline" className="gap-2" onClick={() => setOpen(true)}><History className="w-4 h-4" /> مردود فاتورة قبل 2026</Button>
       {open && <PriorYearReturnDialog branchId={branchId} onClose={() => setOpen(false)} onDone={onDone} />}
     </>
   );
@@ -67,7 +67,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
     });
     setBusy(false);
     if (error) return toast.error(error.message);
-    toast.success(`اتسجل ${data?.return_number ?? ""}: ${t.lines} صنف رجع للمخزن، و ${formatEGP(t.price)} ${mode === "refund" ? "اترد للعميل" : "اتحطت تحت حسابه"}`);
+    toast.success(`تم تسجيل ${data?.return_number ?? ""}: ${t.lines} صنف عاد للمخزن، و ${formatEGP(t.price)} ${mode === "refund" ? "تم رد للعميل" : "وُضعت تحت حسابه"}`);
     onDone?.();
     onClose();
   };
@@ -76,18 +76,18 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent dir="rtl" className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>مرتجع فاتورة قبل 2026</DialogTitle>
+          <DialogTitle>مردود فاتورة قبل 2026</DialogTitle>
           <DialogDescription>
-            للحاجة اللي اتباعت قبل 2026 (مالهاش فاتورة على السيستم). الصنف بيرجع للمخزن بالتكلفة اللي هتكتبها، والفرق بين
-            السعر والتكلفة بيتحسب على أرباح السنين اللي فاتت — مبيعات وربح 2026 ما بيتغيروش.
+            للحاجة التي تم بيعها قبل 2026 (ليس لها فاتورة على النظام). الصنف يعود للمخزن بالتكلفة التي هتكتبها، والفرق بين
+            السعر والتكلفة يتم احتسابه على أرباح السنين الذين فاتت — مبيعات وربح 2026 ما لا يتغيرون.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><Label>العميل</Label><ContactLookup branchId={branchId} kind="customer" value={contactId} onChange={(id) => setContactId(id || null)} placeholder="عميل نقدي" emptyLabel="عميل نقدي" /></div>
-          <div><Label>تاريخ المرتجع</Label><Input type="date" value={date} min="2026-01-01" max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} /></div>
+          <div><Label>تاريخ المردود</Label><Input type="date" value={date} min="2026-01-01" max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} /></div>
         </div>
         <div className="space-y-2">
-          <Label>الأصناف اللي رجعت</Label>
+          <Label>الأصناف التي عادت</Label>
           {lines.map((l, i) => {
             const hits = l.product_id ? [] : matchProducts(q[i] ?? "", products, 8);
             return (
@@ -115,8 +115,8 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
                 )}
                 <div className="grid grid-cols-3 gap-2">
                   <div><Label className="text-xs">الكمية</Label><Input type="number" min={0} value={l.quantity} onChange={(e) => set(i, { quantity: Number(e.target.value) })} /></div>
-                  <div><Label className="text-xs">السعر اللي هيرجع للعميل (للقطعة)</Label><Input type="number" min={0} value={l.price} onChange={(e) => set(i, { price: Number(e.target.value) })} /></div>
-                  <div><Label className="text-xs">التكلفة اللي يرجع بيها المخزن</Label><Input type="number" min={0} value={l.cost} onChange={(e) => set(i, { cost: Number(e.target.value) })} /></div>
+                  <div><Label className="text-xs">السعر الذي سيعود للعميل (للقطعة)</Label><Input type="number" min={0} value={l.price} onChange={(e) => set(i, { price: Number(e.target.value) })} /></div>
+                  <div><Label className="text-xs">التكلفة التي يرجع بيها المخزن</Label><Input type="number" min={0} value={l.cost} onChange={(e) => set(i, { cost: Number(e.target.value) })} /></div>
                 </div>
                 {lines.length > 1 && (
                   <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
@@ -126,13 +126,13 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
               </div>
             );
           })}
-          <Button variant="outline" size="sm" onClick={() => setLines((ls) => [...ls, { ...EMPTY }])}><Plus className="w-4 h-4 ml-1" /> صنف تاني</Button>
+          <Button variant="outline" size="sm" onClick={() => setLines((ls) => [...ls, { ...EMPTY }])}><Plus className="w-4 h-4 ml-1" /> صنف آخر</Button>
         </div>
         <div className="rounded-lg border p-3 space-y-2">
-          <div className="text-sm font-semibold">الفلوس ({formatEGP(t.price)})</div>
+          <div className="text-sm font-semibold">الأموال ({formatEGP(t.price)})</div>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant={mode === "refund" ? "default" : "outline"} onClick={() => setMode("refund")}>ترجعله دلوقتي</Button>
-            <Button size="sm" variant={mode === "account" ? "default" : "outline"} onClick={() => setMode("account")}>تفضل تحت حسابه</Button>
+            <Button size="sm" variant={mode === "refund" ? "default" : "outline"} onClick={() => setMode("refund")}>ترجعله الآن</Button>
+            <Button size="sm" variant={mode === "account" ? "default" : "outline"} onClick={() => setMode("account")}>تبقى تحت حسابه</Button>
           </div>
           <div className="max-w-xs">
             <Label className="text-xs">من / في أنهي وعاء</Label>
@@ -146,12 +146,12 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
             </Select>
           </div>
           <div className="text-xs text-muted-foreground">
-            للمخزن بتكلفة {formatEGP(t.cost)} • الفرق {formatEGP(t.priorYears)} على أرباح السنين اللي فاتت
+            للمخزن بتكلفة {formatEGP(t.cost)} • الفرق {formatEGP(t.priorYears)} على أرباح السنين الذين فاتت
           </div>
         </div>
         <div><Label>ملاحظات</Label><Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="مثلًا: فاتورة 2025 رقم …" /></div>
         <DialogFooter className="gap-2 sm:justify-start">
-          <Button onClick={save} disabled={busy}>سجّل المرتجع</Button>
+          <Button onClick={save} disabled={busy}>سجّل المردود</Button>
           <Button variant="ghost" onClick={onClose}>رجوع</Button>
         </DialogFooter>
       </DialogContent>

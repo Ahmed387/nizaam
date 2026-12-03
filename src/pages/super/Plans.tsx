@@ -55,7 +55,7 @@ export default function Plans() {
     const { error } = await (supabase.rpc as any)("super_plan_save", { p: edit });
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error));
-    toast.success("اتحفظت الباقة");
+    toast.success("تم حفظ الباقة");
     setEdit(null); load();
   };
   const remove = async (p: Plan) => {
@@ -76,7 +76,7 @@ export default function Plans() {
 
   return (
     <SuperAdminLayout>
-      <PageHeader title="الباقات والاشتراكات" subtitle="كل باقة: سعرها الشهري والسنوي، الخصم، الحدود، والخصائص اللي بتفتحها"
+      <PageHeader title="الباقات والاشتراكات" subtitle="كل باقة: سعرها الشهري والسنوي، الخصم، الحدود، والخصائص الذي تفتحها"
         actions={<Button onClick={() => setEdit({ ...EMPTY })}><Plus className="w-4 h-4" /> باقة جديدة</Button>} />
       {!plans ? <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div> : (
         <>
@@ -108,7 +108,7 @@ export default function Plans() {
               <PermTable className="w-full text-sm">
                 <thead className="bg-muted/50">
                   <tr><th className="text-right px-3 py-2">الشركة</th><th className="text-right px-3 py-2">الباقة</th><th className="text-right px-3 py-2">المدة</th>
-                    <th className="text-right px-3 py-2">بينتهي</th><th className="text-right px-3 py-2">باقي</th><th className="text-right px-3 py-2">الحالة</th>
+                    <th className="text-right px-3 py-2">ينتهي</th><th className="text-right px-3 py-2">باقي</th><th className="text-right px-3 py-2">الحالة</th>
                     <th className="text-right px-3 py-2">المطلوب</th><th className="text-right px-3 py-2">الدفع</th></tr>
                 </thead>
                 <tbody>
@@ -121,7 +121,7 @@ export default function Plans() {
                       <td className="px-3 py-2 tabular-nums">{o.days_left == null ? "—" : `${o.days_left} يوم`}</td>
                       <td className="px-3 py-2"><Badge variant="outline">{statusLabel(o.status)}</Badge></td>
                       <td className="px-3 py-2 tabular-nums">{o.unlimited ? "—" : money(o.amount_due)}</td>
-                      <td className="px-3 py-2">{o.plan == null ? "—" : o.paid ? <Badge className="bg-success/15 text-success border-success/30">مدفوع</Badge> : <Badge className="bg-destructive/15 text-destructive border-destructive/30">مش مدفوع</Badge>}</td>
+                      <td className="px-3 py-2">{o.plan == null ? "—" : o.paid ? <Badge className="bg-success/15 text-success border-success/30">مدفوع</Badge> : <Badge className="bg-destructive/15 text-destructive border-destructive/30">غير مدفوع</Badge>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -138,7 +138,7 @@ export default function Plans() {
             <div className="grid gap-4">
               <div className="grid sm:grid-cols-2 gap-3">
                 <div><Label>اسم الباقة</Label><Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></div>
-                <div className="flex items-end gap-2"><Switch checked={edit.is_active} onCheckedChange={(v) => setEdit({ ...edit, is_active: v })} /><Label>شغالة (تظهر عند اختيار باقة لشركة)</Label></div>
+                <div className="flex items-end gap-2"><Switch checked={edit.is_active} onCheckedChange={(v) => setEdit({ ...edit, is_active: v })} /><Label>نشطة (تظهر عند اختيار باقة لشركة)</Label></div>
                 <div className="sm:col-span-2"><Label>وصف</Label><Textarea rows={2} value={edit.description ?? ""} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></div>
               </div>
               <div className="grid sm:grid-cols-2 gap-3 rounded-lg border p-3">
@@ -155,7 +155,7 @@ export default function Plans() {
                 <div><Label>أقصى مستخدمين</Label><Input type="number" min={1} placeholder="بلا حد" value={edit.max_users ?? ""} onChange={(e) => setEdit({ ...edit, max_users: numOrNull(e.target.value) })} /></div>
                 <div><Label>أقصى فواتير بيع في الشهر</Label><Input type="number" min={1} placeholder="بلا حد" value={edit.max_invoices_month ?? ""} onChange={(e) => setEdit({ ...edit, max_invoices_month: numOrNull(e.target.value) })} /></div>
               </div>
-              <div className="flex items-center gap-2"><Switch checked={edit.all_features} onCheckedChange={(v) => setEdit({ ...edit, all_features: v })} /><Label>كل الخصائص (وأي خاصية جديدة تتضاف للسيستم)</Label></div>
+              <div className="flex items-center gap-2"><Switch checked={edit.all_features} onCheckedChange={(v) => setEdit({ ...edit, all_features: v })} /><Label>كل الخصائص (وأي خاصية جديدة تُضاف للنظام)</Label></div>
               {!edit.all_features && (
                 <div className="grid gap-3">
                   {groups.map((g) => {

@@ -6,5 +6,5 @@
 export function onAccountWarning(balancePart: number, owed: number): string | null {
   const extra = Math.round((balancePart - Math.max(owed, 0)) * 100) / 100;
   if (balancePart <= 0.009 || extra <= 0.009) return null;
-  return `المورد هيبقى مدين لكم ${extra.toLocaleString("en-US", { maximumFractionDigits: 2 })} — متأكد؟`;
+  return `المورد سيصبح مدين لكم ${extra.toLocaleString("en-US", { maximumFractionDigits: 2 })} — متأكد؟`;
 }

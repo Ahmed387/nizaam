@@ -19,5 +19,5 @@ export const belowCostLines = (lines: SaleLineLike[]) => lines.filter(isBelowCos
 
 /** The message for the first one, as the server words it. */
 export function belowCostMessage(l: SaleLineLike, fmt: (n: number) => string): string {
-  return `بيع «${l.product_name}» بـ ${fmt(netUnit(l))} أقل من سعر الشراء (${fmt(l.cost_price)}) — مش مسموحلك. صلاحية «البيع بأقل من سعر الشراء» بيفتحها المالك`;
+  return `بيع «${l.product_name}» بـ ${fmt(netUnit(l))} أقل من سعر الشراء (${fmt(l.cost_price)}) — غير مسموحلك. صلاحية «البيع بأقل من سعر الشراء» يفتحها المالك`;
 }

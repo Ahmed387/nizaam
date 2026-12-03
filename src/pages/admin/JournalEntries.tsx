@@ -124,7 +124,7 @@ export default function JournalEntries() {
               excel={{ id: "journal", server: tableAdapter }}
               getRowKey={(r: Entry) => r.id}
               onRowClick={(r: Entry) => nav(`/admin/accounting/journal/${r.id}`)}
-              empty="مفيش قيود بالفلاتر دي"
+              empty="لا توجد قيود بالفلاتر هذه"
               columns={[
                 { key: "entry_number", header: "رقم القيد", align: "right", render: (r: Entry) => (
                   <Link to={`/admin/accounting/journal/${r.id}`} className="font-mono text-primary hover:underline" onClick={(e) => e.stopPropagation()}>{r.entry_number}</Link>

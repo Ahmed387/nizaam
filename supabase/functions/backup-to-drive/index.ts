@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
   // ---- who: the cron job, or the owner of that backup's company
   const byCron = await isCronCall(req, admin, "backup-to-drive");
   const { data: bk } = await admin.from("system_backups").select("*").eq("id", backupId).maybeSingle();
-  if (!bk) return json({ error: "النسخة مش موجودة" }, 404);
+  if (!bk) return json({ error: "النسخة غير موجودة" }, 404);
   if (!byCron) {
     const auth = req.headers.get("Authorization");
     if (!auth) return json({ error: "Unauthorized" }, 401);
@@ -67,32 +67,32 @@ Deno.serve(async (req) => {
     const uid = claims?.claims?.sub as string | undefined;
     if (!uid) return json({ error: "Unauthorized" }, 401);
     const { data: roles } = await admin.from("user_roles").select("tenant_id").eq("user_id", uid).eq("role", "owner").eq("tenant_id", bk.tenant_id);
-    if (!roles?.length) return json({ error: "رفع النسخة على Drive لصاحب الشركة بس" }, 403);
+    if (!roles?.length) return json({ error: "رفع النسخة إلى Drive لصاحب الشركة فقط" }, 403);
   }
   const tenantId = bk.tenant_id as string;
 
   const fail = async (message: string, revoked = false) => {
     await admin.from("system_backups").update({ drive_error: message }).eq("id", backupId);
     await admin.from("backup_settings").update({
-      last_error: revoked ? "Google شال الإذن — دوس «اربط Google Drive» تاني" : message,
+      last_error: revoked ? "سحب Google الإذن — اضغط «اربط Google Drive» مرة أخرى" : message,
       ...(revoked ? { drive_connected: false } : {}),
     }).eq("tenant_id", tenantId);
     if (revoked || (bk.drive_tries ?? 0) >= 3 || !byCron) {
-      await notifyOwners(admin, tenantId, "❌ النسخة الاحتياطية ماترفعتش على Google Drive",
-        revoked ? "الإذن اتشال من حساب Google — افتح «النسخ الاحتياطي» ودوس «اربط Google Drive»"
-          : `النسخة لسه محفوظة على السيستم. السبب: ${message.slice(0, 160)}`);
+      await notifyOwners(admin, tenantId, "❌ لم تُرفع النسخة الاحتياطية إلى Google Drive",
+        revoked ? "سُحب الإذن من حساب Google — افتح «النسخ الاحتياطي» واضغط «اربط Google Drive»"
+          : `النسخة ما زالت محفوظة على النظام. السبب: ${message.slice(0, 160)}`);
     }
     return json({ ok: false, error: message }, 500);
   };
 
   try {
-    if (bk.status !== "success" || !String(bk.storage_path ?? "").endsWith("/")) return json({ error: "النسخة دي مش فولدر ناجح" }, 400);
+    if (bk.status !== "success" || !String(bk.storage_path ?? "").endsWith("/")) return json({ error: "هذه النسخة ليست مجلدًا مكتملًا" }, 400);
     const pull = body?.action === "pull";
-    if (pull && byCron) return json({ error: "التنزيل من Drive لصاحب الشركة بس" }, 403);
+    if (pull && byCron) return json({ error: "التنزيل من Drive لصاحب الشركة فقط" }, 403);
     if (!pull && bk.drive_uploaded_at) return json({ ok: true, already: true });
     const { data: settings } = await admin.from("backup_settings").select("*").eq("tenant_id", tenantId).maybeSingle();
     const { data: tok } = await admin.from("backup_drive_tokens").select("refresh_token").eq("tenant_id", tenantId).maybeSingle();
-    if (!settings?.drive_connected || !tok?.refresh_token) return json({ error: "Google Drive مش مربوط" }, 400);
+    if (!settings?.drive_connected || !tok?.refresh_token) return json({ error: "Google Drive غير مربوط" }, 400);
 
     let token: string;
     try { token = await accessToken(tok.refresh_token); }
@@ -100,8 +100,8 @@ Deno.serve(async (req) => {
 
     // «نزّلها من Drive»: the folder comes back to Supabase so «فحص» / «تنزيل» / «استعادة» work on it again
     if (pull) {
-      if (!bk.drive_folder_id || !bk.drive_uploaded_at) return json({ error: "النسخة دي مش على Drive" }, 400);
-      if (!(await folderAlive(token, bk.drive_folder_id))) return json({ error: "الفولدر بتاعها اتمسح من Drive" }, 404);
+      if (!bk.drive_folder_id || !bk.drive_uploaded_at) return json({ error: "هذه النسخة ليست على Drive" }, 400);
+      if (!(await folderAlive(token, bk.drive_folder_id))) return json({ error: "حُذف مجلدها من Drive" }, 404);
       const dir = String(bk.storage_path).replace(/\/$/, "");
       const items = (await listChildren(token, bk.drive_folder_id)).filter((f) => f.mimeType !== FOLDER_MIME);
       for (const f of items) {
@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
     // 2) the files
     const dir = String(bk.storage_path).replace(/\/$/, "");
     const files = await listStorage(admin, dir);
-    if (!files.length) return await fail("ملفات النسخة مش موجودة على السيستم");
+    if (!files.length) return await fail("ملفات النسخة غير موجودة على النظام");
     const there = new Map((await listChildren(token, sub)).map((f) => [f.name, Number(f.size ?? -1)]));
     let sent = 0;
     for (const f of files) {
@@ -143,7 +143,7 @@ Deno.serve(async (req) => {
         return json({ ok: true, partial: true, sent, left: files.length - there.size - sent });
       }
       const { data: blob, error } = await admin.storage.from(BUCKET).download(`${dir}/${f.name}`);
-      if (error || !blob) throw new Error(`قراءة ${f.name}: ${error?.message ?? "فاضي"}`);
+      if (error || !blob) throw new Error(`قراءة ${f.name}: ${error?.message ?? "فارغ"}`);
       const bytes = new Uint8Array(await blob.arrayBuffer());
       await uploadFile(token, sub, f.name, bytes, f.name.endsWith(".json") ? "application/json" : "application/gzip");
       sent++;
@@ -152,7 +152,7 @@ Deno.serve(async (req) => {
     // 3) everything is on Drive: check, then drop the Supabase copy
     const after = new Map((await listChildren(token, sub)).map((f) => [f.name, Number(f.size ?? -1)]));
     const missing = files.filter((f) => after.get(f.name) !== f.size);
-    if (missing.length) return await fail(`${missing.length} ملف مارفعوش صح (${missing[0].name})`);
+    if (missing.length) return await fail(`${missing.length} ملف لم تُرفع بشكل صحيح (${missing[0].name})`);
     const now = new Date().toISOString();
     await admin.from("system_backups").update({ drive_uploaded_at: now, drive_error: null }).eq("id", backupId);
     await admin.from("backup_settings").update({ last_synced_at: now, last_error: null }).eq("tenant_id", tenantId);

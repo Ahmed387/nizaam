@@ -22,8 +22,8 @@ export function backupPlace(row: BackupRowLike): "drive" | "system" | "both" | "
 
 export const PLACE_LABEL: Record<ReturnType<typeof backupPlace>, string> = {
   drive: "على Google Drive",
-  system: "على السيستم",
-  both: "على Drive + السيستم",
+  system: "على النظام",
+  both: "على Drive + النظام",
   none: "—",
 };
 
@@ -46,10 +46,10 @@ export function driveCard(s: DriveSettingsLike | null | undefined): {
   if (!s?.drive_connected) {
     return {
       state: "off",
-      title: "Google Drive مش مربوط",
+      title: "Google Drive غير مربوط",
       lines: [
-        "دوس «اربط Google Drive» واختار حساب Google بتاعك — خطوة واحدة.",
-        `كل ليلة النسخة تترفع على الـ Drive بتاعك، وكل نسخة تتمسح لوحدها بعد ${keep} أيام.`,
+        "اضغط «اربط Google Drive» واختر حساب Google الخاص بك — خطوة واحدة.",
+        `كل ليلة تُرفع النسخة إلى Drive الخاص بك، وتُحذف كل نسخة تلقائيًا بعد ${keep} أيام.`,
         ...(s?.last_error ? [s.last_error] : []),
       ],
     };
@@ -57,9 +57,9 @@ export function driveCard(s: DriveSettingsLike | null | undefined): {
   const lines = [
     `الحساب: ${s.drive_email ?? "—"}`,
     `الفولدر: ${s.drive_folder_name ?? "—"}`,
-    `كل نسخة تتمسح من Drive بعد ${keep} أيام، ومفيش نسخة بتفضل على السيستم.`,
+    `تُحذف كل نسخة من Drive بعد ${keep} أيام، ولا تبقى أي نسخة على النظام.`,
   ];
-  if (s.last_error) return { state: "problem", title: "فيه مشكلة في الرفع على Drive", lines: [s.last_error, ...lines] };
+  if (s.last_error) return { state: "problem", title: "توجد مشكلة في الرفع إلى Drive", lines: [s.last_error, ...lines] };
   return { state: "ok", title: "Google Drive مربوط", lines };
 }
 

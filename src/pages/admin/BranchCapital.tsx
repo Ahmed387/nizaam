@@ -103,7 +103,7 @@ export default function BranchCapital() {
               <Button className="btn-gradient" onClick={() => setMode("allocate")}>
                 <PlusCircle className="w-4 h-4 ml-1" /> تحويل رأس مال لفرع
               </Button>
-              <Button variant="outline" onClick={() => setMode("out")}>رجّع / انقل رأس مال</Button>
+              <Button variant="outline" onClick={() => setMode("out")}>أعد / انقل رأس مال</Button>
             </div>
           }
         />
@@ -166,15 +166,15 @@ export default function BranchCapital() {
                       </div>
                     </CardHeader>
                     <CardContent className="space-y-2 text-sm">
-                      <Row label="رأس المال الحالي (دخل − طلع)" value={p.allocated_capital} icon={<Wallet className="w-4 h-4 text-primary" />} highlight />
+                      <Row label="رأس المال الحالي (دخل − خرج)" value={p.allocated_capital} icon={<Wallet className="w-4 h-4 text-primary" />} highlight />
                       <hr className="my-2" />
-                      <Row label="اللي اتباع (صافي المبيعات)" value={p.revenue} icon={<TrendingUp className="w-4 h-4 text-success" />} />
-                      <Row label="تكلفة اللي اتباع" value={-p.cogs} icon={<Package className="w-4 h-4 text-muted-foreground" />} />
+                      <Row label="ما تم بيعه (صافي المبيعات)" value={p.revenue} icon={<TrendingUp className="w-4 h-4 text-success" />} />
+                      <Row label="تكلفة ما تم بيعه" value={-p.cogs} icon={<Package className="w-4 h-4 text-muted-foreground" />} />
                       <Row label="مجمل الربح" value={p.gross_profit} bold />
                       <Row label="المصروفات التشغيلية" value={-p.expenses} icon={<TrendingDown className="w-4 h-4 text-destructive" />} />
                       <Row label="صافي الربح" value={p.net_profit} bold className={p.net_profit >= 0 ? "text-success" : "text-destructive"} />
                       <hr className="my-2" />
-                      <Row label="الكاش في الخزنة" value={p.treasury_cash} />
+                      <Row label="النقد في الخزينة" value={p.treasury_cash} />
                       <Row label="البضاعة المتاحة (بمتوسط التكلفة)" value={p.inventory_value} />
                       <Row label="إجمالي المدين (لنا)" value={p.receivables} />
                       <Row label="إجمالي الدائن (علينا)" value={p.payables} className="text-warning" />
@@ -192,7 +192,7 @@ export default function BranchCapital() {
               <CardHeader><CardTitle>حركات رأس المال</CardTitle></CardHeader>
               <CardContent>
                 {allocations.length === 0 ? (
-                  <div className="text-center text-muted-foreground py-8">مفيش حركات رأس مال لسه</div>
+                  <div className="text-center text-muted-foreground py-8">لا توجد حركات رأس مال حتى الآن</div>
                 ) : (
                   <div className="space-y-2">
                     {allocations.map((a) => {

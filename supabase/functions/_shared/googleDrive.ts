@@ -38,7 +38,7 @@ async function googleError(res: Response, what: string): Promise<DriveError> {
 /** Exchange the one-time code from the consent screen. */
 export async function exchangeCode(code: string): Promise<{ refresh_token?: string; access_token: string; id_token?: string }> {
   const c = oauthClient();
-  if (!c) throw new DriveError("ربط Google Drive مش متجهز على المنصة");
+  if (!c) throw new DriveError("ربط Google Drive غير مُجهَّز على المنصة");
   const res = await fetch(TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -51,7 +51,7 @@ export async function exchangeCode(code: string): Promise<{ refresh_token?: stri
 /** A fresh access token (1 hour) from the stored refresh token. `revoked` = the owner removed the access. */
 export async function accessToken(refreshToken: string): Promise<string> {
   const c = oauthClient();
-  if (!c) throw new DriveError("ربط Google Drive مش متجهز على المنصة");
+  if (!c) throw new DriveError("ربط Google Drive غير مُجهَّز على المنصة");
   const res = await fetch(TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -126,7 +126,7 @@ export async function uploadFile(token: string, parent: string, name: string, by
   });
   if (!open.ok) throw await googleError(open, `رفع ${name}`);
   const session = open.headers.get("Location");
-  if (!session) throw new DriveError(`رفع ${name}: Google مرجعش رابط الرفع`);
+  if (!session) throw new DriveError(`رفع ${name}: لم يُرجع Google رابط الرفع`);
   const put = await fetch(session, { method: "PUT", headers: { "Content-Type": mime }, body: bytes });
   if (!put.ok) throw await googleError(put, `رفع ${name}`);
   return (await put.json()).id;
@@ -140,7 +140,7 @@ export async function downloadFile(token: string, id: string): Promise<Uint8Arra
 
 export async function deleteFile(token: string, id: string): Promise<void> {
   const res = await fetch(`${API}/files/${encodeURIComponent(id)}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok && res.status !== 404) throw await googleError(res, "مسح من Drive");
+  if (!res.ok && res.status !== 404) throw await googleError(res, "الحذف من Drive");
 }
 
 /** Folders older than `days` days (by Drive's createdTime) — the 7-day rotation. Pure, so it is unit-tested. */

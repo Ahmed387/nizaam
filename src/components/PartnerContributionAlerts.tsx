@@ -108,7 +108,7 @@ export function PartnerContributionAlerts({ mode = "live" }: { mode?: "live" | "
       <CardContent className="space-y-3" dir="rtl">
         {isMonthly && (
           <p className="text-sm text-muted-foreground">
-            فيه مساهمات اتسجلت الشهر اللي فات ولسه نسب رأس المال متراجعتش بعدها. راجع النسب قبل توزيع الأرباح.
+توجد مساهمات سُجّلت في الشهر الماضي ولم تُراجَع نسب رأس المال بعدها. راجع النسب قبل توزيع الأرباح.
           </p>
         )}
         <ul className="space-y-2">

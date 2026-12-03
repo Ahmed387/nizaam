@@ -33,10 +33,10 @@ describe("0293: the category decides who the voucher is for", () => {
     expect(categoryPartyRule("", cats)).toBeNull();
   });
   it("says what is missing", () => {
-    expect(partyRuleProblem("supplier", "مدفوعات موردين", "", "")).toBe("التصنيف «مدفوعات موردين» لازم تختار له المورد");
+    expect(partyRuleProblem("supplier", "مدفوعات موردين", "", "")).toBe("التصنيف «مدفوعات موردين» يجب أن تختار له المورد");
     expect(partyRuleProblem("supplier", "مدفوعات موردين", "customer", "c1")).toContain("المورد");
     expect(partyRuleProblem("customer", "تحصيل أقساط عملاء", "customer", "")).toContain("العميل");
-    expect(partyRuleProblem("employee", "رواتب موظفين", "employee", "")).toContain("الموظفين الشغالين");
+    expect(partyRuleProblem("employee", "رواتب موظفين", "employee", "")).toContain("الموظفين النشطين");
     expect(partyRuleProblem("supplier", "x", "supplier", "s1")).toBeNull();
     expect(partyRuleProblem(null, "x", "", "")).toBeNull();
   });

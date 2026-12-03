@@ -8,7 +8,7 @@ const doc = (o: Partial<EtaDoc>): EtaDoc => ({
 });
 const docs = [
   doc({ id: "a", internal_id: "F-7788", issuer_name: "شركة فريش للأجهزة", issuer_id: "200", total: 50000 }),
-  doc({ id: "b", internal_id: "K-12", issuer_name: "كريازي جروب", issuer_id: "300", total: 1200, type_name: "C" }),
+  doc({ id: "b", internal_id: "K-12", issuer_name: "كريازي مجموعة", issuer_id: "300", total: 1200, type_name: "C" }),
   doc({ id: "c", internal_id: "Q-9", issuer_name: "قنوات", issuer_id: "400", total: 9000, status: "Cancelled",
     match: { shipment_id: "s", number: "PO24914", branch_id: "b", branch: "شلبى", contact: "قنوات", date: "2026-11-01", total: 9000, status: "active", diff: 0, days: 0 } }),
 ];

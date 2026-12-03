@@ -159,7 +159,7 @@ export default function Presence({ embedded = false }: { embedded?: boolean } = 
             },
           ]}
           rows={filtered}
-          empty="لا يوجد بيانات تواجد بعد"
+          empty="لا توجد بيانات تواجد بعد"
         />
       </Card>
     </div>

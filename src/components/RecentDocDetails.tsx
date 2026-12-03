@@ -10,7 +10,7 @@ import type { RecentDoc } from "@/lib/recentDocs";
 type Meta = { notes: string | null; payment: string | null; recipient: string | null };
 
 const PAY: Record<string, string> = {
-  cash: "كاش", installment: "تقسيط", bank: "بنكي", transfer: "تحويل", credit: "آجل", balance: "رصيد", mixed: "متعدد",
+  cash: "نقدي", installment: "تقسيط", bank: "بنكي", transfer: "تحويل", credit: "آجل", balance: "رصيد", mixed: "متعدد",
 };
 const payLabel = (v?: string | null) => (v ? PAY[v] ?? v : null);
 

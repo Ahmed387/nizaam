@@ -322,7 +322,7 @@ function NewProductDialog({
             <p className="text-[10px] text-muted-foreground mt-1">يتم ضغط الصورة تلقائيًا.</p>
           </div>
           <div className="text-[11px] text-muted-foreground bg-muted/50 rounded p-2">
-            سيتم إضافة الصنف بكمية 0، وتقدر تعدلها بعد كده.
+            سيتم إضافة الصنف بكمية 0، وتقدر تعدلها بعد ذلك.
           </div>
         </div>
         <DialogFooter>

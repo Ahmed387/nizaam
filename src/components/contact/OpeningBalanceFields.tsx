@@ -27,7 +27,7 @@ export function OpeningBalanceFields({ value, onChange, current }: {
           data-testid="opening-amount"
         />
         <div className="inline-flex rounded-md border border-border overflow-hidden" role="radiogroup" aria-label="نوع الرصيد">
-          {([["debit", "مدين (لنا عنده)"], ["credit", "دائن (علينا له)"]] as const).map(([k, label]) => (
+          {([["debit", "مدين (لنا لديه)"], ["credit", "دائن (علينا له)"]] as const).map(([k, label]) => (
             <button
               key={k} type="button" role="radio" aria-checked={value.side === k}
               onClick={() => onChange({ ...value, side: k })}

@@ -17,7 +17,7 @@ export function FilterExportButtons({ title, excel, pdf }: { title: string; exce
     setBusy(true);
     try {
       if (own) await own();
-      else if (!ref.current || !(kind === "excel" ? exportShownExcel : exportShownPdf)(ref.current as unknown as HTMLFormElement, title)) toast.error("مفيش صفوف ظاهرة تتصدّر");
+      else if (!ref.current || !(kind === "excel" ? exportShownExcel : exportShownPdf)(ref.current as unknown as HTMLFormElement, title)) toast.error("لا توجد صفوف ظاهرة للتصدير");
     } catch (e: any) { toast.error(e?.message ?? "تعذر التصدير"); }
     finally { setBusy(false); }
   };

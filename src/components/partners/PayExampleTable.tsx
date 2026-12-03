@@ -5,7 +5,7 @@ import type { payExample } from "@/lib/partners";
 /** The split of one month, step by step: fixed → % → by capital → what each one takes. */
 export function PayExampleTable({ example, profit }: { example: ReturnType<typeof payExample>; profit: number }) {
   const ids = Object.keys(example.byId);
-  if (!ids.length) return <div className="text-sm text-muted-foreground">مفيش شركاء.</div>;
+  if (!ids.length) return <div className="text-sm text-muted-foreground">لا يوجد شركاء.</div>;
   return (
     <div className="space-y-2" data-testid="pay-example">
       <PermTable className="w-full text-sm" noFilter>
@@ -31,7 +31,7 @@ export function PayExampleTable({ example, profit }: { example: ReturnType<typeo
         </tbody>
       </PermTable>
       <p className="text-xs text-muted-foreground">
-        الربح {formatEGP(profit)} − مرتبات ثابتة {formatEGP(example.fixedAll)} − نسب {formatEGP(example.pctAll)} = <b>{formatEGP(example.left)}</b> يتقسم على رأس المال.
+        الربح {formatEGP(profit)} − مرتبات ثابتة {formatEGP(example.fixedAll)} − نسب {formatEGP(example.pctAll)} = <b>{formatEGP(example.left)}</b> يُقسَّم على رأس المال.
       </p>
     </div>
   );

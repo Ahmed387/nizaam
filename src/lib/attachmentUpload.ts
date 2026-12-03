@@ -25,7 +25,7 @@ export async function uploadRecordAttachment(
     onPhase?.("compress");
     working = await compressImage(file, { maxDim: 1920, quality: 0.8 });
   }
-  if (working.size > ATTACHMENT_MAX_SIZE) throw new Error("حجم الملف كبير جداً حتى بعد الضغط — جرب صورة أصغر");
+  if (working.size > ATTACHMENT_MAX_SIZE) throw new Error("حجم الملف كبير جداًً حتى بعد الضغط — جرب صورة أصغر");
   onPhase?.("upload");
   const safe = working.name.replace(/[^\w.\-]/g, "_");
   const path = await tenantStoragePath(`${recordType}/${recordId}/${Date.now()}_${safe}`);

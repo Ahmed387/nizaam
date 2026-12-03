@@ -50,11 +50,11 @@ describe("جدول الحسابات المختصر (الوعاء مقفول)", (
 });
 
 describe("عدد العمليات وآخر عملية", () => {
-  it("بيتكتب بالعربي وبتوقيت القاهرة، ويختفي لو السيرفر لسه مابعتهوش", () => {
+  it("يُكتب بالعربية وبتوقيت القاهرة، ويختفي إذا لم يرسله الخادم بعد", () => {
     expect(opsLine(u())).toBeNull();
-    expect(opsLine(u({ sent_count_today: 0, last_sent_at: null }))).toBe("مفيش عمليات إرسال النهارده");
-    expect(opsLine(u({ sent_count_today: 1 }))).toBe("عملية إرسال واحدة النهارده");
-    expect(opsLine(u({ sent_count_today: 6, last_sent_at: "2026-12-02T09:20:00Z" }))).toContain("6 عمليات إرسال النهارده · آخر عملية");
+    expect(opsLine(u({ sent_count_today: 0, last_sent_at: null }))).toBe("لا توجد عمليات إرسال اليوم");
+    expect(opsLine(u({ sent_count_today: 1 }))).toBe("عملية إرسال واحدة اليوم");
+    expect(opsLine(u({ sent_count_today: 6, last_sent_at: "2026-12-02T09:20:00Z" }))).toContain("6 عمليات إرسال اليوم · آخر عملية");
   });
   it("الكارت المفتوح يعرضه", () => {
     render(<AccountLimitRow holder="احمد" balance={1} usage={u({ sent_count_today: 3 })} />);

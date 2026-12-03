@@ -58,7 +58,7 @@ describe("permission catalogue (grouped like the sidebar)", () => {
   });
 
   it("search finds pages by a card name too", () => {
-    expect(searchCatalog("رصيد الخزنة").map((r) => r.page.key)).toContain("dashboard");
+    expect(searchCatalog("رصيد الخزينة").map((r) => r.page.key)).toContain("dashboard");
     expect(searchCatalog("صافي الربح").map((r) => r.page.key)).toContain("net_profit");
     expect(searchCatalog("   ")).toEqual([]);
   });

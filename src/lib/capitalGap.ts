@@ -33,12 +33,12 @@ export function gapItems(f: GapForm): GapItem[] {
 
 /** One line of the entry in words (the owner never sees account codes). */
 export function lineText(l: GapLine): string {
-  const side = l.debit > 0 ? "بيقل" : "بيزيد";
+  const side = l.debit > 0 ? "يقل" : "يزيد";
   switch (l.account_code) {
-    case "3950": return "صافي الملك في الدفاتر يوم البداية — بيتنقل لرأس مال الشركاء";
+    case "3950": return "صافي الملك في الدفاتر يوم البداية — يتم نقل لرأس مال الشركاء";
     case "3100": return `${l.description || "رأس مال الشركاء"} (${side})`;
-    case "3800": return l.debit > 0 ? "خسائر قبل السيستم — بتتسجل تحت الأرباح المحتجزة بالسالب" : "أرباح محتجزة قبل السيستم (ربح قديم لسه متوزعش)";
-    case "3200": return l.description || "مسحوبات قبل السيستم";
+    case "3800": return l.debit >0 ? "خسائر قبل النظام — تُسجَّل تحت الأرباح المحتجزة بالسالب" : "أرباح محتجزة قبل النظام (ربح قديم لم يُوزَّع بعد)";
+    case "3200": return l.description || "مسحوبات قبل النظام";
     default: return l.description;
   }
 }

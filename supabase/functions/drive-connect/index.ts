@@ -44,13 +44,13 @@ Deno.serve(async (req) => {
     const q = new URL(req.url).searchParams;
     const state = q.get("state") ?? "";
     const { data: st } = await admin.from("drive_oauth_states").select("*").eq("state", state).maybeSingle();
-    if (!st) return new Response("الرابط انتهى — ارجع للسيستم ودوس «اربط Google Drive» تاني", { status: 400 });
+    if (!st) return new Response("انتهت صلاحية الرابط — ارجع إلى النظام واضغط «اربط Google Drive» مرة أخرى", { status: 400 });
     await admin.from("drive_oauth_states").delete().eq("state", state);
-    if (Date.now() - Date.parse(st.created_at) > 15 * 60_000) return back(st.return_url, "error", "الرابط انتهى — دوس «اربط Google Drive» تاني");
-    if (q.get("error")) return back(st.return_url, "error", q.get("error") === "access_denied" ? "اتلغى من Google — مفيش حاجة اتغيرت" : `Google: ${q.get("error")}`);
+    if (Date.now() - Date.parse(st.created_at) > 15 * 60_000) return back(st.return_url, "error", "انتهت صلاحية الرابط — اضغط «اربط Google Drive» مرة أخرى");
+    if (q.get("error")) return back(st.return_url, "error", q.get("error") === "access_denied" ? "أُلغي الربط من Google — لم يتغير شيء" : `Google: ${q.get("error")}`);
     try {
       const tok = await exchangeCode(q.get("code") ?? "");
-      if (!tok.refresh_token) return back(st.return_url, "error", "Google مرجعش إذن دائم — جرّب تاني");
+      if (!tok.refresh_token) return back(st.return_url, "error", "لم يُرجع Google إذنًا دائمًا — حاول مرة أخرى");
       const email = emailFromIdToken(tok.id_token);
       const { data: tenant } = await admin.from("tenants").select("name").eq("id", st.tenant_id).maybeSingle();
       const folderName = `Nizam — ${tenant?.name ?? "الشركة"}`;
@@ -83,15 +83,15 @@ Deno.serve(async (req) => {
     const { data: prof } = await admin.from("profiles").select("tenant_id").eq("id", uid).maybeSingle();
     const tenantId = prof?.tenant_id as string | undefined;
     if (!tenantId || !(roles ?? []).some((r: any) => r.tenant_id === tenantId)) {
-      return json({ error: "ربط Google Drive لصاحب الشركة بس" }, 403);
+      return json({ error: "ربط Google Drive لصاحب الشركة فقط" }, 403);
     }
     const body = await req.json().catch(() => ({}));
 
     if (body?.action === "start") {
       const c = oauthClient();
-      if (!c) return json({ error: "setup", message: "ربط Google Drive لسه مش متجهز على المنصة — صاحب المنصة يضيف بيانات تطبيق Google مرة واحدة" }, 200);
+      if (!c) return json({ error: "setup", message: "ربط Google Drive غير مُجهَّز على المنصة بعد — على صاحب المنصة إضافة بيانات تطبيق Google مرة واحدة" }, 200);
       const returnUrl = safeReturnUrl(body?.return_url, req.headers.get("Origin"));
-      if (!returnUrl) return json({ error: "رابط الرجوع مش مقبول" }, 400);
+      if (!returnUrl) return json({ error: "رابط الرجوع غير مقبول" }, 400);
       const state = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
       const { error } = await admin.from("drive_oauth_states").insert({ state, tenant_id: tenantId, user_id: uid, return_url: returnUrl });
       if (error) throw error;

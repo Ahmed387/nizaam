@@ -72,7 +72,7 @@ export async function buildDocPdf(lib: any, fontkit: any, fonts: { regular: Uint
 
   const isVoucher = p.doc_type === "receipt" || p.doc_type === "payment";
   const info: [string, string][] = [
-    ["التاريخ", `${dayText(p.date)}${p.created_at ? " — اتسجل " + timeText(p.created_at) : ""}`],
+    ["التاريخ", `${dayText(p.date)}${p.created_at ? " — تم تسجيل " + timeText(p.created_at) : ""}`],
     ["الحساب", p.party ?? "—"],
     ["الموظف", p.employee ?? "—"],
   ];
@@ -120,7 +120,7 @@ export async function buildDocPdf(lib: any, fontkit: any, fonts: { regular: Uint
     // ---- the money saved with it (its own vouchers)
     const pays = (p.payments ?? []).filter((x) => x.status !== "cancelled");
     need(24);
-    textR(pays.length ? "الفلوس اللي اتسجلت معاه" : "مفيش فلوس اتسجلت معاه (آجل)", RIGHT, y - 12, bold, 11, accent);
+    textR(pays.length ? "الأموال التي تم تسجيلها معه" : "لا توجد أموال تم تسجيلها معه (آجل)", RIGHT, y - 12, bold, 11, accent);
     y -= 20;
     if (pays.length) {
       table([{ title: "رقم السند", w: 22 }, { title: "النوع", w: 22 }, { title: "طريقة الدفع", w: 30 }, { title: "المبلغ", w: 26, num: true }],
@@ -134,7 +134,7 @@ export async function buildDocPdf(lib: any, fontkit: any, fonts: { regular: Uint
   if (p.notes) { y -= 6; need(20); textR("ملاحظات:", RIGHT, y - 11, bold, 10, muted); y -= 16; para(p.notes, reg, 10); }
   if (p.event === "cancel" && p.cancel) {
     y -= 6; need(36);
-    para(`اتلغى — السبب: ${p.cancel.reason || "—"} — ألغاه: ${p.cancel.by} — ${dayText(p.cancel.at)} ${timeText(p.cancel.at)}`, bold, 10, rgb(0.75, 0.1, 0.1));
+    para(`تم إلغاء — السبب: ${p.cancel.reason || "—"} — ألغاه: ${p.cancel.by} — ${dayText(p.cancel.at)} ${timeText(p.cancel.at)}`, bold, 10, rgb(0.75, 0.1, 0.1));
   }
   footer();
   return await doc.save();

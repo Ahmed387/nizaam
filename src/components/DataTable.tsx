@@ -185,7 +185,7 @@ function DataTableInner<T>(
             ])}
               shown={0} total={server.total} onChange={server.onChange} />
           )}
-          <div className="p-12 text-center text-muted-foreground">{server && isActive(server.state) ? "مفيش صفوف بالفلاتر دي" : empty}</div>
+          <div className="p-12 text-center text-muted-foreground">{server && isActive(server.state) ? "لا يوجد صفوف بالفلاتر هذه" : empty}</div>
         </>
       );
     }
@@ -195,7 +195,7 @@ function DataTableInner<T>(
       <ColumnResizeLayer table={tableEl} storageId={excel ? excel.id ?? permTable : permTable} />
       {order.length > 0 && (
         <div className="px-3 py-1 text-xs text-muted-foreground print:hidden" data-no-print="">
-          ترتيب الأعمدة متغيّر — <button type="button" className="underline hover:text-foreground" onClick={resetOrder}>رجّع الترتيب الأصلي</button>
+          ترتيب الأعمدة متغيّر — <button type="button" className="underline hover:text-foreground" onClick={resetOrder}>أعد الترتيب الأصلي</button>
         </div>
       )}
       {/* Wide tables scroll inside a viewport-high box: the horizontal bar stays on screen and the header sticks. */}
@@ -231,7 +231,7 @@ function DataTableInner<T>(
                   {/* «مقبض النقل»: a small pill above the title moves the column (the title itself no longer drags); its ⠿ is drawn
                       by CSS so the column's name (read from the title's text by the filter and the widths) stays clean */}
                   {!isActionsColumn(c) && (
-                    <span draggable data-col-pill="" data-xf-ignore="" data-no-print="" aria-label={`انقل العمود`} title="اسحب عشان تنقل العمود"
+                    <span draggable data-col-pill="" data-xf-ignore="" data-no-print="" aria-label={`انقل العمود`} title="اسحب لأن تنقل العمود"
                       onDragStart={(e) => { e.stopPropagation(); dragCol.current = c.key; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", c.key); } catch { /* ignore */ } }}
                       onDragEnd={() => { dragCol.current = null; setOverCol(null); }}
                       onClick={(e) => e.stopPropagation()}
@@ -356,7 +356,7 @@ function PermColumnsTable<T>({ permPage, permTable, columns, ...rest }: DataTabl
     return (
       <div className="space-y-2">
         <div role="group" aria-label="أعمدة الجدول" className="flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed p-2 text-xs">
-          <span className="text-muted-foreground ml-1">الجدول فاضي دلوقتي — أعمدته:</span>
+          <span className="text-muted-foreground ml-1">الجدول فارغ الآن — أعمدته:</span>
           {columns.map((col, i) => {
             if (!keys[i]) return null;
             const v = c.isVisible(keys[i]);

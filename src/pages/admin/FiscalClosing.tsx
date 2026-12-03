@@ -129,9 +129,9 @@ export default function FiscalClosing() {
   };
   const isYearEnd = (p: Period) => !periods.some(o => o.period_start > p.period_end);
   const canCloseNow = (p: Period): { ok: boolean; reason?: string } => {
-    if (p.status === "closed") return { ok: false, reason: "مقفولة بالفعل" };
+    if (p.status === "closed") return { ok: false, reason: "مغلقة بالفعل" };
     const d = daysAfterEnd(p.period_end);
-    if (d < 0) return { ok: false, reason: `الفترة لسه شغالة — تنتهي ${p.period_end}` };
+    if (d < 0) return { ok: false, reason: `الفترة ما زالت مفتوحة — تنتهي ${p.period_end}` };
     if (d > 14 && !isYearEnd(p)) return { ok: false, reason: "انتهت فترة الإقفال (14 يوم) — تواصل مع الدعم" };
     return { ok: true };
   };
@@ -234,7 +234,7 @@ export default function FiscalClosing() {
               </Button>
             </div>
             <p className="text-xs text-muted-foreground mt-2">
-              الفترة الجديدة تبدأ دائماً من <b>1 يناير</b> من السنة الجاية بعد أي إقفال — حتى لو الإقفال بعد نهاية السنة (لتغطية الأقساط المتبقية).
+              الفترة الجديدة تبدأ دائماً من <b>1 يناير</b> من السنة القادمة بعد أي إقفال — حتى لو الإقفال بعد نهاية السنة (لتغطية الأقساط المتبقية).
             </p>
           </CardContent>
         </Card>
@@ -293,7 +293,7 @@ export default function FiscalClosing() {
                       </TableCell>
                       <TableCell>
                         {p.status === "closed" ? (
-                          <Badge variant="default">مقفولة</Badge>
+                          <Badge variant="default">مغلقة</Badge>
                         ) : (() => {
                           const chk = canCloseNow(p);
                           const disabled = !isOwner || !chk.ok;
@@ -450,13 +450,13 @@ export default function FiscalClosing() {
               <AlertDialogDescription asChild>
                 <div className="space-y-2 text-right">
                   <div>
-                    ستُقفل الفترة <b>{closeTarget?.name}</b> ({closeTarget?.period_start} → {closeTarget?.period_end}).
+                    ستُغلق الفترة <b>{closeTarget?.name}</b> ({closeTarget?.period_start} → {closeTarget?.period_end}).
                   </div>
                   <ul className="list-disc pr-5 space-y-1 text-sm">
-                    <li>هيتم إنشاء <b>قيد إقفال تلقائي</b> يرحّل الإيرادات والمصروفات.</li>
-                    <li>هيتم <b>قفل الفترة</b> ومنع أي تعديل على قيودها.</li>
-                    <li>صافي الربح هيتحول لحساب <b>الأرباح المحتجزة</b>.</li>
-                    <li>الفترة الجديدة هتفتح تلقائياً من 1 يناير للسنة الجاية.</li>
+                    <li>سيتم إنشاء <b>قيد إقفال تلقائي</b> يرحّل الإيرادات والمصروفات.</li>
+                    <li>سيتم <b>إغلاق الفترة</b> ومنع أي تعديل على قيودها.</li>
+                    <li>صافي الربح سيتم تحويله لحساب <b>الأرباح المحتجزة</b>.</li>
+                    <li>الفترة الجديدة ستفتح تلقائياً من 1 يناير للسنة القادمة.</li>
                     <li className="text-destructive font-semibold">لا يمكن التراجع بعد التنفيذ.</li>
                   </ul>
                 </div>

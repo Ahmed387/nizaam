@@ -18,8 +18,8 @@ type Row = { key: string; label: string; opening: number; increase: number; decr
 type Data = { rows: Row[]; total: Omit<Row, "key" | "label" | "details">; balance_sheet: { assets: number; liabilities: number; equity: number } };
 
 const SOURCE_LABEL: Record<string, string> = {
-  voucher: "سندات (تسويات السنين اللي فاتت / خصومات لا تضاف للربح)",
-  treasury_row_reversal: "إلغاء حركات شركاء / مرتجعات سنين سابقة",
+  voucher: "سندات (تسويات السنين الذين فاتت / خصومات لا تضاف للربح)",
+  treasury_row_reversal: "إلغاء حركات شركاء / مردودات سنين سابقة",
   opening_balance_reversal: "عكس أرصدة افتتاحية قديمة",
   voucher_reclass: "تغيير بند سند",
   partner_share: "حصص تشغيل ومرتبات من الربح",
@@ -57,8 +57,8 @@ export function EquityChangesView({ from, to, branch }: StatementProps) {
         <CardContent className="p-4 flex flex-wrap items-end gap-4">
           <div className="text-sm">
             <div className="font-semibold">قائمة التغيرات في حقوق الملكية — من القيود</div>
-            <div className="text-xs text-muted-foreground">حقوق الشركاء أول الفترة، وإيه اللي زاد ونقص، وربح الفترة، والرصيد آخر الفترة.</div>
-            {branch && <div className="text-xs text-warning mt-1">القائمة دي للشركة كلها — حقوق الملكية مش بتتقسم على الفروع.</div>}
+            <div className="text-xs text-muted-foreground">حقوق الشركاء أول الفترة، وما زاد ونقص، وربح الفترة، والرصيد آخر الفترة.</div>
+            {branch && <div className="text-xs text-warning mt-1">هذه القائمة للشركة كلها — حقوق الملكية لا يتم تقسيمها على الفروع.</div>}
           </div>
           {data && (
             <div className={`ms-auto flex items-center gap-2 text-sm font-semibold ${Math.abs(diff) <= 0.05 ? "text-success" : "text-destructive"}`}>

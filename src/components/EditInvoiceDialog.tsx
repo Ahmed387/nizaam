@@ -120,7 +120,7 @@ export function EditInvoiceDialog({
 
   const save = async () => {
     const clean = items.filter((it) => it.product_name.trim() && it.quantity > 0);
-    if (clean.length === 0) return toast.error("لازم يكون فيه منتج واحد على الأقل");
+    if (clean.length === 0) return toast.error("يجب أن يكون هناك منتج واحد على الأقل");
     setSaving(true);
     // 0141: the owner's edit runs now, anybody else's goes to the owner as «طلب موافقة»
     const label = `فاتورة ${invoice?.invoice_number ?? ""}`.trim();
@@ -240,7 +240,7 @@ export function EditInvoiceDialog({
           </div>
 
           <div className="text-xs text-muted-foreground bg-warning/10 border border-warning/30 rounded p-2">
-            ⚠️ التعديل بيرجّع البضاعة القديمة للمخزن ويخصم البضاعة الجديدة تلقائياً. الخزنة هتتحدث على الإجمالي الجديد. المدفوعات والأقساط مش بتتغير — لو الإجمالي قلّ هيظهر فائض، ولو زاد هيبقي فيه متبقي إضافي.
+⚠️ يعيد التعديل البضاعة القديمة إلى المخزن ويخصم البضاعة الجديدة تلقائياً. ستُحدَّث الخزينة بالإجمالي الجديد. أما المدفوعات والأقساط فلا تتغير؛ فإذا قلّ الإجمالي ظهر فائض، وإذا زاد ظهر متبقٍّ إضافي.
           </div>
         </div>
 

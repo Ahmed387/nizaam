@@ -54,7 +54,7 @@ describe("PermissionEditor", () => {
   it("search finds a card on any tab", () => {
     render(<Harness />);
     fireEvent.change(screen.getByLabelText("بحث في الصلاحيات"), { target: { value: "صافي الربح" } });
-    expect(screen.getByText(/نتايج البحث/)).toBeInTheDocument();
+    expect(screen.getByText(/نتائج البحث/)).toBeInTheDocument();
     expect(screen.getByText("رؤية صافي الربح")).toBeInTheDocument();
     expect(screen.queryAllByRole("tab")).toHaveLength(0);
   });
@@ -76,14 +76,14 @@ describe("PermissionEditor", () => {
   });
 
   it("shows the branch it is setting", () => {
-    render(<MemoryRouter><PermissionEditor bind={{ resetWord: "القالب", get: () => true, changed: () => false, set: () => {}, resetPage: () => {}, allowAll: () => {}, scopeNote: "في فرع سكة تلة بس" }} /></MemoryRouter>);
-    expect(screen.getByText("في فرع سكة تلة بس")).toBeInTheDocument();
+    render(<MemoryRouter><PermissionEditor bind={{ resetWord: "القالب", get: () => true, changed: () => false, set: () => {}, resetPage: () => {}, allowAll: () => {}, scopeNote: "في فرع سكة تلة فقط" }} /></MemoryRouter>);
+    expect(screen.getByText("في فرع سكة تلة فقط")).toBeInTheDocument();
   });
 
   it("the personal-expenses tab only explains, it changes nothing", () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole("tab", { name: /المصاريف الشخصية/ }));
-    expect(screen.getByText("المصاريف الشخصية بتاعتك انت بس")).toBeInTheDocument();
+    expect(screen.getByText("المصاريف الشخصية الخاصة بك أنت فقط")).toBeInTheDocument();
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
   });
 });

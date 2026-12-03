@@ -142,7 +142,7 @@ export default function ContactFile() {
     if (!edit.name) return toast.error("الاسم مطلوب");
     if (fix.fixPhone && fix.back && !waPhone(edit.phone)) {
       phoneRef.current?.focus();
-      return toast.error("اكتب رقم موبايل صحيح عشان الواتساب يفتح عليه — زي 01001234567");
+      return toast.error("اكتب رقم موبايل صحيح لأن الواتساب يفتح عليه — مثل 01001234567");
     }
     const { error } = await saveContact(contactId!, edit);
     if (error) return toast.error(error.message);
@@ -150,7 +150,7 @@ export default function ContactFile() {
     setEditOpen(false);
     const back = afterPhoneSaved(fix, edit.phone);
     if (back) {
-      toast.success("الرقم اتسجل — راجعين للفاتورة عشان تبعت");
+      toast.success("تم تسجيل الرقم — سنعود إلى الفاتورة لإرسالها");
       nav(back);
       return;
     }
@@ -246,7 +246,7 @@ export default function ContactFile() {
         ))}
         <span className="text-xs text-muted-foreground mr-2">
           {scopeBranch
-            ? "حركات الفرع ده بس."
+            ? "حركات هذا الفرع فقط."
             : "كل الفروع = الرصيد الإجمالي للحساب."}
         </span>
       </div>
@@ -304,10 +304,10 @@ export default function ContactFile() {
 
       <Dialog open={!!payPick} onOpenChange={(o) => { if (!o) setPayPick(null); }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{payPick === "in" ? "الفلوس هتدخل خزنة أنهي فرع؟" : "الفلوس هتطلع من خزنة أنهي فرع؟"}</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">الحركة بتتسجل في حساب العميل / المورد في الفرع اللي استلم أو دفع الفلوس، وبتنزّل رصيده في الفرع ده.</p>
+          <DialogHeader><DialogTitle>{payPick === "in" ? "الأموال ستدخل خزينة أنهي فرع؟" : "الأموال ستظهر من خزينة أنهي فرع؟"}</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">الحركة يتم تسجيلها في حساب العميل / المورد في الفرع الذي استلم أو دفع الأموال، وبتنزّل رصيده في هذا الفرع.</p>
           <Select value={pickedBranch} onValueChange={setPickedBranch}>
-            <SelectTrigger><SelectValue placeholder="اختار الفرع" /></SelectTrigger>
+            <SelectTrigger><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
             <SelectContent>
               {branches.map((b: any) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
             </SelectContent>
@@ -337,7 +337,7 @@ export default function ContactFile() {
             <div><Label>المسؤول</Label><Input value={edit.contact_person} onChange={(e) => setEdit({ ...edit, contact_person: e.target.value })} className="mt-1.5" /></div>
             {fix.fixPhone && fix.back && (
               <div className="rounded-md border border-success/40 bg-success/10 p-2 text-sm animate-in fade-in-0 slide-in-from-top-1 duration-300" data-testid="wa-fix-note">
-                سجّل رقم الموبايل ودوس «حفظ» — هترجع للفاتورة على طول وتبعت واتساب.
+                سجّل رقم الموبايل ودوس «حفظ» — ستعود للفاتورة مباشرة وتبعت واتساب.
               </div>
             )}
             <div>
@@ -345,7 +345,7 @@ export default function ContactFile() {
               <Input id="contact-phone" ref={phoneRef} dir="ltr" inputMode="tel" placeholder="01001234567"
                 className={`text-right mt-1.5 transition-shadow ${fix.fixPhone ? "ring-2 ring-success/50" : ""}`}
                 value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} />
-              {fix.fixPhone && edit.phone && !waPhone(edit.phone) && <p className="text-xs text-destructive mt-1">ده مش رقم موبايل — اكتبه 11 رقم يبدأ بـ 010 / 011 / 012 / 015</p>}
+              {fix.fixPhone && edit.phone && !waPhone(edit.phone) && <p className="text-xs text-destructive mt-1">هذا غير رقم موبايل — اكتبه 11 رقم يبدأ بـ 010 / 011 / 012 / 015</p>}
             </div>
             <div><Label>العنوان</Label><Input value={edit.address} onChange={(e) => setEdit({ ...edit, address: e.target.value })} className="mt-1.5" /></div>
             <div><Label>ملاحظات</Label><Textarea value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} className="mt-1.5" /></div>
@@ -362,7 +362,7 @@ export default function ContactFile() {
           <AlertDialogHeader>
             <AlertDialogTitle>أرشفة {c?.name}؟</AlertDialogTitle>
             <AlertDialogDescription>
-              مفيش حذف نهائي: الجهة هتتأرشف وتختفي من القوائم، وكل مستنداتها وحركاتها محفوظة. الأرشفة مش مسموحة لو حساب العميل أو حساب المورد فيه رصيد مفتوح.
+              لا يوجد حذف نهائي: الجهة سيتم أرشفته وتختفي من القوائم، وكل مستنداتها وحركاتها محفوظة. الأرشفة غير مسموحة لو حساب العميل أو حساب المورد فيه رصيد مفتوح.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

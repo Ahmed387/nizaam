@@ -206,8 +206,8 @@ export default function AllSuppliers() {
   const saveOpening = async (contactId: string) => {
     if (!canOpening || openingNow === null || !openingChanged(opening, openingNow)) return;
     const { error } = await saveContactOpening(contactId, opening);
-    if (error) toast.error(`الحساب اتحفظ، بس الرصيد الافتتاحي ماتسجلش: ${error}`);
-    else toast.success("اتسجل الرصيد الافتتاحي");
+    if (error) toast.error(`تم حفظ الحساب، لكن الرصيد الافتتاحي لم يُسجَّل: ${error}`);
+    else toast.success("تم تسجيل الرصيد الافتتاحي");
   };
 
   const openVoucher = (type: "receipt" | "payment", contact: Supplier & { branchIds?: string[] }) => {
@@ -229,7 +229,7 @@ export default function AllSuppliers() {
       notes: form.notes || null,
     };
     if (editing) {
-      if (!canEditRow(editing)) return toast.error("مش مسموحلك تعدّل بيانات الحسابات");
+      if (!canEditRow(editing)) return toast.error("غير مسموحلك تعدّل بيانات الحسابات");
       const { error } = await saveContact(editing.id, payload);
       if (error) return toast.error(error.message);
       toast.success("تم تحديث المورد");
@@ -247,7 +247,7 @@ export default function AllSuppliers() {
 
   const remove = async () => {
     if (!deleteConfirm) return;
-    if (!canArchiveRow(deleteConfirm)) return toast.error("مش مسموحلك تأرشف حسابات");
+    if (!canArchiveRow(deleteConfirm)) return toast.error("غير مسموحلك تأرشف حسابات");
     const { error } = await deleteContact(deleteConfirm.id);
     if (error) return toast.error(error.message);
     toast.success("تمت أرشفة الجهة — بياناتها ومستنداتها محفوظة");
@@ -460,7 +460,7 @@ export default function AllSuppliers() {
         <PermCard label="الصافي (دائن − مدين)"><div className="text-right p-4 rounded-lg border bg-primary/5 border-primary/30">
           <div className="text-xs text-primary">الصافي (دائن − مدين)</div>
           <FinancialAmount value={Math.abs((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0))} size="md" className={`mt-1 justify-start ${netTone((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0))}`} />
-          <div className="text-[11px] text-muted-foreground">{netLabel((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0))} — مدين (أخضر) لنا أكتر، دائن (أحمر) علينا أكتر</div>
+          <div className="text-[11px] text-muted-foreground">{netLabel((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0))} — مدين (أخضر) لنا أكثر، دائن (أحمر) علينا أكثر</div>
         </div></PermCard>
       </div>
 
@@ -487,7 +487,7 @@ export default function AllSuppliers() {
           <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">كل الحالات</SelectItem>
-            <SelectItem value="debit">مدين (لنا عنده)</SelectItem>
+            <SelectItem value="debit">مدين (لنا لديه)</SelectItem>
             <SelectItem value="credit">دائن (علينا له)</SelectItem>
             <SelectItem value="zero">رصيده صفر</SelectItem>
           </SelectContent>
@@ -797,7 +797,7 @@ export default function AllSuppliers() {
           <AlertDialogHeader>
             <AlertDialogTitle>أرشفة جهة التعامل</AlertDialogTitle>
             <AlertDialogDescription>
-              <>هتتأرشف <b>{deleteConfirm?.name}</b> وتختفي من القوائم — مفيش حذف نهائي، وكل مستنداتها وحركاتها محفوظة. الأرشفة مش مسموحة لو عليها أو ليها رصيد مفتوح.</>
+              <>سيتم أرشفة <b>{deleteConfirm?.name}</b> وتختفي من القوائم — لا يوجد حذف نهائي، وكل مستنداتها وحركاتها محفوظة. الأرشفة غير مسموحة لو عليها أو لها رصيد مفتوح.</>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

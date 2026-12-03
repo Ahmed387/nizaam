@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { supabase } from "@/integrations/supabase/client";
 import { formatEGP, formatDateTime } from "@/lib/format";
 
-const PAY: Record<string, string> = { cash: "كاش", installment: "تقسيط", bank: "بنكي", transfer: "تحويل", credit: "آجل", balance: "رصيد", mixed: "متعدد" };
+const PAY: Record<string, string> = { cash: "نقدي", installment: "تقسيط", bank: "بنكي", transfer: "تحويل", credit: "آجل", balance: "رصيد", mixed: "متعدد" };
 
 type Props = { invoiceId: string | null; branchId: string; onClose: () => void };
 
@@ -54,7 +54,7 @@ export function InvoiceQuickDialog({ invoiceId, branchId, onClose }: Props) {
             <div className="grid grid-cols-2 gap-2">
               <div><span className="text-muted-foreground">الرقم: </span><span className="font-mono">{inv.invoice_number}</span></div>
               <div><span className="text-muted-foreground">التاريخ: </span>{formatDateTime(inv.invoice_date ?? inv.created_at)}</div>
-              <div><span className="text-muted-foreground">الكاشير: </span>{cashier ?? "—"}</div>
+              <div><span className="text-muted-foreground">أمين الصندوق: </span>{cashier ?? "—"}</div>
               <div><span className="text-muted-foreground">طريقة الدفع: </span>{PAY[inv.payment_method] ?? inv.payment_method}</div>
               <div className="col-span-2"><span className="text-muted-foreground">العميل: </span>{inv.contacts?.name ?? "—"}</div>
             </div>

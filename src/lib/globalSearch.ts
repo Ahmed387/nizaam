@@ -9,7 +9,7 @@ export type SearchHit = {
 };
 
 export const KIND_LABEL: Record<SearchKind, string> = {
-  sale: "فواتير بيع", purchase: "فواتير شراء", sale_return: "مرتجع بيع", purchase_return: "مرتجع شراء",
+  sale: "فواتير بيع", purchase: "فواتير شراء", sale_return: "مردود بيع", purchase_return: "مردود شراء",
   voucher: "سندات", contact: "حسابات (عملاء وموردين)", product: "أصناف",
 };
 

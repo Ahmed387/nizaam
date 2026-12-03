@@ -61,7 +61,7 @@ export default function Receivables({ embedded }: { embedded?: boolean } = {}) {
     <DataTable
       loading={loading}
       rows={list}
-      empty="مفيش حسابات"
+      empty="لا توجد حسابات"
       onRowClick={(r: any) => navigate(`/admin/contacts/${r.id}`)}
       columns={[
         { key: "account_no", header: "رقم الحساب", align: "center", render: (r: any) => r.account_no ?? "—" },
@@ -113,7 +113,7 @@ export default function Receivables({ embedded }: { embedded?: boolean } = {}) {
 
         <Tabs defaultValue="debit" dir="rtl">
           <TabsList>
-            <TabsTrigger value="debit"><span className="text-success ml-1">●</span>مدين — لنا عنده ({debit.length})</TabsTrigger>
+            <TabsTrigger value="debit"><span className="text-success ml-1">●</span>مدين — لنا لديه ({debit.length})</TabsTrigger>
             <TabsTrigger value="credit"><span className="text-destructive ml-1">●</span>دائن — علينا له ({credit.length})</TabsTrigger>
           </TabsList>
           <TabsContent value="debit" className="mt-3">{table(debit, "debit")}</TabsContent>

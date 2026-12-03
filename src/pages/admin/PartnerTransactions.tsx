@@ -70,7 +70,7 @@ export default function PartnerTransactions({ embedded, reloadKey }: { embedded?
       </thead>
       <tbody>
         {loading && <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">جاري التحميل…</td></tr>}
-        {!loading && list.length === 0 && <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">{cancelled ? "مفيش حركات أرباح ملغاة" : "لسه مفيش حركات أرباح — بتظهر هنا بعد ما توزّع أو شريك يسحب من ربحه"}</td></tr>}
+        {!loading && list.length === 0 && <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">{cancelled ? "لا توجد حركات أرباح ملغاة" : "لا توجد حركات أرباح بعد — تظهر هنا بعد التوزيع أو عند سحب شريك من ربحه"}</td></tr>}
         {!loading && list.map((r) => (
           <tr key={r.id} className={`border-t ${cancelled ? "text-muted-foreground" : ""}`} data-testid={`partner-move-${r.id}`}>
             <td className="p-2 whitespace-nowrap">{r.date}</td>
@@ -95,7 +95,7 @@ export default function PartnerTransactions({ embedded, reloadKey }: { embedded?
   return (
     <ConditionalLayout variant="admin" embedded={embedded}>
       <div dir="rtl" className="text-right space-y-4">
-        {!embedded && <PageHeader title="حركات الأرباح" subtitle="نصيب ومرتب وحصة تشغيل وسحب من الربح — رأس المال في تاب «رأس المال»" />}
+        {!embedded && <PageHeader title="حركات الأرباح" subtitle="نصيب ومرتب وحصة تشغيل وسحب من الربح — رأس المال في تبويب «رأس المال»" />}
         <Card data-testid="profit-moves">
           <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
             <CardTitle>حركات الأرباح</CardTitle>
@@ -110,7 +110,7 @@ export default function PartnerTransactions({ embedded, reloadKey }: { embedded?
           <CardContent className="p-0">
             <Tabs value={tab} onValueChange={(v) => setTab(v as "live" | "cancelled")}>
               <div className="px-4"><TabsList>
-                <TabsTrigger value="live">الشغالة ({split.live.length})</TabsTrigger>
+                <TabsTrigger value="live">النشطة ({split.live.length})</TabsTrigger>
                 <TabsTrigger value="cancelled">الملغاة ({split.cancelled.length})</TabsTrigger>
               </TabsList></div>
               <TabsContent value="live" className="overflow-x-auto">{table(split.live, false)}</TabsContent>
@@ -123,12 +123,12 @@ export default function PartnerTransactions({ embedded, reloadKey }: { embedded?
       {cancelling && (
         <ReasonDialog
           title={`إلغاء ${moveLabel(cancelling)} ${formatEGP(cancelling.amount)} — ${cancelling.partnerName}`}
-          description={cancelling.existing ? "الحركة بتتشال من حسابه — مفيش خزنة ولا قيد يتعكس. هتلاقيها في «الملغاة»."
-            : "الفلوس بترجع للخزنة في نفس يوم الحركة، والقيد بيتعكس. لو السحب عمل سلفة، السلفة بتتلغي معاه."}
+          description={cancelling.existing ? "الحركة يتم إزالتها من حسابه — لا توجد خزينة ولا قيد يُعكس. ستجدها في «الملغاة»."
+            : "الأموال تعود للخزينة في نفس يوم الحركة، والقيد يتم عكسه. لو السحب عمل سلفة، السلفة يتم إلغاؤها معه."}
           confirm="الغي الحركة"
           onClose={() => setCancelling(null)}
           onConfirm={async (reason) => {
-            try { await cancelPartnerTransaction(cancelling.id, reason); toast.success("اتلغت الحركة"); setCancelling(null); void load(); }
+            try { await cancelPartnerTransaction(cancelling.id, reason); toast.success("أُلغيت الحركة"); setCancelling(null); void load(); }
             catch (e: any) { toast.error(e.message); }
           }}
         />

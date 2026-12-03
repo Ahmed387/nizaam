@@ -44,7 +44,7 @@ export default function ReportsHub() {
           {show.scheduled && <TabsTrigger value="scheduled">⏰ المجدولة</TabsTrigger>}
           {show["doc-log"] && <TabsTrigger value="doc-log">🧾 سجل المستندات</TabsTrigger>}
           {show.audit && <TabsTrigger value="audit">سجل العمليات</TabsTrigger>}
-          {show["return-overrides"] && <TabsTrigger value="return-overrides">↩️ تجاوزات المرتجعات</TabsTrigger>}
+          {show["return-overrides"] && <TabsTrigger value="return-overrides">↩️ تجاوزات المردودات</TabsTrigger>}
         </TabsList>
         {show.snapshot && <TabsContent value="snapshot" className="mt-4"><BusinessSnapshot defaultFrom="2026-01-01" /></TabsContent>}
         {show.central && <TabsContent value="central" className="mt-4"><AdminReports embedded /></TabsContent>}

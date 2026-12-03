@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AppRole, DEFAULT_ROLE_PERMISSIONS, MANAGED_ROLES, PERMISSION_GROUPS, ROLE_LABELS, checkPermission, isOwnerOnlyKey } from "@/lib/roles";
 
 // 0257: owner-granted keys are given to one employee at a time from «الموظفين», never through a role or template
-const ownerOnlyLock = (k: string) => (isOwnerOnlyKey(k) ? "بتتفتح لموظف بعينه بس من «الموظفين» (صاحب الشركة)" : null);
+const ownerOnlyLock = (k: string) => (isOwnerOnlyKey(k) ? "يتم فتح لموظف بعينه فقط من «الموظفين» (صاحب الشركة)" : null);
 import { CatalogPage } from "@/lib/permissionCatalog";
 import { Overrides, RolePerms, allowAllPage, effective, pageKeys, resetPage, setOverride } from "@/lib/permissionModel";
 import { rpcErrorText } from "@/lib/rpcError";
@@ -151,7 +151,7 @@ export function TemplatesPermissions() {
       : { error: null };
     setSaving(false);
     if (error || del.error) return toast.error(rpcErrorText((error ?? del.error) as any, "حفظ الدور"));
-    toast.success(`اتحفظ دور «${roleLabel(role)}» — بيتطبق على كل الموظفين اللي عليه`);
+    toast.success(`تم حفظ دور «${roleLabel(role)}» — يتم تطبيق على كل الموظفين الذين عليه`);
     load();
   };
 
@@ -161,7 +161,7 @@ export function TemplatesPermissions() {
     const { error } = await supabase.from("permission_templates" as any).update({ perms: t.perms, base_role: t.base_role, name: t.name, updated_at: new Date().toISOString() } as any).eq("id", id);
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error as any, "حفظ الدور"));
-    toast.success(`اتحفظ دور «${t.name}» — وصل لكل اللي عليه`);
+    toast.success(`تم حفظ دور «${t.name}» — وصل لكل ما عليه`);
     load();
   };
 
@@ -170,12 +170,12 @@ export function TemplatesPermissions() {
     const n = usersByTpl[id] ?? 0;
     const args: any = { p_template: id, p_move_to_template: null, p_move_to_role: null };
     if (n > 0) {
-      if (!moveTo) return toast.error("اختار هتنقل موظفينه على أنهي دور");
+      if (!moveTo) return toast.error("اختر ستنقل موظفينه على أنهي دور");
       if (moveTo.startsWith("tpl:")) args.p_move_to_template = moveTo.slice(4); else args.p_move_to_role = moveTo;
     }
     const { error } = await supabase.rpc("delete_company_role" as any, args);
     if (error) return toast.error(rpcErrorText(error as any, "مسح الدور"));
-    toast.success(n ? `اتنقل ${n} موظف واتمسح الدور` : "اتمسح الدور");
+    toast.success(n ? `تم نقل ${n} موظف وحذف الدور` : "تم حذف الدور");
     setDelOpen(null); setMoveTo("");
     setSel({ kind: "role", role: MANAGED_ROLES[0] });
     load();
@@ -185,7 +185,7 @@ export function TemplatesPermissions() {
   const roleSetting = async (role: string, hide: boolean, label: string | null) => {
     const { error } = await supabase.rpc("set_role_setting" as any, { p_role: role, p_hidden: hide, p_label: label } as any);
     if (error) return toast.error(rpcErrorText(error as any, "إعداد الدور"));
-    toast.success(hide ? `«${roleLabel(role)}» اتخفى — محدش يقدر يتعيّن عليه` : label ? `اسمه بقى «${label}»` : "اتحفظ");
+    toast.success(hide ? `«${roleLabel(role)}» تم إخفاءه — لا أحد يقدر يتعيّن عليه` : label ? `اسمه إذن «${label}»` : "تم حفظ");
     setRenameOpen(null);
     await refresh();
     load();
@@ -217,12 +217,12 @@ export function TemplatesPermissions() {
             <div key={r} className={`flex items-center gap-1 rounded-lg border ${on ? "bg-primary/10 border-primary/40" : "border-transparent hover:bg-muted/50"} ${isHidden ? "opacity-60" : ""}`}>
               <button type="button" aria-current={on} onClick={() => setSel({ kind: "role", role: r })} className="flex-1 min-w-0 flex justify-between items-center gap-2 p-2.5 text-right">
                 <span className="font-bold text-sm truncate">{roleLabel(r)}{labelOf(r) && <span className="block text-[10px] font-normal text-muted-foreground">أصله «{ROLE_LABELS[r]}»</span>}</span>
-                <span className="text-xs text-muted-foreground shrink-0">{isHidden ? "مخفي" : n ? `${n} موظف` : "مفيش"}</span>
+                <span className="text-xs text-muted-foreground shrink-0">{isHidden ? "مخفي" : n ? `${n} موظف` : "لا يوجد"}</span>
               </button>
               <button type="button" aria-label={`غيّر اسم ${roleLabel(r)}`} title="غيّر الاسم" onClick={() => { setRenameTo(labelOf(r) ?? ""); setRenameOpen(r); }}
                 className="w-8 h-8 shrink-0 rounded-md flex items-center justify-center text-muted-foreground hover:bg-muted"><Pencil className="w-3.5 h-3.5" /></button>
               {r !== "viewer" && (
-                <button type="button" aria-label={`${isHidden ? "إظهار" : "إخفاء"} ${roleLabel(r)}`} title={isHidden ? "إظهار" : n ? `عليه ${n} موظف — انقلهم الأول` : "إخفاء من الشركة"}
+                <button type="button" aria-label={`${isHidden ? "إظهار" : "إخفاء"} ${roleLabel(r)}`} title={isHidden ? "إظهار" : n ? `عليه ${n} موظف — انقلهم أولاً` : "إخفاء من الشركة"}
                   onClick={() => roleSetting(r, !isHidden, labelOf(r))}
                   className="w-8 h-8 shrink-0 rounded-md flex items-center justify-center text-muted-foreground hover:bg-muted">
                   {isHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -239,11 +239,11 @@ export function TemplatesPermissions() {
             <button key={t.id} type="button" aria-current={on} onClick={() => setSel({ kind: "custom", id: t.id })}
               className={`w-full flex justify-between items-center gap-2 rounded-lg p-2.5 text-right border ${on ? "bg-primary/10 border-primary/40" : "border-transparent hover:bg-muted/50"}`}>
               <span className="min-w-0"><span className="block font-bold text-sm truncate">{t.name}</span><span className="block text-[10px] text-muted-foreground">مبني على {roleLabel(t.base_role)}</span></span>
-              <span className="text-xs text-muted-foreground shrink-0">{n ? `${n} موظف` : "مفيش"}</span>
+              <span className="text-xs text-muted-foreground shrink-0">{n ? `${n} موظف` : "لا يوجد"}</span>
             </button>
           );
         })}
-        {!templates.length && <div className="text-xs text-muted-foreground px-1">لسه مفيش. اعمل واحد من هنا أو من «احفظه كدور جديد» عند أي موظف.</div>}
+        {!templates.length && <div className="text-xs text-muted-foreground px-1">لا يوجد حتى الآن. أنشئ واحد من هنا أو من «احفظه كدور جديد» عند أي موظف.</div>}
         <Button variant="outline" size="sm" className="w-full mt-2 border-dashed" onClick={() => setNewOpen(true)}><Plus className="w-4 h-4 ml-1" /> دور جديد</Button>
       </aside>
 
@@ -253,12 +253,12 @@ export function TemplatesPermissions() {
             <div className="text-xl font-extrabold">{title}</div>
             <div className="text-xs text-muted-foreground">
               {sel.kind === "role"
-                ? "أي تغيير هنا بيتطبق على كل الموظفين اللي بالدور ده، ماعدا الحاجات اللي متعدّلة للموظف نفسه."
-                : `دور من عندك مبني على «${roleLabel(tplDraft[sel.id]?.base_role ?? "")}». أي تغيير هنا بيوصل لكل الـ ${usersByTpl[sel.id] ?? 0} موظف اللي عليه على طول، ماعدا اللي متعدّل للموظف نفسه.`}
+                ? "أي تغيير هنا يتم تطبيقه على كل الموظفين الذين بالدور هذا، عدا ما عُدِّل للموظف نفسه."
+                : `دور من لديك مبني على «${roleLabel(tplDraft[sel.id]?.base_role ?? "")}». أي تغيير هنا يصل لكل الـ ${usersByTpl[sel.id] ?? 0} موظف الذي عليه مباشرة، عدا ما عُدِّل للموظف نفسه.`}
             </div>
           </div>
           {sel.kind === "role" ? (
-            <Button variant="outline" size="sm" onClick={() => setDraft((d) => ({ ...d, [sel.role]: { ...(DEFAULT_ROLE_PERMISSIONS[sel.role] ?? {}) } }))}><RotateCcw className="w-4 h-4 ml-1" /> رجّع الدور للأصل</Button>
+            <Button variant="outline" size="sm" onClick={() => setDraft((d) => ({ ...d, [sel.role]: { ...(DEFAULT_ROLE_PERMISSIONS[sel.role] ?? {}) } }))}><RotateCcw className="w-4 h-4 ml-1" /> أعد الدور للأصل</Button>
           ) : (
             <>
               <Select value={tplDraft[sel.id]?.base_role} onValueChange={(v) => setTplDraft((d) => ({ ...d, [sel.id]: { ...d[sel.id], base_role: v } }))}>
@@ -274,20 +274,20 @@ export function TemplatesPermissions() {
         </section>
         {sel.kind === "role" && (
           <div className="text-xs rounded-lg border border-primary/30 bg-primary/5 p-2.5 leading-relaxed">
-            <b>ملاحظ</b>: دوره متابعة الحضور والانصراف بس. <b>مراقب (Viewer)</b>: بيشوف كل بيانات الشركة قراية بس، من غير تعديل.
-            أما <b>الفروع</b> اللي الموظف يشتغل فيها فبتتحدد عند الموظف نفسه، مش في القالب.
+            <b>ملاحظ</b>: دوره متابعة الحضور والانصراف فقط. <b>مراقب (Viewer)</b>: يرى كل بيانات الشركة قراية فقط، من غير تعديل.
+            أما <b>الفروع</b> الذي الموظف يشتغل فيها فبتتحدد عند الموظف نفسه، غير في القالب.
           </div>
         )}
         {sel.kind === "role" ? <PermissionEditor bind={roleBind(sel.role)} />
           : tplDraft[sel.id] ? <PermissionEditor bind={customBind(sel.id)} />
-          : <div className="p-6 text-sm text-muted-foreground text-center">الدور ده مش موجود — اختار دور من القايمة.</div>}
+          : <div className="p-6 text-sm text-muted-foreground text-center">هذا الدور غير موجود — اختر دور من القائمة.</div>}
       </main>
 
       <Dialog open={newOpen} onOpenChange={setNewOpen}>
         <DialogContent dir="rtl">
           <DialogHeader>
             <DialogTitle>دور جديد</DialogTitle>
-            <DialogDescription>الدور بيتبني على دور جاهز، وبعدين تقفل وتفتح فيه اللي انت عاوزه. أي موظف تحطه عليه بيمشي عليه، ولما تعدّل الدور بيتعدّل عندهم كلهم.</DialogDescription>
+            <DialogDescription>الدور يُبنى على دور جاهز، وبعدين تغلق وتفتح فيه الذي أنت تريد. أي موظف تحطه عليه يسير عليه، وعند تعديل الدور يُطبَّق التعديل عليهم جميعاً.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1"><Label htmlFor="new-tpl">اسم الدور</Label><Input id="new-tpl" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} placeholder="مثلاً: مندوب مبيعات" /></div>
@@ -301,7 +301,7 @@ export function TemplatesPermissions() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setNewOpen(false)}>إلغاء</Button>
-            <Button onClick={createCustom} disabled={!newName.trim()}>اعمل الدور</Button>
+            <Button onClick={createCustom} disabled={!newName.trim()}>أنشئ الدور</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -309,12 +309,12 @@ export function TemplatesPermissions() {
       <Dialog open={!!renameOpen} onOpenChange={(o) => !o && setRenameOpen(null)}>
         <DialogContent dir="rtl">
           <DialogHeader>
-            <DialogTitle>اسم الدور عندك</DialogTitle>
-            <DialogDescription>الاسم بيتغير عند شركتك بس. شغل الدور وصلاحياته على السيرفر زي ما هي (أصله «{renameOpen ? ROLE_LABELS[renameOpen as AppRole] : ""}»).</DialogDescription>
+            <DialogTitle>اسم الدور لديك</DialogTitle>
+            <DialogDescription>الاسم يتم تغييره عند شركتك فقط. شغل الدور وصلاحياته على السيرفر كما هي (أصله «{renameOpen ? ROLE_LABELS[renameOpen as AppRole] : ""}»).</DialogDescription>
           </DialogHeader>
           <div className="space-y-1"><Label htmlFor="rename-role">الاسم الجديد</Label><Input id="rename-role" value={renameTo} onChange={(e) => setRenameTo(e.target.value)} maxLength={40} placeholder="مثلاً: مسؤول المخزن" /></div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => renameOpen && roleSetting(renameOpen, hidden.has(renameOpen), null)}>رجّع الاسم الأصلي</Button>
+            <Button variant="ghost" onClick={() => renameOpen && roleSetting(renameOpen, hidden.has(renameOpen), null)}>أعد الاسم الأصلي</Button>
             <Button variant="outline" onClick={() => setRenameOpen(null)}>إلغاء</Button>
             <Button onClick={() => renameOpen && roleSetting(renameOpen, hidden.has(renameOpen), renameTo.trim() || null)} disabled={!renameTo.trim()}>حفظ الاسم</Button>
           </DialogFooter>
@@ -327,8 +327,8 @@ export function TemplatesPermissions() {
             <DialogTitle>امسح دور «{delOpen ? templates.find((t) => t.id === delOpen)?.name : ""}»</DialogTitle>
             <DialogDescription>
               {delOpen && (usersByTpl[delOpen] ?? 0) > 0
-                ? `عليه ${usersByTpl[delOpen]} موظف. اختار هيتنقلوا على أنهي دور قبل ما يتمسح — محدش هيفضل من غير دور.`
-                : "مفيش حد عليه. هيتمسح على طول."}
+                ? `عليه ${usersByTpl[delOpen]} موظف. اختر سيتم نقله على أنهي دور قبل أن يُمسح — لا أحد سيبقى من غير دور.`
+                : "لا يوجد حد عليه. سيتم حذف مباشرة."}
             </DialogDescription>
           </DialogHeader>
           {delOpen && (usersByTpl[delOpen] ?? 0) > 0 && (

@@ -16,7 +16,7 @@ describe("computePayroll (0269: only working days count)", () => {
     expect(p.attendanceAmount).toBe(Math.round((4000 / 26) * 24));
   });
 
-  it("pays a worked day off only when marked «يتحسب يوم شغل زيادة»", () => {
+  it("pays a worked day off only when marked «يُحتسب يوم شغل زيادة»", () => {
     const plain = computePayroll(emp, "2026-09", [row("2026-09-18", "present")], "2026-09-30");
     const marked = computePayroll(emp, "2026-09", [row("2026-09-18", "present", true)], "2026-09-30");
     expect(plain.attendanceAmount).toBe(4000);

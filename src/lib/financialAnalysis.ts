@@ -79,7 +79,7 @@ export type Balance = ReturnType<typeof balanceOf>;
 
 export const INCOME_ROWS: { key: keyof Income; label: string; sub?: boolean }[] = [
   { key: "sales", label: "المبيعات" },
-  { key: "returns", label: "مرتجع المبيعات" },
+  { key: "returns", label: "مردود المبيعات" },
   { key: "net_sales", label: "صافي المبيعات", sub: true },
   { key: "cogs", label: "تكلفة البضاعة المباعة" },
   { key: "gross_profit", label: "مجمل الربح", sub: true },
@@ -91,13 +91,13 @@ export const INCOME_ROWS: { key: keyof Income; label: string; sub?: boolean }[] 
 ];
 export const BALANCE_ROWS: { key: keyof Balance; label: string; sub?: boolean }[] = [
   { key: "cash", label: "النقدية (الخزن والبنوك والمحافظ)" },
-  { key: "receivables", label: "العملاء — مدين (لنا عندهم)" },
+  { key: "receivables", label: "العملاء — مدين (لنا لديهم)" },
   { key: "inventory", label: "المخزون" },
   { key: "other_current", label: "أصول متداولة أخرى (سلف وغيرها)" },
   { key: "current_assets", label: "الأصول المتداولة", sub: true },
   { key: "fixed_net", label: "الأصول الثابتة (بعد الإهلاك)" },
   { key: "total_assets", label: "إجمالي الأصول", sub: true },
-  { key: "payables", label: "الموردين — دائن (علينا ليهم)" },
+  { key: "payables", label: "الموردين — دائن (علينا لهم)" },
   { key: "other_liabilities", label: "التزامات أخرى" },
   { key: "current_liabilities", label: "إجمالي الالتزامات", sub: true },
   { key: "equity", label: "حقوق الملكية (رأس المال + الأرباح)", sub: true },
@@ -133,7 +133,7 @@ export function ratiosOf(a: Analysis): Ratio[] {
   const dc = daysIn(a.cur.from, a.cur.to), dp = daysIn(a.cmp.from, a.cmp.to);
   const pct = (x: number | null) => (x === null ? null : x * 100);
   const make = (r: Omit<Ratio, "verdict" | "advice"> & { judge: (v: number) => [Verdict, string] }): Ratio => {
-    const [verdict, advice] = r.cur === null ? (["none", "مفيش أرقام كفاية في الفترة دي."] as [Verdict, string]) : r.judge(r.cur);
+    const [verdict, advice] = r.cur === null ? (["none", "لا يوجد أرقام كفاية في هذه الفترة."] as [Verdict, string]) : r.judge(r.cur);
     const { judge: _j, ...rest } = r;
     return { ...rest, verdict, advice };
   };
@@ -141,90 +141,90 @@ export function ratiosOf(a: Analysis): Ratio[] {
     make({
       key: "gross_margin", group: "الربحية", label: "هامش مجمل الربح", unit: "%", higherBetter: true,
       cur: pct(div(ic.gross_profit, ic.net_sales)), cmp: pct(div(ip.gross_profit, ip.net_sales)),
-      meaning: "من كل 100 جنيه بعتها، فاضل كام بعد تكلفة البضاعة.",
+      meaning: "من كل 100 جنيه بعتها، يتبقى كام بعد تكلفة البضاعة.",
       formula: "مجمل الربح ÷ صافي المبيعات × 100",
-      judge: (v) => v < 0 ? ["bad", "بتبيع بأقل من التكلفة — راجع الأسعار وتكلفة الأصناف."]
-        : v < 5 ? ["watch", "الهامش ضعيف — جزء كبير من المبيعات ممكن يكون بين الفروع بسعر التكلفة؛ شوف ربح كل فرع لوحده."]
+      judge: (v) => v < 0 ? ["bad", "تبيع بأقل من التكلفة — راجع الأسعار وتكلفة الأصناف."]
+        : v < 5 ? ["watch", "الهامش ضعيف — قد يكون جزء كبير من المبيعات بين الفروع بسعر التكلفة؛ راجع ربح كل فرع على حدة."]
         : ["good", "الهامش معقول."],
     }),
     make({
       key: "net_margin", group: "الربحية", label: "هامش صافي الربح", unit: "%", higherBetter: true,
       cur: pct(div(ic.net_profit, ic.net_sales)), cmp: pct(div(ip.net_profit, ip.net_sales)),
-      meaning: "من كل 100 جنيه بعتها، فاضل كام ربح صافي بعد كل المصروفات.",
+      meaning: "من كل 100 جنيه بعتها، يتبقى كام ربح صافي بعد كل المصروفات.",
       formula: "صافي الربح ÷ صافي المبيعات × 100",
-      judge: (v) => v < 0 ? ["bad", "الفترة خسرانة."] : v < 2 ? ["watch", "الربح الصافي قليل قصاد حجم المبيعات."] : ["good", "الفترة كسبانة."],
+      judge: (v) => v < 0 ? ["bad", "الفترة خسرانة."] : v < 2 ? ["watch", "الربح الصافي قليل مقابل حجم المبيعات."] : ["good", "الفترة كسبانة."],
     }),
     make({
       key: "expense_ratio", group: "الربحية", label: "المصروفات من المبيعات", unit: "%", higherBetter: false,
       cur: pct(div(ic.expenses, ic.net_sales)), cmp: pct(div(ip.expenses, ip.net_sales)),
-      meaning: "من كل 100 جنيه مبيعات، بيروح كام مصروفات (مرتبات وإيجار ومرافق ونقل…).",
+      meaning: "من كل 100 جنيه مبيعات، يذهب كام مصروفات (مرتبات وإيجار ومرافق ونقل…).",
       formula: "المصروفات ÷ صافي المبيعات × 100",
-      judge: (v) => v > 10 ? ["bad", "المصروفات عالية قصاد المبيعات."] : v > 5 ? ["watch", "تابع المصروفات."] : ["good", "المصروفات تحت السيطرة."],
+      judge: (v) => v > 10 ? ["bad", "المصروفات عالية مقابل المبيعات."] : v > 5 ? ["watch", "تابع المصروفات."] : ["good", "المصروفات تحت السيطرة."],
     }),
     make({
       key: "roe", group: "الربحية", label: "العائد على حقوق الملكية (للفترة)", unit: "%", higherBetter: true,
       cur: pct(div(ic.net_profit, avg(bs.equity, be.equity))), cmp: pct(div(ip.net_profit, avg(ps.equity, pe.equity))),
-      meaning: "الربح الصافي في الفترة دي نسبته كام من فلوس الشركاء الموجودة في الشركة.",
+      meaning: "الربح الصافي في هذه الفترة نسبته كام من أموال الشركاء الموجودة في الشركة.",
       formula: "صافي الربح ÷ متوسط حقوق الملكية (أول وآخر الفترة) × 100",
       judge: (v) => v < 0 ? ["bad", "الفترة نقصت من حقوق الشركاء."] : ["good", "الفترة زودت حقوق الشركاء."],
     }),
     make({
       key: "current_ratio", group: "السيولة", label: "النسبة الجارية", unit: "x", higherBetter: true,
       cur: div(be.current_assets, be.current_liabilities), cmp: div(pe.current_assets, pe.current_liabilities),
-      meaning: "عندك كام جنيه أصول متداولة (فلوس + عملاء + بضاعة) قصاد كل جنيه عليك.",
+      meaning: "لديك كام جنيه أصول متداولة (أموال + عملاء + بضاعة) مقابل كل جنيه عليك.",
       formula: "الأصول المتداولة ÷ الالتزامات (آخر الفترة)",
-      judge: (v) => v < 1 ? ["bad", "اللي عليك أكتر من اللي عندك متداول."] : v < 1.5 ? ["watch", "مغطّي التزاماتك بس من غير هامش كبير."] : ["good", "مغطّي التزاماتك كويس."],
+      judge: (v) => v < 1 ? ["bad", "ما عليك أكثر مما لديك متداول."] : v < 1.5 ? ["watch", "مغطّي التزاماتك فقط من غير هامش كبير."] : ["good", "مغطّي التزاماتك جيد."],
     }),
     make({
       key: "quick_ratio", group: "السيولة", label: "النسبة السريعة", unit: "x", higherBetter: true,
       cur: div(be.cash + be.receivables, be.current_liabilities), cmp: div(pe.cash + pe.receivables, pe.current_liabilities),
-      meaning: "زي الجارية بس من غير البضاعة — لو احتجت تدفع بسرعة من غير ما تبيع.",
+      meaning: "مثل الجارية فقط من غير البضاعة — لو احتجت تدفع بسرعة من غير ما تبيع.",
       formula: "(النقدية + العملاء) ÷ الالتزامات",
-      judge: (v) => v < 0.7 ? ["bad", "معتمد على بيع البضاعة عشان تسدد."] : v < 1 ? ["watch", "محتاج تبيع جزء من البضاعة عشان تغطي."] : ["good", "تقدر تغطي من غير ما تبيع."],
+      judge: (v) => v < 0.7 ? ["bad", "يعتمد على بيع البضاعة ليسدد التزاماته."] : v < 1 ? ["watch", "يحتاج إلى بيع جزء من البضاعة ليغطي التزاماته."] : ["good", "يمكنك أن تغطي من غير ما تبيع."],
     }),
     make({
       key: "cash_ratio", group: "السيولة", label: "نسبة النقدية", unit: "x", higherBetter: true,
       cur: div(be.cash, be.current_liabilities), cmp: div(pe.cash, pe.current_liabilities),
-      meaning: "الفلوس اللي في إيدك فعلاً قصاد اللي عليك.",
+      meaning: "الأموال التي في يدك فعلاً مقابل ما عليك.",
       formula: "النقدية ÷ الالتزامات",
-      judge: (v) => v < 0.1 ? ["watch", "النقدية قليلة قصاد اللي عليك."] : ["good", "فيه نقدية مريحة."],
+      judge: (v) => v < 0.1 ? ["watch", "النقدية قليلة مقابل ما عليك."] : ["good", "توجد نقدية مريحة."],
     }),
     make({
       key: "inventory_days", group: "النشاط", label: "أيام بقاء البضاعة", unit: "يوم", higherBetter: false,
       cur: (() => { const t = div(ic.cogs, avg(bs.inventory, be.inventory)); return t ? dc / t : null; })(),
       cmp: (() => { const t = div(ip.cogs, avg(ps.inventory, pe.inventory)); return t ? dp / t : null; })(),
-      meaning: "البضاعة بتقعد في المخزن قد إيه في المتوسط قبل ما تتباع.",
+      meaning: "تبقى البضاعة في المخزن كم يوماً في المتوسط قبل أن تُباع.",
       formula: "أيام الفترة ÷ (تكلفة البضاعة المباعة ÷ متوسط المخزون)",
-      judge: (v) => v > 120 ? ["bad", "بضاعة راكدة — شوف الأصناف اللي مش بتتحرك."] : v > 60 ? ["watch", "البضاعة بتقعد شوية."] : ["good", "البضاعة بتلف بسرعة."],
+      judge: (v) => v > 120 ? ["bad", "بضاعة راكدة — راجع الأصناف التي لا يتم تحريكه."] : v > 60 ? ["watch", "البضاعة تبقى قليلاً."] : ["good", "البضاعة تلفّ بسرعة."],
     }),
     make({
       key: "receivable_days", group: "النشاط", label: "أيام التحصيل من العملاء", unit: "يوم", higherBetter: false,
       cur: (() => { const r = div(avg(bs.receivables, be.receivables), ic.net_sales); return r === null ? null : r * dc; })(),
       cmp: (() => { const r = div(avg(ps.receivables, pe.receivables), ip.net_sales); return r === null ? null : r * dp; })(),
-      meaning: "بتاخد فلوس البيع الآجل بعد كام يوم في المتوسط.",
+      meaning: "تأخذ أموال البيع الآجل بعد كام يوم في المتوسط.",
       formula: "متوسط أرصدة العملاء (مدين) ÷ صافي المبيعات × أيام الفترة",
-      judge: (v) => v > 60 ? ["bad", "التحصيل بطيء — شوف تقرير الأعمار."] : v > 30 ? ["watch", "التحصيل محتاج متابعة."] : ["good", "التحصيل سريع."],
+      judge: (v) => v > 60 ? ["bad", "التحصيل بطيء — راجع تقرير الأعمار."] : v > 30 ? ["watch", "التحصيل محتاج متابعة."] : ["good", "التحصيل سريع."],
     }),
     make({
       key: "payable_days", group: "النشاط", label: "أيام السداد للموردين", unit: "يوم", higherBetter: true,
       cur: (() => { const r = div(avg(bs.payables, be.payables), ic.cogs); return r === null ? null : r * dc; })(),
       cmp: (() => { const r = div(avg(ps.payables, pe.payables), ip.cogs); return r === null ? null : r * dp; })(),
-      meaning: "بتدفع للموردين بعد كام يوم في المتوسط (كل ما يطول ومن غير مشاكل، كل ما فلوسك تشتغل أكتر).",
+      meaning: "تدفع للموردين بعد كام يوم في المتوسط (كل ما يطول ومن غير مشاكل، كل ما فلوسك تشتغل أكثر).",
       formula: "متوسط أرصدة الموردين (دائن) ÷ تكلفة البضاعة المباعة × أيام الفترة",
-      judge: (v) => v < 7 ? ["watch", "بتدفع للموردين بسرعة جداً."] : ["good", "مدة السداد معقولة."],
+      judge: (v) => v < 7 ? ["watch", "تدفع للموردين بسرعة جداًً."] : ["good", "مدة السداد معقولة."],
     }),
     make({
       key: "debt_to_equity", group: "المديونية", label: "الالتزامات على حقوق الملكية", unit: "x", higherBetter: false,
       cur: div(be.current_liabilities, be.equity), cmp: div(pe.current_liabilities, pe.equity),
-      meaning: "كل جنيه من فلوس الشركاء قصاده كام جنيه فلوس ناس تانية (موردين وغيرهم).",
+      meaning: "كل جنيه من أموال الشركاء مقابله كام جنيه أموال أشخاص آخرين (موردين وغيرهم).",
       formula: "إجمالي الالتزامات ÷ حقوق الملكية (آخر الفترة)",
-      judge: (v) => v > 2 ? ["bad", "الشركة شغالة بفلوس الموردين أكتر من فلوس الشركاء بكتير."] : v > 1 ? ["watch", "فلوس الموردين أكتر من فلوس الشركاء."] : ["good", "الشركة شغالة بفلوسها أكتر."],
+      judge: (v) => v > 2 ? ["bad", "الشركة نشطة بفلوس الموردين أكثر من أموال الشركاء بكتير."] : v > 1 ? ["watch", "أموال الموردين أكثر من أموال الشركاء."] : ["good", "الشركة نشطة بفلوسها أكثر."],
     }),
   ];
 }
 
 export const VERDICT: Record<Verdict, { label: string; tone: string }> = {
-  good: { label: "كويس", tone: "bg-success/15 text-success" },
+  good: { label: "جيد", tone: "bg-success/15 text-success" },
   watch: { label: "محتاج انتباه", tone: "bg-warning/15 text-warning" },
   bad: { label: "مشكلة", tone: "bg-destructive/15 text-destructive" },
   none: { label: "—", tone: "bg-muted text-muted-foreground" },

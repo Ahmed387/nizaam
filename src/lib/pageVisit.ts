@@ -8,10 +8,10 @@ import { pageForPath } from "@/lib/permissionCatalog";
 const EXTRA: { re: RegExp; key: string; label: string }[] = [
   { re: /^\/branch\/[^/]+\/sales\/new/, key: "sales_new", label: "شاشة البيع" },
   { re: /^\/branch\/[^/]+\/shipments\/new/, key: "shipments_new", label: "فاتورة شراء جديدة" },
-  { re: /^\/branch\/[^/]+\/sale-returns\/new/, key: "sale_return_new", label: "مرتجع بيع جديد" },
-  { re: /^\/branch\/[^/]+\/purchase-returns\/new/, key: "purchase_return_new", label: "مرتجع شراء جديد" },
+  { re: /^\/branch\/[^/]+\/sale-returns\/new/, key: "sale_return_new", label: "مردود بيع جديد" },
+  { re: /^\/branch\/[^/]+\/purchase-returns\/new/, key: "purchase_return_new", label: "مردود شراء جديد" },
   { re: /^\/branch\/[^/]+\/shifts\/open/, key: "shift_open", label: "فتح الوردية" },
-  { re: /^\/branch\/[^/]+\/shifts\/close/, key: "shift_close", label: "قفل الوردية" },
+  { re: /^\/branch\/[^/]+\/shifts\/close/, key: "shift_close", label: "إغلاق الوردية" },
   { re: /^\/branch\/[^/]+\/inventory-count/, key: "inventory_count", label: "الجرد" },
   { re: /^\/admin\/eta-invoices/, key: "admin_eta", label: "الفواتير الإلكترونية" },
   { re: /^\/admin\/financial-statements/, key: "admin_fin_statements", label: "القوائم المالية" },

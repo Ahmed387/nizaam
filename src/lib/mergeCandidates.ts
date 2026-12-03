@@ -48,8 +48,8 @@ export function mergeNameToSend(choice: string, custom: string): string {
 export function keepAdvice(thisOpening: number, other: Pick<MergeCandidate, "opening_balance" | "name">, thisName: string) {
   const a = Math.abs(Number(thisOpening) || 0) > 0.005;
   const b = Math.abs(Number(other.opening_balance) || 0) > 0.005;
-  if (a && b) return { keepThis: true, blocked: false, note: "الحسابين عليهم رصيد افتتاحي — كل افتتاحي بيفضل في فرعه، ولو الاتنين في نفس الفرع بيتجمعوا في افتتاحي واحد." };
-  if (b) return { keepThis: false, blocked: false, note: `«${other.name}» عليه رصيد افتتاحي، فهو اللي هيفضل.` };
-  if (a) return { keepThis: true, blocked: false, note: `«${thisName}» عليه رصيد افتتاحي، فهو اللي هيفضل.` };
+  if (a && b) return { keepThis: true, blocked: false, note: "الحسابين عليهم رصيد افتتاحي — كل افتتاحي يبقى في فرعه، ولو الاتنين في نفس الفرع يتم جمعه في افتتاحي واحد." };
+  if (b) return { keepThis: false, blocked: false, note: `«${other.name}» عليه رصيد افتتاحي، فهو الذي سيبقى.` };
+  if (a) return { keepThis: true, blocked: false, note: `«${thisName}» عليه رصيد افتتاحي، فهو الذي سيبقى.` };
   return { keepThis: true, blocked: false, note: null as string | null };
 }

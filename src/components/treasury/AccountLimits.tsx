@@ -24,14 +24,14 @@ export function limitSummary(list: AccountUsage[]) {
 function LimitBar({ label, sent, limit }: { label: string; sent: number; limit: number | null }) {
   const pct = usedPct(sent, limit);
   const tone = limitTone(pct);
-  if (pct == null) return <div className="text-[11px] text-muted-foreground">{label}: اتبعت {formatEGP(sent)} — من غير ليميت</div>;
+  if (pct == null) return <div className="text-[11px] text-muted-foreground">{label}: أُرسل {formatEGP(sent)} — بلا حد</div>;
   return (
     <div>
       <div className="flex justify-between text-xs"><span>{label}</span><span className={`tabular-nums font-semibold ${TXT[tone]}`}>{pct}%</span></div>
       <div className="my-1 h-2 overflow-hidden rounded bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
         <div className={`h-full ${BAR[tone]}`} style={{ width: `${pct}%` }} />
       </div>
-      <div className="text-[11px] text-muted-foreground tabular-nums">{formatEGP(sent)} من {formatEGP(Number(limit))} · فاضل {formatEGP(Math.max(0, Number(limit) - sent))}</div>
+      <div className="text-[11px] text-muted-foreground tabular-nums">{formatEGP(sent)} من {formatEGP(Number(limit))} · المتبقي {formatEGP(Math.max(0, Number(limit) - sent))}</div>
     </div>
   );
 }
@@ -41,7 +41,7 @@ export function opsLine(u?: Pick<AccountUsage, "sent_count_today" | "last_sent_a
   if (!u || u.sent_count_today == null) return null;
   const n = Number(u.sent_count_today);
   const t = u.last_sent_at ? new Date(u.last_sent_at).toLocaleTimeString("ar-EG", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" }) : null;
-  const head = n === 0 ? "مفيش عمليات إرسال النهارده" : n === 1 ? "عملية إرسال واحدة النهارده" : `${n} عمليات إرسال النهارده`;
+  const head = n === 0 ? "لا توجد عمليات إرسال اليوم" : n === 1 ? "عملية إرسال واحدة اليوم" : `${n} عمليات إرسال اليوم`;
   return t ? `${head} · آخر عملية ${t}` : head;
 }
 
@@ -56,7 +56,7 @@ export function AccountLimitRow({ holder, number, balance, usage, active = true,
     <div className={`rounded-xl border border-border bg-card p-3 ${active ? "" : "opacity-60"} ${onPick ? "cursor-pointer hover:bg-primary/5" : ""}`}
       role={onPick ? "button" : undefined} tabIndex={onPick ? 0 : undefined} onClick={onPick}
       onKeyDown={onPick ? (e) => { if (e.key === "Enter") onPick(); } : undefined}
-      title={onPick ? "اضغط تشوف حركات الرقم ده" : undefined} data-testid={testId}>
+      title={onPick ? "اضغط لعرض حركات هذا الرقم" : undefined} data-testid={testId}>
       <div className="flex items-center gap-3">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">{(holder || "؟").trim().charAt(0)}</div>
         <div className="min-w-0 flex-1">
@@ -71,12 +71,12 @@ export function AccountLimitRow({ holder, number, balance, usage, active = true,
       {limited && usage && (
         <>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <LimitBar label="النهارده" sent={Number(usage.sent_today)} limit={usage.daily_limit} />
-            <LimitBar label="الشهر ده" sent={Number(usage.sent_month)} limit={usage.monthly_limit} />
+            <LimitBar label="اليوم" sent={Number(usage.sent_today)} limit={usage.daily_limit} />
+            <LimitBar label="هذا الشهر" sent={Number(usage.sent_month)} limit={usage.monthly_limit} />
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2">
           <div className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs ${left === 0 ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`} data-testid="allowed-now">
-            المتاح تبعته دلوقتي: <b className="tabular-nums">{left == null ? "مفتوح" : formatEGP(left)}</b>
+            المتاح للإرسال الآن: <b className="tabular-nums">{left == null ? "مفتوح" : formatEGP(left)}</b>
           </div>
           {ops && <div className="inline-flex items-center rounded-lg bg-accent/10 px-2.5 py-1 text-xs text-accent" data-testid="ops-line">{ops}</div>}
           </div>
@@ -86,15 +86,15 @@ export function AccountLimitRow({ holder, number, balance, usage, active = true,
   );
 }
 
-/** «5 حساب · المتاح دلوقتي 300,000 · 1 قرّب يخلص» — under the vessel's name while it is closed */
+/** «5 حساب · المتاح دلوقتي 300,000 · 1 قارب على الانتهاء» — under the vessel's name while it is closed */
 export function LimitSummaryLine({ list }: { list: AccountUsage[] }) {
   const s = limitSummary(list);
   if (s.available == null) return null;
   return (
     <span className="flex flex-wrap items-center gap-x-2 text-[11px] font-normal text-muted-foreground" data-testid="limit-summary">
-      <span>المتاح تبعته دلوقتي: <b className="tabular-nums text-foreground">{formatEGP(s.available)}</b></span>
-      {s.full > 0 && <span className="text-destructive">{s.full} خلّص ليميته</span>}
-      {s.near > s.full && <span className="text-warning">{s.near - s.full} قرّب يخلص</span>}
+      <span>المتاح للإرسال الآن: <b className="tabular-nums text-foreground">{formatEGP(s.available)}</b></span>
+      {s.full > 0 && <span className="text-destructive">{s.full} استنفد حده</span>}
+      {s.near > s.full && <span className="text-warning">{s.near - s.full} قارب على الانتهاء</span>}
     </span>
   );
 }
@@ -102,7 +102,7 @@ export function LimitSummaryLine({ list }: { list: AccountUsage[] }) {
 function MiniLimit({ sent, limit }: { sent: number; limit: number | null }) {
   const pct = usedPct(sent, limit);
   const tone = limitTone(pct);
-  if (pct == null) return <span className="text-[11px] text-muted-foreground">من غير ليميت</span>;
+  if (pct == null) return <span className="text-[11px] text-muted-foreground">بلا حد</span>;
   return (
     <span className="flex items-center gap-1.5">
       <span className="h-1.5 w-16 overflow-hidden rounded bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
@@ -121,7 +121,7 @@ export function AccountLimitTable({ rows }: { rows: { key: string; holder: strin
   return (
     <div className="text-xs font-normal" data-testid="limit-table" role="table">
       <div className={`${grid} py-1 text-muted-foreground`} role="row">
-        <span role="columnheader">الرقم</span><span role="columnheader">النهارده</span><span role="columnheader">الشهر ده</span><span role="columnheader" className="text-end">المتاح</span>
+        <span role="columnheader">الرقم</span><span role="columnheader">اليوم</span><span role="columnheader">هذا الشهر</span><span role="columnheader" className="text-end">المتاح</span>
       </div>
       {shown.map((r) => {
         const u = r.usage as AccountUsage;

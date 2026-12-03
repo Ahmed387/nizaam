@@ -28,7 +28,7 @@ export function filterChips(f: DocumentFilters, o: SummaryOptions = {}): string[
   if (f.recipient) out.push(f.recipient);
   if (f.notes) out.push(`ملاحظات: ${f.notes}`);
   const other = OTHER_KEYS.filter((k) => f[k]).length;
-  if (other) out.push(other === 1 ? "فلتر تاني" : `${other} فلاتر تانية`);
+  if (other) out.push(other === 1 ? "فلتر آخر" : `${other} فلاتر أخرى`);
   return out;
 }
 

@@ -41,13 +41,13 @@ type Ev = {
 };
 
 const DOC_LABEL: Record<DocType, string> = {
-  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مرتجع بيع", purchase_return: "مرتجع شراء",
+  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مردود بيع", purchase_return: "مردود شراء",
   receipt: "سند قبض", payment: "سند صرف",
 };
 const ACTION_LABEL: Record<string, string> = {
   create: "إنشاء", cancel: "إلغاء", date: "تعديل التاريخ", amount: "تعديل المبلغ / الأصناف", party: "تغيير العميل / المورد",
   annotations: "تعديل المستلم / الملاحظات", method: "تغيير طريقة الدفع",
-  payment_add: "إضافة دفعة", payment_void: "إلغاء دفعة", payment_move: "نقل دفعة لتاريخ تاني",
+  payment_add: "إضافة دفعة", payment_void: "إلغاء دفعة", payment_move: "نقل دفعة لتاريخ آخر",
 };
 const ACTION_TONE: Record<string, string> = {
   create: "bg-success/15 text-success", cancel: "bg-destructive/15 text-destructive", payment_void: "bg-destructive/15 text-destructive",
@@ -55,8 +55,8 @@ const ACTION_TONE: Record<string, string> = {
 };
 const FIELD_LABEL: Record<string, string> = {
   invoice_date: "تاريخ المستند", voucher_date: "تاريخ السند", total: "الإجمالي", subtotal: "قبل الخصم", discount_amount: "الخصم",
-  vat_amount: "الضريبة", total_cost: "الإجمالي", total_extra_costs: "مصاريف إضافية", total_refund: "قيمة المرتجع",
-  total_amount: "الإجمالي", amount: "المبلغ", fee_amount: "العمولة", refund_cash_amount: "رد كاش", refund_transfer_amount: "رد تحويل",
+  vat_amount: "الضريبة", total_cost: "الإجمالي", total_extra_costs: "مصاريف إضافية", total_refund: "قيمة المردود",
+  total_amount: "الإجمالي", amount: "المبلغ", fee_amount: "العمولة", refund_cash_amount: "رد نقدي", refund_transfer_amount: "رد تحويل",
   refund_balance_amount: "على الحساب", contact_id: "العميل / المورد", invoice_id: "الفاتورة", party_id: "الجهة", party_name: "اسم الجهة",
   recipient_name: "المستلم", received_by: "المستلم", notes: "الملاحظات", description: "البيان", reason: "السبب",
   payment_method: "طريقة الدفع", status: "الحالة", payment: "الدفعة", payment_date: "تاريخ الدفعة",
@@ -306,12 +306,12 @@ export default function DocumentLog({ embedded }: { embedded?: boolean } = {}) {
         </span>
       );
     } },
-    { key: "cash", header: "كاش", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).cash) },
+    { key: "cash", header: "نقدي", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).cash) },
     { key: "instapay", header: "انستاباي", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).instapay) },
     { key: "wallet", header: "محفظة", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).wallet) },
     { key: "bank", header: "بنكي", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).bank) },
     { key: "account", header: "من / على الحساب", align: "center", className: "min-w-[100px]", numeric: true, render: (e: Ev) => cell(money(e).account) },
-    { key: "other", header: "من مرتجع", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).other) },
+    { key: "other", header: "من مردود", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).other) },
     { key: "status", header: "الحالة", align: "center", className: "min-w-[70px]", render: (e: Ev) => e.snapshot?.status === "cancelled" ? <span className="font-semibold text-destructive">ملغي</span> : "نشط" },
     { key: "recipient", header: "المستلم", align: "center", className: "min-w-[110px]", render: (e: Ev) => text(e.snapshot?.recipient) },
     { key: "notes", header: "الملاحظات", align: "center", className: "min-w-[140px]", render: (e: Ev) => text(e.snapshot?.notes) },
@@ -353,7 +353,7 @@ export default function DocumentLog({ embedded }: { embedded?: boolean } = {}) {
     <ConditionalLayout variant="admin" embedded={embedded}>
       <PageHeader
         title="سجل المستندات"
-        subtitle={`${shownTotal.toLocaleString("en-US")} عملية — كل خطوة على فواتير البيع والشراء والمرتجعات وسندات القبض والصرف، باللي عملها ووقتها الفعلي. اضغط على أي صف تشوف قبل وبعد.`}
+        subtitle={`${shownTotal.toLocaleString("en-US")} عملية — كل خطوة على فواتير البيع والشراء والمردودات وسندات القبض والصرف، باللي عملها ووقتها الفعلي. اضغط على أي صف ترى قبل وبعد.`}
         actions={<div className="flex gap-2">
           <Button variant="outline" onClick={exportAll}><FileSpreadsheet className="w-4 h-4 ml-1" /> تصدير Excel</Button>
           {isOwner && <PurgeDocumentLogButton />}
@@ -395,12 +395,12 @@ export default function DocumentLog({ embedded }: { embedded?: boolean } = {}) {
             </Select>
           </div>
           <div><Label className="text-xs">من يوم</Label><Input type="date" className="h-9" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-          <div><Label className="text-xs">لحد يوم</Label><Input type="date" className="h-9" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+          <div><Label className="text-xs">حتى يوم</Label><Input type="date" className="h-9" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         </div>
         {hasFilters && <Button size="sm" variant="ghost" className="h-7 gap-1" onClick={clear}><X className="h-3.5 w-3.5" />مسح الفلاتر</Button>}
         <p className="text-[11px] text-muted-foreground">
-          الفترة على وقت العملية الفعلي (مش تاريخ المستند). المدفوع والمتبقي وطريقة الدفع للفواتير محسوبين لحد آخر يوم العملية؛ «التصنيف» هو تصنيف الفاتورة النهارده.
-          العمليات قبل تشغيل السجل اتجمعت من السجل القديم والمستندات نفسها، فممكن يكون ناقصها اسم المستخدم.
+          الفترة على وقت العملية الفعلي (لا تاريخ المستند). المدفوع والمتبقي وطريقة الدفع للفواتير محسوبين حتى آخر يوم العملية؛ «التصنيف» هو تصنيف الفاتورة اليوم.
+          العمليات قبل تشغيل السجل تم جمعها من السجل القديم والمستندات نفسها، فممكن يكون ناقصها اسم المستخدم.
         </p>
       </div></PermCard>
 
@@ -413,7 +413,7 @@ export default function DocumentLog({ embedded }: { embedded?: boolean } = {}) {
         getRowKey={(e: Ev) => e.id}
         onRowClick={(e: Ev) => setOpen(e)}
         minTableWidth="2300px"
-        empty="مفيش عمليات بالفلاتر دي"
+        empty="لا توجد عمليات بالفلاتر هذه"
       />
       <NumberedPagination page={page} pageCount={Math.max(1, Math.ceil(shownTotal / PAGE))} disabled={loading} onChange={setPage} />
 
@@ -435,7 +435,7 @@ export default function DocumentLog({ embedded }: { embedded?: boolean } = {}) {
                     {Object.entries(open.changes).map(([f, c]) => (
                       <tr key={f} className="border-b last:border-0">
                         <td className="py-1.5 font-semibold">{FIELD_LABEL[f] ?? f}</td>
-                        <td className="py-1.5 text-center text-destructive">{f === "contact_id" || f === "invoice_id" || f === "party_id" ? (c?.old ? "جهة تانية" : "—") : fmtVal(f, c?.old)}</td>
+                        <td className="py-1.5 text-center text-destructive">{f === "contact_id" || f === "invoice_id" || f === "party_id" ? (c?.old ? "جهة أخرى" : "—") : fmtVal(f, c?.old)}</td>
                         <td className="py-1.5 text-center text-success">{f === "contact_id" || f === "invoice_id" || f === "party_id" ? (open.snapshot?.party_name ?? "—") : fmtVal(f, c?.new)}</td>
                       </tr>
                     ))}
@@ -480,9 +480,9 @@ function PurgeDocumentLogButton() {
           <DialogHeader>
             <DialogTitle>مسح سجل المستندات كله</DialogTitle>
             <DialogDescription>
-              السجل ده بيقول مين عمل إيه وإمتى في كل فاتورة ومرتجع وسند (قبل ← بعد). بعد المسح التاريخ ده بيروح ومابيرجعش،
-              وتقرير «نشاط اليوم» للأيام اللي فاتت هيبقى فاضي. الفواتير والسندات والخزن والأرصدة نفسها مابتتأثرش.
-              صدّر Excel الأول لو عاوز نسخة. اكتب كلمة «مسح» للتأكيد.
+              هذا السجل يقول مين عمل ماذا وإمتى في كل فاتورة ومردود وسند (قبل ← بعد). بعد المسح هذا التاريخ يذهب ومابيرجعش،
+وسيصبح تقرير «نشاط اليوم» للأيام السابقة فارغاً. ولا تتأثر الفواتير ولا السندات ولا الخزن ولا الأرصدة نفسها.
+              صدّر Excel الأول لو تريد نسخة. اكتب كلمة «مسح» للتأكيد.
             </DialogDescription>
           </DialogHeader>
           <Input value={word} onChange={(e) => setWord(e.target.value)} placeholder="مسح" aria-label="كلمة التأكيد" />
@@ -493,7 +493,7 @@ function PurgeDocumentLogButton() {
               try {
                 const { data, error } = await (supabase.rpc as any)("purge_document_log", { p_confirm: word.trim() });
                 if (error) throw error;
-                toast.success(`اتمسح ${data?.rows ?? ""} سطر — المساحة اللي رجعت ${data?.freed ?? ""}`);
+                toast.success(`تم حذف ${data?.rows ?? ""} سطر — المساحة التي عادت ${data?.freed ?? ""}`);
                 setOpen(false);
                 setTimeout(() => window.location.reload(), 800);
               } catch (e: any) { toast.error(rpcErrorText(e)); } finally { setBusy(false); }

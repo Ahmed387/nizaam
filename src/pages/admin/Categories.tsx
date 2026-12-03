@@ -64,13 +64,13 @@ export default function Categories({ embedded }: { embedded?: boolean } = {}) {
     if (!form.name.trim()) return toast.error("الاسم مطلوب");
     if (editing) {
       const { error } = await supabase.from("categories").update({ name: form.name.trim(), parent_id: form.parent_id || null }).eq("id", editing.id);
-      if (error) return toast.error(error.message.includes("categories_unique_name_per_parent") ? "الاسم ده موجود بالفعل تحت نفس التصنيف" : error.message);
+      if (error) return toast.error(error.message.includes("categories_unique_name_per_parent") ? "هذا الاسم موجود بالفعل تحت نفس التصنيف" : error.message);
       toast.success("تم التعديل");
     } else {
       const siblings = cats.filter((c) => (c.parent_id ?? null) === (form.parent_id || null));
       const nextOrder = siblings.reduce((m, c) => Math.max(m, c.sort_order ?? 0), 0) + 1;
       const { error } = await supabase.from("categories").insert({ name: form.name.trim(), parent_id: form.parent_id || null, sort_order: nextOrder } as any);
-      if (error) return toast.error(error.message.includes("categories_unique_name_per_parent") ? "الاسم ده موجود بالفعل تحت نفس التصنيف" : error.message);
+      if (error) return toast.error(error.message.includes("categories_unique_name_per_parent") ? "هذا الاسم موجود بالفعل تحت نفس التصنيف" : error.message);
       toast.success("تمت الإضافة");
     }
     setOpen(false); setEditing(null); setForm({ name: "", parent_id: "" }); load();
@@ -78,10 +78,10 @@ export default function Categories({ embedded }: { embedded?: boolean } = {}) {
 
   const remove = async (c: any) => {
     const kids = cats.filter((x) => x.parent_id === c.id).length;
-    if (kids > 0) return toast.error(`مينفعش تمسح "${c.name}" لأن تحته ${kids} تصنيف فرعي — امسحهم الأول`);
+    if (kids > 0) return toast.error(`لا يمكن حذف "${c.name}" لأن تحته ${kids} تصنيفاً فرعياً — احذفها أولاً`);
     const { count } = await supabase.from("products").select("id", { head: true, count: "exact" }).eq("category_id", c.id);
-    if ((count ?? 0) > 0) return toast.error(`مينفعش تمسح "${c.name}" لأن فيه ${count} منتج مربوط بيه`);
-    if (!(await confirmAlert({ title: `تمسح تصنيف "${c.name}"؟`, description: "الخطوة دي مش هتترجع تاني — متأكد؟", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if ((count ?? 0) > 0) return toast.error(`لا يمكن حذف "${c.name}" لأنه مرتبط بـ ${count} منتج`);
+    if (!(await confirmAlert({ title: `تمسح تصنيف "${c.name}"؟`, description: "لا يمكن التراجع عن هذه الخطوة — هل أنت متأكد؟", confirmLabel: "نعم، امسح", cancelLabel: "لا، اتركها", tone: "danger" }))) return;
     const { error } = await supabase.from("categories").delete().eq("id", c.id);
     if (error) return toast.error(error.message.replace(/^.*?:\s*/, ""));
     toast.success("تم الحذف");
@@ -121,12 +121,12 @@ export default function Categories({ embedded }: { embedded?: boolean } = {}) {
       />
 
       <div className="rounded-lg border border-primary/25 bg-primary/5 p-4 mb-4 text-sm leading-relaxed">
-        <div className="font-semibold mb-1">إزاي تبني الشجرة؟</div>
+        <div className="font-semibold mb-1">كيف تبني الشجرة؟</div>
         <p className="text-muted-foreground">
-          الشجرة مستويين بس: <b>تصنيف رئيسي</b> وتحته <b>تصنيفات فرعية</b>. اضغط «إضافة تصنيف» وسيب خانة
-          «تصنيف رئيسي» على «— تصنيف رئيسي —» علشان تعمل الرئيسي (مثال: <b>تكييفات</b>)، وبعدين ضيف تاني
-          واختار «تكييفات» كأب علشان تعمل الفرعي (<b>سبليت</b> / <b>شباك</b>). التصنيفات دي مشتركة بين كل الفروع —
-          بتتعرّف مرة واحدة للشركة كلها.
+          الشجرة مستويين فقط: <b>تصنيف رئيسي</b> وتحته <b>تصنيفات فرعية</b>. اضغط «إضافة تصنيف» وسيب خانة
+          «تصنيف رئيسي» على «— تصنيف رئيسي —» لأن تعمل الرئيسي (مثال: <b>تكييفات</b>)، وبعدين ضيف مرة أخرى
+          واختار «تكييفات» كأب لأن تعمل الفرعي (<b>سبليت</b> / <b>شباك</b>). هذه التصنيفات مشتركة بين كل الفروع —
+تُعرَّف مرة واحدة للشركة كلها.
         </p>
       </div>
 

@@ -37,7 +37,7 @@ export function VesselAccountSelect({ method, value, onChange, placeholder, clas
   const current = accounts.find((a) => accountKey(a.account_number) === k);
   return (
     <Select disabled={disabled} value={current?.account_number ?? ""} onValueChange={onChange}>
-      <SelectTrigger className={className}><SelectValue placeholder="اختار الحساب" /></SelectTrigger>
+      <SelectTrigger className={className}><SelectValue placeholder="اختر الحساب" /></SelectTrigger>
       <SelectContent>
         {accounts.map((a) => {
           const u = usage.find((x) => x.id === a.id);

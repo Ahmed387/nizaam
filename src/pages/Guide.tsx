@@ -60,7 +60,7 @@ const GO_LIVE_STEPS: GoLiveStep[] = [
     key: "go-live-3",
     title: "تمويل الفروع النقدية",
     description:
-      "لا تقم بعمل تحويل عادي. استخدم هذه الشاشة لتوزيع جزء من رأس مال الشركاء كـ \"عهدة تشغيلية\" لخزن الفروع لبدء العمل.",
+      "لا تقم بعمل تحويل بشكل طبيعي. استخدم هذه الشاشة لتوزيع جزء من رأس مال الشركاء كـ \"عهدة تشغيلية\" لخزن الفروع لبدء العمل.",
     icon: HandCoins,
     actions: [{ label: "توزيع العهد على الفروع", to: "/admin/accounting/branch-capital" }],
   },
@@ -133,11 +133,11 @@ export default function Guide() {
               className="gap-2"
               onClick={async () => {
                 await resetProgress();
-                toast.success("رجعنا من الأول — يلا بينا");
+                toast.success("عدنا من البداية — هيا بنا");
               }}
             >
               <RotateCcw className="w-4 h-4" />
-              ابدأ من هنا تاني
+              ابدأ من هنا مرة أخرى
             </Button>
             <Button
               variant="outline"
@@ -180,7 +180,7 @@ export default function Guide() {
                   </span>
                 </div>
                 <p className="text-muted-foreground text-sm mt-1.5 leading-relaxed max-w-3xl">
-                  قائمة مهام متسلسلة بتحضّر النظام للتشغيل الفعلي. أكمل الـ 5 خطوات بالترتيب، وكل خطوة فيها زرار يوديك للشاشة المعنية على طول.
+                  قائمة مهام متسلسلة بتحضّر النظام للتشغيل الفعلي. أكمل الـ 5 خطوات بالترتيب، وكل خطوة فيها زر يوديك للشاشة المعنية مباشرة.
                 </p>
               </div>
               <div className="shrink-0 text-center md:text-right">
@@ -293,7 +293,7 @@ export default function Guide() {
                           onClick={() => toggleStep(step.key)}
                         >
                           <Check className="w-4 h-4" />
-                          {isDone ? "رجّعها مش جاهزة" : "أكملت الخطوة دي"}
+                          {isDone ? "أعدها غير جاهزة" : "أكملت هذه الخطوة"}
                         </Button>
                       )}
                     </div>
@@ -313,7 +313,7 @@ export default function Guide() {
               </div>
               <h2 className="text-xl md:text-2xl font-extrabold mt-4">النظام جاهز للإطلاق الفعلي! 🎉</h2>
               <p className="text-sm text-muted-foreground mt-2 max-w-2xl mx-auto leading-relaxed">
-                أكملت كل خطوات الإطلاق الخمس. الأرصدة الافتتاحية، رأس المال، العهد، الفروع، والمستخدمين كلهم جهزين. ممكن تبدأ العمليات اليومية دلوقتي.
+أكملت كل خطوات الإطلاق الخمس. الأرصدة الافتتاحية ورأس المال والعهد والفروع والمستخدمون كلها جاهزة. يمكنك بدء العمليات اليومية الآن.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 mt-5">
                 <Button onClick={() => nav("/admin/dashboard")}>

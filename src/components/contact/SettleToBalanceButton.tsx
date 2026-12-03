@@ -77,16 +77,16 @@ export function SettleToBalanceDialog({ contactId, contactName, side, sides, def
 
   const branchName = (id: string) => (info ?? []).find((b) => b.branch_id === id)?.branch ?? "—";
   const sideWords = (s: SettleSide, positive: boolean) =>
-    s === "customer" ? (positive ? "عليه" : "ليه عندنا") : (positive ? "علينا ليه" : "عليه لينا");
+    s === "customer" ? (positive ? "عليه" : "له لدينا") : (positive ? "علينا له" : "عليه لنا");
 
   const save = async () => {
     const problem = toBalanceProblem({ branchId, net, target: sendTarget, date, reason }, cairoTodayDay());
     if (problem) return toast.error(problem);
-    if (flips && !flip) return toast.error("الرصيد اللي كتبته في الناحية التانية — اختار: صفّر بس ولا كمّل ويقلب");
+    if (flips && !flip) return toast.error("الرصيد الذي كتبته في الناحية الأخرى — اختر: التصفير فقط أو المتابعة مع عكس الرصيد");
     setBusy(true);
     try {
       const r = await settleContactToBalance(contactId, { branchId: branchId!, side: sd, target: sendTarget, date, reason }, flips && flip === "flip");
-      toast.success(`اتسجلت التسوية ${r?.settlement_number ?? ""} — ${r?.result === "gain" ? "ربح" : "خسارة"} ${formatEGP(r?.amount ?? 0)}`);
+      toast.success(`تم تسجيل التسوية ${r?.settlement_number ?? ""} — ${r?.result === "gain" ? "ربح" : "خسارة"} ${formatEGP(r?.amount ?? 0)}`);
       setAmount(""); setReason(""); setOtherSide(false);
       load(); onDone?.();
     } catch (e: any) {
@@ -102,7 +102,7 @@ export function SettleToBalanceDialog({ contactId, contactName, side, sides, def
         <DialogHeader>
           <DialogTitle>تسوية رصيد {contactName} برصيد متفق عليه</DialogTitle>
           <DialogDescription>
-            اكتب الرصيد اللي اتفقتوا عليه. الفرق بيتسجل ربح أو خسارة في شهر التسوية. مفيش فلوس بتدخل أو تطلع من أي خزنة.
+            اكتب الرصيد الذي اتفقتم عليه. الفرق يتم تسجيله ربح أو خسارة في شهر التسوية. لا توجد أموال تدخل أو تخرج من أي خزينة.
           </DialogDescription>
         </DialogHeader>
 
@@ -120,19 +120,19 @@ export function SettleToBalanceDialog({ contactId, contactName, side, sides, def
           {info === null ? <div className="text-muted-foreground">بيحمّل الرصيد…</div>
             : withBal.length === 0 ? (
               <div className="rounded-md border border-dashed p-3 text-center text-muted-foreground" data-testid="stb-empty">
-                مفيش رصيد على حساب ال{sd === "customer" ? "عميل" : "مورد"} في أي فرع — مفيش حاجة تتسوّى.
+                لا يوجد رصيد على حساب ال{sd === "customer" ? "عميل" : "مورد"} في أي فرع — لا شيء تتسوّى.
               </div>
             ) : (
               <>
                 <div>
-                  <Label>الفرع (اللي ليه فيه رصيد بس)</Label>
+                  <Label>الفرع (ما له فيه رصيد فقط)</Label>
                   <div className="mt-1">
                     <BranchBalancePick prefix="stb" value={branchId} onPick={setBranchId} text={(n) => balanceText(sd, n)}
                       items={withBal.map((b) => ({ id: b.branch_id, name: b.branch, net: Number(b[sd]) }))} />
                   </div>
                 </div>
                 <div>
-                  <Label>الرصيد اللي اتفقتوا عليه</Label>
+                  <Label>الرصيد الذي اتفقتم عليه</Label>
                   <div className="mt-1 flex gap-2">
                     <Input type="number" inputMode="decimal" min={0} data-testid="stb-target" value={amount} placeholder={String(Math.abs(net))}
                       onChange={(e) => setAmount(e.target.value)} />
@@ -151,10 +151,10 @@ export function SettleToBalanceDialog({ contactId, contactName, side, sides, def
                 </div>
                 {flips && (
                   <div className="rounded-md border border-warning/50 bg-warning/5 p-2 space-y-2" data-testid="stb-flip">
-                    <div className="font-semibold">الرصيد اللي كتبته في الناحية التانية من رصيده ({balanceText(sd, net)}) — انت تقرر:</div>
+                    <div className="font-semibold">الرصيد الذي كتبته في الناحية الأخرى من رصيده ({balanceText(sd, net)}) — أنت تقرر:</div>
                     <ChoiceCards prefix="stb-flip" value={flip} onPick={setFlip} options={[
-                      { value: "zero", title: "صفّر بس", note: `الفرق ${formatEGP(Math.abs(net))} ويبقى رصيده صفر.` },
-                      { value: "flip", title: "كمّل ويقلب", note: `يبقى رصيده ${balanceText(sd, target)} — الفرق ${formatEGP(res?.amount ?? 0)}.` },
+                      { value: "zero", title: "التصفير فقط", note: `الفرق ${formatEGP(Math.abs(net))} ويصبح رصيده صفراً.` },
+                      { value: "flip", title: "المتابعة مع عكس الرصيد", note: `يصبح رصيده ${balanceText(sd, target)} — الفرق ${formatEGP(res?.amount ?? 0)}.` },
                     ]} />
                   </div>
                 )}

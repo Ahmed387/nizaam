@@ -242,10 +242,10 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
                         </div>
                         <div className="grid sm:grid-cols-2 gap-2">
                           <div>
-                            <Label className="text-xs">حسابنا اللي اتحول منه *</Label>
+                            <Label className="text-xs">حسابنا الذي تم تحويله منه *</Label>
                             <VesselAccountSelect sending method={sp.method} className="mt-1 h-9" value={sp.transfer_from_account}
                                                  onChange={(v) => updateSplit(sp.id, { transfer_from_account: v })}
-                                                 placeholder="حسابنا اللي اتحول منه" />
+                                                 placeholder="حسابنا الذي تم تحويله منه" />
                           </div>
                           <div>
                             <Label className="text-xs">{methodReceiverLabel(sp.method)}</Label>

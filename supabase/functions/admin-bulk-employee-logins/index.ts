@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
     const { data: roles } = await admin.from('user_roles').select('role').eq('user_id', callerId);
     const rolesList = (roles ?? []).map((r: any) => r.role);
     if (!rolesList.some((r: string) => ['admin', 'owner', 'super_admin'].includes(r))) {
-      return json({ error: 'الصلاحية دي للأونر / المدير بس' }, 403);
+      return json({ error: 'هذه الصلاحية للأونر / المدير فقط' }, 403);
     }
 
     const { data: callerProfile } = await admin
@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
     } = body ?? {};
 
     if (mode === 'fixed' && String(fixed_password).length < 6) {
-      return json({ error: 'كلمة المرور الافتراضية لازم 6 حروف على الأقل' }, 400);
+      return json({ error: 'كلمة المرور الافتراضية يجب 6 حروف على الأقل' }, 400);
     }
 
     let q = admin.from('employees')
@@ -98,24 +98,24 @@ Deno.serve(async (req) => {
       const email = String(e.email ?? '').trim().toLowerCase();
 
       if (e.has_system_access === false) {
-        results.push({ id: e.id, name, email, status: 'skipped', reason: 'الموظف ده مش بيدخل النظام' });
+        results.push({ id: e.id, name, email, status: 'skipped', reason: 'هذا الموظف لا يدخل النظام' });
         continue;
       }
       if (!email) {
-        results.push({ id: e.id, name, email: '', status: 'skipped', reason: 'مفيش إيميل — ضيفه الأول' });
+        results.push({ id: e.id, name, email: '', status: 'skipped', reason: 'لا يوجد بريد إلكتروني — ضيفه أولاً' });
         continue;
       }
       if (e.user_id) {
-        results.push({ id: e.id, name, email, status: 'skipped', reason: 'عنده حساب دخول بالفعل' });
+        results.push({ id: e.id, name, email, status: 'skipped', reason: 'لديه حساب دخول بالفعل' });
         continue;
       }
 
       if ((seen.get(email) ?? 0) > 1) {
-        results.push({ id: e.id, name, email, status: 'failed', reason: 'نفس الإيميل مكتوب لأكتر من موظف — اكتب لكل واحد إيميل مختلف' });
+        results.push({ id: e.id, name, email, status: 'failed', reason: 'نفس البريد الإلكتروني مكتوب لأكتر من موظف — اكتب لكل واحد بريد إلكتروني مختلف' });
         continue;
       }
       if (await accountExists(email)) {
-        results.push({ id: e.id, name, email, status: 'failed', reason: 'الإيميل ده عنده حساب دخول بالفعل — استخدم إيميل تاني' });
+        results.push({ id: e.id, name, email, status: 'failed', reason: 'هذا البريد الإلكتروني لديه حساب دخول بالفعل — استخدم بريد إلكتروني آخر' });
         continue;
       }
 
@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
         const exists = await accountExists(email);
         results.push({
           id: e.id, name, email, status: 'failed',
-          reason: exists ? 'الإيميل ده عنده حساب دخول بالفعل — استخدم إيميل تاني' : (created.error?.message ?? 'فشل إنشاء الحساب'),
+          reason: exists ? 'هذا البريد الإلكتروني لديه حساب دخول بالفعل — استخدم بريد إلكتروني آخر' : (created.error?.message ?? 'فشل إنشاء الحساب'),
         });
         continue;
       }

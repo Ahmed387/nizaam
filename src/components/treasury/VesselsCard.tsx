@@ -69,7 +69,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   const labels = useMemo(() => Object.fromEntries(methods.map((m) => [m.value, m.label])), [methods]);
   const feeRate = (m: string) => {
     const o = methods.find((x) => x.value === m);
-    if (!o || !o.fee_value) return "مفيش عمولة متسجلة";
+    if (!o || !o.fee_value) return "لا توجد عمولة مسجَّلة";
     return o.fee_type === "percentage" ? `${o.fee_value}% من المبلغ` : `${formatEGP(o.fee_value)} ثابت للعملية`;
   };
   const lastShown = useRef<Set<string>>(new Set());
@@ -89,15 +89,15 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   /** every vessel (open or not) and every account with its limits — for Excel and PDF of the card */
   const exportData = () => {
     const vessels = allShown.map((v) => ({
-      "الوعاء": v.label.replace(/^حركة\s+/, ""), "الرصيد دلوقتي": v.balance, "دخل الفترة": v.income, "خرج الفترة": v.expense, "صافي الفترة": v.net, "العمولة": v.fee, "عدد عمليات العمولة": v.feeCount,
+      "الوعاء": v.label.replace(/^حركة\s+/, ""), "الرصيد الآن": v.balance, "دخل الفترة": v.income, "خرج الفترة": v.expense, "صافي الفترة": v.net, "العمولة": v.fee, "عدد عمليات العمولة": v.feeCount,
     }));
-    vessels.push({ "الوعاء": "مجموع كل الأوعية", "الرصيد دلوقتي": total.balance, "دخل الفترة": total.income, "خرج الفترة": total.expense, "صافي الفترة": total.net, "العمولة": total.fee, "عدد عمليات العمولة": 0 });
+    vessels.push({ "الوعاء": "مجموع كل الأوعية", "الرصيد الآن": total.balance, "دخل الفترة": total.income, "خرج الفترة": total.expense, "صافي الفترة": total.net, "العمولة": total.fee, "عدد عمليات العمولة": 0 });
     const accs = allShown.flatMap((v) => accounts.filter((a) => a.payment_method === v.method && a.holder_name).map((r) => {
       const u = r.vessel_account_id ? usageById.get(r.vessel_account_id) : undefined;
       return {
         "الوعاء": v.label.replace(/^حركة\s+/, ""), "صاحب الحساب": r.holder_name ?? "", "الرقم": r.account_number ?? "", "الرصيد": Number(r.balance),
-        "الليميت اليومي": u?.daily_limit ?? "", "اتبعت النهارده": u ? Number(u.sent_today) : "", "الليميت الشهري": u?.monthly_limit ?? "", "اتبعت الشهر ده": u ? Number(u.sent_month) : "",
-        "المتاح دلوقتي": u ? (allowedNow(u) ?? "مفتوح") : "", "حالة الحساب": r.is_active ? "شغّال" : "موقوف",
+        "الليميت اليومي": u?.daily_limit ?? "", "المُرسل اليوم": u ? Number(u.sent_today) : "", "الليميت الشهري": u?.monthly_limit ?? "", "المُرسل هذا الشهر": u ? Number(u.sent_month) : "",
+        "المتاح الآن": u ? (allowedNow(u) ?? "مفتوح") : "", "حالة الحساب": r.is_active ? "نشط" : "موقوف",
       };
     }));
     return { vessels, accs };
@@ -120,10 +120,10 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <Wallet className="w-5 h-5 text-primary" />
         <h3 className="font-extrabold">الأوعية</h3>
-        <span className="text-xs text-muted-foreground">الرصيد دلوقتي، وحركة وعمولات الفترة اللي في الفلتر</span>
+        <span className="text-xs text-muted-foreground">الرصيد الآن، وحركة وعمولات الفترة التي في الفلتر</span>
         {others > 0 && (
           <button type="button" aria-expanded={allOpen} data-testid="vessels-toggle-all" onClick={() => setAllOpen((v) => !v)}
-            title={allOpen ? "اقفل باقي الأوعية" : "افتح باقي الأوعية"}
+            title={allOpen ? "أغلق باقي الأوعية" : "افتح باقي الأوعية"}
             className="ms-auto inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted">
             {allOpen ? "إخفاء الباقي" : `باقي الأوعية (${others})`}
             <ChevronDown className={`w-4 h-4 transition-transform ${allOpen ? "rotate-180" : ""}`} />
@@ -144,7 +144,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
           <thead>
             <tr className="border-b border-border text-xs text-muted-foreground">
               <th className="px-2 py-2 text-start font-semibold">الوعاء</th>
-              <th className="px-2 py-2 font-semibold">الرصيد دلوقتي</th>
+              <th className="px-2 py-2 font-semibold">الرصيد الآن</th>
               <th className="px-2 py-2 font-semibold">دخل (+)</th>
               <th className="px-2 py-2 font-semibold">خرج (−)</th>
               <th className="px-2 py-2 font-semibold">صافي الفترة</th>
@@ -153,7 +153,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
           </thead>
           <tbody>
             {rows.length === 0 && (
-              <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">{loading ? "جاري التحميل…" : "مفيش ولا وعاء عليه رصيد أو حركة"}</td></tr>
+              <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">{loading ? "جاري التحميل…" : "لا يوجد وعاء عليه رصيد أو حركة"}</td></tr>
             )}
             {rows.map((v) => {
               const list = accounts.filter((a) => a.payment_method === v.method && a.holder_name);
@@ -165,30 +165,30 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                   <tr className={`border-b border-border ${pick ? "cursor-pointer hover:bg-primary/5" : ""}`} data-testid={`card-channel-${v.method}`}
                     role={pick ? "button" : undefined} tabIndex={pick ? 0 : undefined} onClick={pick}
                     onKeyDown={pick ? (e) => { if (e.key === "Enter") pick(); } : undefined}
-                    title={`${v.meaning ?? `اللي دخل وطلع من ${name} في الفترة دي`} — اضغط تشوف حركاته`}>
+                    title={`${v.meaning ?? `ما دخل وطلع من ${name} في هذه الفترة`} — اضغط ترى حركاته`}>
                     <td className="px-2 py-2.5 font-semibold">
                       <span className="flex items-center gap-1.5">
                         {list.length > 0 ? (
                           <button type="button" aria-expanded={isOpen} data-testid={`vessel-toggle-${v.method}`} onClick={(e) => { stop(e); toggle(v.method); }}
-                            title={isOpen ? "اقفل الحسابات" : "افتح وشوف الأرقام اللي جوّا الوعاء ده"} className="rounded p-0.5 hover:bg-muted">
+                            title={isOpen ? "أغلق الحسابات" : "افتح لعرض الأرقام التي داخل هذا الوعاء"} className="rounded p-0.5 hover:bg-muted">
                             <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? "" : "rotate-90"}`} />
                           </button>
                         ) : <span className="w-5" />}
                         {name}
                         {list.length > 0 && <span className="text-xs font-normal text-muted-foreground">({list.length} حساب)</span>}
                         <span onClick={stop}><MetricHint label={`شرح ${name}`}
-                          meaning={v.meaning ?? `«${name}»: رصيده دلوقتي، واللي دخل وطلع منه في الفترة اللي فوق، وعمولاته.`}
-                          source="حركات خزنة الفرع اللي طريقة دفعها الوعاء ده، وحسابات الوعاء، وسطور العمولة."
-                          formula="صافي الفترة = دخل − خرج — الرصيد دلوقتي من أول يوم ومش بيتغير بالفلتر" /></span>
+                          meaning={v.meaning ?? `«${name}»: رصيده الآن، وما دخل وخرج منه في الفترة المحددة أعلاه، وعمولاته.`}
+                          source="حركات خزينة الفرع الذي طريقة دفعها هذا الوعاء، وحسابات الوعاء، وسطور العمولة."
+                          formula="صافي الفترة = المقبوضات − المدفوعات — أما الرصيد فمن أول يوم ولا يتغير بالفلتر" /></span>
                       </span>
                       {!isOpen && list.length > 0 && (() => {
                         const sm = limitSummary(list.map((r) => usageById.get(r.vessel_account_id ?? "")).filter((x): x is AccountUsage => !!x));
                         if (!sm.count || (sm.todayPct == null && sm.monthPct == null && sm.left == null)) return null;
                         return (
                           <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-normal" data-testid={`vessel-limits-${v.method}`}>
-                            <MiniBar pct={sm.todayPct} label="النهارده" />
+                            <MiniBar pct={sm.todayPct} label="اليوم" />
                             <MiniBar pct={sm.monthPct} label="الشهر" />
-                            <span className="text-[11px] text-muted-foreground">المتاح تبعته: <b className="tabular-nums text-foreground">{sm.open ? "فيه رقم مفتوح" : formatEGP(sm.left ?? 0)}</b></span>
+                            <span className="text-[11px] text-muted-foreground">المتاح للإرسال: <b className="tabular-nums text-foreground">{sm.open ? "يوجد رقم مفتوح" : formatEGP(sm.left ?? 0)}</b></span>
                           </span>
                         );
                       })()}
@@ -242,8 +242,8 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
         </PermTable>
       </div>
       <p className="mt-2 text-[11px] text-muted-foreground" data-testid="vessels-hidden-note">
-        {expanded && hidden > 0 && `${hidden} ${hidden === 1 ? "وعاء مش ظاهر" : "أوعية مش ظاهرة"} عشان مفيهاش رصيد ولا حركة ولا عمولة — هتظهر لوحدها أول ما يبقى فيها رقم. `}
-        الرصيد هنا للفرع ده بس، والليميت على مستوى الشركة كلها لأن الحساب واحد. العمولة بيكتبها اللي بيعمل العملية، والكاش ملوش عمولة.
+        {expanded && hidden > 0 && `${hidden} ${hidden === 1 ? "وعاء غير ظاهر" : "أوعية غير ظاهرة"} لأنه لا يوجد فيها رصيد ولا حركة ولا عمولة — ستظهر تلقائيًا بمجرد أن يكون فيها رقم. `}
+        الرصيد هنا لهذا الفرع فقط، والحد على مستوى الشركة كلها لأن الحساب واحد. يكتب العمولةَ من يُجري العملية، والنقد ليس له عمولة.
       </p>
       <VesselAccountsPdfDialog open={pdfOpen} onOpenChange={setPdfOpen} usage={usage} labels={labels} />
     </div></PermCard>

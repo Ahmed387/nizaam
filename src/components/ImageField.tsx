@@ -105,7 +105,7 @@ export function ImageField({
     try {
       if (deferDelete) {
         onPendingDelete?.([target]);
-        toast.success("هيتم حذف الصورة عند حفظ التعديلات");
+        toast.success("سيتم حذف الصورة عند حفظ التعديلات");
       } else {
         remover ? await remover(target) : await removeStorageFile(bucket, target);
         toast.success("تم حذف الصورة نهائياً");

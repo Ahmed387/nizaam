@@ -7,8 +7,8 @@ export type BulkKind = "sale" | "purchase" | "sale_return" | "purchase_return" |
 export const BULK_LABEL: Record<BulkKind, { one: string; many: string }> = {
   sale: { one: "فاتورة بيع", many: "فاتورة" },
   purchase: { one: "فاتورة شراء", many: "فاتورة" },
-  sale_return: { one: "مرتجع بيع", many: "مرتجع" },
-  purchase_return: { one: "مرتجع شراء", many: "مرتجع" },
+  sale_return: { one: "مردود بيع", many: "مردود" },
+  purchase_return: { one: "مردود شراء", many: "مردود" },
   income: { one: "سند قبض", many: "سند" },
   expense: { one: "سند صرف", many: "سند" },
 };
@@ -128,7 +128,7 @@ export async function cancelDoc(k: BulkKind, r: any, reason: string) {
   if (k === "sale_return") res = await supabase.rpc("cancel_sale_return" as any, { _return_id: r.id, _reason: reason });
   else if (k === "purchase_return") res = await supabase.rpc("cancel_purchase_return" as any, { _return_id: r.id, _reason: reason });
   else if (isVoucherKind(k)) res = await supabase.rpc("cancel_voucher" as any, { p_voucher_id: r.id, p_reason: reason });
-  else throw new Error("إلغاء الفواتير بيتعمل واحدة واحدة عشان سؤال الفلوس");
+  else throw new Error("إلغاء الفواتير يتم إنشاؤه واحدة واحدة لأن سؤال الأموال");
   if (res.error) throw res.error;
 }
 

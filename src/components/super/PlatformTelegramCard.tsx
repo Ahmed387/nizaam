@@ -41,7 +41,7 @@ export function PlatformTelegramCard() {
     setBusy("");
     if (error) return toast.error(rpcErrorText(error));
     setToken("");
-    toast.success("اتحفظ المفتاح");
+    toast.success("تم حفظ المفتاح");
     await setup();
   };
 
@@ -51,18 +51,18 @@ export function PlatformTelegramCard() {
         <Send className="w-5 h-5 text-primary" />
         <h3 className="font-bold">بوت تليجرام للتنبيهات</h3>
         {st?.ok_at ? <Badge className="bg-success/15 text-success border-success/30">جاهز — @{st.bot_username}</Badge>
-          : st?.has_token ? <Badge variant="outline">المفتاح متحفظ — محتاج تجهيز</Badge> : <Badge variant="outline">مش متجهز</Badge>}
+          : st?.has_token ? <Badge variant="outline">المفتاح متحفظ — محتاج تجهيز</Badge> : <Badge variant="outline">غير متجهز</Badge>}
         {st && <span className="text-xs text-muted-foreground">شركات مربوطة: {st.linked_companies}</span>}
       </div>
       <p className="text-sm text-muted-foreground">
-        اعمل بوت من <span dir="ltr">@BotFather</span> على تليجرام (أمر <span dir="ltr">/newbot</span>)، انسخ المفتاح اللي بيديهولك
-        والزقه هنا. المفتاح بيتحفظ مشفر ومش بيظهر تاني. بعدها كل صاحب شركة يربط تليجرامه من الإعدادات.
+        أنشئ بوت من <span dir="ltr">@BotFather</span> على تليجرام (أمر <span dir="ltr">/newbot</span>، انسخ المفتاح الذي يعطيه لك
+والصقه هنا. يُحفظ المفتاح مشفّراً ولا يظهر مرة أخرى. بعدها يربط كل صاحب شركة حساب تليجرام الخاص به من الإعدادات.
       </p>
       {st?.last_error && <div className="text-sm text-destructive">آخر محاولة: {st.last_error}</div>}
       <div className="flex gap-2 flex-wrap">
         <Input dir="ltr" type="password" autoComplete="off" className="max-w-md" placeholder="123456789:AA..." value={token} onChange={(e) => setToken(e.target.value)} />
         <Button onClick={save} disabled={!token.trim() || busy !== ""}>{busy === "save" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} حفظ وتجهيز</Button>
-        {st?.has_token && <Button variant="outline" onClick={setup} disabled={busy !== ""}>{busy === "setup" ? <Loader2 className="w-4 h-4 animate-spin" /> : null} جهّز البوت تاني</Button>}
+        {st?.has_token && <Button variant="outline" onClick={setup} disabled={busy !== ""}>{busy === "setup" ? <Loader2 className="w-4 h-4 animate-spin" /> : null} جهّز البوت مرة أخرى</Button>}
       </div>
     </div>
   );

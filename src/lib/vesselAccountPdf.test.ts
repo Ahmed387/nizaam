@@ -25,7 +25,7 @@ describe("vessel account PDF section", () => {
       { id: "a", payment_method: "v", holder_name: "<b>x</b>", account_number: "1", is_active: false,
         daily_limit: null, monthly_limit: null, sent_today: 0, sent_month: 0, balance: 0 }, "v", [], "2026-11-01", "2026-11-02");
     expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");
-    expect(html).toContain("مفيش حركات");
+    expect(html).toContain("لا توجد حركات");
     expect(html).toContain("(موقوف)");
   });
 });

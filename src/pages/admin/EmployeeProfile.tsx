@@ -87,8 +87,8 @@ export default function EmployeeProfile() {
   };
   useEffect(() => { loadAdjustments(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [id]);
   const doCancelAdj = async (a: any) => {
-    if (!(await confirmAlert({ title: `إلغاء ${a.kind === "bonus" ? "البونص" : "الجزاء"}؟`, description: `${formatEGP(a.amount)} — ${a.reason}. هيفضل في السجل «ملغي» ومش هيتحسب في المرتب.`, confirmLabel: "أيوه، ألغِ", cancelLabel: "رجوع", tone: "danger" }))) return;
-    try { await cancelAdjustment(a.id, "إلغاء من صفحة الموظف"); toast.success("اتلغى"); loadAdjustments(); loadPreview(); }
+    if (!(await confirmAlert({ title: `إلغاء ${a.kind === "bonus" ? "البونص" : "الجزاء"}؟`, description: `${formatEGP(a.amount)} — ${a.reason}. سيبقى في السجل «ملغى» ولن يُحتسب في المرتب.`, confirmLabel: "نعم، ألغِ", cancelLabel: "رجوع", tone: "danger" }))) return;
+    try { await cancelAdjustment(a.id, "إلغاء من صفحة الموظف"); toast.success("ملغى"); loadAdjustments(); loadPreview(); }
     catch (e: any) { toast.error(e.message); }
   };
 
@@ -179,7 +179,7 @@ export default function EmployeeProfile() {
     const payErr = payTypeProblem(payEdit.payType, payEdit.dailyWage);
     if (payErr) return toast.error(payErr);
     if (editForm.login_password && (editForm.login_password.length < 8 || !/[A-Za-z]/.test(editForm.login_password) || !/[0-9]/.test(editForm.login_password))) {
-      return toast.error("كلمة المرور لازم تكون 8 أحرف على الأقل وتحتوي على حرف ورقم");
+      return toast.error("كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف ورقم");
     }
     const updatePayload: any = {
       name: editForm.name, job_title: editForm.job_title, phone: editForm.phone || null,
@@ -279,7 +279,7 @@ export default function EmployeeProfile() {
   const submitCreateAccount = async () => {
     if (!acctForm.email || !acctForm.password) return toast.error("أدخل البريد وكلمة المرور");
     if (acctForm.password.length < 8 || !/[A-Za-z]/.test(acctForm.password) || !/[0-9]/.test(acctForm.password)) {
-      return toast.error("كلمة المرور لازم تكون 8 أحرف على الأقل وتحتوي على حرف ورقم");
+      return toast.error("كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف ورقم");
     }
     try {
       const { data, error } = await supabase.functions.invoke("admin-create-employee", {
@@ -475,7 +475,7 @@ export default function EmployeeProfile() {
                 <DailyPendingList employeeId={emp.id} canPay={canPaySalary} onPaid={() => setDailyKey((k) => k + 1)} />
               </div>
               <div>
-                <div className="font-extrabold mb-2">اليوميات اللي اتصرفت</div>
+                <div className="font-extrabold mb-2">اليوميات التي تم صرفها</div>
                 <DailyWagesHistory employeeId={emp.id} canCancel={isAdmin} refreshKey={dailyKey} />
               </div>
             </div>
@@ -483,9 +483,9 @@ export default function EmployeeProfile() {
           {preview && payTypeOf(emp) !== "daily" && (
             <div className="card-elevated p-4 mb-3">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div className="font-extrabold">مرتب الشهر ده ({preview.month}) — من الحضور والسلف</div>
+                <div className="font-extrabold">مرتب هذا الشهر ({preview.month}) — من الحضور والسلف</div>
                 {preview.paid
-                  ? <span className="text-xs font-bold text-success">اتصرف {formatEGP(Number(preview.paid.net_salary))}</span>
+                  ? <span className="text-xs font-bold text-success">تم صرف {formatEGP(Number(preview.paid.net_salary))}</span>
                   : <div className="flex flex-wrap gap-2">
                       <Button variant="outline" onClick={() => setAdjOpen("bonus")} className="gap-1 text-success">+ بونص</Button>
                       <Button variant="outline" onClick={() => setAdjOpen("penalty")} className="gap-1 text-destructive">− جزاء</Button>
@@ -496,7 +496,7 @@ export default function EmployeeProfile() {
                 <div className="rounded-lg bg-surface-2 p-2.5"><div className="text-[11px] text-muted-foreground">الأساسي</div><b className="tabular-nums">{formatEGP(preview.base)}</b></div>
                 <div className="rounded-lg bg-destructive/10 p-2.5"><div className="text-[11px] text-muted-foreground">خصم الغياب ({preview.counts.absent} يوم{preview.counts.half_day + preview.counts.hourly ? ` + ${preview.counts.half_day + preview.counts.hourly} جزئي` : ""})</div><b className="tabular-nums text-destructive">− {formatEGP(preview.attendance_deduction)}</b></div>
                 <div className="rounded-lg bg-info/10 p-2.5"><div className="text-[11px] text-muted-foreground">إجازات (مدفوعة)</div><b className="tabular-nums">{preview.counts.leave} يوم</b></div>
-                <div className="rounded-lg bg-success/10 p-2.5"><div className="text-[11px] text-muted-foreground">بونص − جزاءات متسجلة</div><b className="tabular-nums"><span className="text-success">+{formatEGP(preview.adjustments?.bonus ?? 0)}</span> / <span className="text-destructive">−{formatEGP(preview.adjustments?.penalty ?? 0)}</span></b></div>
+                <div className="rounded-lg bg-success/10 p-2.5"><div className="text-[11px] text-muted-foreground">بونص − جزاءات مسجَّلة</div><b className="tabular-nums"><span className="text-success">+{formatEGP(preview.adjustments?.bonus ?? 0)}</span> / <span className="text-destructive">−{formatEGP(preview.adjustments?.penalty ?? 0)}</span></b></div>
                 <div className="rounded-lg bg-warning/10 p-2.5"><div className="text-[11px] text-muted-foreground">قسط السلف المستحق (رصيد {formatEGP(preview.advance_remaining)})</div><b className="tabular-nums text-warning">− {formatEGP(Math.min(preview.advance_due, preview.attendance_amount))}</b></div>
                 <div className="rounded-lg bg-primary/10 p-2.5"><div className="text-[11px] text-muted-foreground">الصافي المتوقع</div><b className="tabular-nums text-primary">{(() => { const g = preview.attendance_amount + Number(preview.adjustments?.bonus ?? 0) - Number(preview.adjustments?.penalty ?? 0); return formatEGP(g - Math.min(preview.advance_due, Math.max(0, g))); })()}</b></div>
               </div>
@@ -534,7 +534,7 @@ export default function EmployeeProfile() {
 
         <TabsContent value="adjustments" className="mt-4">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div className="text-sm text-muted-foreground">البونص بيتضاف والجزاء بيتخصم من مرتب الشهر بتاعه لما يتصرف — وبيظهر في سند الصرف والخزنة والتقارير من خلال المرتب.</div>
+            <div className="text-sm text-muted-foreground">تُضاف المكافأة ويُخصم الجزاء من مرتب الشهر الخاص بهما عند صرفه — ويظهران في سند الصرف والخزينة والتقارير من خلال المرتب.</div>
             <div className="flex gap-2">
               <Button variant="outline" className="text-success" onClick={() => setAdjOpen("bonus")}>+ بونص</Button>
               <Button variant="outline" className="text-destructive" onClick={() => setAdjOpen("penalty")}>− جزاء</Button>
@@ -542,7 +542,7 @@ export default function EmployeeProfile() {
           </div>
           <DataTable
             rows={adjustments}
-            empty="مفيش بونص أو جزاءات"
+            empty="لا يوجد بونص أو جزاءات"
             columns={[
               { key: "entry_date", header: "التاريخ", render: (r: any) => formatDate(r.entry_date) },
               { key: "month", header: "شهر المرتب" },
@@ -551,7 +551,7 @@ export default function EmployeeProfile() {
               { key: "reason", header: "السبب" },
               { key: "status", header: "الحالة", render: (r: any) => r.status === "cancelled"
                   ? <span className="text-xs text-destructive">ملغي{r.cancel_reason ? ` — ${r.cancel_reason}` : ""}</span>
-                  : r.salary_id ? <span className="text-xs text-success">اتحسب في المرتب</span> : <span className="text-xs text-warning">مستني صرف المرتب</span> },
+                  : r.salary_id ? <span className="text-xs text-success">تم احتساب في المرتب</span> : <span className="text-xs text-warning">مستني صرف المرتب</span> },
               { key: "actions", header: "", render: (r: any) => r.status === "active" && !r.salary_id
                   ? <Button size="sm" variant="ghost" className="text-destructive" onClick={() => doCancelAdj(r)}>إلغاء</Button> : null },
             ]}
@@ -716,12 +716,12 @@ export default function EmployeeProfile() {
                       <Lock className="w-3.5 h-3.5 text-muted-foreground" /> كلمة المرور (للدخول كموظف)
                     </Label>
                     <div className="relative mt-2">
-                      <Input type={showEditPwd ? "text" : "password"} dir="ltr" autoComplete="new-password" data-lpignore="true" data-form-type="other" className="text-right pl-10" value={editForm.login_password} onChange={(e) => setEditForm({ ...editForm, login_password: e.target.value })} placeholder="اتركه فارغاً إذا لا تريد تغييره" />
+                      <Input type={showEditPwd ? "text" : "password"} dir="ltr" autoComplete="new-password" data-lpignore="true" data-form-type="other" className="text-right pl-10" value={editForm.login_password} onChange={(e) => setEditForm({ ...editForm, login_password: e.target.value })} placeholder="اتركه فارغاً إذا لم تُرد تغييره" />
                       <button type="button" onClick={() => setShowEditPwd((v) => !v)} className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors" title={showEditPwd ? "إخفاء" : "إظهار"}>
                         {showEditPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1.5">كلمة المرور الحالية متشفّرة ومش ممكن تتعرض — اكتب كلمة جديدة واضغط على العين للتأكد منها قبل الحفظ.</p>
+                    <p className="text-xs text-muted-foreground mt-1.5">كلمة المرور الحالية مشفّرة ولا يمكن عرضها — اكتب كلمة جديدة واضغط على العين للتأكد منها قبل الحفظ.</p>
                   </div>
                 </div>
               </div>
@@ -789,7 +789,7 @@ export default function EmployeeProfile() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAdvOpen(false)}>إلغاء</Button>
-            <Button onClick={submitAdvance}>صرف وخصم من الخزنة</Button>
+            <Button onClick={submitAdvance}>صرف وخصم من الخزينة</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -815,9 +815,9 @@ export default function EmployeeProfile() {
           <AlertDialogHeader>
             <AlertDialogTitle>حذف الموظف</AlertDialogTitle>
             <AlertDialogDescription>
-              هيتم حذف <b>{emp.name}</b> نهائياً من النظام ومن قاعدة البيانات، ومعاه حساب الدخول
-              وأدواره وفروعه — يعني تقدر تضيف نفس الاسم أو نفس الإيميل تاني عادي.
-              (الرواتب والسلف المسجلة قبل كده مش هتتحذف.)
+              سيتم حذف <b>{emp.name}</b> نهائياً من النظام ومن قاعدة البيانات، ومعاه حساب الدخول
+              وأدواره وفروعه — أي يمكنك أن تضيف نفس الاسم أو نفس البريد الإلكتروني مرة أخرى بشكل طبيعي.
+              (الرواتب والسلف المسجلة من قبل لن يتم حذفه.)
             </AlertDialogDescription>
 
           </AlertDialogHeader>
@@ -997,7 +997,7 @@ function IdCardSection({ emp, onUpdated }: { emp: any; onUpdated: () => void }) 
   };
 
   const remove = async (side: "front" | "back") => {
-    if (!(await confirmAlert({ title: "حذف الصورة؟", description: "الخطوة دي مش هتترجع تاني — متأكد؟", confirmLabel: "أيوه، امسح", cancelLabel: "لأ، سيبها", tone: "danger" }))) return;
+    if (!(await confirmAlert({ title: "حذف الصورة؟", description: "لا يمكن التراجع عن هذه الخطوة — هل أنت متأكد؟", confirmLabel: "نعم، امسح", cancelLabel: "لا، اتركها", tone: "danger" }))) return;
     const col = side === "front" ? "national_id_front_url" : "national_id_back_url";
     const oldPath = side === "front" ? emp.national_id_front_url : emp.national_id_back_url;
     if (oldPath) await supabase.storage.from("employee-ids").remove([oldPath]);

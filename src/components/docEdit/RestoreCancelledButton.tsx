@@ -15,14 +15,14 @@ import {
 } from "@/lib/documentEdit";
 
 const KIND_LABEL: Record<RestoreKind, string> = {
-  invoice: "فاتورة", voucher: "سند", sale_return: "مرتجع", purchase_return: "مرتجع شراء", shipment: "فاتورة شراء",
+  invoice: "فاتورة", voucher: "سند", sale_return: "مردود", purchase_return: "مردود شراء", shipment: "فاتورة شراء",
 };
 const KIND_NOTE: Record<RestoreKind, string> = {
-  invoice: "بنفس الرقم والتاريخ. البضاعة هتطلع من المخزن تاني (حتى لو المخزن هينزل تحت الصفر)، والبيع والتكلفة يرجعوا في يومها.",
-  voucher: "بنفس الرقم والتاريخ. الفلوس هترجع للخزنة في يومها الأصلي.",
-  sale_return: "بنفس الرقم والتاريخ. القطع ترجع المخزن تاني، والفلوس اللي رجعت الخزنة وقت الإلغاء تطلع تاني في يوم المرتجع.",
-  purchase_return: "بنفس الرقم والتاريخ. القطع تطلع من المخزن تاني، والفلوس اللي طلعت وقت الإلغاء ترجع الخزنة في يوم المرتجع.",
-  shipment: "بنفس الرقم والتاريخ. البضاعة ترجع المخزن، والقيد يرجع، وخطة السداد ترجع زي ما كانت.",
+  invoice: "بنفس الرقم والتاريخ. البضاعة ستظهر من المخزن آخر (حتى لو المخزن سينقص تحت الصفر)، والبيع والتكلفة يرجعوا في يومها.",
+  voucher: "بنفس الرقم والتاريخ. الأموال ستعود للخزينة في يومها الأصلي.",
+  sale_return: "بنفس الرقم والتاريخ. القطع تعود المخزن آخر، والفلوس الذي عادت الخزينة وقت الإلغاء تخرج مرة أخرى في يوم المردود.",
+  purchase_return: "بنفس الرقم والتاريخ. القطع تخرج من المخزن آخر، والفلوس الذي خرجت وقت الإلغاء تعود الخزينة في يوم المردود.",
+  shipment: "بنفس الرقم والتاريخ. البضاعة تعود المخزن، والقيد يرجع، وخطة السداد تعود كما كانت.",
 };
 
 /**
@@ -56,18 +56,18 @@ export function RestoreCancelledButton({ kind, doc, onDone }: {
   const choices = restoreChoices(kind, doc, left);
   const label = `${KIND_LABEL[kind]} ${doc.number ?? ""}`.trim();
   const needsAnswer = choices.length > 0;
-  const question = kind === "invoice" ? `وقت الإلغاء رجع للعميل ${formatEGP(left)}. هيحصل فيهم إيه؟`
-    : shipQ === "refund" ? `وقت الإلغاء المورد رجّعلنا ${formatEGP(doc.refund_amount ?? 0)}. هيحصل فيهم إيه؟`
-    : "وقت الإلغاء دفعات الفاتورة اتلغت (غلط ومفيش فلوس). دلوقتي:";
+  const question = kind === "invoice" ? `عند الإلغاء رُدّ للعميل ${formatEGP(left)}. ماذا يحدث بهذا المبلغ؟`
+    : shipQ === "refund" ? `عند الإلغاء ردّ المورد لنا ${formatEGP(doc.refund_amount ?? 0)}. ماذا يحدث بهذا المبلغ؟`
+    : "وقت الإلغاء دفعات الفاتورة أُلغيت (خطأ ولا توجد أموال). الآن:";
 
   const send = async () => {
-    if (needsAnswer && !money) return toast.error("اختار هيحصل إيه في الفلوس");
+    if (needsAnswer && !money) return toast.error("اختر سيحدث ماذا في الأموال");
     if (!isOwner && !reason.trim()) return toast.error("اكتب السبب");
     setBusy(true);
     try {
       const res = await submitDocumentEdit({ entity: kind, entityId: doc.id, label, reason: reason.trim() || null,
         payload: restorePayload(kind, doc.id, needsAnswer ? money : null, left, doc) });
-      toast.success(res.mode === "requested" ? submitMessage(res, `استرجاع ${label}`) : `رجع ${label} زي ما كان`);
+      toast.success(res.mode === "requested" ? submitMessage(res, `استرجاع ${label}`) : `عاد ${label} كما كان`);
       setOpen(false);
       onDone?.();
     } catch (e: any) {
@@ -86,7 +86,7 @@ export function RestoreCancelledButton({ kind, doc, onDone }: {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent dir="rtl" className="max-w-md">
           <DialogHeader>
-            <DialogTitle>ترجّع {label} زي ما كان؟</DialogTitle>
+            <DialogTitle>تعيد {label} كما كان؟</DialogTitle>
             <DialogDescription>{KIND_NOTE[kind]}</DialogDescription>
           </DialogHeader>
           {needsAnswer && (
@@ -109,12 +109,12 @@ export function RestoreCancelledButton({ kind, doc, onDone }: {
           )}
           {!isOwner && (
             <div>
-              <Label>السبب (هيتبعت للمالك)</Label>
+              <Label>السبب (سيتم إرساله للمالك)</Label>
               <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} className="mt-1.5" />
             </div>
           )}
           <DialogFooter className="gap-2 sm:justify-start">
-            <Button onClick={send} disabled={busy}>{isOwner ? "رجّعه" : "ابعت طلب للمالك"}</Button>
+            <Button onClick={send} disabled={busy}>{isOwner ? "أعده" : "أرسل طلب للمالك"}</Button>
             <Button variant="ghost" onClick={() => setOpen(false)}>رجوع</Button>
           </DialogFooter>
         </DialogContent>
