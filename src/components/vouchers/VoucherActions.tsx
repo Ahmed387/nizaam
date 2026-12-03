@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchVoucherCategories, type Voucher, type VoucherCategory, type VoucherType } from "@/lib/vouchers";
 import { formatEGP } from "@/lib/format";
+import { cancelEffectLines, type CancelPreview } from "@/lib/voucherCancel";
 
 /**
  * The voucher actions «تعديل / تغيير التصنيف / إلغاء» with their dialogs — ONE place for the receipt / payment tabs and
@@ -30,6 +31,16 @@ export function useVoucherActions(onDone: () => void) {
   const [catList, setCatList] = useState<VoucherCategory[]>([]);
   const [cancelTarget, setCancelTarget] = useState<V | null>(null);
   const [cancelReason, setCancelReason] = useState("");
+  // 0313 (owner 2026-12-03): before «تأكيد الإلغاء» the owner sees what the cancel does, and answers about the fee
+  const [preview, setPreview] = useState<CancelPreview | null>(null);
+  const [keepFee, setKeepFee] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  useEffect(() => {
+    setPreview(null); setKeepFee(false);
+    if (!cancelTarget) return;
+    (supabase.rpc as any)("voucher_cancel_preview", { p_voucher_id: cancelTarget.id })
+      .then(({ data }: any) => setPreview(data ?? null), () => setPreview(null));
+  }, [cancelTarget]);
 
   useEffect(() => {
     if (!catTarget) return;
@@ -55,9 +66,11 @@ export function useVoucherActions(onDone: () => void) {
   const confirmCancel = async () => {
     if (!cancelTarget) return;
     if (!cancelReason.trim()) return toast.error("اكتب سبب الإلغاء");
-    const { error } = await supabase.rpc("cancel_voucher" as any, { p_voucher_id: cancelTarget.id, p_reason: cancelReason.trim() });
+    setCancelBusy(true);
+    const { error } = await (supabase.rpc as any)("cancel_voucher_ex", { p_voucher_id: cancelTarget.id, p_reason: cancelReason.trim(), p_keep_fee: keepFee });
+    setCancelBusy(false);
     if (error) return toast.error(error.message);
-    toast.success("تم إلغاء السند");
+    toast.success(preview?.fee ? (keepFee ? "تم إلغاء السند — والعمولة باقية مصروفًا" : "تم إلغاء السند وعمولته") : "تم إلغاء السند");
     setCancelTarget(null);
     setCancelReason("");
     onDone();
@@ -113,6 +126,24 @@ export function useVoucherActions(onDone: () => void) {
               <b>أثره المحاسبي على الخزينة سيعود تلقائياً</b> على يوم السند نفسه.<br />
               لو هذا السند سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها سيتم إلغاؤه معه</b> والفاتورة تعود مفتوحة بهذا المبلغ. ولو سند رد أموال فاتورة ملغاة، الأموال تعود تحت حساب العميل.
             </div>
+            {preview && (cancelEffectLines(preview).length > 0 || preview.fee) && (
+              <section aria-label="أثر الإلغاء" data-testid="cancel-effect" className="rounded-md border p-3 text-sm space-y-1">
+                <div className="font-bold">بعد الإلغاء:</div>
+                {cancelEffectLines(preview).map((l) => (
+                  <div key={l.label} className="flex justify-between gap-3">
+                    <span>{l.label}</span>
+                    <span className="tabular-nums">{formatEGP(l.before)} ← <b>{formatEGP(l.after)}</b></span>
+                  </div>
+                ))}
+                {preview.fee && (
+                  <div className="pt-2 border-t mt-2 space-y-1" role="radiogroup" aria-label="عمولة السند">
+                    <div>على هذا السند عمولة <b>{formatEGP(Number(preview.fee.amount))}</b> ({preview.fee.voucher_number}). هل خصمها البنك فعلًا؟</div>
+                    <label className="flex items-center gap-2"><input type="radio" name="fee" checked={!keepFee} onChange={() => setKeepFee(false)} /> لا — تُلغى مع السند</label>
+                    <label className="flex items-center gap-2"><input type="radio" name="fee" checked={keepFee} onChange={() => setKeepFee(true)} /> نعم، خصمها — تبقى مصروفًا</label>
+                  </div>
+                )}
+              </section>
+            )}
             <Label>سبب الإلغاء *</Label>
             <Textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} />
             {cancelTarget?.source === "system" && cancelTarget.source_type !== "treasury" && (
@@ -121,7 +152,7 @@ export function useVoucherActions(onDone: () => void) {
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setCancelTarget(null)}>تراجع</Button>
-            <Button variant="destructive" onClick={confirmCancel}>تأكيد الإلغاء</Button>
+            <Button variant="destructive" disabled={cancelBusy} onClick={confirmCancel}>تأكيد الإلغاء</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

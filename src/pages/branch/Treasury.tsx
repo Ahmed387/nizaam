@@ -1,4 +1,5 @@
 import { ActionsMenu } from "@/components/table/ActionsMenu";
+import { CANCEL_CATEGORY, dropCancelledPairs } from "@/lib/voucherCancel";
 import { cairoTodayDay, addDaysDay, monthStartDay } from "@/lib/cairoDate";
 import { loadMyVesselRules, methodLevel, myVesselRulesCache } from "@/lib/vesselAccess";
 import { FilterPortal } from "@/components/documents/FilterPortal";
@@ -305,9 +306,16 @@ export default function Treasury() {
   const loadPeriod = async () => {
     setPeriodLoading(true);
     try {
-      const data = await fetchAllRows<PeriodTransaction>(() =>
-        applyFilters(supabase.from("treasury").select("id,type,payment_method,amount,vessel_account_id")).order("transaction_date").order("id"));
-      setPeriodRows(data);
+      const data = await fetchAllRows<PeriodTransaction & { id: string; category?: string | null; reference_id?: string | null }>(() =>
+        applyFilters(supabase.from("treasury").select("id,type,payment_method,amount,vessel_account_id,category,reference_id")).order("transaction_date").order("id"));
+      // 0313 (owner 2026-12-03): a cancelled voucher and its reversal leave «دخل / خرج» — as if it never happened
+      const refs = [...new Set(data.filter((r) => r.category === CANCEL_CATEGORY && r.reference_id).map((r) => r.reference_id as string))];
+      const till: Record<string, string> = {};
+      for (let i = 0; i < refs.length; i += 200) {
+        const { data: vs } = await supabase.from("vouchers").select("id,treasury_id").in("id", refs.slice(i, i + 200));
+        ((vs ?? []) as any[]).forEach((v) => { if (v.treasury_id) till[v.id] = v.treasury_id; });
+      }
+      setPeriodRows(dropCancelledPairs(data, till));
     } finally { setPeriodLoading(false); }
     // opening balance = balance now − the net of EVERY movement from the period's first day on (no other filter applies)
     try {
