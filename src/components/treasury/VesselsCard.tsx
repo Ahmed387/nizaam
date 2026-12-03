@@ -215,7 +215,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                   {isOpen && (
                     <tr className="border-b border-border bg-muted/30">
                       <td colSpan={6} className="px-4 py-3">
-                        <div className="grid gap-2 lg:grid-cols-2">
+                        <div className="grid gap-2">
                           {byAvailable(list.map((r) => ({ ...r, active: r.is_active, usage: r.vessel_account_id ? usageById.get(r.vessel_account_id) : undefined }))).map((r) => {
                             const u = r.usage;
                             const acc = `${r.holder_name ?? "من غير حساب"}${r.account_number ? ` ${r.account_number}` : ""}`;

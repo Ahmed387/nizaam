@@ -117,15 +117,18 @@ export function AccountLimitRow({ holder, number, balance, usage, active = true,
           <div className={`tabular-nums font-bold ${balance < 0 ? "text-destructive" : ""}`}>{formatEGP(balance)}</div>
         </div>
       </div>
+      {/* the card takes the whole width (owner 2026-12-03 «البوكس واخد عرض الشاشة»): on a wide screen the period figures and
+          the two limit bars sit side by side in one row; on a narrow one they stack */}
+      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
       {period && (
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center" data-testid="account-period">
+        <div className="grid grid-cols-3 gap-2 text-center" data-testid="account-period">
           <div className={stat}><div className="text-[11px] text-muted-foreground">دخل الفترة</div><div className="tabular-nums font-semibold text-success">{num(period.income)}</div></div>
           <div className={stat}><div className="text-[11px] text-muted-foreground">خرج الفترة</div><div className="tabular-nums font-semibold text-destructive">{num(period.expense)}</div></div>
           <div className={stat}><div className="text-[11px] text-muted-foreground">العمولة</div><div className="tabular-nums font-semibold">{period.feeCount ? <>{num(period.fee)} <span className="text-[10px] font-normal text-muted-foreground">({period.feeCount} عملية)</span></> : "—"}</div></div>
         </div>
       )}
       {limited && usage && (
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <LimitBar label="اليوم" sent={Number(usage.sent_today)} limit={usage.daily_limit} />
             {usage.daily_limit != null && <div className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground" data-testid="renew-day"><RefreshCw className="h-3 w-3" />{r.day}</div>}
@@ -136,6 +139,7 @@ export function AccountLimitRow({ holder, number, balance, usage, active = true,
           </div>
         </div>
       )}
+      </div>
       {usage && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <div className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs ${chip}`} data-testid="allowed-now">
