@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { BranchSchedule, fetchClosures, fetchSchedules, offDayReason } from "@/lib/branchSchedule";
 import { AlertTriangle } from "lucide-react";
 import { ShiftDiffPanel } from "@/components/shifts/ShiftDiffPanel";
+import { rememberOpen } from "@/lib/shiftGate";
 import { REASONS, openingDiff, hasDiff, diffWord, type OpeningReason } from "@/lib/shiftOpeningDiff";
 
 
@@ -79,6 +80,7 @@ export default function ShiftOpen() {
     try {
       const row = await openShiftSecure(branchId, Number(countedCash) || 0, notes || undefined, autoAttendance, hasDiff(diff) ? reason : null, reasonNote.trim() || null);
       setHandoverOpen(false);
+      if (user) rememberOpen(user.id, branchId, true);
       if (row.opening_diff_state === "open") {
         toast.warning(`تم فتح الوردية وإبلاغ المالك بـ${diffWord(diff)} ${formatEGP(Math.abs(diff))} — يمكنك تصحيحه من صفحة الوردية`, { duration: 9000 });
       } else {

@@ -95,6 +95,8 @@ async function open(browser, db, me) {
     if (path.startsWith("/rest/v1/rpc/")) {
       const name = path.split("/").pop(); let body = {}; try { body = req.postDataJSON() || {}; } catch {}
       db.calls.push({ rpc: name, body });
+      // «الوردية قبل أي حاجة» (2026-12-03): employees here already have an open shift unless a test says otherwise
+      if (name === "get_open_shift") return json(db.openShift === undefined ? { id: "shift-e2e", status: "open", opening_status: "accepted", opening_diff_state: "none", opened_at: new Date().toISOString(), opening_cash: 0 } : db.openShift);
       if (name === "set_vessel_access") return json(3);
       if (name === "save_user_permissions") {
         db.user_permissions = db.user_permissions.filter((r) => r.user_id !== body.p_user)

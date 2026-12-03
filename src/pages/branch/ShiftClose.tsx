@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { rememberOpen } from "@/lib/shiftGate";
 import { useAuth } from "@/contexts/AuthContext";
 import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
@@ -26,7 +27,7 @@ export default function ShiftClose() {
   // close_cashier_shift allows the shift's cashier or an admin. Without it: the user's own open shift, as before.
   const [sp] = useSearchParams();
   const otherShiftId = sp.get("shift");
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
   const [cashierName, setCashierName] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
@@ -126,6 +127,7 @@ export default function ShiftClose() {
     setBusy(true);
     try {
       const closed = await closeShift(shift.id, Number(closingCash) || 0, notes || undefined, autoCheckout);
+      if (!otherShiftId && user) rememberOpen(user.id, branchId, false);   // «الوردية قبل أي حاجة»: the next page asks again
       const v = Number(closed.variance ?? 0);
       if (Math.abs(v) < 0.01) toast.success("تم إغلاق الوردية — الصندوق مطابق");
       else if (v > 0) toast.success(`تم إغلاق الوردية — زيادة ${formatEGP(v)}`);

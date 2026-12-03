@@ -4,6 +4,7 @@ import {
   ShoppingCart, PackagePlus, Boxes, UserCircle, Factory, Wallet, BadgeDollarSign, Receipt, ArrowLeftRight, HandCoins, Warehouse, LayoutDashboard, CalendarRange, BookmarkPlus, ClipboardCheck, Coins, FileText, ArrowDownCircle, ArrowUpCircle, BookOpen, ShieldCheck, Inbox, TrendingUp, Percent, Trash2, History,
 Wand2, Building2, EyeOff, Scale, Clock, Landmark, Lock, Package } from "lucide-react";
 import { AppShell, NavItem } from "./AppShell";
+import { ShiftGate } from "@/components/shifts/ShiftGate";
 import { useAuth } from "@/contexts/AuthContext";
 import { Navigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -243,7 +244,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       subtitle={subtitleText}
       nav={nav}
     >
-      {children}
+      <ShiftGate branchId={null}>{children}</ShiftGate>
     </AppShell>
   );
 }
@@ -378,7 +379,7 @@ export function BranchLayout({ children, backTo, backLabel }: { children: ReactN
 
   return (
     <AppShell title={branch?.name ?? "فرع"} subtitle={branch?.code ?? ""} nav={nav} backTo={backTo} backLabel={backLabel}>
-      {children}
+      <ShiftGate branchId={id ?? null}>{children}</ShiftGate>
     </AppShell>
   );
 }

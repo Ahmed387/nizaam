@@ -3,6 +3,12 @@ import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, Navigate, useParams, useLocation } from "react-router-dom";
 
+// the old customers / suppliers addresses («../contacts» resolved to «/contacts», a page that does not exist)
+function RedirectToContacts({ tab }: { tab: "customer" | "supplier" }) {
+  const { id } = useParams();
+  return <Navigate to={`/branch/${id}/contacts?tab=${tab}`} replace />;
+}
+
 function RedirectToTreasury() {
   const { id } = useParams();
   return <Navigate to={`/branch/${id}/treasury`} replace />;
@@ -402,8 +408,8 @@ const App = () => (
             <Route path="/branch/:id/quotes/:quoteId" element={<ProtectedRoute perm="sales.view"><QuoteView /></ProtectedRoute>} />
             <Route path="/branch/:id/adjustments/new" element={<ProtectedRoute perm="inventory.update"><NewStockAdjustment /></ProtectedRoute>} />
             <Route path="/branch/:id/sales/new" element={<ProtectedRoute perm="sales.create"><NewSale /></ProtectedRoute>} />
-            <Route path="/branch/:id/shifts/open" element={<ProtectedRoute perm="sales.create"><ShiftOpen /></ProtectedRoute>} />
-            <Route path="/branch/:id/shifts/close" element={<ProtectedRoute perm="sales.create"><ShiftClose /></ProtectedRoute>} />
+            <Route path="/branch/:id/shifts/open" element={<ProtectedRoute><ShiftOpen /></ProtectedRoute>} />
+            <Route path="/branch/:id/shifts/close" element={<ProtectedRoute><ShiftClose /></ProtectedRoute>} />
             <Route path="/branch/:id/sales/returns" element={<RedirectReturnsToInvoices />} />
             
             <Route path="/branch/:id/sales/:invoiceId/edit" element={<ProtectedRoute perm="sales.create"><EditSaleInvoice /></ProtectedRoute>} />
@@ -430,9 +436,9 @@ const App = () => (
             <Route path="/admin/hidden-contacts" element={<ProtectedRoute adminOnly><HiddenContacts /></ProtectedRoute>} />
             <Route path="/admin/archive" element={<ProtectedRoute perm="admin_contacts.view" adminOnly><ArchivePage /></ProtectedRoute>} />
             <Route path="/admin/accounts-balances" element={<ProtectedRoute perm="admin_contacts.view" adminOnly><AccountsDebitCredit /></ProtectedRoute>} />
-            <Route path="/branch/:id/customers" element={<Navigate to="../contacts?tab=customer" replace />} />
+            <Route path="/branch/:id/customers" element={<RedirectToContacts tab="customer" />} />
             <Route path="/branch/:id/customers/:contactId" element={<RedirectCustomerToContact />} />
-            <Route path="/branch/:id/suppliers" element={<Navigate to="../contacts?tab=supplier" replace />} />
+            <Route path="/branch/:id/suppliers" element={<RedirectToContacts tab="supplier" />} />
             <Route path="/branch/:id/suppliers/:contactId" element={<RedirectSupplierToContact />} />
             <Route path="/branch/:id/employees" element={<ProtectedRoute perm="employees.view"><Employees /></ProtectedRoute>} />
             <Route path="/branch/:id/advance-requests" element={<ProtectedRoute perm="advances.view"><AdvanceRequests /></ProtectedRoute>} />
