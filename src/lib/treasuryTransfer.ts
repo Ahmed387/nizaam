@@ -1,3 +1,4 @@
+import { accountKey } from "@/lib/vesselAccounts";
 /**
  * Money transfer between branches (migration 0140): the receiver types what really arrived; the rest goes back to the
  * sender on the transfer's own day. Same rule as `receive_treasury_transfer` on the server.
@@ -35,3 +36,12 @@ export const senderCanChange = (r: Parameters<typeof moneyTransferState>[0]) => 
 export const receiverCanAct = (r: Parameters<typeof moneyTransferState>[0]) => moneyTransferState(r) === "pending";
 /** a non-owner's transfer above the owner's limit waits for him (0 = no limit) */
 export const needsOwnerApproval = (amount: number, limit: number, isOwner: boolean) => !isOwner && limit > 0 && amount > limit;
+
+/**
+ * 0317 (owner 2026-12-03): a branch transfer whose «من حساب» and «على حساب» are the same vessel account number — the money
+ * never left that account: no commission and not counted on the account's limit (the server does the same).
+ */
+export const sameAccountTransfer = (from?: string | null, to?: string | null) => {
+  const a = accountKey(from), b = accountKey(to);
+  return !!a && a === b;
+};

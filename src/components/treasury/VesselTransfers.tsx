@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
+import { uploadRecordAttachment } from "@/lib/attachmentUpload";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DataTable } from "@/components/DataTable";
@@ -34,7 +36,7 @@ type FeeMode = "none" | "fixed" | "percent";
  * Server: `transfer_between_vessels` / `cancel_vessel_transfer` (cancel = both rows and the fee reversed on its own day).
  */
 export function VesselTransferButton({ branchId, onDone }: { branchId: string; onDone?: () => void }) {
-  const { isAdmin, hasRole } = useAuth();
+  const { isAdmin, hasRole, user } = useAuth();
   const canBackdate = isAdmin || hasRole("owner");
   const [open, setOpen] = useState(false);
   const [methods, setMethods] = useState<PaymentMethodOption[]>([]);
@@ -46,6 +48,8 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
   const [date, setDate] = useState(cairoTodayDay());
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  // owner 2026-12-03: the transfer receipt(s), uploaded on the transfer once it is saved
+  const [proofs, setProofs] = useState<File[]>([]);
   // 0244: the account on each side (required on a vessel that has accounts; two accounts of one vessel allowed)
   const [fromAcc, setFromAcc] = useState("");
   const [toAcc, setToAcc] = useState("");
@@ -64,15 +68,21 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
     if (toHasAcc && !toAcc) return toast.error("اختر الحساب الذي سيتم تحويله عليه");
     if (sameSide) return toast.error("اختر وعاءين مختلفين أو حسابين مختلفين في نفس الوعاء");
     setSaving(true);
-    const { error } = await supabase.rpc("transfer_between_vessels" as any, {
+    const { data: made, error } = await supabase.rpc("transfer_between_vessels" as any, {
       p_branch: branchId, p_from: from, p_to: to, p_amount: a, p_fee_mode: feeMode, p_fee_value: Number(feeValue) || 0,
       p_date: date || null, p_notes: notes.trim() || null,
       p_from_account: fromHasAcc ? fromAcc : null, p_to_account: toHasAcc ? toAcc : null,
     } as any);
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error, "التحويل بين الأوعية"));
+    const madeId = (made as any)?.id as string | undefined;
+    if (madeId && proofs.length) {
+      let bad = 0;
+      for (const f of proofs) { try { await uploadRecordAttachment("vessel_transfer", madeId, f, user?.id); } catch { bad++; } }
+      if (bad) toast.error(`تم التحويل لكن لم يُرفع ${bad} من المرفقات — أضفها من زر 📎 في الجدول`);
+    }
     toast.success(`تم تحويل ${formatEGP(a)} من ${label(from)} إلى ${label(to)}${fee > 0 ? ` — العمولة ${formatEGP(fee)} مصروف` : ""}`);
-    setOpen(false); setAmount(""); setFromAcc(""); setToAcc(""); setFeeMode("none"); setFeeValue(""); setNotes(""); setDate(cairoTodayDay());
+    setOpen(false); setAmount(""); setFromAcc(""); setToAcc(""); setFeeMode("none"); setFeeValue(""); setNotes(""); setProofs([]); setDate(cairoTodayDay());
     onDone?.();
   };
 
@@ -117,6 +127,7 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
             </div>
             {canBackdate && <div><Label>التاريخ</Label><Input type="date" value={date} max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} className="mt-1.5" /></div>}
             <div><Label>ملاحظات</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" /></div>
+            <div><Label>إيصال التحويل (اختياري)</Label><div className="mt-1.5"><PaymentProofInput files={proofs} onChange={setProofs} disabled={saving} /></div></div>
             {Number(amount) > 0 && !sameSide && (
               <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 leading-6">
                 {label(from)} سيقل <b>{formatEGP(Number(amount) + fee)}</b>، و{label(to)} سيزيد <b>{formatEGP(Number(amount))}</b>.

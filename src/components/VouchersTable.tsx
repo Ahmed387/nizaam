@@ -19,6 +19,7 @@ import { InlineVoucherDate } from "./InlineVoucherDate";
 import { VoucherViewDialog } from "./VoucherViewDialog";
 import { useVoucherActions } from "@/components/vouchers/VoucherActions";
 import { supabase } from "@/integrations/supabase/client";
+import { accountShown, useHiddenAccountCategories } from "@/lib/voucherAccountHide";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { fetchVoucherCategories, PARTY_TYPE_LABEL, Voucher, VoucherCategory, VoucherType, VOUCHER_TYPE_LABEL } from "@/lib/vouchers";
 import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
@@ -167,7 +168,9 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
   // one page of 50 from the database; the Excel filters read the whole list (owner 2026-10-26)
   const [page, setPage] = useState(1);
   const [count, setCount] = useState(0);
-  const accountOf = (r: any) => linkOf(r)?.account_name ?? r.party_name ?? null;
+  // owner 2026-12-03: categories chosen in settings show no account name
+  const hiddenAcc = useHiddenAccountCategories();
+  const accountOf = (r: any) => accountShown(linkOf(r)?.account_name ?? r.party_name ?? null, hiddenAcc, r.category_id);
   // selection (owner request 2026-10-16) — one voucher type per table
   const [selected, setSelected] = useState<Map<string, any>>(new Map());
   useEffect(() => { setSelected(new Map()); }, [branchId, type, filters, searchText, showCancelled, amountMin, amountMax, notesText, recipientF]);
@@ -270,7 +273,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
   /** what each column shows */
   const listCols = useMemo<ListColumn<any>[]>(() => [
     { key: "voucher_number", label: "رقم السند", kind: "text", get: (r) => r.voucher_number },
-    { key: "account", label: "اسم الحساب", kind: "text", get: (r) => r.__link?.account_name ?? r.party_name },
+    { key: "account", label: "اسم الحساب", kind: "text", get: (r) => accountShown(r.__link?.account_name ?? r.party_name, hiddenAcc, r.category_id) },
     { key: "amount", label: "المبلغ", kind: "number", get: (r) => Number(r.amount) || 0, sum: !!(type || onlyDeductedFromProfit), money: true },
     ...(!type ? [{ key: "type", label: "النوع", kind: "text" as const, get: (r: any) => VOUCHER_TYPE_LABEL[r.type as VoucherType] }] : []),
     { key: "category", label: "التصنيف", kind: "text", get: (r) => catMap[r.category_id] },

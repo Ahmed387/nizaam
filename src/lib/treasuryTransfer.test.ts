@@ -44,3 +44,14 @@ describe("money transfer states (0285)", () => {
     expect(needsOwnerApproval(1000, 1000, false)).toBe(false);
   });
 });
+
+import { sameAccountTransfer } from "./treasuryTransfer";
+describe("تحويل لفرع على نفس رقم الحساب (0317)", () => {
+  it("the same number on both sides, whatever the spacing", () => {
+    expect(sameAccountTransfer("01066565891", "01066565891")).toBe(true);
+    expect(sameAccountTransfer("0106 656 5891", "01066565891")).toBe(true);
+    expect(sameAccountTransfer("01066565891", "01032890092")).toBe(false);
+    expect(sameAccountTransfer("", "")).toBe(false);
+    expect(sameAccountTransfer(null, "01066565891")).toBe(false);
+  });
+});

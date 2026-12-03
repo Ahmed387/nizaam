@@ -27,6 +27,7 @@ import { BackupTab } from "@/components/BackupTab";
 import { EtaConnectionWizard } from "@/components/settings/EtaConnectionWizard";
 import { TwoFactorTab } from "@/components/TwoFactorTab";
 import { VoucherCategoriesTab } from "@/components/VoucherCategoriesTab";
+import { HideAccountCategoriesCard } from "@/components/HideAccountCategoriesCard";
 import { TemplatesPermissions } from "@/components/permissions/TemplatesPermissions";
 import { EmployeesPermissions } from "@/components/permissions/EmployeesPermissions";
 import { OrphanedBatchesCheck } from "@/components/OrphanedBatchesCheck";
@@ -412,6 +413,7 @@ export default function Settings() {
 
         <TabsContent value="voucher-cats" className="mt-4">
           <VoucherCategoriesTab />
+          <HideAccountCategoriesCard />
         </TabsContent>
 
 

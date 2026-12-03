@@ -1,5 +1,6 @@
 import { fetchTreasuryLinks } from "@/lib/treasuryLinks";
 import { supabase } from "@/integrations/supabase/client";
+import { accountShown, loadHiddenAccountCategories } from "@/lib/voucherAccountHide";
 import { formatEGP } from "@/lib/format";
 import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
 import type { BulkKind } from "@/lib/bulkDocs";
@@ -168,7 +169,8 @@ export async function printDocuments(k: BulkKind, ids: string[], format: PrintFo
     if (k === "income" || k === "expense") {
       // «اسم الحساب» of an automatic voucher = the customer / supplier of its document (0099)
       const links = await fetchTreasuryLinks(rows.map((r: any) => r.treasury_id)).catch(() => new Map());
-      for (const r of rows) r.__account = (links.get(r.treasury_id) as any)?.account_name ?? r.party_name ?? null;
+      const hiddenAcc = await loadHiddenAccountCategories();   // owner 2026-12-03: chosen categories print no account name
+      for (const r of rows) r.__account = accountShown((links.get(r.treasury_id) as any)?.account_name ?? r.party_name ?? null, hiddenAcc, null, r.voucher_categories?.name);
     }
     const byId = new Map(rows.map((r: any) => [r.id, r]));
     const { data: settings } = await supabase.from("settings").select("key, value").eq("key", "company");

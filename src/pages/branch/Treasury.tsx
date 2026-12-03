@@ -27,7 +27,7 @@ import { PageHeader } from "@/components/layout/AppShell";
 import { VesselsCard } from "@/components/treasury/VesselsCard";
 import { VesselTransferButton, VesselTransfersTable } from "@/components/treasury/VesselTransfers";
 import { VesselCountButton, VesselCountsTable, useVesselCountBoard } from "@/components/treasury/VesselCounts";
-import { MONEY_TRANSFER_STATE_LABEL, moneyTransferState, needsOwnerApproval, receiveSplit, receiverCanAct, senderCanChange } from "@/lib/treasuryTransfer";
+import { MONEY_TRANSFER_STATE_LABEL, moneyTransferState, needsOwnerApproval, receiveSplit, receiverCanAct, sameAccountTransfer, senderCanChange } from "@/lib/treasuryTransfer";
 import { CancelMoneyTransferDialog, EditMoneyTransferDialog, useTransferLimits } from "@/components/treasury/MoneyTransferDialogs";
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
 import { choosable, loadAllPaymentMethods, type PaymentMethodOption } from "@/lib/paymentMethods";
@@ -43,6 +43,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
+import { accountShown, loadHiddenAccountCategories } from "@/lib/voucherAccountHide";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatDate, formatEGP, formatDateTime, resolveTreasuryOperationNumber, sanitizeOperationalDescription, treasuryCategoryLabel } from "@/lib/format";
@@ -330,6 +331,8 @@ export default function Treasury() {
 
   /** what the table shows beyond the till row: its voucher / invoice, the till after it (0097) and its account / source (0099) */
   const enrichMovements = async (movements: any[], signal?: AbortSignal): Promise<any[]> => {
+    // owner 2026-12-03: categories chosen in settings show no account name
+    const hiddenAcc = await loadHiddenAccountCategories();
     const movementIds = movements.map((row) => row.id);
     const referenceIds = Array.from(new Set(movements.map((row) => row.reference_id).filter((id): id is string => Boolean(id))));
     const chunks = <T,>(a: T[], n = 200) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
@@ -356,7 +359,7 @@ export default function Treasury() {
       ...row,
       party_name: (voucherRowByMovement.get(row.id) as any)?.party_name ?? null,
       __link: links.get(row.id) ?? null,
-      __account: links.get(row.id)?.account_name ?? (voucherRowByMovement.get(row.id) as any)?.party_name ?? null,
+      __account: accountShown(links.get(row.id)?.account_name ?? (voucherRowByMovement.get(row.id) as any)?.party_name ?? null, hiddenAcc, (voucherRowByMovement.get(row.id) as any)?.category_id, row.category),
       voucher_source: links.get(row.id)?.voucher_source ?? null,
       recipient_name: (voucherRowByMovement.get(row.id) as any)?.recipient_name ?? null,
       balance_after: balanceAfter.get(row.id) ?? null,
@@ -453,7 +456,9 @@ export default function Treasury() {
 
     const walletKey = `${tPayment.method}_balance` as keyof WalletBalances;
     const available = walletBalances[walletKey];
-    if (available < amt + tPayment.fee_amount) {
+    // 0317: the same account on both sides = no commission
+    const sameAcc = sameAccountTransfer(tPayment.transfer_from_account, tPayment.transfer_to_account);
+    if (available < amt + (sameAcc ? 0 : tPayment.fee_amount)) {
       return toast.error(`رصيد وعاء ${PAYMENT_METHOD_LABELS[tPayment.method]} غير كافٍ — المتاح: ${formatEGP(available)}`);
     }
 
@@ -464,7 +469,7 @@ export default function Treasury() {
       p_reason: tForm.reason || null,
       p_payment_method: tPayment.method,
       p_fee_amount: tPayment.fee_amount,
-      p_fee_mode: tPayment.method === "cash" ? "none" : (tPayment.fee_mode ?? "none"),
+      p_fee_mode: tPayment.method === "cash" || sameAcc ? "none" : (tPayment.fee_mode ?? "none"),
       p_fee_value: Number(tPayment.fee_value) || 0,
       p_reference_number: tPayment.reference_number || null,
       p_transfer_to_account: tPayment.transfer_to_account || null,
@@ -1041,6 +1046,11 @@ export default function Treasury() {
             {isAdmin && <div><Label>تاريخ التحويل</Label><Input type="date" value={tForm.date} max={cairoTodayDay()} onChange={(e) => setTForm({ ...tForm, date: e.target.value })} className="mt-1.5" /></div>}
             <div><Label>السبب</Label><Textarea value={tForm.reason} onChange={(e) => setTForm({...tForm, reason: e.target.value})} className="mt-1.5" rows={2} /></div>
             <PaymentMethodPicker amount={Number(tForm.amount) || 0} value={tPayment} onChange={setTPayment} label="طريقة التنفيذ" direction="both" />
+            {tPayment.method !== "cash" && sameAccountTransfer(tPayment.transfer_from_account, tPayment.transfer_to_account) && (
+              <div className="rounded-lg border border-success/40 bg-success/10 p-3 text-sm" data-testid="same-account">
+                نفس الحساب على الجانبين — المبلغ ينتقل للفرع الآخر <b>بدون عمولة</b> ولا يُحسب على حد الحساب اليومي أو الشهري. الفرع الآخر يؤكد الاستلام كالعادة.
+              </div>
+            )}
             {needsOwnerApproval(Number(tForm.amount) || 0, limits.money, isOwnerUser) && (
               <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="needs-approval">
                 المبلغ فوق {formatEGP(limits.money)} — التحويل سيذهب لصاحب الشركة يوافق عليه أولاً، ولا توجد أموال سيتم تحريكه حتى يوافق.

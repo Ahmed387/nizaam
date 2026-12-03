@@ -82,7 +82,8 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
   const [partyBalance, setPartyBalance] = useState<{ label: string; amount: number; tone: "good" | "bad" | "neutral" } | null>(null);
   const [attachFiles, setAttachFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const pendingPartyRef = useRef<{ id: string; name: string } | null>(null);
+  // the party the dialog opened with (a new voucher's preset, or the voucher being edited): kept until the form shows its type
+  const pendingPartyRef = useRef<{ id: string; name: string; type: string } | null>(null);
 
   const branchName = branches.find((b) => b.id === branchId)?.name ?? "الفرع";
 
@@ -114,6 +115,8 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     const ev = editRef.current;
     const ip = initialPartyRefStable.current;
     if (ev) {
+      // owner 2026-12-03: «تعديل» opened with «أخرى» and an empty name — the party-type effect cleared the loaded party
+      pendingPartyRef.current = ev.party_id || ev.party_name ? { id: ev.party_id ?? "", name: ev.party_name ?? "", type: (ev.party_type ?? "") as string } : null;
       setForm({
         category_id: ev.category_id,
         amount: String(ev.amount ?? ""),
@@ -132,7 +135,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
       if (initPm.fee_amount > 0) { initPm.fee_mode = "fixed"; initPm.fee_value = String(initPm.fee_amount); }
       setPm(initPm);
     } else {
-      pendingPartyRef.current = ip ? { id: ip.id, name: ip.name } : null;
+      pendingPartyRef.current = ip ? { id: ip.id, name: ip.name, type: ip.type } : null;
       setForm({
         category_id: "",
         amount: "",
@@ -184,11 +187,13 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
   // Load party options when party_type changes
   useEffect(() => {
     if (!open) return;
-    if (!pendingPartyRef.current) {
+    const held = pendingPartyRef.current;
+    if (held && held.type !== form.party_type) return;   // the loaded party's type has not reached the form yet
+    if (!held) {
       setForm((f) => ({ ...f, party_id: "", party_name: "" }));
       setPartyBalance(null);
     }
-    if (!form.party_type || form.party_type === "other") { setPartyOptions([]); return; }
+    if (!form.party_type || form.party_type === "other") { pendingPartyRef.current = null; setPartyOptions([]); return; }
     (async () => {
       if (form.party_type === "supplier" || form.party_type === "customer") {
         // Contacts are searched server-side by ContactLookup (branch/activity eligibility).
