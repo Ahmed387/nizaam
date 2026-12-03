@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 export type VoucherType = "receipt" | "payment";
 export type VoucherSource = "manual" | "system";
 export type VoucherStatus = "active" | "cancelled";
-export type VoucherPartyType = "customer" | "supplier" | "employee" | "other";
+export type VoucherPartyType = "customer" | "supplier" | "employee" | "partner" | "other";
 
 export interface VoucherCategory {
   id: string;
@@ -61,6 +61,7 @@ export const PARTY_TYPE_LABEL: Record<VoucherPartyType, string> = {
   customer: "عميل",
   supplier: "مورد",
   employee: "موظف",
+  partner: "شريك",   // 0319: only on «سحب شركاء»
   other: "أخرى",
 };
 
@@ -113,7 +114,7 @@ export function isManualVoucherCategory(c: VoucherCategory): boolean {
  * («مدفوعات موردين»، «مقبوضات من موردين»), salaries / advances / advance repayments → an ACTIVE employee. A sub-item
  * follows the nearest parent that has a rule. null = the party is optional.
  */
-export type PartyRule = "customer" | "supplier" | "employee" | null;
+export type PartyRule = "customer" | "supplier" | "employee" | "partner" | null;
 const EMPLOYEE_KEYS = new Set(["salary", "advance", "advance_repayment"]);
 export function categoryPartyRule(categoryId: string | null | undefined, cats: VoucherCategory[]): PartyRule {
   let c = cats.find((x) => x.id === categoryId);
@@ -121,9 +122,18 @@ export function categoryPartyRule(categoryId: string | null | undefined, cats: V
     if (c.gl_account_code === "1200") return "customer";
     if (c.gl_account_code === "2100") return "supplier";
     if ((c.system_key && EMPLOYEE_KEYS.has(c.system_key)) || c.gl_account_code === "1450" || c.gl_account_code === "5200") return "employee";
+    if (c.system_key === "partner_withdrawal" || c.gl_account_code === "3200") return "partner";   // 0319
     c = c.parent_id ? cats.find((x) => x.id === c!.parent_id) : undefined;
   }
   return null;
+}
+
+/** 0319: the party types the voucher form offers — «شريك» only (and alone) on a partner category; a receipt
+ *  shows «مورد» only on a supplier category. */
+export function partyTypeChoices(rule: PartyRule, isReceipt: boolean): VoucherPartyType[] {
+  if (rule === "partner") return ["partner"];
+  return (["customer", "supplier", "employee", "other"] as VoucherPartyType[])
+    .filter((k) => !(isReceipt && k === "supplier" && rule !== "supplier"));
 }
 
 /** 0294: the employee kind of a category (walks up to its parents) — like the DB's `voucher_category_employee_kind`. */
@@ -148,6 +158,7 @@ export function salaryDuplicateWarning(employeeName: string, month: string, paid
 export function partyRuleProblem(rule: PartyRule, categoryName: string, partyType: string, partyId: string): string | null {
   if (!rule) return null;
   if (partyType === rule && partyId) return null;
+  if (rule === "partner") return `التصنيف «${categoryName}» يجب أن تختار الشريك`;
   return rule === "employee"
     ? `التصنيف «${categoryName}» يجب أن تختار الموظف من الموظفين النشطين`
     : `التصنيف «${categoryName}» يجب أن تختار له ${rule === "customer" ? "العميل" : "المورد"}`;

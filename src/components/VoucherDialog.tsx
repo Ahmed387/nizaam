@@ -12,7 +12,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Badge } from "@/components/ui/badge";
 import { PaymentMethodPicker, emptyPaymentValue, PaymentMethodValue } from "./PaymentMethodPicker";
 import { validateTransferPayment, PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
-import { fetchVoucherCategories, isManualVoucherCategory, VoucherCategory, VoucherType, PARTY_TYPE_LABEL, VoucherPartyType, Voucher, categoryPartyRule, partyRuleProblem, categoryEmployeeKind, salaryDuplicateWarning } from "@/lib/vouchers";
+import { fetchVoucherCategories, isManualVoucherCategory, VoucherCategory, VoucherType, PARTY_TYPE_LABEL, VoucherPartyType, Voucher, categoryPartyRule, partyRuleProblem, partyTypeChoices, categoryEmployeeKind, salaryDuplicateWarning } from "@/lib/vouchers";
 import { supabase } from "@/integrations/supabase/client";
 import { submitDocumentEdit, submitMessage } from "@/lib/documentEdit";
 import { CurrentBalance, useAccountNet } from "@/components/contact/CurrentBalance";
@@ -203,6 +203,14 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
           pendingPartyRef.current = null;
           setForm((f) => ({ ...f, party_id: pending.id, party_name: pending.name }));
         }
+      } else if (form.party_type === "partner") {
+        // 0319: the active partners — any employee who may write a payment voucher sees their names
+        const { data, error } = await (supabase.rpc as any)("voucher_partner_options");
+        if (error) { toast.error(error.message); return; }
+        setPartyOptions(((data ?? []) as any[]).map((r) => ({ id: r.id, name: r.name, branch: null })));
+        const pending = pendingPartyRef.current;
+        pendingPartyRef.current = null;
+        if (pending) setForm((f) => ({ ...f, party_id: pending.id, party_name: pending.name }));
       } else if (form.party_type === "employee") {
         pendingPartyRef.current = null;
         // 0293: active employees only — this branch's first, then the others with their branch name
@@ -499,7 +507,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                   <SelectTrigger className="mt-1.5 h-10" data-testid="party-type"><SelectValue placeholder={isReceipt ? "اختر نوع الحساب" : "اختر النوع"} /></SelectTrigger>
                   <SelectContent>
                     {/* a receipt can't come from a supplier: branch money is a till transfer, supplier money back is a purchase return (DB enforces it too — migration 0070) */}
-                    {(Object.keys(PARTY_TYPE_LABEL) as VoucherPartyType[]).filter((k) => !(isReceipt && k === "supplier" && partyRule !== "supplier")).map((k) => (
+                    {partyTypeChoices(partyRule, isReceipt).map((k) => (
                       <SelectItem key={k} value={k}>{PARTY_TYPE_LABEL[k]}</SelectItem>
                     ))}
                   </SelectContent>
@@ -521,7 +529,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                   <Popover open={partyOpen} onOpenChange={setPartyOpen}>
                     <PopoverTrigger asChild>
                       <Button variant="outline" role="combobox" className="mt-1.5 w-full justify-between font-normal h-10" data-testid="party-pick">
-                        {selectedParty?.name ?? (form.party_type === "employee" ? "اختر الموظف..." : "اختر...")}
+                        {selectedParty?.name ?? (form.party_name || (form.party_type === "employee" ? "اختر الموظف..." : form.party_type === "partner" ? "اختر الشريك..." : "اختر..."))}
                         <ChevronsUpDown className="ms-2 h-4 w-4 opacity-50" />
                       </Button>
                     </PopoverTrigger>
@@ -552,6 +560,12 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                 )}
               </div>
             </div>
+
+            {partyRule === "partner" && (
+              <p className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm leading-6" data-testid="partner-advance-note">
+                المبلغ يُسجَّل <b>سلفة على الشريك</b>، ويظهر في كارت «السلف» عنده، ويُخصم من نصيبه في توزيع الأرباح القادم. إلغاء السند يلغي السلفة.
+              </p>
+            )}
 
             {salaryWarn && (
               <label className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm leading-6" data-testid="salary-dup">
