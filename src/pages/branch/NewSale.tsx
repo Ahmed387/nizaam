@@ -236,6 +236,13 @@ export default function NewSale() {
   const [shiftReady, setShiftReady] = useState<boolean>(false);
   // «قفل الوردية» in the header (owner 2026-11-15 «زرار اغلاق الوردية مش موجود»): shown while THIS user has an open shift
   const [myShiftOpen, setMyShiftOpen] = useState(false);
+  // 0316: my shift opened with a drawer difference still waiting — a reminder above the invoice
+  const [myShiftDiff, setMyShiftDiff] = useState(false);
+  useEffect(() => {
+    if (!branchId || !user?.id) return;
+    import("@/lib/shifts").then(({ getOpenShift }) => getOpenShift(branchId))
+      .then((s) => setMyShiftDiff(s?.opening_diff_state === "open")).catch(() => setMyShiftDiff(false));
+  }, [branchId, user?.id]);
   useEffect(() => {
     if (!branchId || !user?.id) return;
     if (isAdmin) {
@@ -1294,6 +1301,13 @@ export default function NewSale() {
             </Button>
           )}
         </>} />
+      {myShiftDiff && (
+        <div className="mb-3 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-sm flex flex-wrap items-center gap-2">
+          <span className="font-bold">فرق عهدة وردية مفتوح</span>
+          <span className="text-muted-foreground">البيع مستمر، ويمكنك تسجيل المستند الناقص لتصحيحه.</span>
+          <Button size="sm" variant="outline" className="h-8 mr-auto" onClick={() => nav(`/branch/${branchId}/shifts/open`)}>صفحة الوردية</Button>
+        </div>
+      )}
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto" dir="rtl">
           <DialogHeader><DialogTitle>اختصارات شاشة البيع</DialogTitle></DialogHeader>

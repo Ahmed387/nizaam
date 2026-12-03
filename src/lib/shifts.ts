@@ -19,6 +19,9 @@ export interface CashierShift {
   reported_opening_cash?: number | null;
   expected_opening_cash?: number | null;
   opening_status?: "accepted" | "rejected" | "pending_override";
+  /** 0316: the opening difference — none / open (waiting) / fixed (by documents) / settled (owner) */
+  opening_diff_state?: "none" | "open" | "fixed" | "settled";
+  opening_reason?: "took" | "added" | "unknown" | null;
   overridden_by?: string | null;
   soft_close_at?: string | null;
 }
@@ -65,12 +68,15 @@ export async function fetchCurrentSchedule(branchId: string): Promise<ShiftSched
 }
 
 /** فتح وردية بإقرار عهدة — بيقارن المعدود بالمتوقع */
-export async function openShiftSecure(branchId: string, reportedCash: number, notes?: string, autoAttendance = false) {
+export async function openShiftSecure(branchId: string, reportedCash: number, notes?: string, autoAttendance = false,
+  reason?: "took" | "added" | "unknown" | null, reasonNote?: string | null) {
   const { data, error } = await supabase.rpc("open_cashier_shift_secure" as any, {
     p_branch_id: branchId,
     p_reported_cash: reportedCash,
     p_notes: notes ?? null,
     p_auto_attendance: autoAttendance,
+    p_reason: reason ?? null,
+    p_reason_note: reasonNote ?? null,
   });
   if (error) throw error;
   const row = Array.isArray(data) ? data[0] : data;

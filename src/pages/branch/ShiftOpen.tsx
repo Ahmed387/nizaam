@@ -15,6 +15,8 @@ import { formatEGP } from "@/lib/format";
 import { useAuth } from "@/contexts/AuthContext";
 import { BranchSchedule, fetchClosures, fetchSchedules, offDayReason } from "@/lib/branchSchedule";
 import { AlertTriangle } from "lucide-react";
+import { ShiftDiffPanel } from "@/components/shifts/ShiftDiffPanel";
+import { REASONS, openingDiff, hasDiff, diffWord, type OpeningReason } from "@/lib/shiftOpeningDiff";
 
 
 export default function ShiftOpen() {
@@ -37,6 +39,8 @@ export default function ShiftOpen() {
   const [shiftSchedule, setShiftSchedule] = useState<ShiftSchedule | null>(null);
   const [handoverOpen, setHandoverOpen] = useState(false);
   const [countedCash, setCountedCash] = useState<number>(0);
+  const [reason, setReason] = useState<OpeningReason | null>(null);
+  const [reasonNote, setReasonNote] = useState("");
 
   useEffect(() => {
     if (!branchId) return;
@@ -67,18 +71,20 @@ export default function ShiftOpen() {
 
   const blocked = !!offReason && !!schedule?.block_open_on_off_day && !ack;
 
+  const diff = openingDiff(countedCash, expectedCash);
   const doOpen = async (autoAttendance: boolean) => {
+    // 0316: a difference no longer stops the shift — the cashier says why and the owner is told
+    if (handoverOpen && hasDiff(diff) && !reason) return toast.error("اختر سبب الفرق أولاً");
     setBusy(true);
     try {
-      const row = await openShiftSecure(branchId, Number(countedCash) || 0, notes || undefined, autoAttendance);
+      const row = await openShiftSecure(branchId, Number(countedCash) || 0, notes || undefined, autoAttendance, hasDiff(diff) ? reason : null, reasonNote.trim() || null);
       setHandoverOpen(false);
-      if (row.opening_status === "accepted") {
-        toast.success(autoAttendance ? "تم تسجيل حضورك وفتح الوردية" : "تم استلام العهدة وفتح الوردية");
-        nav(returnTo || `/branch/${branchId}/sales/new`, { replace: true });
+      if (row.opening_diff_state === "open") {
+        toast.warning(`تم فتح الوردية وإبلاغ المالك بـ${diffWord(diff)} ${formatEGP(Math.abs(diff))} — يمكنك تصحيحه من صفحة الوردية`, { duration: 9000 });
       } else {
-        toast.error("تم إبلاغ الإدارة بفرق العهدة — البيع متوقف حتى الاعتماد");
-        nav(`/branch/${branchId}/dashboard`, { replace: true });
+        toast.success(autoAttendance ? "تم تسجيل حضورك وفتح الوردية" : "تم استلام العهدة وفتح الوردية");
       }
+      nav(returnTo || `/branch/${branchId}/sales/new`, { replace: true });
     } catch (e: any) {
       if (isMissingAttendanceError(e)) {
         setNeedsAttendance(true);
@@ -99,6 +105,7 @@ export default function ShiftOpen() {
       return;
     }
     setCountedCash(Number(openingCash) || 0);
+    setReason(null); setReasonNote("");
     setHandoverOpen(true);
   };
 
@@ -113,11 +120,14 @@ export default function ShiftOpen() {
     return (
       <BranchLayout>
         <PageHeader title="وردية أمين الصندوق" subtitle={pending ? "وردية بانتظار اعتماد الإدارة" : "لديك وردية مفتوحة بالفعل"} />
-        <Card className="p-6 max-w-xl mx-auto space-y-4">
+        <Card className="p-6 max-w-2xl mx-auto space-y-4">
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div><div className="text-muted-foreground">تاريخ الفتح</div><div className="font-semibold">{new Date(existing.opened_at).toLocaleString("ar-EG")}</div></div>
             <div><div className="text-muted-foreground">الرصيد الافتتاحي</div><div className="font-semibold">{formatEGP(existing.opening_cash)}</div></div>
           </div>
+          {(existing.opening_diff_state === "open" || existing.opening_diff_state === "fixed" || existing.opening_diff_state === "settled") && (
+            <ShiftDiffPanel shiftId={existing.id} />
+          )}
           {pending && (
             <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 flex items-start gap-2">
               <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
@@ -164,7 +174,7 @@ export default function ShiftOpen() {
 
           <div className="rounded-lg border border-border p-3 text-sm space-y-1 bg-muted/30">
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">الرصيد المتوقع (ختامي آخر وردية)</span>
+              <span className="text-muted-foreground">المتوقع في الدرج</span>
               <span className="font-bold text-primary">{formatEGP(expectedCash)}</span>
             </div>
             {shiftSchedule && (
@@ -234,8 +244,19 @@ export default function ShiftOpen() {
               <Input type="number" min={0} step="0.01" className="mt-1.5 text-lg"
                 value={countedCash} onChange={(e) => setCountedCash(Number(e.target.value))} />
             </div>
+            {hasDiff(diff) && (
+              <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 space-y-2" role="radiogroup" aria-label="سبب الفرق">
+                <div className="text-sm font-bold text-destructive">يوجد {diffWord(diff)} {formatEGP(Math.abs(diff))} — ما السبب؟</div>
+                {REASONS.map((r) => (
+                  <label key={r.value} className="flex items-center gap-2 text-sm cursor-pointer">
+                    <input type="radio" name="reason" checked={reason === r.value} onChange={() => setReason(r.value)} />{r.label}
+                  </label>
+                ))}
+                <Textarea rows={2} placeholder="تفاصيل (اختياري)" value={reasonNote} onChange={(e) => setReasonNote(e.target.value)} aria-label="تفاصيل السبب" />
+              </div>
+            )}
             <div className="text-xs text-muted-foreground">
-إذا كان المبلغ مطابقاً فسيبدأ البيع فوراً. وإذا اختلف، فسيُسجَّل في الوردية رفضٌ لاستلام العهدة ويُرسل إشعار إلى المالك ومدير الفرع للاعتماد.
+تُفتح الوردية في الحالتين. إذا اختلف المبلغ يصل إشعار للمالك، ويمكنك تسجيل المستند الناقص من صفحة الوردية ليُصحَّح الفرق، والباقي يقرره المالك.
             </div>
           </div>
           <DialogFooter className="gap-2">

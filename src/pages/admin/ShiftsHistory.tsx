@@ -13,7 +13,8 @@ import { fetchAllRows } from "@/lib/fetchAll";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatEGP, formatDateTime } from "@/lib/format";
 import { Loader2, RefreshCw, AlarmClock, TrendingDown, Layers, ChevronDown, HandCoins, DoorClosed } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { ShiftDiffPanel } from "@/components/shifts/ShiftDiffPanel";
 import { toast } from "sonner";
 import { shiftPaymentBreakdown, ShiftPaymentLine, overrideShiftOpening, fetchShiftHandovers, recordMidShiftHandover, ShiftHandover } from "@/lib/shifts";
 import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
@@ -43,7 +44,7 @@ interface Row {
 }
 
 export default function ShiftsHistory({ embedded = false }: { embedded?: boolean } = {}) {
-  const { branches, isAdmin } = useAuth();
+  const { branches, isAdmin, isOwner } = useAuth();
   const nav = useNavigate();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,6 +100,18 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
 
 
 
+
+  // 0316: shifts opened with a drawer difference still waiting (and the one a notification points at)
+  const [params] = useSearchParams();
+  const askedDiff = params.get("diff");
+  const [diffs, setDiffs] = useState<any[]>([]);
+  const loadDiffs = async () => {
+    let q: any = (supabase.from("cashier_shifts" as any) as any).select("id,branch_id,cashier_id,opened_at,opening_diff_state");
+    q = askedDiff ? q.or(`opening_diff_state.eq.open,id.eq.${askedDiff}`) : q.eq("opening_diff_state", "open");
+    const { data } = await q.order("opened_at", { ascending: false }).limit(30);
+    setDiffs((data ?? []) as any[]);
+  };
+  useEffect(() => { loadDiffs(); }, [askedDiff]);
 
   const [pending, setPending] = useState<any[]>([]);
   const [approving, setApproving] = useState<string | null>(null);
@@ -207,6 +220,24 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
           <div className="text-2xl font-extrabold mt-1 text-warning">{stats.open}</div>
         </Card>
       </div>
+
+      {diffs.length > 0 && (
+        <Card className="p-4 mb-4 border-warning/40" id="opening-diffs">
+          <div className="font-bold text-sm mb-1">فروق عهدة عند فتح الوردية</div>
+          <div className="text-xs text-muted-foreground mb-3">الوردية مفتوحة والبيع مستمر. الفرق يُصحَّح بالمستندات الناقصة، وما يتبقى يقرره المالك.</div>
+          <div className="space-y-4">
+            {diffs.map((x) => (
+              <div key={x.id} className="rounded-lg border p-3 bg-background">
+                <div className="text-sm mb-2">
+                  <span className="font-semibold">{branches.find((b) => b.id === x.branch_id)?.name ?? "فرع"}</span>
+                  <span className="text-muted-foreground"> — فُتحت {formatDateTime(x.opened_at)}</span>
+                </div>
+                <ShiftDiffPanel shiftId={x.id} owner={isOwner} onChange={loadDiffs} />
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {pending.length > 0 && (
         <Card className="p-4 mb-4 border-destructive/40 bg-destructive/5">
