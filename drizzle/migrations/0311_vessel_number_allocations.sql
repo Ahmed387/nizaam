@@ -179,8 +179,8 @@ BEGIN
         'lines', (SELECT coalesce(jsonb_agg(jsonb_build_object('holder', a.holder_name, 'number', a.account_number,
                                     'before', l.before_balance, 'target', l.target) ORDER BY a.sort_order NULLS LAST, a.holder_name), '[]'::jsonb)
                     FROM vessel_allocation_lines l JOIN vessel_accounts a ON a.id = l.vessel_account_id WHERE l.allocation_id = h.id))
-        ORDER BY h.created_at DESC), '[]'::jsonb)
-      FROM (SELECT * FROM vessel_allocations WHERE tenant_id = v_t ORDER BY created_at DESC LIMIT 100) h));
+        ORDER BY h.created_at DESC, h.alloc_number DESC), '[]'::jsonb)
+      FROM (SELECT * FROM vessel_allocations WHERE tenant_id = v_t ORDER BY created_at DESC, alloc_number DESC LIMIT 100) h));
 END $function$;
 
 -- ===== save one split: p_lines = [{"id": <vessel account>, "target": <amount on it today in this branch>}, …] =====
