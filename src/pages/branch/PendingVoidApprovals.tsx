@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { scopeToBranch } from "@/lib/branchQuery";
 import { BranchLayout } from "@/components/layout/Layouts";
@@ -28,9 +28,11 @@ interface VoidReq {
   decided_at: string | null;
 }
 
-export default function PendingVoidApprovals() {
+export default function PendingVoidApprovals({ embedded, branchId: branchProp }: { embedded?: boolean; branchId?: string | null } = {}) {
+  const Wrapper: any = embedded ? Fragment : BranchLayout;
   const { isAdmin, isOwner, hasRole, tenantId } = useAuth();
-  const { id: branchId } = useParams<{ id: string }>();
+  const { id: routeBranch } = useParams<{ id: string }>();
+  const branchId = embedded ? (branchProp ?? undefined) : routeBranch;
   const canDecide = isAdmin || isOwner || hasRole("branch_manager");
   const [rows, setRows] = useState<VoidReq[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,8 +80,8 @@ export default function PendingVoidApprovals() {
   const list = rows.filter((r) => (tab === "pending" ? r.status === "pending" : r.status !== "pending"));
 
   return (
-    <BranchLayout>
-      <PageHeader title="طلبات إلغاء الدفعات" subtitle="مراجعة طلبات أمين الصندوق لإلغاء دفعة مع سبب الإلغاء" />
+    <Wrapper>
+      {!embedded && <PageHeader title="طلبات إلغاء الدفعات" subtitle="مراجعة طلبات أمين الصندوق لإلغاء دفعة مع سبب الإلغاء"  />}
 
       <div className="flex gap-2 mb-4">
         <Button variant={tab === "pending" ? "default" : "outline"} size="sm" onClick={() => setTab("pending")} className="gap-1">
@@ -181,6 +183,6 @@ export default function PendingVoidApprovals() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </BranchLayout>
+    </Wrapper>
   );
 }

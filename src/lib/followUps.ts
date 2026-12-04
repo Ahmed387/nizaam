@@ -28,7 +28,7 @@ export function followUpItems(d: FollowUps): FollowUpItem[] {
   const n = (x: unknown) => Number(x ?? 0);
   const items: FollowUpItem[] = [
     { key: "approvals", label: "طلبات موافقة مستنية", value: n(d.approvals_pending), money: false, hint: "تعديل / استرجاع مستني ردك",
-      to: "/admin/approvals-hub?tab=approvals", attention: n(d.approvals_pending) > 0,
+      to: "/admin/inbox?cat=docs", attention: n(d.approvals_pending) > 0,
       meaning: "طلبات تعديل أو استرجاع من الموظفين مستنية موافقتك", formula: "عدد الطلبات التي حالتها «مستني»" },
     { key: "money", label: "تحويل أموال مستني الاستلام", value: n(d.money_transfers_pending?.amount), money: true,
       hint: `${n(d.money_transfers_pending?.count)} تحويل`, to: "/admin/main-treasury", attention: n(d.money_transfers_pending?.count) > 0,

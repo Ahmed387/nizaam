@@ -43,7 +43,7 @@ const diffOf = (r: Req): string[] => (Array.isArray(r.payload?.diff) ? r.payload
 const actionLabel = (r: { action: string; entity_type?: string }) =>
   isTransfer(r) ? "موافقة على تحويل" : r.action !== "delete" ? "تعديل" : r.entity_type === "contact" ? "حذف" : "إلغاء";
 
-export default function ApprovalRequests({ embedded }: { embedded?: boolean } = {}) {
+export default function ApprovalRequests({ embedded, branchId }: { embedded?: boolean; branchId?: string | null } = {}) {
   const Wrapper: any = embedded ? Fragment : AdminLayout;
   const { tenantId, user, profile } = useAuth();
   const [rows, setRows] = useState<Req[]>([]);
@@ -62,11 +62,12 @@ export default function ApprovalRequests({ embedded }: { embedded?: boolean } = 
       .select("*")
       .eq("tenant_id", tenantId)
       .order("created_at", { ascending: false });
-    setRows((data ?? []) as any);
+    // «صندوق الوارد»: payment voids have their own kind («إلغاء الدفعات»); in a branch only that branch's requests
+    setRows(((data ?? []) as any[]).filter((r) => !embedded || (r.entity_type !== "payment_void" && (!branchId || r.branch_id === branchId))) as any);
     setLoading(false);
   };
 
-  useEffect(() => { if (tenantId) load(); }, [tenantId]);
+  useEffect(() => { if (tenantId) load(); }, [tenantId, branchId]);
   useRealtimeRefresh(["approval_requests"], load);
 
   const filtered = rows.filter((r) => tab === "pending" ? r.status === "pending" : r.status !== "pending");
@@ -93,7 +94,7 @@ export default function ApprovalRequests({ embedded }: { embedded?: boolean } = 
 
   return (
     <Wrapper>
-      <PageHeader title="طلبات الموافقة" subtitle="طلبات الحذف والتعديل من الموظفين — تعديل المستندات يتم تنفيذه عندما المالك يوافق" />
+      {!embedded && <PageHeader title="طلبات الموافقة" subtitle="طلبات الحذف والتعديل من الموظفين — تعديل المستندات يتم تنفيذه عندما المالك يوافق" />}
 
       <div className="flex gap-2 mb-4">
         <Button variant={tab === "pending" ? "default" : "outline"} onClick={() => setTab("pending")}>

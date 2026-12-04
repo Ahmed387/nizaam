@@ -123,7 +123,8 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: f
     items: [{ product_id: "p1", product_name: "غسالة تجربة", quantity: 1, unit: 90, cost: 100 }], total_loss: 10, created_at: new Date().toISOString(), decided_at: null, decision_note: null }];
   ({ ctx, page } = await open(browser, db, OWNER));
   await page.goto(`${BASE}/admin/approvals-hub?tab=below_cost`); await settle(page);
-  check("تاب «البيع بأقل من سعر الشراء» في مركز الموافقات", await vis(page.getByRole("tab", { name: /البيع بأقل من سعر الشراء/ })));
+  // «صندوق الوارد» (2026-12-04) replaced the hub: the old address opens the inbox on the same kind
+  check("الرابط القديم يفتح «صندوق الوارد» على «البيع بأقل من التكلفة»", page.url().endsWith("/admin/inbox?cat=below_cost") && await vis(page.getByTestId("inbox-body-below_cost")), page.url());
   check("الطلب BC00001 ظاهر بالصنف والخسارة واسم الموظف", await vis(page.getByText("BC00001")) && await vis(page.getByText(/غسالة تجربة/)) && await vis(page.getByText(/mohayassr07/)));
   await shot(page, "bc2-hub");
   await page.getByRole("button", { name: /^موافقة$/ }).click(); await page.waitForTimeout(400);

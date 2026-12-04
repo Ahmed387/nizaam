@@ -538,6 +538,16 @@ export default function Treasury() {
 
   const otherBranches = branches.filter((b) => b.id !== branchId);
   const canAck = !!branchId && canInBranch("money_transfers.update", branchId);
+  // «صندوق الوارد» → «استلام» opens THIS window on that transfer (?tab=transfers&receive=<id>)
+  const askedReceive = searchParams.get("receive");
+  useEffect(() => {
+    if (!askedReceive || !canAck) return;
+    const t = transfers.find((x: any) => x.id === askedReceive);
+    if (!t) return;
+    if (t.to_branch_id === branchId && receiverCanAct(t)) acknowledge(t);
+    const next = new URLSearchParams(searchParams); next.delete("receive"); setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedReceive, transfers, canAck]);
   // «تحويلات بين الفروع» — unified filter (owner 2026-11-18): رقم العملية / السبب، الفترة، المبلغ، طريقة الدفع، الحالة،
   // الاتجاه (صادر / وارد)، اللي سجّل التحويل (transferred_by)
   const [tfOwn, setTf] = useState<DocumentFilters>(EMPTY_DOCUMENT_FILTERS);

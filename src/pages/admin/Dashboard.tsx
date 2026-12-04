@@ -111,7 +111,7 @@ export default function AdminDashboard() {
         <StatCard label="أصناف قاربت على النفاد" value={lowStock} icon={<AlertTriangle className="w-5 h-5" />} accent={lowStock > 0 ? "warning" : "secondary"} />
         </PermPart>
         <PermPart page="admin_home" part="pending_approvals">
-        <Link to="/admin/approvals-hub?tab=approvals" className="block hover:scale-[1.02] transition-transform">
+        <Link to="/admin/inbox?cat=docs" className="block hover:scale-[1.02] transition-transform">
           <StatCard label="طلبات مستنية موافقتك" value={pendingApprovals} icon={<CheckSquare className="w-5 h-5" />} accent={pendingApprovals > 0 ? "warning" : "secondary"} />
         </Link>
         </PermPart>

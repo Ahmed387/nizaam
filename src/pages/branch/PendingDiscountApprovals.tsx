@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { scopeToBranch } from "@/lib/branchQuery";
 import { BranchLayout } from "@/components/layout/Layouts";
@@ -31,7 +31,8 @@ interface Req {
   decided_at: string | null;
 }
 
-export default function PendingDiscountApprovals() {
+export default function PendingDiscountApprovals({ embedded, branchId: branchProp }: { embedded?: boolean; branchId?: string | null } = {}) {
+  const Wrapper: any = embedded ? Fragment : BranchLayout;
   const { tenantId, user, hasRole, isAdmin } = useAuth();
   const canDecide = isAdmin || hasRole("branch_manager");
   const [rows, setRows] = useState<Req[]>([]);
@@ -41,7 +42,8 @@ export default function PendingDiscountApprovals() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const { id: branchId } = useParams<{ id: string }>();
+  const { id: routeBranch } = useParams<{ id: string }>();
+  const branchId = embedded ? (branchProp ?? undefined) : routeBranch;
   const load = async () => {
     setLoading(true);
     const { data } = await scopeToBranch(
@@ -86,8 +88,8 @@ export default function PendingDiscountApprovals() {
   };
 
   return (
-    <BranchLayout>
-      <PageHeader title="موافقات الخصم" subtitle="طلبات أمين الصندوق لتخفيض الأسعار" />
+    <Wrapper>
+      {!embedded && <PageHeader title="موافقات الخصم" subtitle="طلبات أمين الصندوق لتخفيض الأسعار"  />}
 
       <div className="flex gap-2 mb-4">
         <Button variant={tab === "pending" ? "default" : "outline"} onClick={() => setTab("pending")}>
@@ -148,6 +150,6 @@ export default function PendingDiscountApprovals() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </BranchLayout>
+    </Wrapper>
   );
 }

@@ -3,7 +3,7 @@ import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } 
 import { saveDocAnnotations } from "@/lib/docAnnotations";
 import { useEffect, useMemo, useState } from "react";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
@@ -193,6 +193,17 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
   };
 
   // ===== نافذة الاستلام الموحدة =====
+  // «صندوق الوارد» → «استلام» opens the receive window on that send (?receive=<group id or transfer id>)
+  const [askParams, setAskParams] = useSearchParams();
+  const askedReceive = askParams.get("receive");
+  useEffect(() => {
+    if (!askedReceive || !canReceive || !incoming.length) return;
+    const rows = incoming.filter((t: any) => (t.group_id === askedReceive || t.id === askedReceive) && t.status === "pending");
+    if (rows.length) openReceive(rows, rows[0].from_branch_id);
+    const next = new URLSearchParams(askParams); next.delete("receive"); setAskParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedReceive, incoming, canReceive]);
+
   const openReceive = (rows: any[], fromBranchId: string) => {
     const pending = rows.filter((r) => r.status === "pending");
     if (!pending.length) return;

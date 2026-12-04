@@ -4,6 +4,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, Navigate, useParams, useLocation } from "react-router-dom";
 
 // the old customers / suppliers addresses («../contacts» resolved to «/contacts», a page that does not exist)
+/** «صندوق الوارد» (owner 2026-12-04) replaced the request pages: their old addresses open the inbox on the same kind */
+function RedirectToInbox({ query }: { query: string }) {
+  const { id } = useParams();
+  const loc = useLocation();
+  const tab = new URLSearchParams(loc.search).get("tab");
+  const q = tab ? `cat=${({ approvals: "docs", discounts: "discounts", advances: "advances", below_cost: "below_cost" } as Record<string, string>)[tab] ?? "docs"}` : query;
+  return <Navigate to={`${id ? `/branch/${id}` : "/admin"}/inbox${q ? `?${q}` : ""}`} replace />;
+}
+
 function RedirectToContacts({ tab }: { tab: "customer" | "supplier" }) {
   const { id } = useParams();
   return <Navigate to={`/branch/${id}/contacts?tab=${tab}`} replace />;
@@ -189,12 +198,9 @@ const HistoricalAnalytics = lazy(() => import("./pages/admin/HistoricalAnalytics
 const FinanceHub = lazy(() => import("./pages/admin/FinanceHub"));
 const MainTreasury = lazy(() => import("./pages/admin/MainTreasury"));
 const ApprovalRequests = lazy(() => import("./pages/admin/ApprovalRequests"));
-const AdminApprovalsHub = lazy(() => import("./pages/admin/AdminApprovalsHub"));
+const Inbox = lazy(() => import("./pages/Inbox"));
 const ProfitabilityReport = lazy(() => import("./pages/admin/ProfitabilityReport"));
 const AdminDiscountApprovals = lazy(() => import("./pages/admin/AdminDiscountApprovals"));
-const MyApprovalRequests = lazy(() => import("./pages/branch/MyApprovalRequests"));
-const PendingDiscountApprovals = lazy(() => import("./pages/branch/PendingDiscountApprovals"));
-const PendingVoidApprovals = lazy(() => import("./pages/branch/PendingVoidApprovals"));
 const InvCountSessions = lazy(() => import("./pages/branch/inventory-count/Sessions"));
 const InvCountNew = lazy(() => import("./pages/branch/inventory-count/NewSession"));
 const InvCountSheet = lazy(() => import("./pages/branch/inventory-count/CountingSheet"));
@@ -312,8 +318,9 @@ const App = () => (
             <Route path="/admin/employees" element={<ProtectedRoute perm="admin_employees.view" roles={["supervisor"]}><AllEmployees /></ProtectedRoute>} />
             <Route path="/admin/employees/:id" element={<ProtectedRoute roles={["supervisor"]}><EmployeeProfile /></ProtectedRoute>} />
             <Route path="/admin/settings" element={<ProtectedRoute perm="admin_settings.view" adminOnly><Settings /></ProtectedRoute>} />
-            <Route path="/admin/approval-requests" element={<ProtectedRoute adminOnly><Navigate to="/admin/approvals-hub?tab=approvals" replace /></ProtectedRoute>} />
-            <Route path="/admin/approvals-hub" element={<ProtectedRoute perm="admin_approvals.view" adminOnly><AdminApprovalsHub /></ProtectedRoute>} />
+            <Route path="/admin/inbox" element={<ProtectedRoute><Inbox /></ProtectedRoute>} />
+            <Route path="/admin/approval-requests" element={<ProtectedRoute><RedirectToInbox query="cat=docs" /></ProtectedRoute>} />
+            <Route path="/admin/approvals-hub" element={<ProtectedRoute><RedirectToInbox query="" /></ProtectedRoute>} />
             <Route path="/admin/attendance" element={<ProtectedRoute roles={["supervisor"]}><AllAttendance /></ProtectedRoute>} />
             <Route path="/admin/presence" element={<ProtectedRoute perm="admin_presence.view" roles={["admin", "supervisor", "viewer"]}><Presence /></ProtectedRoute>} />
             <Route path="/admin/attachments" element={<ProtectedRoute adminOnly><AttachmentsHub scope="admin" /></ProtectedRoute>} />
@@ -442,11 +449,12 @@ const App = () => (
             <Route path="/branch/:id/suppliers/:contactId" element={<RedirectSupplierToContact />} />
             <Route path="/branch/:id/employees" element={<ProtectedRoute perm="employees.view"><Employees /></ProtectedRoute>} />
             <Route path="/branch/:id/advance-requests" element={<ProtectedRoute perm="advances.view"><AdvanceRequests /></ProtectedRoute>} />
-            <Route path="/branch/:id/approval-requests" element={<ProtectedRoute><MyApprovalRequests /></ProtectedRoute>} />
+            <Route path="/branch/:id/inbox" element={<ProtectedRoute><Inbox /></ProtectedRoute>} />
+            <Route path="/branch/:id/approval-requests" element={<ProtectedRoute><RedirectToInbox query="box=out" /></ProtectedRoute>} />
 
-            <Route path="/branch/:id/discount-approvals" element={<ProtectedRoute><PendingDiscountApprovals /></ProtectedRoute>} />
-            <Route path="/branch/:id/void-approvals" element={<ProtectedRoute><PendingVoidApprovals /></ProtectedRoute>} />
-            <Route path="/admin/discount-approvals" element={<ProtectedRoute adminOnly><Navigate to="/admin/approvals-hub?tab=discounts" replace /></ProtectedRoute>} />
+            <Route path="/branch/:id/discount-approvals" element={<ProtectedRoute><RedirectToInbox query="cat=discounts" /></ProtectedRoute>} />
+            <Route path="/branch/:id/void-approvals" element={<ProtectedRoute><RedirectToInbox query="cat=voids" /></ProtectedRoute>} />
+            <Route path="/admin/discount-approvals" element={<ProtectedRoute><RedirectToInbox query="cat=discounts" /></ProtectedRoute>} />
             <Route path="/admin/profitability" element={<ProtectedRoute adminOnly><Navigate to="/admin/reports-hub?tab=profitability" replace /></ProtectedRoute>} />
 
             <Route path="/branch/:id/reports" element={<ProtectedRoute perm="reports.view"><BranchReports /></ProtectedRoute>} />

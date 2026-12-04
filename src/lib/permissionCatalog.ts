@@ -203,7 +203,7 @@ export const PAGE_ROUTES: Record<string, string> = {
   admin_monthly_profit: "/admin/monthly-profit",
   admin_historical_analytics: "/admin/historical-analytics",
   admin_system_health: "/admin/system-health",
-  admin_approvals: "/admin/approvals-hub",
+  admin_approvals: "/admin/inbox",
   admin_settings: "/admin/settings",
 };
 

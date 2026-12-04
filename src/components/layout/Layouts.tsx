@@ -8,6 +8,7 @@ import { ShiftGate } from "@/components/shifts/ShiftGate";
 import { useAuth } from "@/contexts/AuthContext";
 import { Navigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useInbox } from "@/hooks/useInbox";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 
 /** «المحاسبة» in the sidebar (owner 2026-11-25): what the partners page's old «نظرة عامة» tab linked to, each behind its own key. */
@@ -27,8 +28,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   const { tenant, tenantId, branches, isAdmin, isSuperAdmin, isOwner, isViewer, hasRole, user, can } = useAuth();
   // A viewer sees exactly what the owner sees in the sidebar — read-only.
   const ownerView = isOwner || isViewer;
-  const [pendingApprovals, setPendingApprovals] = useState(0);
-  const [pendingDiscounts, setPendingDiscounts] = useState(0);
+  // «صندوق الوارد» (owner 2026-12-04): one entry with the number of things waiting for HIS decision
+  const inbox = useInbox(null);
   const [mainTreasuryId, setMainTreasuryId] = useState<string | null>(null);
   const [hasPersonalExpAccess, setHasPersonalExpAccess] = useState(false);
 
@@ -49,29 +50,6 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   }, [user]);
 
 
-  const loadPending = async () => {
-    if (!tenantId || !isAdmin) return;
-    const { count } = await supabase
-      .from("approval_requests" as any)
-      .select("id", { count: "exact", head: true })
-      .eq("tenant_id", tenantId)
-      .eq("status", "pending");
-    setPendingApprovals(count ?? 0);
-  };
-  const loadDiscounts = async () => {
-    if (!tenantId) return;
-    const { count } = await supabase
-      .from("discount_approval_requests" as any)
-      .select("id", { count: "exact", head: true })
-      .eq("tenant_id", tenantId)
-      .eq("status", "pending");
-    setPendingDiscounts(count ?? 0);
-  };
-  useEffect(() => { loadPending(); loadDiscounts(); }, [tenantId, isAdmin]);
-  useRealtimeRefresh(["approval_requests"], loadPending);
-  useRealtimeRefresh(["discount_approval_requests"], loadDiscounts);
-
-  const totalAdminApprovals = (pendingApprovals || 0) + (pendingDiscounts || 0);
 
   // Role-based visibility gate — identical rules to the previous flat sidebar.
   // The company owner sees everything; a manager / viewer / partner sees what the owner left open for them
@@ -97,6 +75,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   const adminNav: NavItem[] = [
     // ===== عام =====
     ...only(allow("admin_home.view"), { to: "/admin/dashboard", label: "الرئيسية", icon: <Home className="w-4 h-4" />, group: "عــام" }),
+    { to: "/admin/inbox", label: "صندوق الوارد", icon: <Inbox className="w-4 h-4" />, badge: inbox.total || undefined, group: "عــام" },
     ...only(allow("admin_ask_me.view"), { to: "/admin/ask-me", label: "اسألني", icon: <Sparkles className="w-4 h-4" />, group: "عــام" }),
     ...only(allow("admin_reports_hub.view"), { to: "/admin/reports-hub?tab=snapshot", label: "هل نحقق ربحًا؟", icon: <TrendingUp className="w-4 h-4" />, group: "عــام" }),
 
@@ -175,7 +154,6 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       { to: "/admin/settings", label: "الإعدادات", icon: <Settings className="w-4 h-4" />, group: "الإدارة" },
       [
         ...(allow("admin_system_health.view", { ownerOnly: true }) ? [{ to: "/admin/system-health", label: "فحص النظام", icon: <ShieldCheck className="w-4 h-4" /> }] : []),
-        ...(allow("admin_approvals.view", { adminOnly: true }) ? [{ to: "/admin/approvals-hub", label: "طلبات الموافقة", icon: <Inbox className="w-4 h-4" />, badge: totalAdminApprovals || undefined }] : []),
       ],
     ),
 
@@ -256,8 +234,7 @@ export function BranchLayout({ children, backTo, backLabel }: { children: ReactN
   const branch = branches.find((b) => b.id === id);
   const [lowStockCount, setLowStockCount] = useState(0);
   const [pendingAdvCount, setPendingAdvCount] = useState(0);
-  const [pendingMyApprovals, setPendingMyApprovals] = useState(0);
-  const [pendingDiscountCount, setPendingDiscountCount] = useState(0);
+  const inbox = useInbox(id ?? null);
   // a plain boolean for the badge effects: `hasRole` is a new function on every auth render, and using
   // it as a dependency re-ran every badge query (3–4 identical requests per page open)
   const isBranchMgr = hasRole("branch_manager");
@@ -308,47 +285,6 @@ export function BranchLayout({ children, backTo, backLabel }: { children: ReactN
     return () => { cancelled = true; supabase.removeChannel(ch); };
   }, [id, user?.id, isAdmin, isBranchMgr]);
 
-  // My approval requests badge (branch manager only)
-  useEffect(() => {
-    if (!user || !isBranchMgr) { setPendingMyApprovals(0); return; }
-    let cancelled = false;
-    const load = async () => {
-      const { count } = await supabase
-        .from("approval_requests" as any)
-        .select("id", { count: "exact", head: true })
-        .eq("requested_by", user.id)
-        .eq("status", "pending");
-      if (!cancelled) setPendingMyApprovals(count ?? 0);
-    };
-    load();
-    const ch = supabase
-      .channel(`my-appr-${user.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "approval_requests", filter: `requested_by=eq.${user.id}` }, load)
-      .subscribe();
-    return () => { cancelled = true; supabase.removeChannel(ch); };
-  }, [user?.id, isBranchMgr]);
-
-  // Pending discount approvals badge (managers + admin)
-  useEffect(() => {
-    if (!id || !user) return;
-    const canSee = isAdmin || isBranchMgr;
-    if (!canSee) { setPendingDiscountCount(0); return; }
-    let cancelled = false;
-    const load = async () => {
-      const { count } = await supabase
-        .from("discount_approval_requests" as any)
-        .select("id", { count: "exact", head: true })
-        .eq("branch_id", id)
-        .eq("status", "pending");
-      if (!cancelled) setPendingDiscountCount(count ?? 0);
-    };
-    load();
-    const ch = supabase
-      .channel(`disc-appr-${id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "discount_approval_requests", filter: `branch_id=eq.${id}` }, load)
-      .subscribe();
-    return () => { cancelled = true; supabase.removeChannel(ch); };
-  }, [id, user?.id, isAdmin, isBranchMgr]);
 
   if (!branch && !isAdmin) return <Navigate to="/" replace />;
 
@@ -365,15 +301,11 @@ export function BranchLayout({ children, backTo, backLabel }: { children: ReactN
     { to: `/branch/${id}/reports`, label: "التقارير", icon: <BarChart3 className="w-4 h-4" />, perm: "reports.view", newTab: true, group: "الماليـة" },
   ];
 
-  const isManager = hasRole("branch_manager");
-  const canSeeDiscounts = isAdmin || isManager;
   const canAccessAdmin = hasPerm("admin_home.view");
   const nav: NavItem[] = [
     ...(canAccessAdmin ? [{ to: "/admin/dashboard", label: "↩ لوحة التحكم", icon: <LayoutDashboard className="w-4 h-4" /> }] : []),
     ...allNav.filter((i) => hasPerm(i.perm)).map(({ perm, ...rest }) => rest),
-    ...(canSeeDiscounts ? [{ to: `/branch/${id}/discount-approvals`, label: "طلبات الخصم", icon: <Percent className="w-4 h-4" />, badge: pendingDiscountCount || undefined, group: "الإدارة" }] : []),
-    ...(canSeeDiscounts ? [{ to: `/branch/${id}/void-approvals`, label: "طلبات إلغاء الدفعات", icon: <Trash2 className="w-4 h-4" />, group: "الإدارة" }] : []),
-    ...(isManager ? [{ to: `/branch/${id}/approval-requests`, label: "طلباتي للموافقة", icon: <Inbox className="w-4 h-4" />, badge: pendingMyApprovals || undefined, group: "الإدارة" }] : []),
+    { to: `/branch/${id}/inbox`, label: "صندوق الوارد", icon: <Inbox className="w-4 h-4" />, badge: inbox.total || undefined, group: "الإدارة" },
   ];
 
 
