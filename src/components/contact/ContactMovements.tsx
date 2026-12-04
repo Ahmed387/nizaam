@@ -17,6 +17,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { fetchDocMeta, movementMatches, MOVEMENT_PAYMENT_OPTIONS, type DocMeta } from "@/lib/docMeta";
 import { useDocUsers, docUserOptions } from "@/lib/docUsers";
+import { DetailsChevron } from "@/components/DetailsChevron";
+import { DocLinesPanel, subKindOfTable } from "@/components/items/DocLinesPanel";
 
 /**
  * The account's movements (owner 2026-11-11, migration 0199): the one table of the contact file —
@@ -71,6 +73,8 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
   const [cancelRows, setCancelRows] = useState<AccountMovement[] | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  // owner 2026-12-04: the arrow next to a document's number opens its lines (the same sub-table as everywhere)
+  const [openLine, setOpenLine] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
@@ -209,6 +213,8 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
         pageSize={50}
         permTable="moves"
         getRowKey={(l: AccountMovement) => String(l.line_no)}
+        isRowExpanded={(l: AccountMovement) => openLine === l.line_no}
+        renderExpandedRow={(l: AccountMovement) => { const k = subKindOfTable(l.src_table); return k && l.src_id ? <DocLinesPanel kind={k} docId={l.src_id} /> : null; }}
         empty="لا توجد حركات"
         onRowClick={(l: AccountMovement) => { const p = movementPath(l); if (p) nav(p); }}
         columns={[
@@ -219,7 +225,12 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
           )) },
           { key: "date", header: "التاريخ", render: (l: AccountMovement) => (l.line_date ? formatDate(l.line_date) : "—") },
           { key: "time", header: "الوقت", render: (l: AccountMovement) => <span className="tabular-nums text-xs">{timeText(l.line_time)}</span> },
-          { key: "ref", header: "رقم الحركة", render: (l: AccountMovement) => <span className="font-mono text-xs">{l.reference ?? "—"}</span> },
+          { key: "ref", header: "رقم الحركة", render: (l: AccountMovement) => (
+            <span className="inline-flex items-center gap-1">
+              <span className="font-mono text-xs">{l.reference ?? "—"}</span>
+              {subKindOfTable(l.src_table) && l.src_id && <DetailsChevron label="عرض أصناف المستند" expanded={openLine === l.line_no} onClick={() => setOpenLine(openLine === l.line_no ? null : l.line_no)} />}
+            </span>
+          ) },
           { key: "type", header: "الحركة", render: (l: AccountMovement) => <span className={l.line_no === 0 ? "font-bold" : ""}>{l.line_type}{branchId ? "" : l.branch_name ? <span className="text-[10px] text-muted-foreground"> · {l.branch_name}</span> : null}</span> },
           { key: "debit", header: "لنا", render: (l: AccountMovement) => (l.debit ? <span className="font-semibold tabular-nums">{formatEGP(l.debit)}</span> : "—") },
           { key: "credit", header: "علينا", render: (l: AccountMovement) => (l.credit ? <span className="font-semibold tabular-nums">{formatEGP(l.credit)}</span> : "—") },

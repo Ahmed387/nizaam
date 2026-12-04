@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Download, ExternalLink, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { DataTable } from "@/components/DataTable";
+import { DetailsChevron } from "@/components/DetailsChevron";
+import { DocLinesPanel, subKindOfTable } from "@/components/items/DocLinesPanel";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDate, formatEGP } from "@/lib/format";
@@ -48,6 +50,8 @@ export function ProductDocMovements({ product, reloadKey }: { product: any; relo
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<number>>(new Set());
+  // owner 2026-12-04: the arrow next to a document number opens its lines (the same sub-table as everywhere)
+  const [openLine, setOpenLine] = useState<number | null>(null);
   const [view, setView] = useState<ProductDocLine[] | null>(null);
   const productId: string | undefined = product?.id;
 
@@ -153,6 +157,8 @@ export function ProductDocMovements({ product, reloadKey }: { product: any; relo
       <DataTable
         loading={loading} rows={rows} onView={setView as any} indexColumn pageSize={50} permTable="pdocs" minTableWidth="1300px"
         getRowKey={(l: ProductDocLine) => String(l.line_no)} empty="لا توجد حركات"
+        isRowExpanded={(l: ProductDocLine) => openLine === l.line_no}
+        renderExpandedRow={(l: ProductDocLine) => { const k = subKindOfTable(l.src_table); return k && l.src_id ? <DocLinesPanel kind={k} docId={l.src_id} /> : null; }}
         onRowClick={(l: ProductDocLine) => { const p = pathOf(l); if (p) nav(p); }}
         columns={[
           { key: "sel", header: "التحديد", filter: false, render: (l: ProductDocLine) => (l.line_no === 0 ? null : (
@@ -161,7 +167,12 @@ export function ProductDocMovements({ product, reloadKey }: { product: any; relo
           )) },
           { key: "date", header: "التاريخ", render: (l: ProductDocLine) => (l.line_date ? formatDate(l.line_date) : "—") },
           { key: "time", header: "الوقت", render: (l: ProductDocLine) => <span className="tabular-nums text-xs">{timeText(l.line_time)}</span> },
-          { key: "no", header: "رقم الفاتورة", render: (l: ProductDocLine) => <span className="font-mono text-xs">{l.doc_number ?? "—"}</span> },
+          { key: "no", header: "رقم الفاتورة", render: (l: ProductDocLine) => (
+            <span className="inline-flex items-center gap-1">
+              <span className="font-mono text-xs">{l.doc_number ?? "—"}</span>
+              {subKindOfTable(l.src_table) && l.src_id && <DetailsChevron label="عرض أصناف المستند" expanded={openLine === l.line_no} onClick={() => setOpenLine(openLine === l.line_no ? null : l.line_no)} />}
+            </span>
+          ) },
           { key: "kind", header: "الحركة", render: (l: ProductDocLine) => <span className={l.line_no === 0 ? "font-bold" : ""}>{l.kind}</span> },
           { key: "contact", header: "الحساب", render: (l: ProductDocLine) => l.contact_name ?? (l.src_table === "invoices" ? "عميل نقدي" : "—") },
           { key: "balance", header: "الرصيد", total: false, render: (l: ProductDocLine) => <b className={`tabular-nums ${l.balance < 0 ? "text-destructive" : ""}`}>{l.balance}</b> },

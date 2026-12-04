@@ -53,7 +53,7 @@ export function RecentDocDetails({ doc }: { doc: RecentDoc }) {
   return (
     <div className="bg-muted/40 p-4 border-b rounded-b-md shadow-inner space-y-3 animate-fade-in" onClick={(e) => e.stopPropagation()}>
       {lines.length ? (
-        <ItemsSubTable lines={lines} title={`أصناف ${doc.kind === "sale" ? "فاتورة بيع" : doc.kind === "purchase" ? "فاتورة شراء" : doc.kind === "sale_return" ? "مرتجع بيع" : "مرتجع شراء"}`} />
+        <ItemsSubTable lines={lines} withProfit={doc.kind === "sale" || doc.kind === "sale_return"} title={`أصناف ${doc.kind === "sale" ? "فاتورة بيع" : doc.kind === "purchase" ? "فاتورة شراء" : doc.kind === "sale_return" ? "مرتجع بيع" : "مرتجع شراء"}`} />
       ) : (
         <p className="text-sm text-muted-foreground text-center">لا توجد أصناف</p>
       )}

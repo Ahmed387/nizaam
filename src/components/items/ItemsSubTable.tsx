@@ -116,7 +116,7 @@ export function ItemsSubTable({ lines, title, withProfit = true, withAfter = tru
           <span className="text-muted-foreground">حدّد صنفًا أو أكثر للطباعة أو التصدير أو جمع المحدد — ومن غير تحديد يُطبع ويُصدَّر الكل</span>
         )}
         <span className="ms-auto inline-flex items-center gap-2 print:hidden">
-          <button type="button" onClick={doPrint} className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-accent"><Printer className="w-3.5 h-3.5" aria-hidden="true" />طباعة</button>
+          <button type="button" onClick={doPrint} title="يفتح الطباعة — اختر «حفظ كـ PDF» لملف PDF" className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-accent"><Printer className="w-3.5 h-3.5" aria-hidden="true" />طباعة / PDF</button>
           <button type="button" onClick={doExcel} className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-accent"><FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />تصدير Excel</button>
         </span>
       </div>

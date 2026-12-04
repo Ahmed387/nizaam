@@ -110,7 +110,7 @@ export function DocumentItemsAccordion({ docType, tenantId, branchId, docId, exp
   return (
     <Container>
       <div className="overflow-x-auto p-3 md:p-4">
-        <ItemsSubTable lines={items} title={`أصناف ${cfg.entityLabel}`} />
+        <ItemsSubTable lines={items} title={`أصناف ${cfg.entityLabel}`} withProfit={docType === "sale_return"} />
       </div>
 
       {/* Summary highlight bar */}
