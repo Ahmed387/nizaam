@@ -79,7 +79,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
           <DialogTitle>مرتجع فاتورة قبل 2026</DialogTitle>
           <DialogDescription>
             للحاجة التي تم بيعها قبل 2026 (ليس لها فاتورة على النظام). الصنف يعود للمخزن بالتكلفة التي هتكتبها، والفرق بين
-            السعر والتكلفة يتم احتسابه على أرباح السنين الذين فاتت — مبيعات وربح 2026 ما لا يتغيرون.
+            السعر والتكلفة يتم احتسابه على أرباح السنين التي فاتت — مبيعات وربح 2026 ما لا يتغيرون.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -146,7 +146,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
             </Select>
           </div>
           <div className="text-xs text-muted-foreground">
-            للمخزن بتكلفة {formatEGP(t.cost)} • الفرق {formatEGP(t.priorYears)} على أرباح السنين الذين فاتت
+            للمخزن بتكلفة {formatEGP(t.cost)} • الفرق {formatEGP(t.priorYears)} على أرباح السنين التي فاتت
           </div>
         </div>
         <div><Label>ملاحظات</Label><Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="مثلًا: فاتورة 2025 رقم …" /></div>

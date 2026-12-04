@@ -18,7 +18,7 @@ type Row = { key: string; label: string; opening: number; increase: number; decr
 type Data = { rows: Row[]; total: Omit<Row, "key" | "label" | "details">; balance_sheet: { assets: number; liabilities: number; equity: number } };
 
 const SOURCE_LABEL: Record<string, string> = {
-  voucher: "سندات (تسويات السنين الذين فاتت / خصومات لا تضاف للربح)",
+  voucher: "سندات (تسويات السنين التي فاتت / خصومات لا تضاف للربح)",
   treasury_row_reversal: "إلغاء حركات شركاء / مرتجعات سنين سابقة",
   opening_balance_reversal: "عكس أرصدة افتتاحية قديمة",
   voucher_reclass: "تغيير بند سند",

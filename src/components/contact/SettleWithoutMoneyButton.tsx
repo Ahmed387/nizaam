@@ -102,7 +102,7 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
         <DialogHeader>
           <DialogTitle>تسوية رصيد {contactName} بدون أموال</DialogTitle>
           <DialogDescription>
-            الرصيد يقل على «أرباح السنين الذين فاتت». لا توجد أموال تدخل أو تخرج من أي خزينة، وربح 2026 ما يتم تغييره.
+            الرصيد يقل على «أرباح السنين التي فاتت». لا توجد أموال تدخل أو تخرج من أي خزينة، وربح 2026 ما يتم تغييره.
           </DialogDescription>
         </DialogHeader>
 

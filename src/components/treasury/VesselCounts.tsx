@@ -18,8 +18,9 @@ import { formatDate, formatEGP } from "@/lib/format";
 import { rpcErrorText } from "@/lib/rpcError";
 import { cn } from "@/lib/utils";
 import {
-  cancelVesselCount, countDifference, countProblem, decideVesselCount, differenceText, fetchVesselCountBoard, STATUS_LABEL,
-  submitVesselCount, TREATMENT_LABEL, treatmentOptions, type Treatment, type VesselCountBoard, type VesselCountRow,
+  cancelVesselCount, countDifference, countProblem, decideVesselCount, differenceText, editDiffLines, editProblem, editVesselCount,
+  fetchVesselCountBoard, STATUS_LABEL, submitVesselCount, TREATMENT_LABEL, treatmentOptions, vesselCountEditPreview,
+  type Treatment, type VesselCountBoard, type VesselCountEditPreview, type VesselCountRow,
 } from "@/lib/vesselCount";
 import { Scale } from "lucide-react";
 import { SlipActions } from "@/components/treasury/SlipActions";
@@ -202,6 +203,11 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
   shared?: DocumentFilters; onShared?: (n: DocumentFilters) => void; filterSlot?: HTMLElement | null }) {
   const [decide, setDecide] = useState<VesselCountRow | null>(null);
   const [cancel, setCancel] = useState<VesselCountRow | null>(null);
+  // 0327 «تعديل» (owner only): the row, the balance it compares with, the new counted amount and note
+  const [edit, setEdit] = useState<VesselCountRow | null>(null);
+  const [preview, setPreview] = useState<VesselCountEditPreview | null>(null);
+  const [newActual, setNewActual] = useState("");
+  const [newNote, setNewNote] = useState("");
   const [treatment, setTreatment] = useState<Treatment | "">("");
   const [employeeId, setEmployeeId] = useState("");
   const [reason, setReason] = useState("");
@@ -214,7 +220,22 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
   const vesselOptions = useMemo(() => Array.from(new Map(all.map((r) => [r.method, r.label])).entries()).map(([value, label]) => ({ value, label })), [all]);
   const attCounts = useAttachmentCounts("vessel_count", rows.map((r) => r.id));
   const isOwner = !!board?.is_owner;
-  const close = () => { setDecide(null); setCancel(null); setTreatment(""); setEmployeeId(""); setReason(""); };
+  const close = () => { setDecide(null); setCancel(null); setEdit(null); setPreview(null); setNewActual(""); setNewNote(""); setTreatment(""); setEmployeeId(""); setReason(""); };
+  const openEdit = async (r: VesselCountRow) => {
+    setEdit(r); setNewActual(String(r.actual)); setNewNote(r.note ?? ""); setTreatment(r.treatment ?? ""); setEmployeeId(""); setReason(""); setPreview(null);
+    try { setPreview(await vesselCountEditPreview(r.id)); } catch (e: any) { toast.error(rpcErrorText(e, "تعديل التسوية")); setEdit(null); }
+  };
+  const editDiff = edit && preview && newActual.trim() !== "" ? countDifference(preview.system_now, Number(newActual)) : null;
+  const doEdit = () => {
+    if (!edit || !preview) return;
+    const changed = Number(newActual) !== Number(edit.actual) || (treatment || null) !== (edit.treatment ?? null) || newNote.trim() !== (edit.note ?? "").trim()
+      || Math.abs(preview.system_now - Number(edit.system)) >= 0.01;
+    const p = editProblem({ status: edit.status, actual: newActual, diff: editDiff, treatment, employeeId, reason, changed, fromAllocation: preview.from_allocation });
+    if (p) return toast.error(p);
+    run(() => editVesselCount({ id: edit.id, actual: Number(newActual), reason, treatment: editDiff !== null && Math.abs(editDiff) >= 0.01 ? (treatment || null) : null,
+        employeeId: treatment === "employee" ? employeeId : null, note: newNote }),
+      edit.status === "pending" ? `${edit.number}: عُدّلت وما زالت تنتظر الموافقة` : `${edit.number}: أُلغيت في يومها وسُجلت تسوية جديدة بدلها`, "تعديل التسوية");
+  };
   const pendingCount = useMemo(() => rows.filter((r) => r.status === "pending").length, [rows]);
 
   const run = async (fn: () => Promise<unknown>, ok: string, what: string) => {
@@ -256,7 +277,12 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
       </div>
       <DataTable rows={rows} empty={shared && hasAny(shared) ? "لا توجد تسويات بهذا الفلتر" : "لا توجد تسويات أوعية حتى الآن"}
         columns={[
-          { key: "number", header: "الرقم", render: (r: VesselCountRow) => <span className="font-mono text-primary">{r.number}</span> },
+          { key: "number", header: "الرقم", render: (r: VesselCountRow) => (
+              <div className="leading-tight" title={r.replaces ? `بدل ${r.replaces}` : r.replaced_by ? `عُدّلت إلى ${r.replaced_by}` : undefined}>
+                <div className="font-mono text-primary">{r.number}</div>
+                {r.replaces && <div className="text-[11px] text-muted-foreground whitespace-nowrap">بدل {r.replaces}</div>}
+                {r.replaced_by && <div className="text-[11px] text-muted-foreground whitespace-nowrap">عُدّلت إلى {r.replaced_by}</div>}
+              </div>) },
           { key: "date", header: "التاريخ", render: (r: VesselCountRow) => formatDate(r.date) },
           { key: "label", header: "الوعاء", render: (r: VesselCountRow) => r.label },
           { key: "system", header: "في النظام", render: (r: VesselCountRow) => formatEGP(r.system) },
@@ -285,6 +311,7 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
                 {/* 0297: a photo of the transfer receipt / the counted money */}
                 <AttachmentsDialogButton recordType="vessel_count" recordId={r.id} count={attCounts[r.id] ?? 0} />
                 {isOwner && r.status === "pending" && <Button size="sm" variant="outline" onClick={() => setDecide(r)} data-testid={`vc-decide-${r.number}`}>وافق / ارفض</Button>}
+                {isOwner && (r.status === "applied" || r.status === "pending") && <Button size="sm" variant="ghost" onClick={() => openEdit(r)} data-testid={`vc-edit-${r.number}`}>تعديل</Button>}
                 {isOwner && r.status === "applied" && Math.abs(r.difference) >= 0.01 && <Button size="sm" variant="ghost" className="text-destructive" data-own-confirm="" onClick={() => setCancel(r)} data-testid={`vc-cancel-${r.number}`}>إلغاء</Button>}
               </div>) },
         ]} />
@@ -312,6 +339,53 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
             <Button variant="outline" onClick={close}>رجوع</Button>
             <Button variant="destructive" onClick={reject} disabled={busy} data-testid="vc-reject">ارفض</Button>
             <Button onClick={approve} disabled={busy} data-testid="vc-approve">وافق وسجّل</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!edit} onOpenChange={(o) => { if (!o) close(); }}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>تعديل التسوية {edit?.number} — {edit?.label}</DialogTitle></DialogHeader>
+          {edit && !preview && <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>}
+          {edit && preview && (
+            <div className="space-y-3 text-sm">
+              <p className="leading-6 text-muted-foreground">
+                {edit.status === "pending"
+                  ? "التسوية تنتظر الموافقة ولم تُسجَّل بعد — يتغير المبلغ الفعلي هنا مباشرة وتبقى تنتظر الموافقة."
+                  : <>تُلغى {edit.number} في يومها ({formatDate(edit.date)}) ويُعكس سندها{edit.treatment === "employee" ? " والسلفة التي على الموظف" : ""}، وتُسجَّل تسوية جديدة بنفس التاريخ بالأرقام الجديدة.</>}
+              </p>
+              {preview.from_allocation && <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-destructive">هذه التسوية جاءت من «توزيع على الأرقام» — ألغها وأعد التوزيع.</div>}
+              <div className="grid grid-cols-2 gap-2">
+                <div><Label>في النظام وقت العدّ ({formatDate(edit.date)})</Label><div className="mt-1.5 rounded-md border bg-muted/40 px-3 py-2 font-semibold">{formatEGP(preview.system_now)}</div></div>
+                <div><Label>الفعلي *</Label><Input type="number" inputMode="decimal" value={newActual} onChange={(e) => setNewActual(e.target.value)} className="mt-1.5" data-testid="vc-edit-actual" /></div>
+              </div>
+              {editDiff !== null && (
+                <div className={cn("rounded-md border p-2.5 font-semibold", Math.abs(editDiff) < 0.01 ? "border-success/40 bg-success/10 text-success" : editDiff < 0 ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-primary/40 bg-primary/10 text-primary")}>
+                  {differenceText(editDiff, formatEGP)}
+                </div>
+              )}
+              {edit.status === "applied" && editDiff !== null && Math.abs(editDiff) >= 0.01 && (
+                <TreatmentPicker diff={editDiff} branchId={branchId} treatment={treatment} setTreatment={setTreatment}
+                  employeeId={employeeId} setEmployeeId={setEmployeeId} reason={reason} setReason={setReason} />
+              )}
+              {edit.status === "applied" && (editDiff === null || Math.abs(editDiff) < 0.01) && (
+                <div><Label>سبب التعديل *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" data-testid="vc-edit-reason" /></div>
+              )}
+              <div><Label>ملاحظة</Label><Input value={newNote} onChange={(e) => setNewNote(e.target.value)} className="mt-1.5" /></div>
+              {editDiff !== null && (() => {
+                const lines = editDiffLines({ oldActual: Number(edit.actual), oldDiff: Number(edit.difference), oldTreatment: edit.treatment,
+                  newActual: Number(newActual), systemNow: preview.system_now, newTreatment: treatment }, formatEGP);
+                return lines.length ? (
+                  <div className="rounded-md border p-2" data-testid="vc-edit-diff">
+                    <div className="mb-1 text-xs font-semibold text-muted-foreground">قبل ← بعد</div>
+                    {lines.map((l) => <div key={l.label} className="flex justify-between gap-2 text-xs"><span>{l.label}</span><span><s className="text-muted-foreground">{l.before}</s> ← <b>{l.after}</b></span></div>)}
+                  </div>) : null;
+              })()}
+            </div>
+          )}
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={close}>رجوع</Button>
+            <Button onClick={doEdit} disabled={busy || !preview || preview.from_allocation} data-testid="vc-edit-go">حفظ التعديل</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

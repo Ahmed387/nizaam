@@ -762,9 +762,10 @@ export default function Treasury() {
             <PermGate perm="payment_vouchers.create" branch={branchId}><Button type="button" onClick={() => setNewVoucher("payment")} data-testid="new-payment-voucher"
               className="gap-1.5 border border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 font-semibold"><ArrowUpRight className="w-4 h-4" /> سند صرف جديد</Button></PermGate>
           )}
-          <BranchRequestButton kind="money" branchId={branchId} />
-          {/* the till's actions in ONE «⋮ إجراءات» (owner 2026-11-28); the rows of every tab have their own «⋮» */}
+          {/* the till's actions in ONE «⋮ إجراءات» (owner 2026-11-28); the rows of every tab have their own «⋮».
+              «طلب أموال من فرع» lives here too (owner 2026-12-05 «حطها في زرار الإجراءات») */}
           <ActionsMenu testId="treasury-actions">
+            <BranchRequestButton kind="money" branchId={branchId} />
             {branchId && canInBranch("vessel_transfers.create", branchId) && (
               <VesselTransferButton branchId={branchId} onDone={() => window.dispatchEvent(new Event("treasury:refresh"))} />
             )}

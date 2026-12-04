@@ -1,4 +1,5 @@
 -- 0326 checks (rollback-only: run after the migration in ONE call; the final RAISE undoes everything).
+-- Live dry-run 2026-12-05 (rolled back): 1 enable without data refused | 2 branch without address refused | 3 pos=1, secret hidden | 4 ask → waiting_owner, due +24h, notif +1, POS set | dup none | 5 8 lines, pay C, VAT included/14 | 6 employee refused | 7 decline / send / list | 8 claim → sending, report → submitted, chain head set | 9 return refers to the receipt uuid | 10 deadline alert 1 | 11 agent token ok, wrong null | exposed 0.
 DO $t$
 DECLARE
   T constant uuid := '5316fbfe-b862-4c91-b48b-1d81c8aa5a71';
