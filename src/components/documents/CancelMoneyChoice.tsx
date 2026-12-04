@@ -81,7 +81,7 @@ export function CancelMoneyChoice({ side, direct, toAccount, preview, canCredit,
       </div>
       {toAccount > 0.005 && (
         <div className="rounded-md border border-primary/30 bg-primary/5 p-2 text-xs">
-          {formatEGP(toAccount)} تم خصم عليها من تحت حساب {who} (رصيد / مردود / سداد عام) — سيعودون تحت حسابه لوحدهم.
+          {formatEGP(toAccount)} تم خصم عليها من تحت حساب {who} (رصيد / مرتجع / سداد عام) — سيعودون تحت حسابه لوحدهم.
         </div>
       )}
       <div className="grid gap-2 sm:grid-cols-3">

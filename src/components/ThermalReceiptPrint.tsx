@@ -150,8 +150,8 @@ export function ThermalReceiptPrint(props: ThermalReceiptProps) {
     props.kind === "sale" ? "فاتورة بيع"
     : props.kind === "purchase" ? "فاتورة شراء"
     : props.kind === "quote" ? "عرض سعر"
-    : props.kind === "sale_return" ? "مردود بيع"
-    : props.kind === "purchase_return" ? "مردود شراء"
+    : props.kind === "sale_return" ? "مرتجع بيع"
+    : props.kind === "purchase_return" ? "مرتجع شراء"
     : "نقل مخزون";
   const partyLabel =
     props.kind === "purchase" || props.kind === "purchase_return" ? "المورد"
@@ -214,7 +214,7 @@ export function ThermalReceiptPrint(props: ThermalReceiptProps) {
             <td className="tr-meta-value">{props.invoiceNumber}</td>
             <th>{
               props.kind === "quote" ? "رقم العرض"
-              : props.kind === "sale_return" || props.kind === "purchase_return" ? "رقم المردود"
+              : props.kind === "sale_return" || props.kind === "purchase_return" ? "رقم المرتجع"
               : props.kind === "stock_transfer" ? "رقم النقل"
               : "رقم الفاتورة"
             }</th>

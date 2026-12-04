@@ -189,7 +189,7 @@ export function PaymentFeesTab() {
             <div className="flex items-center justify-between gap-3 mb-3 rounded-md border border-border/60 p-2.5">
               <div className="text-sm">
                 <div className="font-semibold">تظهر في اختيارات الدفع</div>
-                <div className="text-xs text-muted-foreground">إذا أغلقتها فلن تظهر عند اختيار طريقة الدفع في البيع والشراء والمردودات والسندات. تبقى حركاتها القديمة ورصيدها والتحويل منها كما هي.</div>
+                <div className="text-xs text-muted-foreground">إذا أغلقتها فلن تظهر عند اختيار طريقة الدفع في البيع والشراء والمرتجعات والسندات. تبقى حركاتها القديمة ورصيدها والتحويل منها كما هي.</div>
               </div>
               <Switch checked={f.show_in_payments !== false} onCheckedChange={(v) => updateRow(f.payment_method, { show_in_payments: v })} />
             </div>
@@ -197,7 +197,7 @@ export function PaymentFeesTab() {
               <div className="flex items-center justify-between gap-3 mb-3 rounded-md border border-border/60 p-2.5" data-testid={`direct-${f.payment_method}`}>
                 <div className="text-sm">
                   <div className="font-semibold">زر مباشر في الفواتير</div>
-                  <div className="text-xs text-muted-foreground">مفعّل = يظهر زراراً جنب «نقدي (الدرج)» و«آجل» في البيع والشراء والمردودات. غير مفعّل = داخل «المزيد».</div>
+                  <div className="text-xs text-muted-foreground">مفعّل = يظهر زراراً جنب «نقدي (الدرج)» و«آجل» في البيع والشراء والمرتجعات. غير مفعّل = داخل «المزيد».</div>
                 </div>
                 <Switch checked={f.show_as_button === true} onCheckedChange={(v) => updateRow(f.payment_method, { show_as_button: v })} />
               </div>

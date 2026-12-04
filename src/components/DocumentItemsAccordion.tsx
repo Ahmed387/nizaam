@@ -40,17 +40,17 @@ const CONFIG: Record<AccordionDocType, {
   sale_return: {
     hookType: "sale_return",
     unitPriceLabel: null,
-    amountLabel: "قيمة المردود",
+    amountLabel: "قيمة المرتجع",
     totalLabel: "إجمالي المسترد",
-    entityLabel: "مردود البيع",
+    entityLabel: "مرتجع البيع",
     showDiscount: false,
   },
   purchase_return: {
     hookType: "purchase_return",
     unitPriceLabel: "سعر الوحدة",
     amountLabel: "الإجمالي",
-    totalLabel: "إجمالي المردود",
-    entityLabel: "مردود الشراء",
+    totalLabel: "إجمالي المرتجع",
+    entityLabel: "مرتجع الشراء",
     showDiscount: false,
   },
 };

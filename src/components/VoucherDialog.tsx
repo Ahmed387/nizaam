@@ -274,7 +274,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     if (ruleErr) return toast.error(ruleErr);
     if (type === "receipt" && form.party_type === "supplier" && partyRule !== "supplier") {
       return toast.error("لا يمكن سند قبض من مورد", {
-        description: "سند القبض من مورد على تصنيف «مقبوضات من موردين» فقط. أموال جاية من فرع آخر → «التحويلات بين الفروع». بضاعة عادت للمورد → «مردود شراء».",
+        description: "سند القبض من مورد على تصنيف «مقبوضات من موردين» فقط. أموال جاية من فرع آخر → «التحويلات بين الفروع». بضاعة عادت للمورد → «مرتجع شراء».",
         duration: 8000,
       });
     }

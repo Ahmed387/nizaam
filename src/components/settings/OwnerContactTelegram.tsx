@@ -177,7 +177,7 @@ export default function OwnerContactTelegram() {
                       أرسل كل المستندات على المجموعة
                     </label>
                     <p className="text-xs text-muted-foreground">
-                      كل فاتورة بيع وشراء ومردود وسند قبض وصرف تنقص في المجموعة كملف PDF (اسمه رقم المستند والفرع والموظف) في خلال دقيقة أو اثنان.
+                      كل فاتورة بيع وشراء ومرتجع وسند قبض وصرف تنقص في المجموعة كملف PDF (اسمه رقم المستند والفرع والموظف) في خلال دقيقة أو اثنان.
                       السند الذي تم إنشاؤه مع الفاتورة يكون داخل ملفها، ولما مستند يُلغى تنقص رسالة «تم إلغاء».
                     </p>
                     {docs.enabled && <p className="text-xs">تم إرساله اليوم: <b className="tabular-nums">{docs.today}</b>{docs.failed > 0 ? <span className="text-destructive"> — {docs.failed} لم تُرسل بعد 5 محاولات</span> : null}</p>}

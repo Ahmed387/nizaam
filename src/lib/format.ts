@@ -10,7 +10,7 @@ export const sanitizeOperationalDescription = (value: string | null | undefined)
 
 const OPERATION_REFERENCE_PATTERNS = [
   /\b(?:INV|IN|RET|TR|VOU|VCH|REC|PAY|PUR|SAL)[-_]?\d+[\w-]*\b/i,
-  /(?:فاتورة|سند|مردود|تحويل|عملية)(?:\s+(?:رقم|شراء|بيع|قبض|صرف))?\s*[:#№-]?\s*([\p{L}\d][\p{L}\d/_-]*)/u,
+  /(?:فاتورة|سند|مرتجع|مردود|تحويل|عملية)(?:\s+(?:رقم|شراء|بيع|قبض|صرف))?\s*[:#№-]?\s*([\p{L}\d][\p{L}\d/_-]*)/u,
 ] as const;
 
 /** Resolves a readable operation number from structured data first, then legacy descriptions. */
@@ -50,8 +50,8 @@ const TREASURY_CATEGORY_LABELS: Record<string, string> = {
   supplier_payment: "سداد مورد",
   customer_payment: "تحصيل من عميل",
   installment: "تحصيل قسط",
-  return: "مردود",
-  customer_return: "رد قيمة مردود عميل",
+  return: "مرتجع",
+  customer_return: "رد قيمة مرتجع عميل",
   partner_contribution: "مساهمة رأس مال شريك",
   partner_capital: "مساهمة رأس مال شريك",
   partner_withdrawal: "مسحوبات شريك",

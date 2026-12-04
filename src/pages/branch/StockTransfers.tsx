@@ -737,7 +737,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
                   </div>
                   {diff > 0 && (
                     <div className="text-xs font-bold text-warning bg-warning/10 border border-warning/30 rounded-md px-2 py-1.5">
-                      سيعود {diff} تلقائياً لرصيد الفرع المرسل كمردود نقل.
+                      سيعود {diff} تلقائياً لرصيد الفرع المرسل كمرتجع نقل.
                     </div>
                   )}
                 </div>

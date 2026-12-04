@@ -59,22 +59,22 @@ export function useDocEditQuestions() {
       <Dialog open={step === "returns"} onOpenChange={(o) => { if (!o) finish(null); }}>
         <DialogContent dir="rtl" className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-warning" /> هذا المستند عليه مردود</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-warning" /> هذا المستند عليه مرتجع</DialogTitle>
             <DialogDescription>
-              عليه {opts.returns?.numbers.join("، ")}. هل ستلغي المردود أم تبقيه؟
+              عليه {opts.returns?.numbers.join("، ")}. هل ستلغي المرتجع أم تبقيه؟
             </DialogDescription>
           </DialogHeader>
           {(opts.returns?.effects.length ?? 0) > 0 && (
             <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm space-y-1">
-              <div className="font-semibold">لو سبت المردود:</div>
+              <div className="font-semibold">لو سبت المرتجع:</div>
               {opts.returns!.effects.map((e) => <div key={e}>• {e}</div>)}
             </div>
           )}
           <DialogFooter className="flex-wrap gap-2 sm:justify-start">
-            <Button onClick={() => { answers.current.returnAction = "cancel"; next("returns"); }}>الغي المردود وكمّل</Button>
-            <Button variant="secondary" onClick={() => { answers.current.returnAction = "keep"; next("returns"); }}>اترك المردود وكمّل</Button>
+            <Button onClick={() => { answers.current.returnAction = "cancel"; next("returns"); }}>الغي المرتجع وكمّل</Button>
+            <Button variant="secondary" onClick={() => { answers.current.returnAction = "keep"; next("returns"); }}>اترك المرتجع وكمّل</Button>
             {opts.returns?.onEditReturn && (
-              <Button variant="outline" onClick={() => { finish(null); opts.returns?.onEditReturn?.(); }}>عدّل المردود</Button>
+              <Button variant="outline" onClick={() => { finish(null); opts.returns?.onEditReturn?.(); }}>عدّل المرتجع</Button>
             )}
             <Button variant="ghost" onClick={() => finish(null)}><Undo2 className="w-4 h-4 ml-1" /> رجوع</Button>
           </DialogFooter>

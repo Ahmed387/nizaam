@@ -205,17 +205,17 @@ async function saleReturn(browser) {
     { id: "ii2", invoice_id: "i1", product_id: "p2", product_name: "ثلاجة تجربة", quantity: 1, selling_price: 8000, line_discount: 0, total: 8000, tenant_id: T },
   ];
   db.returns = [{ id: "r1", invoice_id: "i1", branch_id: B1, tenant_id: T, return_number: "SR09001", status: "active", invoice_date: "2026-11-25T10:00:00+00:00",
-    created_at: "2026-11-25T10:00:00+00:00", reason: "عيب صناعة", notes: "ملاحظة المردود", refund_method: "vodafone", refund_reference: "REF-55", refund_account: "01066565891",
+    created_at: "2026-11-25T10:00:00+00:00", reason: "عيب صناعة", notes: "ملاحظة المرتجع", refund_method: "vodafone", refund_reference: "REF-55", refund_account: "01066565891",
     total_refund: 1400, refund_cash_amount: 0, refund_transfer_amount: 900, refund_balance_amount: 500 }];
   db.return_items = [{ id: "ri1", return_id: "r1", product_id: "p1", quantity: 1, refund: 1400, tenant_id: T }];
   const { ctx, page } = await open(browser, db, OWNER);
   await page.goto(`${BASE}/branch/${B1}/sale-returns/new?edit=r1`); await settle(page);
   const s = await snapshot(page);
-  const L = "تعديل مردود بيع";
+  const L = "تعديل مرتجع بيع";
   check(`${L}: الفاتورة والعميل`, shows(s, "IN09001") && shows(s, CUST.name));
   check(`${L}: الكمية المرتجعة 1 بسعر 1,400`, has(s, "1") && has(s, "1400"), s.inputs.join(" | "));
   check(`${L}: السبب`, shows(s, "عيب صناعة") || has(s, "عيب صناعة"));
-  check(`${L}: الملاحظات`, has(s, "ملاحظة المردود"));
+  check(`${L}: الملاحظات`, has(s, "ملاحظة المرتجع"));
   // new return screen (2026-12-04): the money part is a typed row, the rest «على حسابه» is shown as «المتبقي»
   check(`${L}: طريقة الرد مختلط 900 تحويل + 500 على حسابه`, has(s, "900") && (has(s, "500") || shows(s, "500")), "");
   check(`${L}: رقم العملية والحساب`, has(s, "REF-55"));
@@ -231,17 +231,17 @@ async function purchaseReturn(browser) {
     { id: "si2", shipment_id: "sh1", product_id: "p2", product_name: "ثلاجة تجربة", quantity: 1, cost_price: 8200, tenant_id: T },
   ];
   db.purchase_returns = [{ id: "pr1", branch_id: B1, contact_id: "s1", shipment_id: "sh1", return_number: "PR09001", status: "active", invoice_date: "2026-11-26T10:00:00+00:00",
-    created_at: "2026-11-26T10:00:00+00:00", reason: "تالف", notes: "ملاحظة مردود الشراء", refund_method: "mixed", refund_reference: null, refund_account: null,
+    created_at: "2026-11-26T10:00:00+00:00", reason: "تالف", notes: "ملاحظة مرتجع الشراء", refund_method: "mixed", refund_reference: null, refund_account: null,
     total_amount: 2200, refund_cash_amount: 1200, refund_transfer_amount: 0, refund_balance_amount: 1000, tenant_id: T }];
   db.purchase_return_items = [{ id: "pri1", purchase_return_id: "pr1", product_id: "p1", product_name: "غسالة تجربة", quantity: 2, unit_cost: 1100, total: 2200 }];
   const { ctx, page } = await open(browser, db, OWNER);
   await page.goto(`${BASE}/branch/${B1}/purchase-returns/new?edit=pr1`); await settle(page);
   const s = await snapshot(page);
-  const L = "تعديل مردود شراء";
+  const L = "تعديل مرتجع شراء";
   check(`${L}: الفاتورة والمورد`, shows(s, SUPP.name));
   check(`${L}: الكمية 2 بسعر 1,100`, has(s, "2") && has(s, "1100"), s.inputs.join(" | "));
   check(`${L}: السبب`, shows(s, "تالف") || has(s, "تالف"));
-  check(`${L}: الملاحظات`, has(s, "ملاحظة مردود الشراء"));
+  check(`${L}: الملاحظات`, has(s, "ملاحظة مرتجع الشراء"));
   check(`${L}: مختلط 1,200 نقدي + 1,000 من حسابنا`, has(s, "1200") && (has(s, "1000") || shows(s, "1,000")));
   await page.screenshot({ path: `${OUT}/edit-purchase-return.png`, fullPage: true });
   await ctx.close();

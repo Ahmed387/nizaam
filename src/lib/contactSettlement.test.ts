@@ -22,7 +22,7 @@ describe("«تسوية رصيد بدون أموال» button (0148)", () => {
   it("checks what was typed before calling the server", () => {
     expect(settleProblem(kiriazi, today)).toBeNull();
     expect(settleProblem({ ...kiriazi, branchId: null }, today)).toContain("الفرع");
-    expect(settleProblem({ ...kiriazi, direction: "he_owes_less" }, today)).toContain("مردود شراء");
+    expect(settleProblem({ ...kiriazi, direction: "he_owes_less" }, today)).toContain("مرتجع شراء");
     expect(settleProblem({ ...kiriazi, amount: 0 }, today)).toContain("المبلغ");
     expect(settleProblem({ ...kiriazi, date: "2025-12-31" }, today)).toContain("2026");
     expect(settleProblem({ ...kiriazi, date: "2026-11-05" }, today)).toContain("لم يأتِ");

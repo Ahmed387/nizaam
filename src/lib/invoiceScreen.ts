@@ -10,8 +10,8 @@ export type DocTypeInfo = { key: DocTypeKey; label: string; short: string; tone:
 export const DOC_TYPES: DocTypeInfo[] = [
   { key: "sale", label: "بيع", short: "بيع", tone: "green", route: "sales/new" },
   { key: "purchase", label: "شراء", short: "شراء", tone: "red", route: "shipments/new" },
-  { key: "sale_return", label: "مردود بيع", short: "م.بيع", tone: "amber", route: "sale-returns/new" },
-  { key: "purchase_return", label: "مردود شراء", short: "م.شراء", tone: "violet", route: "purchase-returns/new" },
+  { key: "sale_return", label: "مرتجع بيع", short: "م.بيع", tone: "amber", route: "sale-returns/new" },
+  { key: "purchase_return", label: "مرتجع شراء", short: "م.شراء", tone: "violet", route: "purchase-returns/new" },
 ];
 
 export const docTypePath = (key: DocTypeKey, branchId: string) =>

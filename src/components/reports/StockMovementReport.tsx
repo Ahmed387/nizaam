@@ -29,10 +29,10 @@ const qty = (v: unknown) => n(v).toLocaleString("en-US");
 const COLS: { label: string; q: keyof Line; v: keyof Line; tone?: string }[] = [
   { label: "أول المدة", q: "opening_qty", v: "opening_value" },
   { label: "اشترينا (+)", q: "purchased_qty", v: "purchased_value", tone: "text-success" },
-  { label: "مردود بيع عاد (+)", q: "sale_return_qty", v: "sale_return_value", tone: "text-success" },
+  { label: "مرتجع بيع عاد (+)", q: "sale_return_qty", v: "sale_return_value", tone: "text-success" },
   { label: "تحويل وارد (+)", q: "transfer_in_qty", v: "transfer_in_value", tone: "text-success" },
   { label: "تم بيع بالتكلفة (−)", q: "sold_qty", v: "sold_cost", tone: "text-destructive" },
-  { label: "مردود شراء (−)", q: "purchase_return_qty", v: "purchase_return_value", tone: "text-destructive" },
+  { label: "مرتجع شراء (−)", q: "purchase_return_qty", v: "purchase_return_value", tone: "text-destructive" },
   { label: "تحويل صادر (−)", q: "transfer_out_qty", v: "transfer_out_value", tone: "text-destructive" },
   { label: "تسوية جرد (بمستند)", q: "count_qty", v: "count_value", tone: "text-warning" },
   { label: "تم ضبط على الفعلي (من غير قيد)", q: "unrecorded_qty", v: "unrecorded_value", tone: "text-muted-foreground" },

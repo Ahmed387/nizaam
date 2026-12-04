@@ -208,7 +208,7 @@ export default function ProfitabilityReport({ embedded }: { embedded?: boolean }
       prev.margin = prev.revenue > 0 ? (prev.profit / prev.revenue) * 100 : 0;
       map.set(key, prev);
       const rk = `ret:${l.return_id}`;
-      const rr: InvRow = invMap.get(rk) ?? { invoice_id: l.invoice_id, invoice_number: `${l.return_number} (مردود ${l.invoice_number})`, created_at: `${l.return_day}T12:00:00+02:00`, revenue: 0, cost: 0, profit: 0, margin: 0, has_return: true, is_return: true, was_edited: false, is_migrated: l.archive_invoice, cost_unknown: false, original_profit: 0 };
+      const rr: InvRow = invMap.get(rk) ?? { invoice_id: l.invoice_id, invoice_number: `${l.return_number} (مرتجع ${l.invoice_number})`, created_at: `${l.return_day}T12:00:00+02:00`, revenue: 0, cost: 0, profit: 0, margin: 0, has_return: true, is_return: true, was_edited: false, is_migrated: l.archive_invoice, cost_unknown: false, original_profit: 0 };
       rr.revenue -= l.refund; rr.cost -= l.cost; rr.profit -= l.refund - l.cost;
       rr.original_profit = rr.profit;
       invMap.set(rk, rr);
@@ -348,7 +348,7 @@ export default function ProfitabilityReport({ embedded }: { embedded?: boolean }
       </PermCard>
 
       <div className="grid md:grid-cols-4 gap-3 mb-4">
-        <StatCard label="المبيعات (Revenue)" value={formatEGP(totals.revenue)} icon={<DollarSign />} accent="primary" hint="إجمالي المبيعات بعد المردودات" />
+        <StatCard label="المبيعات (Revenue)" value={formatEGP(totals.revenue)} icon={<DollarSign />} accent="primary" hint="إجمالي المبيعات بعد المرتجعات" />
         <StatCard label="تكلفة البضاعة المباعة (COGS)" value={formatEGP(totals.cost)} icon={<Wallet />} accent="warning" hint="تكلفة البضاعة المباعة (بمتوسط التكلفة)" />
         <StatCard label="صافي الربح (Net Profit)" value={canViewNetProfit ? formatEGP(totals.profit) : NET_PROFIT_MASK} icon={<TrendingUp />} accent={canViewNetProfit ? (totals.profit >= 0 ? "success" : "destructive") : undefined} hint="الإيراد − التكلفة" />
         <PermCard label="أعلى/أقل هامش">
@@ -453,7 +453,7 @@ export default function ProfitabilityReport({ embedded }: { embedded?: boolean }
         <div className="px-5 py-4 border-b border-border bg-gradient-to-b from-surface-2/60 to-transparent text-center">
           <h3 className="font-extrabold text-base md:text-lg">الربحية حسب المنتج</h3>
           <p className="mt-1 text-xs md:text-sm text-muted-foreground max-w-2xl mx-auto">
-            كل صف يوضح المنتج وكميته المباعة وإيراده الصافي بعد المردودات وتكلفته الحقيقية، مع ربحه وهامشه. اضغط الصف للتفاصيل.
+            كل صف يوضح المنتج وكميته المباعة وإيراده الصافي بعد المرتجعات وتكلفته الحقيقية، مع ربحه وهامشه. اضغط الصف للتفاصيل.
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -463,7 +463,7 @@ export default function ProfitabilityReport({ embedded }: { embedded?: boolean }
                 <th className="px-3 py-3 w-8"></th>
                 <th className="px-3 py-3 text-right font-bold uppercase tracking-wider text-foreground/80 border-r border-border/60">اسم المنتج</th>
                 <th className="px-3 py-3 text-center font-bold uppercase tracking-wider text-foreground/80 border-r border-border/60">الكمية المباعة</th>
-                <th className="px-3 py-3 text-center font-bold uppercase tracking-wider text-foreground/80 border-r border-border/60">المردود</th>
+                <th className="px-3 py-3 text-center font-bold uppercase tracking-wider text-foreground/80 border-r border-border/60">المرتجع</th>
                 <th className="px-3 py-3 text-center font-bold uppercase tracking-wider text-foreground/80 border-r border-border/60">الصافي</th>
                 <th className="px-3 py-3 text-center font-bold uppercase tracking-wider text-foreground/80 border-r border-border/60">الإيراد (صافي)</th>
                 <th className="px-3 py-3 text-center font-bold uppercase tracking-wider text-foreground/80 border-r border-border/60">التكلفة</th>
@@ -549,9 +549,9 @@ export default function ProfitabilityReport({ embedded }: { embedded?: boolean }
                 >تم التعديل</span>
               )}
               {r.is_return ? (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 border border-blue-500/30" title="المردود يتم احتسابه في يومه: أمواله يتم خصمها من الإيراد وتكلفته تعود">مردود في الفترة</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 border border-blue-500/30" title="المرتجع يتم احتسابه في يومه: أمواله يتم خصمها من الإيراد وتكلفته تعود">مرتجع في الفترة</span>
               ) : r.has_return && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 border border-blue-500/30" title="الفاتورة محسوبة كاملة في يومها؛ المردود يتم احتسابه في يومه هو">عليها مردود</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 border border-blue-500/30" title="الفاتورة محسوبة كاملة في يومها؛ المرتجع يتم احتسابه في يومه هو">عليها مرتجع</span>
               )}
             </div>
           ),

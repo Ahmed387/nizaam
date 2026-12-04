@@ -114,7 +114,7 @@ export function etaMessage(d: EtaPending, appUrl?: string): string {
 
 // ---------------------------------------------------------------- daily report labels
 const DOC: Record<string, string> = {
-  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مردود بيع", purchase_return: "مردود شراء",
+  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مرتجع بيع", purchase_return: "مرتجع شراء",
   receipt: "سند قبض", payment: "سند صرف",
 };
 const ACT: Record<string, string> = {

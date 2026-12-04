@@ -12,7 +12,7 @@ const day = (v?: string | null) => (v ? new Intl.DateTimeFormat("en-GB", { timeZ
 const money = (v: unknown) => esc(formatEGP(Number(v) || 0));
 
 const TITLE: Record<BulkKind, string> = {
-  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مردود بيع", purchase_return: "مردود شراء", income: "سند قبض", expense: "سند صرف",
+  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مرتجع بيع", purchase_return: "مرتجع شراء", income: "سند قبض", expense: "سند صرف",
 };
 
 type Line = { name: string; qty: number; price: number; total: number };

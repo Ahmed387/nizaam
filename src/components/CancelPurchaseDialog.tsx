@@ -101,7 +101,7 @@ export function CancelPurchaseDialog({ open, onOpenChange, shipment, onDone }: P
             <div>• ستبقى الفاتورة ظاهرة بحالة «ملغاة» ولن تُحذف.</div>
             <div>• كميات الأصناف ستخرج من المخزن، وقيد اليومية سيتم عكسه بتاريخ اليوم.</div>
             <div>• الأقساط المتبقية سيتم إلغاؤه.</div>
-            <div>• لو جزء من البضاعة تم بيعه أو تم تحويله، الإلغاء سيتم رفضه — أنشئ مردود شراء بدلاً منه.</div>
+            <div>• لو جزء من البضاعة تم بيعه أو تم تحويله، الإلغاء سيتم رفضه — أنشئ مرتجع شراء بدلاً منه.</div>
           </div>
           {isArchive && (
             <div className="space-y-1 rounded-md border border-primary/30 bg-primary/5 p-3 text-xs">

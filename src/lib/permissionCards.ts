@@ -1,7 +1,7 @@
 /**
  * The permissions screen by PAGE (owner 2026-12-04 «كل صفحة فيها ما يتعلق بيها», picture approved + «نفذ»):
  * every page of the app is ONE card holding every permission that belongs to it (الفواتير والمستندات = the page +
- * المبيعات + المشتريات + طلبات الحجز + المردودات + نقدي / آجل + المرفقات; سندات القبض / الصرف live under الخزينة),
+ * المبيعات + المشتريات + طلبات الحجز + المرتجعات + نقدي / آجل + المرفقات; سندات القبض / الصرف live under الخزينة),
  * three tabs — صفحات الفرع / صفحات الشركة / تعديل بموافقة المالك (the keys only the owner opens). The keys themselves
  * are the catalogue's (permissionCatalog.ts), unchanged: this file only groups them. A catalogue page that is in no
  * card lands in «أخرى» so nothing can disappear (test: every page in exactly one card).

@@ -19,7 +19,7 @@ type Data = { rows: Row[]; total: Omit<Row, "key" | "label" | "details">; balanc
 
 const SOURCE_LABEL: Record<string, string> = {
   voucher: "سندات (تسويات السنين الذين فاتت / خصومات لا تضاف للربح)",
-  treasury_row_reversal: "إلغاء حركات شركاء / مردودات سنين سابقة",
+  treasury_row_reversal: "إلغاء حركات شركاء / مرتجعات سنين سابقة",
   opening_balance_reversal: "عكس أرصدة افتتاحية قديمة",
   voucher_reclass: "تغيير بند سند",
   partner_share: "حصص تشغيل ومرتبات من الربح",

@@ -58,8 +58,8 @@ export function monthLabel(ym: string): string {
 const MOVED_LABEL: Record<string, string> = {
   invoice_items: "سطور فواتير بيع",
   shipment_items: "سطور فواتير شراء",
-  return_items: "سطور مردودات بيع",
-  purchase_return_items: "سطور مردودات شراء",
+  return_items: "سطور مرتجعات بيع",
+  purchase_return_items: "سطور مرتجعات شراء",
   quote_items: "سطور عروض أسعار",
   stock_movements: "حركات مخزون",
   product_batches: "دفعات مخزون",
@@ -69,7 +69,7 @@ const MOVED_LABEL: Record<string, string> = {
   inventory_session_items: "سطور جلسات جرد",
   inventory_reservations: "حجوزات قديمة",
   discount_approval_requests: "طلبات خصم",
-  prior_year_returns: "مردودات فواتير قبل 2026",
+  prior_year_returns: "مرتجعات فواتير قبل 2026",
   renamed_rows: "فروع كان فيها الكود القديم فقط (خذ الكود الباقي)",
 };
 export function movedLines(moved: Record<string, number> | null | undefined): { key: string; label: string; count: number }[] {

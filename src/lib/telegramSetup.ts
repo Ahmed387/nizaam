@@ -44,7 +44,7 @@ export function tgSetupSteps(s: TgSetupState): TgStep[] {
       key: "docs", title: "أرسل كل المستندات على المجموعة", done: s.docs_enabled,
       detail: s.docs_enabled ? "نشط" : "مغلق",
       blocked: s.group_linked ? null : "اربط المجموعة الأول",
-      hint: "كل فاتورة ومردود وسند ينقص في المجموعة PDF في خلال دقيقة أو اثنان، والإلغاء ينقص «تم إلغاء».",
+      hint: "كل فاتورة ومرتجع وسند ينقص في المجموعة PDF في خلال دقيقة أو اثنان، والإلغاء ينقص «تم إلغاء».",
     },
     {
       key: "daily", title: "التقرير اليومي لصاحب الشركة", done: s.daily_report_enabled,

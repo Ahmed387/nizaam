@@ -128,7 +128,7 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
           {isArchive && (
             <div className="space-y-1 rounded-md border border-primary/30 bg-primary/5 p-3 text-xs">
               <div className="flex items-center gap-1 font-semibold"><Archive className="h-4 w-4" /> فاتورة من قبل بداية الدفتر الموحد ({docDate})</div>
-              <div>• الإلغاء يتم تسجيله اليوم كـ«مردودات مبيعات» — مبيعات 2025 وتكلفتها في دفاترها كما هي، والبضاعة تعود المخزن.</div>
+              <div>• الإلغاء يتم تسجيله اليوم كـ«مرتجعات مبيعات» — مبيعات 2025 وتكلفتها في دفاترها كما هي، والبضاعة تعود المخزن.</div>
               {hasContact && <div>• الباقي عليها يتم خصمه من رصيد العميل الافتتاحي (في حدود هذا الرصيد). ما دفعه عليها في 2026 يتم احتسابه مرة واحدة فقط، والرد نقدي فقط.</div>}
             </div>
           )}

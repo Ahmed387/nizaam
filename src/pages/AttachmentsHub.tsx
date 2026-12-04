@@ -20,8 +20,8 @@ const BUCKET = "record-attachments";
 
 const TYPE_LABELS: Record<string, string> = {
   invoice: "فاتورة بيع",
-  sale_return: "مردود بيع",
-  purchase_return: "مردود شراء",
+  sale_return: "مرتجع بيع",
+  purchase_return: "مرتجع شراء",
   shipment: "فاتورة شراء/فاتورة شراء",
   stock_transfer: "تحويل مخزون",
   stock_adjustment: "تسوية مخزون",
@@ -259,7 +259,7 @@ export default function AttachmentsHub({ scope }: Props) {
         title="المرفقات"
         subtitle={
           scope === "admin"
-            ? "كل ملفات المرفقات في الشركة (فواتير، فواتير شراء، مردودات، تحويلات، سندات)"
+            ? "كل ملفات المرفقات في الشركة (فواتير، فواتير شراء، مرتجعات، تحويلات، سندات)"
             : "مرفقات هذا الفرع فقط"
         }
       />

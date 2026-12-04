@@ -103,8 +103,8 @@ export function documentListColumns(tab: DocTab, view: "active" | "cancelled", c
         money("total", "المبلغ", (r) => n(r.total)),
         ...(ctx.profit ? [
           money("__gross", "ربح الفاتورة", (r) => (live(r) && r.__gross != null ? n(r.__gross) : null)),
-          money("__returned", "المردود", (r) => (live(r) && n(r.__returned) > 0 ? n(r.__returned) : null)),
-          money("__profit", "صافي الربح بعد المردود", (r) => (live(r) && r.__profit != null ? n(r.__profit) : null)),
+          money("__returned", "المرتجع", (r) => (live(r) && n(r.__returned) > 0 ? n(r.__returned) : null)),
+          money("__profit", "صافي الربح بعد المرتجع", (r) => (live(r) && r.__profit != null ? n(r.__profit) : null)),
         ] : []),
         ...settleCols("sale"),
         text("status", "الحالة", (r) => (r.status === "active" ? "نشطة" : "ملغاة")),
@@ -133,7 +133,7 @@ export function documentListColumns(tab: DocTab, view: "active" | "cancelled", c
         text("status", "الحالة", DOC_STATUS),
         text("__recipient", "المستلم", (r) => r.recipient_name),
         text("__notes", "الملاحظات", (r) => r.notes),
-        date("invoice_date", "تاريخ المردود", (r) => r.invoice_date ?? r.created_at),
+        date("invoice_date", "تاريخ المرتجع", (r) => r.invoice_date ?? r.created_at),
       ];
       case "purchase_return": return [
         text("return_number", "رقم", (r) => r.return_number),
@@ -145,7 +145,7 @@ export function documentListColumns(tab: DocTab, view: "active" | "cancelled", c
         text("status", "الحالة", DOC_STATUS),
         text("__recipient", "المستلم", (r) => r.recipient_name),
         text("__notes", "الملاحظات", (r) => r.notes),
-        date("invoice_date", "تاريخ المردود", (r) => r.invoice_date ?? r.created_at),
+        date("invoice_date", "تاريخ المرتجع", (r) => r.invoice_date ?? r.created_at),
       ];
       case "income":
       case "expense": return [

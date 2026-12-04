@@ -400,9 +400,9 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
         { البند: "وارد الخزينة", القيمة: k.cashIn },
         { البند: "صادر الخزينة", القيمة: k.cashOut },
         { البند: "رصيد الخزينة", القيمة: k.treasuryBalance },
-        { البند: "المردودات", القيمة: k.returnsTotal },
+        { البند: "المرتجعات", القيمة: k.returnsTotal },
       ]},
-      { name: "أكثر_المنتجات", rows: topProductsAll.slice(0, 50).map((p) => ({ المنتج: p.name, "الكمية المباعة": p.qty, "المردود": p.returned, "الصافي": p.netQty, "الإيراد الصافي": p.revenue, "الربح الصافي": p.profit })) },
+      { name: "أكثر_المنتجات", rows: topProductsAll.slice(0, 50).map((p) => ({ المنتج: p.name, "الكمية المباعة": p.qty, "المرتجع": p.returned, "الصافي": p.netQty, "الإيراد الصافي": p.revenue, "الربح الصافي": p.profit })) },
       { name: "المصروفات_حسب_النوع", rows: expByType.map((e) => ({ النوع: e.name, المبلغ: e.value })) },
       { name: "مخزون_منخفض", rows: lowStockList.map((p) => ({ المنتج: p.name, المتوفر: p.quantity, "حد التنبيه": p.low_stock_alert })) },
     ];
@@ -524,7 +524,7 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
         title="التقارير المركزية — العمليات اليومية"
         purpose="نبض الشركة التشغيلي: من باع، وكم، وكيف حُصّلت الأموال، وأين ذهبت."
         shows={[
-          "إجمالي المبيعات، المردودات، عدد ومتوسط الفواتير",
+          "إجمالي المبيعات، المرتجعات، عدد ومتوسط الفواتير",
           "تفصيل طرق الدفع (نقدي / محفظة / إنستاباي / تحويل)",
           "أداء كل كاشير ونسبته من إجمالي البيع",
           "حركة الخزينة والمصروفات التشغيلية",
@@ -542,11 +542,11 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
 
 
       {/* ===== Section 1: Operational KPIs (no profit — moved to Profitability tab) ===== */}
-      <Section icon={<ShoppingCart className="w-5 h-5" />} title="حركة المبيعات والمردودات" color="success">
+      <Section icon={<ShoppingCart className="w-5 h-5" />} title="حركة المبيعات والمرتجعات" color="success">
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
           <MiniKpi label="إجمالي المبيعات" value={formatEGP(k.sales)} icon={<ShoppingCart className="w-4 h-4" />} hint={`${k.invoicesCount} فاتورة`} />
           <MiniKpi label="متوسط الفاتورة" value={formatEGP(k.invoicesCount > 0 ? k.sales / k.invoicesCount : 0)} icon={<Receipt className="w-4 h-4" />} />
-          <MiniKpi label="المردودات" value={formatEGP(k.returnsTotal)} icon={<RotateCcw className="w-4 h-4" />} accent="warning" hint={`${scopedReturns.length} مردود`} />
+          <MiniKpi label="المرتجعات" value={formatEGP(k.returnsTotal)} icon={<RotateCcw className="w-4 h-4" />} accent="warning" hint={`${scopedReturns.length} مرتجع`} />
           <MiniKpi label="المصروفات التشغيلية" value={formatEGP(k.exp)} icon={<TrendingDown className="w-4 h-4" />} accent="destructive" />
         </div>
       </Section>
@@ -572,7 +572,7 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
           <MiniKpi label="وارد الخزينة" value={formatEGP(k.cashIn)} icon={<ArrowDownCircle className="w-4 h-4" />} accent="success" />
           <MiniKpi label="صادر الخزينة" value={formatEGP(k.cashOut)} icon={<ArrowUpCircle className="w-4 h-4" />} accent="destructive" />
           <MiniKpi label="رصيد الخزينة" value={formatEGP(k.treasuryBalance)} icon={<Wallet className="w-4 h-4" />} accent={k.treasuryBalance >= 0 ? "success" : "destructive"} />
-          <MiniKpi label="المردودات" value={formatEGP(k.returnsTotal)} icon={<RotateCcw className="w-4 h-4" />} accent="warning" hint={`${scopedReturns.length} مردود`} />
+          <MiniKpi label="المرتجعات" value={formatEGP(k.returnsTotal)} icon={<RotateCcw className="w-4 h-4" />} accent="warning" hint={`${scopedReturns.length} مرتجع`} />
           <MiniKpi label="الموظفين / العملاء" value={`${scopedEmployees.length} / ${scopedCustomers.length}`} icon={<Users className="w-4 h-4" />} />
         </div>
       </Section>
@@ -594,7 +594,7 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
             <MiniKpi label="إجمالي المبيعات" value={formatEGP(k.sales)} icon={<ShoppingCart className="w-4 h-4" />} accent="success" />
             <MiniKpi label="عدد الفواتير" value={String(k.invoicesCount)} icon={<Receipt className="w-4 h-4" />} />
             <MiniKpi label="متوسط الفاتورة" value={formatEGP(k.invoicesCount > 0 ? k.sales / k.invoicesCount : 0)} icon={<TrendingUp className="w-4 h-4" />} accent="success" />
-            <MiniKpi label="المردودات" value={formatEGP(k.returnsTotal)} icon={<RotateCcw className="w-4 h-4" />} accent="warning" hint={`${scopedReturns.length} مردود`} />
+            <MiniKpi label="المرتجعات" value={formatEGP(k.returnsTotal)} icon={<RotateCcw className="w-4 h-4" />} accent="warning" hint={`${scopedReturns.length} مرتجع`} />
           </div>
 
           <PermCard label="المبيعات حسب طريقة الدفع"><div className="card-elevated p-4">

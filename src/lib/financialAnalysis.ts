@@ -79,7 +79,7 @@ export type Balance = ReturnType<typeof balanceOf>;
 
 export const INCOME_ROWS: { key: keyof Income; label: string; sub?: boolean }[] = [
   { key: "sales", label: "المبيعات" },
-  { key: "returns", label: "مردود المبيعات" },
+  { key: "returns", label: "مرتجع المبيعات" },
   { key: "net_sales", label: "صافي المبيعات", sub: true },
   { key: "cogs", label: "تكلفة البضاعة المباعة" },
   { key: "gross_profit", label: "مجمل الربح", sub: true },

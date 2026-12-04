@@ -33,8 +33,8 @@ export type DocEditPayload = DocEditStep & {
 export const ENTITY_LABELS: Record<DocEntity, string> = {
   invoice: "فاتورة بيع",
   shipment: "فاتورة شراء",
-  sale_return: "مردود بيع",
-  purchase_return: "مردود شراء",
+  sale_return: "مرتجع بيع",
+  purchase_return: "مرتجع شراء",
   voucher: "سند",
 };
 

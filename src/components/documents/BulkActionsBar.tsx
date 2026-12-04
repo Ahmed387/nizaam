@@ -296,7 +296,7 @@ function BulkCancelDialog({ kind, rows, canCancelRow, onClose, onFinished }: {
           <DialogTitle>إلغاء {ok.length.toLocaleString("en-US")} {BULK_LABEL[kind].many}</DialogTitle>
           <DialogDescription>
             كل واحد يتم إلغاؤه بقواعده: {kind === "sale_return" || kind === "purchase_return"
-              ? "تعود البضاعة، ولا يعود إلى الخزينة إلا الأموال التي ما زالت خارجها، ويُرفض المردود الذي بيعت بضاعته مرة أخرى."
+              ? "تعود البضاعة، ولا يعود إلى الخزينة إلا الأموال التي ما زالت خارجها، ويُرفض المرتجع الذي بيعت بضاعته مرة أخرى."
               : "السند يبقى ظاهر كـ «ملغي» وأثره يتم عكسه في يومه الأصلي."} الإجمالي {formatEGP(total)}.
           </DialogDescription>
         </DialogHeader>

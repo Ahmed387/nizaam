@@ -456,7 +456,7 @@ export default function Inventory() {
           rows = itemRows;
         }
       } else if (type === "sale_returns") {
-        title = "مردودات البيع";
+        title = "مرتجعات البيع";
         const { data, error } = await supabase
           .from("return_items" as any)
           .select("*, return:returns(id, return_number, contact:contacts(name), created_at, total)")
@@ -464,7 +464,7 @@ export default function Inventory() {
         if (error) throw error;
         rows = data ?? [];
       } else if (type === "purchase_returns") {
-        title = "مردودات الشراء";
+        title = "مرتجعات الشراء";
         const { data, error } = await supabase
           .from("purchase_return_items" as any)
           .select("*, return:purchase_returns(id, return_number, contact:contacts(name), created_at, total)")
@@ -1449,8 +1449,8 @@ export default function Inventory() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                           {deleteRefs.sales > 0 && <button type="button" onClick={() => loadRefDetails("sales", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.sales} فاتورة بيع</button>}
                           {deleteRefs.purchases > 0 && <button type="button" onClick={() => loadRefDetails("purchases", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.purchases} فاتورة شراء</button>}
-                          {deleteRefs.sale_returns > 0 && <button type="button" onClick={() => loadRefDetails("sale_returns", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.sale_returns} مردود بيع</button>}
-                          {deleteRefs.purchase_returns > 0 && <button type="button" onClick={() => loadRefDetails("purchase_returns", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.purchase_returns} مردود شراء</button>}
+                          {deleteRefs.sale_returns > 0 && <button type="button" onClick={() => loadRefDetails("sale_returns", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.sale_returns} مرتجع بيع</button>}
+                          {deleteRefs.purchase_returns > 0 && <button type="button" onClick={() => loadRefDetails("purchase_returns", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.purchase_returns} مرتجع شراء</button>}
                           {deleteRefs.shipments > 0 && <button type="button" onClick={() => loadRefDetails("shipments", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.shipments} فاتورة شراء / تحويل</button>}
                           {deleteRefs.adjustments > 0 && <button type="button" onClick={() => loadRefDetails("adjustments", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.adjustments} تسوية مخزون</button>}
                           {deleteRefs.count_sessions > 0 && <button type="button" onClick={() => loadRefDetails("count_sessions", deleteTarget.id)} className="text-right rounded-md bg-background/70 border px-3 py-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">{deleteRefs.count_sessions} جلسة جرد</button>}
@@ -1619,14 +1619,14 @@ export default function Inventory() {
                   if (type === "sale_returns" || type === "purchase_returns") {
                     const path = type === "sale_returns" ? "sale-returns" : "purchase-returns";
                     return [
-                      { key: "return.return_number", header: "رقم المردود", render: (r: any) => r.return?.id ? (
+                      { key: "return.return_number", header: "رقم المرتجع", render: (r: any) => r.return?.id ? (
                         <a href={`/branch/${branchId}/${path}/${r.return.id}`} target="_blank" rel="noopener noreferrer" className="font-mono text-primary underline hover:opacity-80">{r.return?.return_number}</a>
                       ) : <span className="font-mono text-primary">{r.return?.return_number}</span> },
                       { key: "return.contact.name", header: "الطرف", render: (r: any) => r.return?.contact?.name ?? "—" },
-                      { key: "quantity", header: "الكمية المردودة", render: (r: any) => Number(r.quantity).toLocaleString() },
+                      { key: "quantity", header: "الكمية المرتجعة", render: (r: any) => Number(r.quantity).toLocaleString() },
                       { key: "unit_price", header: "سعر الوحدة", render: (r: any) => formatEGP(Number(r.unit_price)) },
                       { key: "return.created_at", header: "التاريخ", render: (r: any) => formatDateTime(r.return?.created_at) },
-                      { key: "return.total", header: "إجمالي المردود", render: (r: any) => formatEGP(Number(r.return?.total ?? 0)) },
+                      { key: "return.total", header: "إجمالي المرتجع", render: (r: any) => formatEGP(Number(r.return?.total ?? 0)) },
                     ];
                   }
                   if (type === "count_sessions") {

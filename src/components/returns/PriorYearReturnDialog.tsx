@@ -26,7 +26,7 @@ export function PriorYearReturnButton({ branchId, onDone }: { branchId: string; 
   if (!isOwner) return null;
   return (
     <>
-      <Button variant="outline" className="gap-2" onClick={() => setOpen(true)}><History className="w-4 h-4" /> مردود فاتورة قبل 2026</Button>
+      <Button variant="outline" className="gap-2" onClick={() => setOpen(true)}><History className="w-4 h-4" /> مرتجع فاتورة قبل 2026</Button>
       {open && <PriorYearReturnDialog branchId={branchId} onClose={() => setOpen(false)} onDone={onDone} />}
     </>
   );
@@ -76,7 +76,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent dir="rtl" className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>مردود فاتورة قبل 2026</DialogTitle>
+          <DialogTitle>مرتجع فاتورة قبل 2026</DialogTitle>
           <DialogDescription>
             للحاجة التي تم بيعها قبل 2026 (ليس لها فاتورة على النظام). الصنف يعود للمخزن بالتكلفة التي هتكتبها، والفرق بين
             السعر والتكلفة يتم احتسابه على أرباح السنين الذين فاتت — مبيعات وربح 2026 ما لا يتغيرون.
@@ -84,7 +84,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><Label>العميل</Label><ContactLookup branchId={branchId} kind="customer" value={contactId} onChange={(id) => setContactId(id || null)} placeholder="عميل نقدي" emptyLabel="عميل نقدي" /></div>
-          <div><Label>تاريخ المردود</Label><Input type="date" value={date} min="2026-01-01" max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} /></div>
+          <div><Label>تاريخ المرتجع</Label><Input type="date" value={date} min="2026-01-01" max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} /></div>
         </div>
         <div className="space-y-2">
           <Label>الأصناف التي عادت</Label>
@@ -151,7 +151,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
         </div>
         <div><Label>ملاحظات</Label><Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="مثلًا: فاتورة 2025 رقم …" /></div>
         <DialogFooter className="gap-2 sm:justify-start">
-          <Button onClick={save} disabled={busy}>سجّل المردود</Button>
+          <Button onClick={save} disabled={busy}>سجّل المرتجع</Button>
           <Button variant="ghost" onClick={onClose}>رجوع</Button>
         </DialogFooter>
       </DialogContent>

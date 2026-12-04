@@ -197,8 +197,8 @@ export default function BranchDashboard() {
     { to: `/branch/${id}/sales/new`, label: "بيع", icon: ShoppingCart, color: "text-success", bg: "bg-success/10" },
     { to: `/branch/${id}/shipments/new`, label: "شراء", icon: PackagePlus, color: "text-primary", bg: "bg-primary/10" },
     { to: `/branch/${id}/invoices?tab=preorders`, label: "طلبات الحجز", icon: BookmarkPlus, color: "text-secondary", bg: "bg-secondary/10" },
-    { to: `/branch/${id}/invoices?tab=sale_return`, label: "مردود بيع", icon: RotateCcw, color: "text-warning", bg: "bg-warning/10" },
-    { to: `/branch/${id}/invoices?tab=purchase_return`, label: "مردود شراء", icon: Undo2, color: "text-warning", bg: "bg-warning/10" },
+    { to: `/branch/${id}/invoices?tab=sale_return`, label: "مرتجع بيع", icon: RotateCcw, color: "text-warning", bg: "bg-warning/10" },
+    { to: `/branch/${id}/invoices?tab=purchase_return`, label: "مرتجع شراء", icon: Undo2, color: "text-warning", bg: "bg-warning/10" },
     { to: `/branch/${id}/treasury?tab=receipts`, label: "قبض", icon: ArrowDownCircle, color: "text-success", bg: "bg-success/10" },
     { to: `/branch/${id}/treasury?tab=payments`, label: "صرف", icon: ArrowUpCircle, color: "text-destructive", bg: "bg-destructive/10" },
     { to: `/branch/${id}/transfers`, label: "تحويل مخازن", icon: ArrowLeftRight, color: "text-primary", bg: "bg-primary/10" },
@@ -247,7 +247,7 @@ export default function BranchDashboard() {
         <PermPart page="dashboard" part="sales_today">
         <div className="card-elevated p-5">
           <div className="flex items-center justify-between mb-2">
-            <span className="flex items-center gap-1 text-base font-bold text-foreground">مبيعات اليوم <MetricHint meaning="صافي مبيعات الفرع اليوم بتوقيت القاهرة: البيع محسوب كامل في يومه، والمردود يتم خصمه في يومه هو (مثل الكارت والدفاتر)." source="فواتير اليوم النشطة وبنودها (الكمية كاملة) وخصم الفاتورة، ومردودات اليوم من sale_return_lines." formula="مبيعات اليوم بالكمية كاملة − خصم الفواتير − أموال مردودات اليوم" /></span>
+            <span className="flex items-center gap-1 text-base font-bold text-foreground">مبيعات اليوم <MetricHint meaning="صافي مبيعات الفرع اليوم بتوقيت القاهرة: البيع محسوب كامل في يومه، والمرتجع يتم خصمه في يومه هو (مثل الكارت والدفاتر)." source="فواتير اليوم النشطة وبنودها (الكمية كاملة) وخصم الفاتورة، ومرتجعات اليوم من sale_return_lines." formula="مبيعات اليوم بالكمية كاملة − خصم الفواتير − أموال مرتجعات اليوم" /></span>
             <DollarSign className="w-6 h-6 text-success" />
           </div>
            <FinancialAmount value={salesToday} size="lg" className="justify-start font-extrabold" />
@@ -264,7 +264,7 @@ export default function BranchDashboard() {
         <PermPart page="dashboard" part="sales_month">
         <div className="card-elevated p-5">
           <div className="flex items-center justify-between mb-2">
-            <span className="flex items-center gap-1 text-base font-bold text-foreground">مبيعات الشهر <MetricHint meaning="صافي مبيعات الفرع من أول الشهر حتى الآن: البيع في يومه كامل، والمردود في يومه هو." source="فواتير الشهر النشطة وبنودها وخصم الفاتورة، ومردودات الشهر من sale_return_lines." formula="مبيعات الشهر بالكمية كاملة − خصم الفواتير − أموال مردودات الشهر" /></span>
+            <span className="flex items-center gap-1 text-base font-bold text-foreground">مبيعات الشهر <MetricHint meaning="صافي مبيعات الفرع من أول الشهر حتى الآن: البيع في يومه كامل، والمرتجع في يومه هو." source="فواتير الشهر النشطة وبنودها وخصم الفاتورة، ومرتجعات الشهر من sale_return_lines." formula="مبيعات الشهر بالكمية كاملة − خصم الفواتير − أموال مرتجعات الشهر" /></span>
             <ShoppingBag className="w-6 h-6 text-primary" />
           </div>
            <FinancialAmount value={salesMonth} size="lg" className="justify-start font-extrabold" />
@@ -281,7 +281,7 @@ export default function BranchDashboard() {
         <PermPart page="dashboard" part="gross_profit_today">
         <div className="card-elevated p-5">
           <div className="flex items-center justify-between mb-2">
-            <span className="flex items-center gap-1 text-base font-bold text-foreground">مجمل ربح اليوم <MetricHint meaning="ربح البضاعة اليوم قبل المصروفات (غير صافي ربح): البيع كامل في يومه، ومردود اليوم يخصم أمواله ويُرجع تكلفته." source="فواتير اليوم (بتاريخ الفاتورة) وبنودها: unit_cost_at_sale وخصم الفاتورة، ومردودات اليوم بتكلفتها (sale_return_lines)." formula="(مبيعات اليوم − تكلفتها) − (أموال مردودات اليوم − التكلفة التي عادت)" /></span>
+            <span className="flex items-center gap-1 text-base font-bold text-foreground">مجمل ربح اليوم <MetricHint meaning="ربح البضاعة اليوم قبل المصروفات (غير صافي ربح): البيع كامل في يومه، ومرتجع اليوم يخصم أمواله ويُرجع تكلفته." source="فواتير اليوم (بتاريخ الفاتورة) وبنودها: unit_cost_at_sale وخصم الفاتورة، ومرتجعات اليوم بتكلفتها (sale_return_lines)." formula="(مبيعات اليوم − تكلفتها) − (أموال مرتجعات اليوم − التكلفة التي عادت)" /></span>
             <TrendingUp className="w-6 h-6 text-success" />
           </div>
            <FinancialAmount value={canViewNetProfit ? profitToday : NET_PROFIT_MASK} currency={canViewNetProfit} size="lg" className={`justify-start font-extrabold ${canViewNetProfit ? (profitToday >= 0 ? "text-success" : "text-destructive") : "text-muted-foreground"}`} />

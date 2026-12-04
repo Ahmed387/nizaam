@@ -133,7 +133,7 @@ export function fullEditDiff(
   }
   const bt = r2(Object.values(old).reduce((s, x) => s + x.amount, 0));
   const at = r2(Object.values(after).reduce((s, x) => s + x.amount, 0));
-  if (out.length || Math.abs(bt - at) >= 0.01) out.push(`إجمالي المردود: ${fmt(bt)} ← ${fmt(at)}`);
+  if (out.length || Math.abs(bt - at) >= 0.01) out.push(`إجمالي المرتجع: ${fmt(bt)} ← ${fmt(at)}`);
   return out;
 }
 

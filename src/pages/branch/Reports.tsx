@@ -248,10 +248,10 @@ export default function BranchReports() {
       </div></PermPart>
 
       <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 mb-6">
-        <PermPart page="reports" part="net_sales"><StatCard label="المبيعات (صافي)" value={formatEGP(totalSales)} icon={<ShoppingCart className="w-4 h-4" />} hint="بعد خصم المردودات" /></PermPart>
-        <PermPart page="reports" part="returns"><StatCard label="المردودات" value={formatEGP(totalReturns)} icon={<RotateCcw className="w-4 h-4" />} accent="warning" hint={`${returns.length} عملية`} /></PermPart>
+        <PermPart page="reports" part="net_sales"><StatCard label="المبيعات (صافي)" value={formatEGP(totalSales)} icon={<ShoppingCart className="w-4 h-4" />} hint="بعد خصم المرتجعات" /></PermPart>
+        <PermPart page="reports" part="returns"><StatCard label="المرتجعات" value={formatEGP(totalReturns)} icon={<RotateCcw className="w-4 h-4" />} accent="warning" hint={`${returns.length} عملية`} /></PermPart>
         <PermPart page="reports" part="gross_profit"><StatCard label="إجمالي الربح" value={formatEGP(grossProfit)} icon={<TrendingUp className="w-4 h-4" />} accent="success" /></PermPart>
-        <PermPart page="reports" part="opex"><StatCard label="المصاريف التشغيلية (OPEX)" value={formatEGP(totalExpenses)} icon={<TrendingDown className="w-4 h-4" />} accent="destructive" hint="بدون مردودات / مشتريات" /></PermPart>
+        <PermPart page="reports" part="opex"><StatCard label="المصاريف التشغيلية (OPEX)" value={formatEGP(totalExpenses)} icon={<TrendingDown className="w-4 h-4" />} accent="destructive" hint="بدون مرتجعات / مشتريات" /></PermPart>
         <PermPart page="reports" part="net_profit"><StatCard label="صافي الربح (Net Profit)" value={canViewNetProfit ? formatEGP(netProfit) : NET_PROFIT_MASK} icon={<Wallet className="w-4 h-4" />} accent={canViewNetProfit ? (netProfit >= 0 ? "success" : "destructive") : undefined} /></PermPart>
         <PermPart page="reports" part="invoice_count"><StatCard label="عدد الفواتير" value={String(activeInv.length)} icon={<ShoppingCart className="w-4 h-4" />} /></PermPart>
       </div>

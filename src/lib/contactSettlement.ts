@@ -123,7 +123,7 @@ export function settleEffect(side: SettleSide, direction: SettleDirection | null
 export function settleProblem(i: SettleInput, today: string): string | null {
   if (!i.branchId) return "اختر الفرع";
   if (!i.direction) return "اختر: نخفّض ما علينا له ولا ما عليه";
-  if (i.side === "supplier" && i.direction === "he_owes_less") return "المورد لا يمكن «نخفّض ما عليه» هنا — هذا مردود شراء";
+  if (i.side === "supplier" && i.direction === "he_owes_less") return "المورد لا يمكن «نخفّض ما عليه» هنا — هذا مرتجع شراء";
   if (!(i.amount > 0)) return "اكتب المبلغ";
   if (!i.date || i.date < "2026-01-01") return "التاريخ يجب أن يكون 2026 أو بعده";
   if (i.date > today) return "هذا التاريخ لم يأتِ بعد";

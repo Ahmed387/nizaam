@@ -121,7 +121,7 @@ const errsOf = (db) => db.calls.filter((c) => c.pageerror).map((c) => c.pageerro
   check("كارت الفواتير مقفول في الأول", await vis(docs) && !(await vis(docs.getByTestId("perm-row-sales"))));
   await docs.getByRole("button", { name: "تفاصيل الفواتير والمستندات" }).click(); await page.waitForTimeout(300);
   const rows = await Promise.all(["sales", "shipments", "preorders", "returns", "doc_class", "attachments"].map((k) => vis(docs.getByTestId(`perm-row-${k}`))));
-  check("كارت الفواتير فيه المبيعات والمشتريات والحجز والمردودات ونقدي/آجل والمرفقات", rows.every(Boolean), rows.join(","));
+  check("كارت الفواتير فيه المبيعات والمشتريات والحجز والمرتجعات ونقدي/آجل والمرفقات", rows.every(Boolean), rows.join(","));
   await page.screenshot({ path: `${OUT}/perm-cards-branch.png`, fullPage: true });
   const tr = page.getByTestId("perm-card-b_treasury");
   await tr.getByRole("button", { name: "تفاصيل الخزينة" }).click(); await page.waitForTimeout(300);

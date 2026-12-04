@@ -90,7 +90,7 @@ export const RESERVED_CATEGORY_KEYS = new Set([
   "vessel_over_prior",
 ]);
 
-const RESERVED_CATEGORY_NAMES = ["مبيعات نقدية", "مردودات للعملاء", "تحويلات بين الفروع"];
+const RESERVED_CATEGORY_NAMES = ["مبيعات نقدية", "مرتجعات للعملاء", "تحويلات بين الفروع"];
 
 /** هل التصنيف محجوز لعمليات آلية (مبيعات/مرتجعات/تحويلات) أو تصنيف اختبار؟ */
 export function isReservedVoucherCategory(c: VoucherCategory): boolean {

@@ -92,7 +92,7 @@ describe("PermissionEditor (by page, owner 2026-12-04)", () => {
     const last = onChange.mock.calls.at(-1)![0];
     expect(last["doc_edit_sales.direct"]).toBe(true);
     expect(last["doc_edit_sales.update"]).not.toBe(true);
-    for (const n of [/تعديل فواتير الشراء/, /تعديل المردودات/, /تعديل السندات/, /تغيير تصنيف السند/, /البيع بأقل من سعر الشراء/])
+    for (const n of [/تعديل فواتير الشراء/, /تعديل المرتجعات/, /تعديل السندات/, /تغيير تصنيف السند/, /البيع بأقل من سعر الشراء/])
       expect(screen.getByRole("radiogroup", { name: n })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: /تعديل الرصيد الافتتاحي/ })).toBeInTheDocument();
   });

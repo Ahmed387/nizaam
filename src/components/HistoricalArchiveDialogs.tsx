@@ -33,7 +33,7 @@ export type ArchiveVoucher = {
 
 export const ARCHIVE_DOC_LABEL: Record<string, string> = {
   sales: "فاتورة بيع", purchases: "فاتورة شراء",
-  sales_returns: "مردود بيع", purchase_returns: "مردود شراء",
+  sales_returns: "مرتجع بيع", purchase_returns: "مرتجع شراء",
 };
 
 const escapeHtml = (s: unknown) =>
@@ -313,8 +313,8 @@ export function HistoricalPartyLedgerDialog({
                   <SelectItem value="all">الكل</SelectItem>
                   <SelectItem value="sales">فاتورة بيع</SelectItem>
                   <SelectItem value="purchases">فاتورة شراء</SelectItem>
-                  <SelectItem value="sales_returns">مردود بيع</SelectItem>
-                  <SelectItem value="purchase_returns">مردود شراء</SelectItem>
+                  <SelectItem value="sales_returns">مرتجع بيع</SelectItem>
+                  <SelectItem value="purchase_returns">مرتجع شراء</SelectItem>
                   <SelectItem value="receipt">سند قبض</SelectItem>
                   <SelectItem value="expense">سند صرف</SelectItem>
                 </SelectContent>

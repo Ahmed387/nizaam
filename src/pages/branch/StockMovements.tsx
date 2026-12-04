@@ -156,7 +156,7 @@ export default function StockMovements() {
         if (!r || r.branch_id !== branchId || ["draft", "cancelled"].includes(String(r.status ?? "active"))) return;
         list.push({
           date: r.invoice_date ?? r.created_at,
-          type: "مردود",
+          type: "مرتجع",
           qty: Number(it.quantity),
           reason: r.reason ?? "—",
           reference: r.return_number ?? "RET",
@@ -184,7 +184,7 @@ export default function StockMovements() {
         if (!r || r.branch_id !== branchId || r.status === "cancelled") return;
         list.push({
           date: r.invoice_date ?? r.created_at,
-          type: "مردود شراء",
+          type: "مرتجع شراء",
           qty: -Number(it.quantity),
           reason: r.reason ?? "—",
           reference: r.return_number ?? "PR",
@@ -311,9 +311,9 @@ export default function StockMovements() {
 
   const typeColor: Record<string, string> = {
     "بيع": "bg-destructive/15 text-destructive",
-    "مردود": "bg-success/15 text-success",
+    "مرتجع": "bg-success/15 text-success",
     "فاتورة شراء واردة": "bg-success/15 text-success",
-    "مردود شراء": "bg-destructive/15 text-destructive",
+    "مرتجع شراء": "bg-destructive/15 text-destructive",
     "تسوية مخزون": "bg-muted text-foreground",
     "نقل صادر": "bg-warning/15 text-warning",
     "نقل وارد": "bg-primary/15 text-primary",

@@ -41,7 +41,7 @@ type Ev = {
 };
 
 const DOC_LABEL: Record<DocType, string> = {
-  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مردود بيع", purchase_return: "مردود شراء",
+  sale: "فاتورة بيع", purchase: "فاتورة شراء", sale_return: "مرتجع بيع", purchase_return: "مرتجع شراء",
   receipt: "سند قبض", payment: "سند صرف",
 };
 const ACTION_LABEL: Record<string, string> = {
@@ -55,7 +55,7 @@ const ACTION_TONE: Record<string, string> = {
 };
 const FIELD_LABEL: Record<string, string> = {
   invoice_date: "تاريخ المستند", voucher_date: "تاريخ السند", total: "الإجمالي", subtotal: "قبل الخصم", discount_amount: "الخصم",
-  vat_amount: "الضريبة", total_cost: "الإجمالي", total_extra_costs: "مصاريف إضافية", total_refund: "قيمة المردود",
+  vat_amount: "الضريبة", total_cost: "الإجمالي", total_extra_costs: "مصاريف إضافية", total_refund: "قيمة المرتجع",
   total_amount: "الإجمالي", amount: "المبلغ", fee_amount: "العمولة", refund_cash_amount: "رد نقدي", refund_transfer_amount: "رد تحويل",
   refund_balance_amount: "على الحساب", contact_id: "العميل / المورد", invoice_id: "الفاتورة", party_id: "الجهة", party_name: "اسم الجهة",
   recipient_name: "المستلم", received_by: "المستلم", notes: "الملاحظات", description: "البيان", reason: "السبب",
@@ -311,7 +311,7 @@ export default function DocumentLog({ embedded }: { embedded?: boolean } = {}) {
     { key: "wallet", header: "محفظة", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).wallet) },
     { key: "bank", header: "بنكي", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).bank) },
     { key: "account", header: "من / على الحساب", align: "center", className: "min-w-[100px]", numeric: true, render: (e: Ev) => cell(money(e).account) },
-    { key: "other", header: "من مردود", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).other) },
+    { key: "other", header: "من مرتجع", align: "center", className: "min-w-[90px]", numeric: true, render: (e: Ev) => cell(money(e).other) },
     { key: "status", header: "الحالة", align: "center", className: "min-w-[70px]", render: (e: Ev) => e.snapshot?.status === "cancelled" ? <span className="font-semibold text-destructive">ملغي</span> : "نشط" },
     { key: "recipient", header: "المستلم", align: "center", className: "min-w-[110px]", render: (e: Ev) => text(e.snapshot?.recipient) },
     { key: "notes", header: "الملاحظات", align: "center", className: "min-w-[140px]", render: (e: Ev) => text(e.snapshot?.notes) },
@@ -353,7 +353,7 @@ export default function DocumentLog({ embedded }: { embedded?: boolean } = {}) {
     <ConditionalLayout variant="admin" embedded={embedded}>
       <PageHeader
         title="سجل المستندات"
-        subtitle={`${shownTotal.toLocaleString("en-US")} عملية — كل خطوة على فواتير البيع والشراء والمردودات وسندات القبض والصرف، باللي عملها ووقتها الفعلي. اضغط على أي صف ترى قبل وبعد.`}
+        subtitle={`${shownTotal.toLocaleString("en-US")} عملية — كل خطوة على فواتير البيع والشراء والمرتجعات وسندات القبض والصرف، باللي عملها ووقتها الفعلي. اضغط على أي صف ترى قبل وبعد.`}
         actions={<div className="flex gap-2">
           <Button variant="outline" onClick={exportAll}><FileSpreadsheet className="w-4 h-4 ml-1" /> تصدير Excel</Button>
           {isOwner && <PurgeDocumentLogButton />}
@@ -480,7 +480,7 @@ function PurgeDocumentLogButton() {
           <DialogHeader>
             <DialogTitle>مسح سجل المستندات كله</DialogTitle>
             <DialogDescription>
-              يبيّن هذا السجل من فعل ماذا ومتى في كل فاتورة ومردود وسند (قبل ← بعد). بعد المسح يذهب هذا التاريخ ولا يعود،
+              يبيّن هذا السجل من فعل ماذا ومتى في كل فاتورة ومرتجع وسند (قبل ← بعد). بعد المسح يذهب هذا التاريخ ولا يعود،
 وسيصبح تقرير «نشاط اليوم» للأيام السابقة فارغاً. ولا تتأثر الفواتير ولا السندات ولا الخزن ولا الأرصدة نفسها.
               صدّر Excel الأول لو تريد نسخة. اكتب كلمة «مسح» للتأكيد.
             </DialogDescription>

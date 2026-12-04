@@ -70,8 +70,8 @@ export function CogsStatementView({ from, to, branch }: StatementProps) {
               <TableBody>
                 {line("مخزون أول المدة", n(d.opening))}
                 {line("المشتريات", n(d.purchases), { sign: "+" })}
-                {line("مردودات المشتريات", -n(d.purchase_returns), { sign: "−" })}
-                {n(d.prior_year_returns) !== 0 && line("مردودات فواتير سنين سابقة", n(d.prior_year_returns), { sign: "+" })}
+                {line("مرتجعات المشتريات", -n(d.purchase_returns), { sign: "−" })}
+                {n(d.prior_year_returns) !== 0 && line("مرتجعات فواتير سنين سابقة", n(d.prior_year_returns), { sign: "+" })}
                 {n(d.opening_corrections) !== 0 && line("أرصدة وتسويات المخزون الافتتاحي", n(d.opening_corrections), { sign: "+" })}
                 {n(d.other) !== 0 && line("حركات مخزون أخرى", n(d.other), { sign: "+" })}
                 {line("البضاعة المتاحة للبيع", n(d.available), { bold: true })}

@@ -77,7 +77,7 @@ export default function ApprovalRequests({ embedded, branchId }: { embedded?: bo
     setBusy(true);
     const p = decision.req.payload as DocEditPayload | null;
     const needsReturnAnswer = decision.type === "approve" && !!p?.return_ids?.length && !p?.return_action;
-    if (needsReturnAnswer && !retAction) { setBusy(false); return toast.error("اختر: تلغي المردود ولا تسيبه"); }
+    if (needsReturnAnswer && !retAction) { setBusy(false); return toast.error("اختر: تلغي المرتجع ولا تسيبه"); }
     const { error } = await supabase.from("approval_requests" as any).update({
       status: decision.type === "approve" ? "approved" : "rejected",
       admin_id: user?.id,
@@ -183,12 +183,12 @@ export default function ApprovalRequests({ embedded, branchId }: { embedded?: bo
           </DialogHeader>
           {decision?.type === "approve" && !!(decision.req.payload as DocEditPayload | null)?.return_ids?.length && !(decision.req.payload as DocEditPayload).return_action && (
             <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 space-y-2">
-              <div className="text-sm font-semibold">عليه مردود. هل تريد إلغاء المردود أم تتركه؟</div>
+              <div className="text-sm font-semibold">عليه مرتجع. هل تريد إلغاء المرتجع أم تتركه؟</div>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant={retAction === "cancel" ? "default" : "outline"} onClick={() => setRetAction("cancel")}>الغي المردود وكمّل</Button>
-                <Button size="sm" variant={retAction === "keep" ? "default" : "outline"} onClick={() => setRetAction("keep")}>اترك المردود وكمّل</Button>
+                <Button size="sm" variant={retAction === "cancel" ? "default" : "outline"} onClick={() => setRetAction("cancel")}>الغي المرتجع وكمّل</Button>
+                <Button size="sm" variant={retAction === "keep" ? "default" : "outline"} onClick={() => setRetAction("keep")}>اترك المرتجع وكمّل</Button>
               </div>
-              <p className="text-xs text-muted-foreground">إذا تركته وأصبحت الكمية أقل من المردود، فقد ينزل المخزون تحت الصفر.</p>
+              <p className="text-xs text-muted-foreground">إذا تركته وأصبحت الكمية أقل من المرتجع، فقد ينزل المخزون تحت الصفر.</p>
             </div>
           )}
           <div>

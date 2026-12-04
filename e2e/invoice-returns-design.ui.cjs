@@ -1,4 +1,4 @@
-// The new return screens (owner design PDF 2026-12-04): amber «مردود بيع» / violet «مردود شراء» tabs, the original
+// The new return screens (owner design PDF 2026-12-04): amber «مرتجع بيع» / violet «مرتجع شراء» tabs, the original
 // invoice (F2) lists its items with ✓ and «كمية المرتجع», «طريقة الاسترداد» = one money vessel + the rest on the
 // account («المتبقي»), F10 save & new. Database faked in the browser. Run: build + vite preview :4173, then
 // node e2e/invoice-returns-design.ui.cjs
@@ -100,7 +100,7 @@ const num = (t) => t.replace(/٬/g, ",");
   const db = makeDb();
   const { ctx, page } = await open(browser, db, OWNER);
   await page.goto(`${BASE}/branch/${B1}/sale-returns/new`); await settle(page);
-  check("1. تبويب «مردود بيع | جديد» هو المختار", (await page.getByTestId("doc-type-tabs").getByRole("link", { name: /مردود بيع \| جديد/ }).first().getAttribute("aria-current")) === "page");
+  check("1. تبويب «مرتجع بيع | جديد» هو المختار", (await page.getByTestId("doc-type-tabs").getByRole("link", { name: /مرتجع بيع \| جديد/ }).first().getAttribute("aria-current")) === "page");
   check("2. «اختر فاتورة البيع الأصلية (F2)»", await vis(page.getByTestId("pick-original").getByText(/اختر فاتورة البيع الأصلية/)));
   await page.keyboard.press("F2"); await page.waitForTimeout(600);
   check("3. F2 فتح اختيار الفاتورة", await vis(page.getByRole("dialog")));
@@ -124,7 +124,7 @@ const num = (t) => t.replace(/٬/g, ",");
   const sr = db.calls.filter((c) => c.rpc === "register_sale_return_full");
   check("10. F10 حفظ: 3,000 نقدي + 5,800 من حسابه، ريال تك × 1", sr.length === 1 && sr[0].body._refund_cash_amount === 3000 && sr[0].body._refund_balance_amount === 5800
     && sr[0].body._items.length === 1 && sr[0].body._items[0].product_id === "p2" && sr[0].body._items[0].quantity === 1, JSON.stringify(sr[0]?.body));
-  check("11. بعد F10 المردود اتفضّى لمردود جديد", await vis(page.getByTestId("pick-original").getByText(/اختر فاتورة البيع الأصلية/)) && !(await vis(page.getByRole("dialog"))));
+  check("11. بعد F10 المرتجع اتفضّى لمرتجع جديد", await vis(page.getByTestId("pick-original").getByText(/اختر فاتورة البيع الأصلية/)) && !(await vis(page.getByRole("dialog"))));
   await ctx.close();
 
   // ---- purchase return
@@ -132,7 +132,7 @@ const num = (t) => t.replace(/٬/g, ",");
   const p2 = await open(browser, db2, OWNER);
   await p2.page.goto(`${BASE}/branch/${B1}/purchase-returns/new?shipment=sh1`); await settle(p2.page);
   const pg = p2.page;
-  check("12. تبويب «مردود شراء | جديد» والمورد من الفاتورة", (await pg.getByTestId("doc-type-tabs").getByRole("link", { name: /مردود شراء \| جديد/ }).first().getAttribute("aria-current")) === "page"
+  check("12. تبويب «مرتجع شراء | جديد» والمورد من الفاتورة", (await pg.getByTestId("doc-type-tabs").getByRole("link", { name: /مرتجع شراء \| جديد/ }).first().getAttribute("aria-current")) === "page"
     && await vis(pg.getByTestId("pr-party").getByText("كريازي")));
   await pg.getByTestId("pr-lines-table").getByRole("checkbox").first().check(); await pg.waitForTimeout(300);
   await pg.getByLabel(/كمية المرتجع — بوتاجاز دراجون/).fill("2"); await pg.waitForTimeout(300);

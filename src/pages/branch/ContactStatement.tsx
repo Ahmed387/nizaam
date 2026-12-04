@@ -280,7 +280,7 @@ export default function ContactStatement() {
           <UnifiedDocumentFilters.Field label="النوع">
             <UnifiedDocumentFilters.Select value={d.status} onChange={(v) => set({ status: v })} options={[
               { value: "documents", label: "فواتير" }, { value: "money", label: "أموال (تحصيل / سداد / إيداع / رد / افتتاحي)" },
-              { value: "returns", label: "مردودات" }, { value: "cross", label: "بين الفروع" }]} />
+              { value: "returns", label: "مرتجعات" }, { value: "cross", label: "بين الفروع" }]} />
           </UnifiedDocumentFilters.Field>
         )}
       />

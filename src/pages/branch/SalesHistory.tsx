@@ -77,7 +77,7 @@ export default function SalesHistory() {
             </PermGate>
             <PermGate perm="sales.view">
               <Link to={`/branch/${id}/sales/returns`}>
-                <Button variant="outline"><RotateCcw className="w-4 h-4 ml-1" /> مردودات</Button>
+                <Button variant="outline"><RotateCcw className="w-4 h-4 ml-1" /> مرتجعات</Button>
               </Link>
             </PermGate>
             <PermGate perm="sales.create">

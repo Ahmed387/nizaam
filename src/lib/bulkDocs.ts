@@ -7,8 +7,8 @@ export type BulkKind = "sale" | "purchase" | "sale_return" | "purchase_return" |
 export const BULK_LABEL: Record<BulkKind, { one: string; many: string }> = {
   sale: { one: "فاتورة بيع", many: "فاتورة" },
   purchase: { one: "فاتورة شراء", many: "فاتورة" },
-  sale_return: { one: "مردود بيع", many: "مردود" },
-  purchase_return: { one: "مردود شراء", many: "مردود" },
+  sale_return: { one: "مرتجع بيع", many: "مرتجع" },
+  purchase_return: { one: "مرتجع شراء", many: "مرتجع" },
   income: { one: "سند قبض", many: "سند" },
   expense: { one: "سند صرف", many: "سند" },
 };

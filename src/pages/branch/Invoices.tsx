@@ -75,8 +75,8 @@ const DOC_ITEMS_TABS: TabKey[] = ["sale", "purchase", "sale_return", "purchase_r
 const TABS: { key: TabKey; label: string; icon: any; color: string }[] = [
   { key: "sale", label: "فواتير البيع", icon: ShoppingCart, color: "text-success" },
   { key: "purchase", label: "فواتير الشراء", icon: PackagePlus, color: "text-primary" },
-  { key: "sale_return", label: "مردود بيع", icon: RotateCcw, color: "text-warning" },
-  { key: "purchase_return", label: "مردود شراء", icon: Undo2, color: "text-warning" },
+  { key: "sale_return", label: "مرتجع بيع", icon: RotateCcw, color: "text-warning" },
+  { key: "purchase_return", label: "مرتجع شراء", icon: Undo2, color: "text-warning" },
   { key: "income", label: "سندات القبض", icon: ArrowDownCircle, color: "text-success" },
   { key: "expense", label: "سندات الصرف", icon: ArrowUpCircle, color: "text-destructive" },
   { key: "transfer", label: "تحويل المخازن", icon: ArrowLeftRight, color: "text-primary" },
@@ -635,9 +635,9 @@ export default function Invoices() {
             { key: "__gross", header: "ربح الفاتورة", align: "center" as const, className: "min-w-[110px]", numeric: true,
               render: (r: any) => r.status === "cancelled" || r.__gross == null ? <span className="text-muted-foreground">—</span>
                 : <span className={Number(r.__gross) < 0 ? "text-destructive" : "text-success"} title={`البيع ${formatEGP(r.__sales ?? 0)} − التكلفة ${formatEGP(r.__costFull ?? 0)}`}>{formatEGP(r.__gross)}</span> },
-            { key: "__returned", header: "المردود", align: "center" as const, className: "min-w-[100px]", numeric: true,
+            { key: "__returned", header: "المرتجع", align: "center" as const, className: "min-w-[100px]", numeric: true,
               render: (r: any) => Number(r.__returned) > 0 ? <span className="text-warning" title={`تكلفة ما عاد ${formatEGP(r.__returnedCost ?? 0)}`}>{formatEGP(r.__returned)}</span> : <span className="text-muted-foreground">—</span> },
-            { key: "__profit", header: "صافي الربح بعد المردود", align: "center" as const, className: "min-w-[120px]", numeric: true,
+            { key: "__profit", header: "صافي الربح بعد المرتجع", align: "center" as const, className: "min-w-[120px]", numeric: true,
               render: (r: any) => r.status === "cancelled" || r.__profit == null ? <span className="text-muted-foreground">—</span>
                 : <span className={`font-bold ${Number(r.__profit) < 0 ? "text-destructive" : "text-success"}`}>{formatEGP(r.__profit)}</span> },
           ] : []),
@@ -728,13 +728,13 @@ export default function Invoices() {
         onClick: (r: any) => nav(`${base}/shipments/${r.id}`),
       };
       case "sale_return": return {
-        newLink: `${base}/sale-returns/new`, newLabel: "مردود بيع جديد", newPerm: "sales.create",
+        newLink: `${base}/sale-returns/new`, newLabel: "مرتجع بيع جديد", newPerm: "sales.create",
         columns: [
           { key: "return_number", header: "رقم", align: "center", width: "8rem", render: (r: any) => (
             <span className="inline-flex items-center justify-end gap-1.5">
               <button
                 type="button"
-                aria-label={expandedInvoiceId === r.id ? "إخفاء أصناف المردود" : "عرض أصناف المردود"}
+                aria-label={expandedInvoiceId === r.id ? "إخفاء أصناف المرتجع" : "عرض أصناف المرتجع"}
                 aria-expanded={expandedInvoiceId === r.id}
                 className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
                 onClick={(event) => {
@@ -758,7 +758,7 @@ export default function Invoices() {
           { key: "status", header: "الحالة", align: "center", className: "min-w-[80px]", render: statusCell },
           { key: "__recipient", header: "المستلم", align: "center", className: "min-w-[120px]", render: (r: any) => textCell(r.recipient_name) },
           { key: "__notes", header: "الملاحظات", align: "center", className: "min-w-[150px]", render: (r: any) => textCell(r.notes) },
-          { key: "invoice_date", header: "تاريخ المردود", align: "center", className: "min-w-[150px]", render: (r: any) => <EditableInvoiceDate table="returns" recordId={r.id} value={r.invoice_date} fallback={r.created_at} onSaved={() => load()} /> },
+          { key: "invoice_date", header: "تاريخ المرتجع", align: "center", className: "min-w-[150px]", render: (r: any) => <EditableInvoiceDate table="returns" recordId={r.id} value={r.invoice_date} fallback={r.created_at} onSaved={() => load()} /> },
           {
             key: "actions", header: "إجراءات", align: "center", width: "15rem", render: (r: any) => (
               <div className="flex items-center justify-center gap-0.5" onClick={(e) => e.stopPropagation()}>
@@ -768,7 +768,7 @@ export default function Invoices() {
                 <Button variant="ghost" size="icon" className="h-8 w-8" title="تعديل التاريخ والمستلم والملاحظات" onClick={() => setReturnEdit({ kind: "sale_return", rec: r })}>
                   <Pencil className="w-4 h-4" />
                 </Button>
-                <PrintDocButton kind="sale_return" id={r.id} title="طباعة المردود" />
+                <PrintDocButton kind="sale_return" id={r.id} title="طباعة المرتجع" />
                 <DocAnnotationsButton kind="sale_return" id={r.id} recipient={r.recipient_name} notes={r.notes} onSaved={() => load()} />
                 <AttachmentsDialogButton recordType="sale_return" recordId={r.id} count={attCounts[r.id] ?? 0} />
                 <CancelReturnButton iconOnly kind="sale" returnId={r.id} returnNumber={r.return_number ?? ""} total={Number(r.total_refund ?? 0)} status={r.status ?? "active"} onRequest={setSelectedReturnForCancel} />
@@ -779,13 +779,13 @@ export default function Invoices() {
         onClick: (r: any) => nav(`${base}/sale-returns/${r.id}`),
       };
       case "purchase_return": return {
-        newLink: `${base}/purchase-returns/new`, newLabel: "مردود شراء جديد", newPerm: "shipments.create",
+        newLink: `${base}/purchase-returns/new`, newLabel: "مرتجع شراء جديد", newPerm: "shipments.create",
         columns: [
           { key: "return_number", header: "رقم", align: "center", width: "8rem", render: (r: any) => (
             <span className="inline-flex items-center justify-end gap-1.5">
               <button
                 type="button"
-                aria-label={expandedInvoiceId === r.id ? "إخفاء أصناف المردود" : "عرض أصناف المردود"}
+                aria-label={expandedInvoiceId === r.id ? "إخفاء أصناف المرتجع" : "عرض أصناف المرتجع"}
                 aria-expanded={expandedInvoiceId === r.id}
                 className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
                 onClick={(event) => {
@@ -809,7 +809,7 @@ export default function Invoices() {
           { key: "status", header: "الحالة", align: "center", className: "min-w-[80px]", render: statusCell },
           { key: "__recipient", header: "المستلم", align: "center", className: "min-w-[120px]", render: (r: any) => textCell(r.recipient_name) },
           { key: "__notes", header: "الملاحظات", align: "center", className: "min-w-[150px]", render: (r: any) => textCell(r.notes) },
-          { key: "invoice_date", header: "تاريخ المردود", align: "center", className: "min-w-[150px]", render: (r: any) => <EditableInvoiceDate table="purchase_returns" recordId={r.id} value={r.invoice_date} fallback={r.created_at} onSaved={() => load()} /> },
+          { key: "invoice_date", header: "تاريخ المرتجع", align: "center", className: "min-w-[150px]", render: (r: any) => <EditableInvoiceDate table="purchase_returns" recordId={r.id} value={r.invoice_date} fallback={r.created_at} onSaved={() => load()} /> },
           {
             key: "actions", header: "إجراءات", align: "center", width: "15rem", render: (r: any) => (
               <div className="flex items-center justify-center gap-0.5" onClick={(e) => e.stopPropagation()}>
@@ -819,7 +819,7 @@ export default function Invoices() {
                 <Button variant="ghost" size="icon" className="h-8 w-8" title="تعديل التاريخ والمستلم والملاحظات" onClick={() => setReturnEdit({ kind: "purchase_return", rec: r })}>
                   <Pencil className="w-4 h-4" />
                 </Button>
-                <PrintDocButton kind="purchase_return" id={r.id} title="طباعة المردود" />
+                <PrintDocButton kind="purchase_return" id={r.id} title="طباعة المرتجع" />
                 <DocAnnotationsButton kind="purchase_return" id={r.id} recipient={r.recipient_name} notes={r.notes} onSaved={() => load()} />
                 <AttachmentsDialogButton recordType="purchase_return" recordId={r.id} count={attCounts[r.id] ?? 0} />
                 <CancelReturnButton iconOnly kind="purchase" returnId={r.id} returnNumber={r.return_number ?? ""} total={Number(r.total_amount ?? 0)} status={r.status ?? "active"} onRequest={setSelectedReturnForCancel} />
@@ -1068,8 +1068,8 @@ export default function Invoices() {
   const pdfBtnLabel =
     tab === "sale" ? "تقرير تفصيلي بالمبيعات" :
     tab === "purchase" ? "تقرير تفصيلي بالمشتريات" :
-    tab === "sale_return" ? "تقرير تفصيلي بمردودات البيع" :
-    tab === "purchase_return" ? "تقرير تفصيلي بمردودات الشراء" :
+    tab === "sale_return" ? "تقرير تفصيلي بمرتجعات البيع" :
+    tab === "purchase_return" ? "تقرير تفصيلي بمرتجعات الشراء" :
     tab === "income" ? "تقرير تفصيلي بسندات القبض" :
     tab === "expense" ? "تقرير تفصيلي بسندات الصرف" :
     tab === "transfer" ? "تقرير تفصيلي بتحويلات المخازن" :

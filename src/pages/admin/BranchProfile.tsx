@@ -139,7 +139,7 @@ export default function BranchProfile() {
       { البيان: "منتجات تحت الحد", القيمة: stats.lowStock },
       { البيان: "عدد الفواتير", القيمة: stats.invoicesCount },
       { البيان: "إجمالي المبيعات", القيمة: stats.totalSales },
-      { البيان: "إجمالي المردودات", القيمة: stats.totalRefunds },
+      { البيان: "إجمالي المرتجعات", القيمة: stats.totalRefunds },
       { البيان: "إجمالي فواتير الشراء", القيمة: stats.totalShipments },
       { البيان: "إجمالي المصاريف", القيمة: stats.totalExpenses },
       { البيان: "اليداعات في الخزينة", القيمة: stats.cashIn },
@@ -222,7 +222,7 @@ export default function BranchProfile() {
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
         <StatCard label="المبيعات" value={formatEGP(stats.totalSales)} icon={<ShoppingCart className="w-5 h-5" />} accent="primary" />
-        <StatCard label="المردودات" value={formatEGP(stats.totalRefunds)} icon={<Receipt className="w-5 h-5" />} accent="warning" />
+        <StatCard label="المرتجعات" value={formatEGP(stats.totalRefunds)} icon={<Receipt className="w-5 h-5" />} accent="warning" />
         <StatCard label="المصاريف التشغيلية" value={formatEGP(stats.totalExpenses)} icon={<DollarSign className="w-5 h-5" />} accent="warning" />
         <StatCard label="فواتير الشراء" value={formatEGP(stats.totalShipments)} icon={<Truck className="w-5 h-5" />} accent="secondary" />
         <StatCard label="رصيد الخزينة" value={formatEGP(stats.safeBalance)} icon={<Wallet className="w-5 h-5" />} accent={stats.safeBalance >= 0 ? "success" : "warning"} />
@@ -296,7 +296,7 @@ export default function BranchProfile() {
               { key: "payment_method", header: "الدفع" },
               { key: "status", header: "الحالة", render: (r: any) => (
                 <Badge variant={r.status === "active" ? "default" : "secondary"}>
-                  {r.status === "active" ? "سارية" : r.status === "cancelled" ? "ملغاة" : "مردودة"}
+                  {r.status === "active" ? "سارية" : r.status === "cancelled" ? "ملغاة" : "مرتجعة"}
                 </Badge>
               )},
               { key: "total", header: "الإجمالي", render: (r: any) => <span className="font-bold text-success">{formatEGP(r.total)}</span> },

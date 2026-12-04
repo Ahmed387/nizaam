@@ -78,7 +78,7 @@ export const BRANCH_PERMISSION_GROUPS: PermGroup[] = [
   // 0093: «تحويل لنقدي / لآجل» on sale and purchase invoices (moves the money on the right days)
   { key: "doc_class", label: "تحويل الفاتورة نقدي / آجل (بيع وشراء)", actions: ["update"] },
   // 0132: «تعديل المرتجع» — on for everyone by default, the owner closes it per person / branch / role
-  { key: "returns", label: "تعديل المردودات (بيع وشراء)", actions: ["update"] },
+  { key: "returns", label: "تعديل المرتجعات (بيع وشراء)", actions: ["update"] },
 ];
 
 /** Admin sidebar pages — the owner can grant any of these to any role. */
@@ -132,7 +132,7 @@ export const ADMIN_SUBSECTION_PERMISSION_GROUPS: PermGroup[] = [
   { key: "admin_reports_scheduled", label: "التقارير ← التقارير المجدولة", actions: ["view"] },
   { key: "admin_reports_audit", label: "التقارير ← سجل العمليات", actions: ["view"] },
   { key: "admin_reports_price_audit", label: "التقارير ← سجل الأسعار", actions: ["view"] },
-  { key: "admin_reports_return_overrides", label: "التقارير ← تجاوزات المردودات", actions: ["view"] },
+  { key: "admin_reports_return_overrides", label: "التقارير ← تجاوزات المرتجعات", actions: ["view"] },
   // مركز الموافقات
   { key: "admin_approvals_requests", label: "الموافقات ← طلبات الموافقة", actions: ["view"] },
   { key: "admin_approvals_discounts", label: "الموافقات ← طلبات الخصم", actions: ["view"] },
@@ -179,7 +179,7 @@ export const SUBSECTION_PARENT: Record<string, string> = {
  */
 export const PERM_HELP: Record<string, string> = {
   // الفرع والعمليات
-  returns: "زر «تعديل المردود» في مردود البيع والشراء: المردود القديم يتم إلغاؤه والجديد يُسجَّل بنفس تاريخه. مفتوح للكل — أغلقه لمين ما تحب. (إلغاء المردود تلقائياً للمالك فقط)",
+  returns: "زر «تعديل المرتجع» في مرتجع البيع والشراء: المرتجع القديم يتم إلغاؤه والجديد يُسجَّل بنفس تاريخه. مفتوح للكل — أغلقه لمين ما تحب. (إلغاء المرتجع تلقائياً للمالك فقط)",
   dashboard: "الصفحة الأولى للفرع: أرقام اليوم (مبيعات، نقد، تنبيهات) — ومن دونها لا يرى الموظف ملخص الفرع.",
   sales: "عمل فواتير بيع جديدة للعملاء. «إنشاء» أي يقدر يبيع، و«حذف» أي يقدر يلغي بيع (خطر).",
   invoices: "استعراض الفواتير والمستندات المسجلة والبحث فيها. «تعديل» يجعله يفتح فاتورة قديمة ويغيّرها.",
@@ -246,7 +246,7 @@ export const PERM_HELP: Record<string, string> = {
   admin_reports_scheduled: "التقارير التي يتم إرسالها أوتوماتيك بشكل دوري.",
   admin_reports_audit: "سجل العمليات: من فعل ماذا ومتى.",
   admin_reports_price_audit: "سجل تغييرات الأسعار.",
-  admin_reports_return_overrides: "المردودات التي تم إنشاؤها خارج سياسة الإرجاع.",
+  admin_reports_return_overrides: "المرتجعات التي تم إنشاؤها خارج سياسة الإرجاع.",
   admin_approvals_requests: "طلبات الموافقة على الحذف والتعديل الواردة من الفروع.",
   admin_approvals_discounts: "طلبات الخصم الذي محتاجة موافقة.",
   admin_approvals_advances: "طلبات سلف الموظفين.",
@@ -259,7 +259,7 @@ export const PERM_HELP: Record<string, string> = {
   sell_below_cost: "بيع صنف بسعر (بعد خصم السطر) أقل من سعر شرائه — في فاتورة جديدة أو تعديل. ثلاثة اختيارات: غير مسموح (يرفض النظام الفاتورة)، أو يبيع مباشرة وتصلك رسالة بكل فاتورة، أو يرسل لك طلباً وينتظر موافقتك. لا يحددها إلا صاحب الشركة، لموظف بعينه.",
   doc_edit_sales: "تعديل فاتورة بيع (أصنافها أو تاريخها) أو استرجاعها من الملغاة. ثلاثة اختيارات: غير مسموح، أو يعدل مباشرة وتصلك رسالة بكل تعديل، أو يرسل لك طلباً وينتظر موافقتك. لا يحددها إلا صاحب الشركة، لموظف بعينه.",
   doc_edit_purchases: "تعديل فاتورة شراء (أصنافها أو تاريخها) أو استرجاعها. ثلاثة اختيارات: غير مسموح، أو يعدل مباشرة وتصلك رسالة، أو ينتظر موافقتك. لا يحددها إلا صاحب الشركة.",
-  doc_edit_returns: "تعديل مردود بيع أو شراء أو استرجاعه. ثلاثة اختيارات: غير مسموح، أو يعدل مباشرة وتصلك رسالة، أو ينتظر موافقتك. لا يحددها إلا صاحب الشركة.",
+  doc_edit_returns: "تعديل مرتجع بيع أو شراء أو استرجاعه. ثلاثة اختيارات: غير مسموح، أو يعدل مباشرة وتصلك رسالة، أو ينتظر موافقتك. لا يحددها إلا صاحب الشركة.",
   doc_edit_vouchers: "تعديل سند قبض أو صرف أو استرجاعه. ثلاثة اختيارات: غير مسموح، أو يعدل مباشرة وتصلك رسالة، أو ينتظر موافقتك. لا يحددها إلا صاحب الشركة.",
   voucher_category: "تغيير تصنيف سند قبض / صرف يدوي ليس على عميل أو مورد (المبلغ والخزينة لا يتغيرون؛ ربح شهر السند يتغير). ثلاثة اختيارات: غير مسموح، أو يغيّر مباشرة وتصلك رسالة، أو ينتظر موافقتك. لا يحددها إلا صاحب الشركة.",
 };
@@ -270,7 +270,7 @@ export const SENSITIVE_PERMISSION_GROUPS: PermGroup[] = [
   // 0323 (owner 2026-12-04): three choices each — update = «ينتظر موافقتك», direct = «يعدل مباشرة + إشعار لك»
   { key: "doc_edit_sales", label: "تعديل فواتير البيع (المالك يحددها)", actions: ["update", "direct"] },
   { key: "doc_edit_purchases", label: "تعديل فواتير الشراء (المالك يحددها)", actions: ["update", "direct"] },
-  { key: "doc_edit_returns", label: "تعديل المردودات (المالك يحددها)", actions: ["update", "direct"] },
+  { key: "doc_edit_returns", label: "تعديل المرتجعات (المالك يحددها)", actions: ["update", "direct"] },
   { key: "doc_edit_vouchers", label: "تعديل السندات (المالك يحددها)", actions: ["update", "direct"] },
   { key: "voucher_category", label: "تغيير تصنيف السند (المالك يحددها)", actions: ["update", "direct"] },
   // 0303 (owner 2026-11-29): owner-granted, one employee at a time; the server refuses a sale line under its purchase price
