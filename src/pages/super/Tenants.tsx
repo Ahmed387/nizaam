@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { useAuth } from "@/contexts/AuthContext";
 import { logAudit } from "@/lib/roles";
 import { BUSINESS_TYPES, DEFAULT_BUSINESS_TYPE, branchUsage, suggestPassword } from "@/lib/businessTypes";
+import { DevicesUnsetBanner } from "@/components/super/TenantDevicesCard";
 
 interface Tenant {
   id: string;
@@ -151,6 +152,9 @@ export default function Tenants() {
     <SuperAdminLayout>
       <PageHeader title="إدارة الشركات" subtitle={`إجمالي ${stats.total} • نشطة ${stats.active} • موقوفة ${stats.suspended}`}
         actions={<Button className="btn-gradient" onClick={() => setCreateOpen(true)}><Plus className="w-4 h-4 ml-1" /> إنشاء شركة جديدة</Button>} />
+
+      {/* 0325: companies with no device limit decided yet */}
+      <DevicesUnsetBanner />
 
       <div className="card-elevated p-4 mb-4 flex flex-wrap gap-3 items-center">
         <div className="relative flex-1 min-w-[220px]">

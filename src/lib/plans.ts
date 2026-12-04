@@ -5,6 +5,8 @@ export interface Plan {
   id: string | null; name: string; description: string | null;
   monthly_price: number; yearly_price: number; monthly_discount_pct: number; yearly_discount_pct: number;
   max_branches: number | null; max_users: number | null; max_invoices_month: number | null;
+  /** 0325: computers / laptops and phones / tablets a company on it may use (null = بلا حد) */
+  max_pc?: number | null; max_mobile?: number | null;
   all_features: boolean; is_active: boolean; sort: number; features: string[]; companies: number;
 }
 export type Cycle = "monthly" | "yearly" | "unlimited";

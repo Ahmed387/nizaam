@@ -19,7 +19,7 @@ import { saveCompanySetting } from "@/lib/companySettings";
 import { useAuth } from "@/contexts/AuthContext";
 import { logAudit } from "@/lib/roles";
 import { toast } from "sonner";
-import { Loader2, Save, Building2, Receipt, Boxes, KeyRound, AlertTriangle, Wallet, BellRing, DatabaseBackup, ShieldCheck, Target, BookOpen, ShieldCheck as Shield2, Users2, Percent, Clock, Send } from "lucide-react";
+import { Loader2, Save, Building2, Receipt, Boxes, KeyRound, AlertTriangle, Wallet, BellRing, DatabaseBackup, ShieldCheck, Target, BookOpen, ShieldCheck as Shield2, Users2, Percent, Clock, Send, MonitorSmartphone } from "lucide-react";
 import OwnerContactTelegram from "@/components/settings/OwnerContactTelegram";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { PaymentFeesTab } from "@/components/PaymentFeesTab";
@@ -33,6 +33,7 @@ import { EmployeesPermissions } from "@/components/permissions/EmployeesPermissi
 import { OrphanedBatchesCheck } from "@/components/OrphanedBatchesCheck";
 import { NegativeStockSetting } from "@/components/settings/NegativeStockSetting";
 import { VesselCountSetting } from "@/components/settings/VesselCountSetting";
+import { CompanyDevices } from "@/components/settings/CompanyDevices";
 
 import { BranchSchedulesTab } from "@/components/BranchSchedulesTab";
 import { ShiftSchedulesTab } from "@/components/ShiftSchedulesTab";
@@ -250,6 +251,7 @@ export default function Settings() {
           ...(isOwner ? [{ v: "personal-access", icon: Wallet, label: "الوصول للمصاريف الشخصية", group: "people" }] : []),
           { v: "security", icon: KeyRound, label: "كلمة المرور", group: "security" },
           { v: "2fa", icon: ShieldCheck, label: "المصادقة الثنائية", group: "security" },
+          ...(isOwner ? [{ v: "devices", icon: MonitorSmartphone, label: "أجهزة الشركة", group: "security" }] : []),
           ...(canManageBackup ? [{ v: "backup", icon: DatabaseBackup, label: "النسخ الاحتياطي", group: "security" }] : []),
         ];
         const groups = [
@@ -686,6 +688,13 @@ export default function Settings() {
         <TabsContent value="2fa" className="mt-4">
           <TwoFactorTab />
         </TabsContent>
+
+        {isOwner && (
+          <TabsContent value="devices" className="mt-4">
+            {/* 0325: the company's devices — the owner registers waiting ones and asks to replace one */}
+            <CompanyDevices />
+          </TabsContent>
+        )}
 
         <TabsContent value="security" className="mt-4">
           <div className="card-elevated p-6 space-y-4 max-w-md mx-auto">

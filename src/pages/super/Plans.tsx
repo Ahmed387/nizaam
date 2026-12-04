@@ -21,13 +21,14 @@ import { Loader2, Plus, Pencil, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { rpcErrorText } from "@/lib/rpcError";
+import { DevicesUnsetBanner } from "@/components/super/TenantDevicesCard";
 import { afterDiscount, groupFeatures, limitText, statusLabel, type Feature, type Plan } from "@/lib/plans";
 
 interface Overview { tenant_id: string; tenant: string; plan: string | null; cycle: string | null; ends_on: string | null; paid: boolean | null; amount_due: number | null; unlimited: boolean | null; days_left: number | null; status: string }
 
 const money = (n: number | null | undefined) => Number(n ?? 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
 const EMPTY: Plan = { id: null, name: "", description: "", monthly_price: 0, yearly_price: 0, monthly_discount_pct: 0, yearly_discount_pct: 0,
-  max_branches: null, max_users: null, max_invoices_month: null, all_features: false, is_active: true, sort: 10, features: [], companies: 0 };
+  max_branches: null, max_users: null, max_invoices_month: null, max_pc: null, max_mobile: null, all_features: false, is_active: true, sort: 10, features: [], companies: 0 };
 
 export default function Plans() {
   const [plans, setPlans] = useState<Plan[] | null>(null);
@@ -78,6 +79,7 @@ export default function Plans() {
     <SuperAdminLayout>
       <PageHeader title="الباقات والاشتراكات" subtitle="كل باقة: سعرها الشهري والسنوي، الخصم، الحدود، والخصائص الذي تفتحها"
         actions={<Button onClick={() => setEdit({ ...EMPTY })}><Plus className="w-4 h-4" /> باقة جديدة</Button>} />
+      <DevicesUnsetBanner />
       {!plans ? <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div> : (
         <>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 mb-6">
@@ -92,6 +94,7 @@ export default function Plans() {
                 <div className="text-sm">سنوي: <b>{money(afterDiscount(p.yearly_price, p.yearly_discount_pct))}</b>{p.yearly_discount_pct > 0 && <span className="text-muted-foreground line-through mr-1">{money(p.yearly_price)}</span>}</div>
                 <div className="text-xs text-muted-foreground">
                   فروع {limitText(p.max_branches)} — مستخدمين {limitText(p.max_users)} — فواتير بيع/شهر {limitText(p.max_invoices_month)}
+                  <br />أجهزة: كمبيوتر {limitText(p.max_pc)} — موبايل {limitText(p.max_mobile)}
                 </div>
                 <div className="text-xs">{p.all_features ? "كل الخصائص" : `${p.features.length} من ${features.length} خاصية`} — {p.companies} شركة</div>
                 <div className="flex gap-2 pt-1">
@@ -154,6 +157,10 @@ export default function Plans() {
                 <div><Label>أقصى فروع</Label><Input type="number" min={1} placeholder="بلا حد" value={edit.max_branches ?? ""} onChange={(e) => setEdit({ ...edit, max_branches: numOrNull(e.target.value) })} /></div>
                 <div><Label>أقصى مستخدمين</Label><Input type="number" min={1} placeholder="بلا حد" value={edit.max_users ?? ""} onChange={(e) => setEdit({ ...edit, max_users: numOrNull(e.target.value) })} /></div>
                 <div><Label>أقصى فواتير بيع في الشهر</Label><Input type="number" min={1} placeholder="بلا حد" value={edit.max_invoices_month ?? ""} onChange={(e) => setEdit({ ...edit, max_invoices_month: numOrNull(e.target.value) })} /></div>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div><Label>أجهزة كمبيوتر / لابتوب</Label><Input type="number" min={0} placeholder="بلا حد" value={edit.max_pc ?? ""} onChange={(e) => setEdit({ ...edit, max_pc: numOrNull(e.target.value) })} /></div>
+                <div><Label>أجهزة موبايل / تابلت</Label><Input type="number" min={0} placeholder="بلا حد" value={edit.max_mobile ?? ""} onChange={(e) => setEdit({ ...edit, max_mobile: numOrNull(e.target.value) })} /></div>
               </div>
               <div className="flex items-center gap-2"><Switch checked={edit.all_features} onCheckedChange={(v) => setEdit({ ...edit, all_features: v })} /><Label>كل الخصائص (وأي خاصية جديدة تُضاف للنظام)</Label></div>
               {!edit.all_features && (

@@ -18,6 +18,7 @@ import { rpcErrorText } from "@/lib/rpcError";
 import { edgeErrorMessage } from "@/lib/edgeError";
 import { TenantOpsCard } from "@/components/super/TenantOpsCard";
 import { TenantSubscriptionCard } from "@/components/super/TenantSubscriptionCard";
+import { TenantDevicesCard } from "@/components/super/TenantDevicesCard";
 import { BUSINESS_TYPES, DEFAULT_BUSINESS_TYPE, branchLabel, suggestPassword } from "@/lib/businessTypes";
 
 interface TenantRow {
@@ -198,6 +199,8 @@ export default function TenantDetail() {
       </section>
 
       <TenantSubscriptionCard tenantId={t.id} />
+
+      <TenantDevicesCard tenantId={t.id} />
 
       <TenantOpsCard tenantId={t.id} />
 

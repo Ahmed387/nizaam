@@ -50,6 +50,7 @@ function AdminRedirectToContact() {
 }
 
 import { GlobalColumnResize } from "@/components/table/ColumnResize";
+import { DeviceGate } from "@/components/devices/DeviceGate";
 import { ScrollArrow } from "@/components/ScrollArrow";
 import { CardGridFill } from "@/components/CardGridFill";
 import { GlobalSearch } from "@/components/GlobalSearch";
@@ -285,6 +286,7 @@ const App = () => (
           <GlobalSearch />
           <PermCustomizeProvider>
           <RouteGuard>
+          <DeviceGate>
           <Suspense fallback={<RouteLoading />}>
           <Routes>
             <Route path="/" element={<Index />} />
@@ -481,6 +483,7 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
           </Suspense>
+          </DeviceGate>
           </RouteGuard>
           </PermCustomizeProvider>
         </AuthProvider>
