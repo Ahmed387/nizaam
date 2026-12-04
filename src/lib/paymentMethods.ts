@@ -23,6 +23,8 @@ export interface TransferFee {
   show_in_payments?: boolean;
   /** 0139: «virtual» = a book vessel (no transfer number, no fee, may go below zero) */
   kind?: "wallet" | "virtual" | null;
+  /** 0322: «زر مباشر» on the invoice screens; null / missing = not chosen yet */
+  show_as_button?: boolean | null;
 }
 
 export interface PaymentMethodOption {
@@ -32,6 +34,8 @@ export interface PaymentMethodOption {
   is_enabled: boolean;
   /** 0242: shown in the payment-method choices (sale / purchase / returns / vouchers / payments). */
   in_payments?: boolean;
+  /** 0322: «زر مباشر» on the invoice screens (true), inside «المزيد» (false), not chosen yet (null). */
+  direct?: boolean | null;
   fee_type?: "percentage" | "fixed";
   fee_value?: number;
   kind?: "wallet" | "virtual";
@@ -45,7 +49,8 @@ let _feesCacheAt = 0;
 export async function loadTransferFees(force = false): Promise<TransferFee[]> {
   const now = Date.now();
   if (!force && _feesCache && now - _feesCacheAt < 60_000) return _feesCache;
-  const { data } = await supabase.from("transfer_fees").select("payment_method,label,fee_type,fee_value,is_enabled,kind,show_in_payments" as any);
+  // «*» so «show_as_button» (0322) is read once the column exists, and nothing breaks before it does
+  const { data } = await supabase.from("transfer_fees").select("*" as any);
   _feesCache = ((data ?? []) as unknown) as TransferFee[];
   _feesCacheAt = now;
   return _feesCache;
@@ -75,6 +80,7 @@ export async function loadAllPaymentMethods(force = false): Promise<PaymentMetho
       is_builtin: true,
       is_enabled: f ? f.is_enabled !== false : true,
       in_payments: f ? f.show_in_payments !== false : true,
+      direct: f?.show_as_button ?? null,
       fee_type: f?.fee_type,
       fee_value: f ? Number(f.fee_value) || 0 : 0,
     });
@@ -87,6 +93,7 @@ export async function loadAllPaymentMethods(force = false): Promise<PaymentMetho
       is_builtin: false,
       is_enabled: f.is_enabled !== false,
       in_payments: f.show_in_payments !== false,
+      direct: f.show_as_button ?? null,
       fee_type: f.fee_type,
       fee_value: f.kind === "virtual" ? 0 : Number(f.fee_value) || 0,
       kind: f.kind === "virtual" ? "virtual" : "wallet",

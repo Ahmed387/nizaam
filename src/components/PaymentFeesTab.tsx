@@ -26,6 +26,8 @@ interface FeeRow {
   is_builtin: boolean;
   /** 0139: «virtual» = a book vessel (e.g. «خصومات / عروض الشركات»): no transfer number, no fee, may go below zero */
   kind?: "wallet" | "virtual";
+  /** 0322: «زر مباشر» on the invoice screens */
+  show_as_button?: boolean | null;
 }
 
 const BUILTIN_META: Record<string, { label: string; Icon: any }> = {
@@ -43,11 +45,14 @@ export function PaymentFeesTab() {
   const [saving, setSaving] = useState<string | null>(null);
   const [rows, setRows] = useState<FeeRow[]>([]);
   const [addOpen, setAddOpen] = useState(false);
+  const [hasDirect, setHasDirect] = useState(false);
   const [newM, setNewM] = useState({ label: "", key: "", fee_type: "fixed" as "fixed" | "percentage", fee_value: 0, kind: "wallet" as "wallet" | "virtual" });
 
   const load = async () => {
     setLoading(true);
-    const { data } = await supabase.from("transfer_fees").select("payment_method,label,fee_type,fee_value,is_enabled,kind,show_in_payments" as any);
+    const { data } = await supabase.from("transfer_fees").select("*" as any);
+    // 0322 «زر مباشر»: the switch shows once the column exists in the database
+    setHasDirect(((data ?? []) as any[]).some((d) => "show_as_button" in d));
     const existing: FeeRow[] = [];
     for (const m of ["vodafone", "instapay", "bank"]) {
       const row: any = data?.find((d: any) => d.payment_method === m);
@@ -83,6 +88,7 @@ export function PaymentFeesTab() {
           fee_value: row.fee_value,
           is_enabled: row.is_enabled,
           show_in_payments: row.show_in_payments !== false,
+          ...(hasDirect ? { show_as_button: row.show_as_button ?? null } : {}),
           kind: row.is_builtin ? "wallet" : (row.kind ?? "wallet"),
           updated_by: user!.id,
           updated_at: new Date().toISOString(),
@@ -187,6 +193,15 @@ export function PaymentFeesTab() {
               </div>
               <Switch checked={f.show_in_payments !== false} onCheckedChange={(v) => updateRow(f.payment_method, { show_in_payments: v })} />
             </div>
+            {hasDirect && f.show_in_payments !== false && f.kind !== "virtual" && (
+              <div className="flex items-center justify-between gap-3 mb-3 rounded-md border border-border/60 p-2.5" data-testid={`direct-${f.payment_method}`}>
+                <div className="text-sm">
+                  <div className="font-semibold">زر مباشر في الفواتير</div>
+                  <div className="text-xs text-muted-foreground">مفعّل = يظهر زراراً جنب «نقدي (الدرج)» و«آجل» في البيع والشراء والمردودات. غير مفعّل = داخل «المزيد».</div>
+                </div>
+                <Switch checked={f.show_as_button === true} onCheckedChange={(v) => updateRow(f.payment_method, { show_as_button: v })} />
+              </div>
+            )}
             {f.kind !== "virtual" && <VesselAccountsEditor method={f.payment_method} />}
             {!f.is_builtin && (
               <div className="flex items-center justify-between gap-3 mb-3 rounded-md border border-border/60 p-2.5">
