@@ -2,6 +2,7 @@
 // voucher number, an account name / phone / account number, an item code / name — Enter opens it. Reads
 // `global_search` (migration 0235, the user's own RLS); shapes in src/lib/globalSearch.ts.
 import { useEffect, useRef, useState } from "react";
+import { confirmLeave } from "@/lib/leaveGuard";
 import { useNavigate } from "react-router-dom";
 import { Command as CommandPrimitive } from "cmdk";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -75,7 +76,7 @@ export function GlobalSearch() {
     if (!to) return;
     setOpen(false);
     setQ("");
-    nav(to);
+    void confirmLeave().then((ok) => { if (ok) nav(to); });
   };
 
   const groups = groupHits(hits, q);

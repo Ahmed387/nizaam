@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useNavigate, useParams } from "react-router-dom";
 import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
@@ -37,6 +38,9 @@ export default function NewQuote() {
   const [busy, setBusy] = useState(false);
   const [productSearch, setProductSearch] = useState("");
   const [savedQuoteId, setSavedQuoteId] = useState<string | null>(null);
+  // «هل تريد مغادرة الصفحة؟» (owner 2026-12-05)
+  const { markClean } = useUnsavedChanges(lines.length > 0 || !!notes.trim() || !!customerName.trim() || !!customerId,
+    "لديك عرض سعر غير محفوظ. هل تريد المغادرة وفقدان البيانات؟");
 
   useEffect(() => {
     if (!branchId) return;
@@ -91,6 +95,7 @@ export default function NewQuote() {
     const { error: e2 } = await supabase.from("quote_items" as any).insert(items);
     if (e2) { setBusy(false); return toast.error(e2.message); }
     setBusy(false);
+    markClean();
     setSavedQuoteId((q as any).id);
     toast.success("تم حفظ عرض السعر");
   };

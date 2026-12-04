@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { confirmLeave } from "@/lib/leaveGuard";
 import { Bell, Check, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -87,7 +88,7 @@ export function NotificationBell() {
     if (!n.is_read) await markRead(n.id);
     setOpen(false);
     const target = notificationTarget(n);
-    if (target) nav(target);
+    if (target) void confirmLeave().then((ok) => { if (ok) nav(target); });
   };
 
   return (

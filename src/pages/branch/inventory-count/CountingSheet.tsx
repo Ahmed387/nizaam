@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -29,6 +30,9 @@ export default function CountingSheet() {
   const [page, setPage] = useState(0);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [flashRow, setFlashRow] = useState<string | null>(null);
+  // «هل تريد مغادرة الصفحة؟» (owner 2026-12-05): counts typed and not saved yet
+  const unsavedCounts = Object.keys({ ...vals, ...savedVals }).some((k) => (vals[k] ?? "") !== (savedVals[k] ?? ""));
+  const { markClean } = useUnsavedChanges(unsavedCounts, "لديك كميات جرد لم تُحفظ. هل تريد المغادرة وفقدان ما أدخلته؟");
   const rowRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   // 0267: whoever has «جرد المخزن ← يفتح ويعدّ» in this branch (warehouse / manager by default) or the owner
@@ -141,6 +145,7 @@ export default function CountingSheet() {
         }
         const { error } = await (supabase.rpc as any)("submit_inventory_count", { p_session: sessionId });
         if (error) throw error;
+        markClean();
         toast.success("تم إرسال الجرد للمراجعة");
         navigate(`/branch/${branchId}/inventory-count`);
       } else {

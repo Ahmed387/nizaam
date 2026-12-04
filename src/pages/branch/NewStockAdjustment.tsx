@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useNavigate, useParams } from "react-router-dom";
 import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
@@ -99,6 +100,9 @@ export default function NewStockAdjustment() {
   const [notes, setNotes] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [busy, setBusy] = useState(false);
+  // «هل تريد مغادرة الصفحة؟» (owner 2026-12-05)
+  const { markClean } = useUnsavedChanges(lines.length > 0 || !!reason.trim() || !!notes.trim(),
+    "لديك جرد غير محفوظ. هل تريد المغادرة وفقدان البيانات؟");
 
   useEffect(() => {
     if (!branchId) return;
@@ -131,6 +135,7 @@ export default function NewStockAdjustment() {
       p_lines: lines.map((l) => ({ product_id: l.product_id, actual_quantity: l.actual_quantity, unit_cost: l.unit_cost })),
     });
     if (error) { setBusy(false); return toast.error(error.message); }
+    markClean();
     toast.success("تم تسجيل الجرد وتعديل المخزون");
     nav(`/branch/${branchId}/invoices?tab=adjustment`);
   };

@@ -123,7 +123,7 @@ export default function NewShipment() {
   const [activeLine, setActiveLine] = useState<number | null>(null);
 
   const [busy, setBusy] = useState(false);
-  useUnsavedChanges(lines.length > 0, "لديك فاتورة شراء غير محفوظة. هل تريد المغادرة وفقدان البيانات؟");
+  const { markClean } = useUnsavedChanges(lines.length > 0, "لديك فاتورة شراء غير محفوظة. هل تريد المغادرة وفقدان البيانات؟");
   // owner design 2026-12-04: the payment rows of the summary column ARE the plan — no rows = «آجل»
   const emptyPlan = (): PaymentPlanState => ({ ...defaultPlan(), mode: "credit", paidNow: 0, splits: [] });
   const [plan, setPlan] = useState<PaymentPlanState>(emptyPlan());
@@ -749,7 +749,7 @@ export default function NewShipment() {
         });
       } catch (e) { console.warn("audit failed", e); }
 
-      formDraft.clear();
+      formDraft.clear(); markClean();
       const after = openAfterSaveRef.current;
       openAfterSaveRef.current = "";
       if (after) {
@@ -840,7 +840,7 @@ export default function NewShipment() {
     if (lines.length && !window.confirm("هتفضّي فاتورة الشراء الحالية وتبدأ واحدة جديدة؟")) return;
     setSupplierId(""); setShipping(0); setCustoms(0); setOtherCost(0); setOtherDesc(""); setAdmin(0); setNotes("");
     setInvDiscValue(0); setVatValue(0); setLines([]); setPlan(emptyPlan()); payTouchedRef.current = false;
-    setSearch(""); setSelLine(null); setActiveLine(null); formDraft.clear();
+    setSearch(""); setSelLine(null); setActiveLine(null); formDraft.clear(); markClean();
     setTimeout(() => searchRef.current?.focus(), 60);
   };
   const saveAs = (mode: "open" | "new" | "pdf") => {

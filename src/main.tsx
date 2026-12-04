@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { installLeaveGuard } from "@/lib/leaveGuard";
 import { HelmetProvider } from "react-helmet-async";
 import App from "./App.tsx";
 import "./index.css";
@@ -7,6 +8,8 @@ import { toast } from "sonner";
 import { installFriendlyToasts } from "@/lib/friendlyError";
 
 initOfflineSync();
+// «هل تريد مغادرة الصفحة؟» — before the app renders, so its back / forward listener runs before React Router's (owner 2026-12-05)
+installLeaveGuard();
 // English server errors (timeout, network, JWT, permission, …) show as Arabic with what to do (owner 2026-11-16).
 installFriendlyToasts(toast);
 

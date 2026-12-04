@@ -97,7 +97,7 @@ export default function NewPurchaseReturn() {
   useEffect(() => { if (__me && recipientName !== __me) setRecipientName(__me); }, [__me, recipientName]);
   const [invoiceDate, setInvoiceDate] = useState(cairoTodayDay());
   const [busy, setBusy] = useState(false);
-  useUnsavedChanges(lines.some((l) => (l.quantity ?? 0) > 0), "لديك مرتجع شراء غير محفوظ. هل تريد المغادرة وفقدان البيانات؟");
+  const { markClean } = useUnsavedChanges(lines.some((l) => (l.quantity ?? 0) > 0), "لديك مرتجع شراء غير محفوظ. هل تريد المغادرة وفقدان البيانات؟");
   const [openSections, setOpenSections] = useState({ supplier: true, products: true, payment: true, summary: true });
   const toggleSection = (k: keyof typeof openSections) => setOpenSections((s) => focusSection(s, k));
 
@@ -389,7 +389,7 @@ export default function NewPurchaseReturn() {
             diff: fullDiff },
         });
         if (sub.mode === "requested") {
-          formDraft.clear();
+          formDraft.clear(); markClean();
           toast.success(submitMessage(sub, label));
           nav(-1);
           return;
@@ -397,7 +397,7 @@ export default function NewPurchaseReturn() {
         const er: any = sub.result;
         if (!er) throw new Error("فشل التعديل");
         if (transferPart > 0) await attachPaymentProofs([{ files: refundProofs, method: transferMethod, amount: transferPart, alt: Number(er.refund_transfer_amount ?? 0), branchId }], proofSince);
-        formDraft.clear();
+        formDraft.clear(); markClean();
         const back = Number(er.refund_cash_amount ?? 0) + Number(er.refund_transfer_amount ?? 0);
         docSuccess({
           title: `تم تعديل المرتجع ${er.old_return_number} ← ${er.return_number}`,
@@ -429,7 +429,7 @@ export default function NewPurchaseReturn() {
       // DB triggers: `apply_purchase_return_item` and `process_purchase_return_refund`.
       // Supplier balance = supplier side of the unified ledger (no netting). No client-side writes here.
 
-      formDraft.clear();
+      formDraft.clear(); markClean();
       docSuccess({
         title: "تم تسجيل مرتجع الشراء بنجاح",
         docNumber: number,
@@ -459,7 +459,7 @@ export default function NewPurchaseReturn() {
   const resetForNew = () => {
     setShipment(null); setSupplier(null); setLines([]); setNotes(""); setReasonPick(COMMON_REASONS[0]); setReasonOther("");
     setRefundMode("cash"); setRefundRef(""); setRefundAccount(""); setRefundProofs([]); setSelLine(null);
-    setInvoiceDate(cairoTodayDay()); formDraft.clear();
+    setInvoiceDate(cairoTodayDay()); formDraft.clear(); markClean();
   };
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e: KeyboardEvent) => {

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { confirmLeave } from "@/lib/leaveGuard";
 import { useNavigate } from "react-router-dom";
 import { AlarmClock, BellRing, X, DoorClosed, ChevronDown, ChevronUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -166,9 +167,10 @@ export function ShiftAlertBar() {
                 size="sm"
                 variant={danger ? "destructive" : "default"}
                 className="h-8 text-xs"
-                onClick={() =>
-                  main.mine ? nav(`/branch/${main.branchId}/shifts/close`) : nav("/admin/shifts")
-                }
+                onClick={async () => {
+                  if (!(await confirmLeave())) return;
+                  if (main.mine) nav(`/branch/${main.branchId}/shifts/close`); else nav("/admin/shifts");
+                }}
               >
                 <DoorClosed className="w-3.5 h-3.5 me-1" />
                 {main.mine ? "إغلاق الوردية" : "عرض الورديات"}

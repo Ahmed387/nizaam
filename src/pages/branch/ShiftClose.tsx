@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useUnsavedChanges, useDirtySnapshot } from "@/hooks/useUnsavedChanges";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { rememberOpen } from "@/lib/shiftGate";
@@ -39,6 +40,9 @@ export default function ShiftClose() {
   const [closingCash, setClosingCash] = useState<number>(0);
   const [notes, setNotes] = useState("");
   const [autoCheckout, setAutoCheckout] = useState(true);
+  // «هل تريد مغادرة الصفحة؟» (owner 2026-12-05): only once something was typed over what the screen filled in
+  const closeDirty = useDirtySnapshot({ closingCash, notes }, !loading);
+  const { markClean } = useUnsavedChanges(closeDirty, "لم يتم إغلاق الوردية بعد. هل تريد المغادرة وفقدان ما أدخلته؟");
   // تسليم عهدة طارئ (الكاشير بنفسه)
   const [hoOpen, setHoOpen] = useState(false);
   const [hoManagers, setHoManagers] = useState<HandoverManager[]>([]);
@@ -127,6 +131,7 @@ export default function ShiftClose() {
     setBusy(true);
     try {
       const closed = await closeShift(shift.id, Number(closingCash) || 0, notes || undefined, autoCheckout);
+      markClean();
       if (!otherShiftId && user) rememberOpen(user.id, branchId, false);   // «الوردية قبل أي حاجة»: the next page asks again
       const v = Number(closed.variance ?? 0);
       if (Math.abs(v) < 0.01) toast.success("تم إغلاق الوردية — الصندوق مطابق");

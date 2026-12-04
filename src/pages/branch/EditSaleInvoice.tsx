@@ -1,4 +1,6 @@
 import { ContactLookup } from "@/components/ContactLookup";
+import { confirmLeave } from "@/lib/leaveGuard";
+import { useUnsavedChanges, useDirtySnapshot } from "@/hooks/useUnsavedChanges";
 import { getContactsByIds } from "@/lib/contactLookup";
 import { VariantLine } from "@/components/VariantChips";
 import { focusSection } from "@/lib/sectionFocus";
@@ -34,7 +36,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatDateTime } from "@/lib/format";
 import { StagedOp, applyStagedPayments, stagedOpLabel, stagedPaidDelta } from "@/lib/stagedPayments";
 import { computeInvoiceTotals } from "@/lib/invoiceCalc";
-import { confirmAlert } from "@/components/ConfirmDialog";
 import { useDocEditQuestions } from "@/components/docEdit/DocEditQuestions";
 import { docEditMode } from "@/lib/docEditAccess";
 import { activeReturnsOf, chainSteps, excessAfterEdit, returnEditEffect, submitDocumentEdit, submitMessage } from "@/lib/documentEdit";
@@ -100,6 +101,10 @@ export default function EditSaleInvoice() {
     !loading && !!invoice && !saving,
   );
   const [draftDismissed, setDraftDismissed] = useState(false);
+  // «هل تريد مغادرة الصفحة؟» (owner 2026-12-05): the invoice opens filled in — it asks only once something changed
+  const invoiceChanged = useDirtySnapshot(draftSnapshot, !loading && !!invoice);
+  const { markClean } = useUnsavedChanges(invoiceChanged || stagedOps.length > 0,
+    "لديك تعديلات على الفاتورة لم تُحفظ. هل تريد المغادرة وفقدان التعديلات؟");
   const restoreDraft = () => {
     const d = formDraft.draft?.data;
     if (!d) return;
@@ -536,7 +541,7 @@ export default function EditSaleInvoice() {
         const res = await submitDocumentEdit({ entity: "invoice", entityId: invoiceId!, label, payload });
         if (res.mode === "requested") {
           setSaving(false);
-          formDraft.clear();
+          formDraft.clear(); markClean();
           toast.success(submitMessage(res, label));
           setTimeout(() => nav(`/branch/${branchId}/sales/${invoiceId}`), 400);
           return;
@@ -548,7 +553,7 @@ export default function EditSaleInvoice() {
       }
     }
     setSaving(false);
-    formDraft.clear();
+    formDraft.clear(); markClean();
 
     const willBeFullyPaid = isFullyPaidTransition();
     showDiffToast(fullDiff, willBeFullyPaid);
@@ -652,7 +657,7 @@ export default function EditSaleInvoice() {
           title={`تعديل الفاتورة ${invoice.invoice_number ?? ""}`}
           subtitle="عدّل البيانات كأنك تنشئ الفاتورة من جديد — البيانات المحفوظة معبّاة سلفاً"
           actions={
-            <Button variant="outline" onClick={() => nav(`/branch/${branchId}/sales/${invoiceId}`)} className="gap-1">
+            <Button variant="outline" onClick={async () => { if (await confirmLeave()) nav(`/branch/${branchId}/sales/${invoiceId}`); }} className="gap-1">
               <ArrowRight className="w-4 h-4" /> رجوع
             </Button>
           }
@@ -1075,20 +1080,7 @@ export default function EditSaleInvoice() {
         <div className="flex justify-end gap-2 pt-2">
           <Button
             variant="outline"
-            onClick={async () => {
-              if (
-                stagedOps.length > 0 &&
-                !(await confirmAlert({
-                  title: "توجد تعديلات غير مسجّلة",
-                  description: `لديك ${stagedOps.length} تعديل على الدفعات لم يُحفظ — وإذا خرجت الآن فستُلغى كلها.`,
-                  confirmLabel: "نعم، اخرج",
-                  cancelLabel: "لا، كمّل",
-                  tone: "warning",
-                }))
-              )
-                return;
-              nav(`/branch/${branchId}/sales/${invoiceId}`);
-            }}
+            onClick={async () => { if (await confirmLeave()) nav(`/branch/${branchId}/sales/${invoiceId}`); }}
             disabled={saving}
           >
             إلغاء

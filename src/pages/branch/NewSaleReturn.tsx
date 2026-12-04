@@ -107,7 +107,7 @@ export default function NewSaleReturn() {
   useEffect(() => { if (__me && recipientName !== __me) setRecipientName(__me); }, [__me, recipientName]);
   const [invoiceDate, setInvoiceDate] = useState(cairoTodayDay());
   const [busy, setBusy] = useState(false);
-  useUnsavedChanges(lines.some((l) => (l.quantity ?? 0) > 0), "لديك مرتجع بيع غير محفوظ. هل تريد المغادرة وفقدان البيانات؟");
+  const { markClean } = useUnsavedChanges(lines.some((l) => (l.quantity ?? 0) > 0), "لديك مرتجع بيع غير محفوظ. هل تريد المغادرة وفقدان البيانات؟");
   const [openSections, setOpenSections] = useState({ customer: true, products: true, payment: true, summary: true });
   const toggleSection = (k: keyof typeof openSections) => setOpenSections((s) => focusSection(s, k));
 
@@ -412,7 +412,7 @@ export default function NewSaleReturn() {
             diff: fullDiff },
         });
         if (sub.mode === "requested") {
-          formDraft.clear();
+          formDraft.clear(); markClean();
           toast.success(submitMessage(sub, label));
           nav(-1);
           return;
@@ -421,7 +421,7 @@ export default function NewSaleReturn() {
         if (!er) throw new Error("فشل التعديل");
         if (transferPart > 0) await attachPaymentProofs([{ files: refundProofs, method: transferMethod, amount: transferPart, branchId }], proofSince);
         try { await supabase.rpc("redistribute_installments_after_return" as any, { _invoice_id: invoice.id }); } catch { /* no plan */ }
-        formDraft.clear();
+        formDraft.clear(); markClean();
         const e: any = er;
         const back = Number(e.cash_refund ?? 0) + Number(e.transfer_refund ?? 0);
         docSuccess({
@@ -482,7 +482,7 @@ export default function NewSaleReturn() {
         }
       } catch (e) { /* ignore if no plan */ }
 
-      formDraft.clear();
+      formDraft.clear(); markClean();
       docSuccess({
         title: "تم تسجيل مرتجع البيع بنجاح",
         docNumber: number,
@@ -542,7 +542,7 @@ export default function NewSaleReturn() {
   const resetForNew = () => {
     setInvoice(null); setCustomer(null); setLines([]); setNotes(""); setReasonPick(COMMON_REASONS[0]); setReasonOther("");
     setRefundMode("cash"); setRefundRef(""); setRefundAccount(""); setRefundProofs([]); setSelLine(null);
-    setInvoiceDate(cairoTodayDay()); formDraft.clear();
+    setInvoiceDate(cairoTodayDay()); formDraft.clear(); markClean();
   };
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e: KeyboardEvent) => {

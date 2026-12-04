@@ -1,4 +1,5 @@
 import { NavLink, useLocation, Link, useNavigate } from "react-router-dom";
+import { confirmLeave } from "@/lib/leaveGuard";
 import { autoButtons } from "@/contexts/PermCustomize";
 import { OpenDocsBar } from "@/components/documents/OpenDocsBar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -54,8 +55,8 @@ export function AppShell({
   const loc = useLocation();
   const navigate = useNavigate();
   const canGoBack = typeof window !== "undefined" && window.history.length > 1;
-  const goBack = () => {
-    if (backTo) navigate(backTo);
+  const goBack = async () => {
+    if (backTo) { if (await confirmLeave()) navigate(backTo); }   // a fixed page: ask here (back / forward ask by themselves)
     else navigate(-1);
   };
   const isBackDisabled = !backTo && !canGoBack;
@@ -386,7 +387,7 @@ export function AppShell({
                   variant="ghost"
                   size="icon"
                   className="w-full rounded-xl text-destructive hover:text-destructive hover:bg-destructive/10"
-                  onClick={signOut}
+                  onClick={async () => { if (await confirmLeave()) signOut(); }}
                 >
                   <LogOut className="w-4 h-4" />
                 </Button>
@@ -397,7 +398,7 @@ export function AppShell({
             <Button
               variant="ghost"
               className="w-full justify-start gap-2 rounded-xl text-destructive hover:text-destructive hover:bg-destructive/10 font-semibold"
-              onClick={signOut}
+              onClick={async () => { if (await confirmLeave()) signOut(); }}
             >
               <LogOut className="w-4 h-4" /> تسجيل خروج
             </Button>

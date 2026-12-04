@@ -95,6 +95,9 @@ export function ConfirmDialogHost() {
     >
 
       <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={pending.title}
         onClick={(e) => e.stopPropagation()}
         style={{ pointerEvents: "auto" }}
         className={`w-[min(94vw,30rem)] rounded-2xl border-2 ${t.ring} bg-card shadow-2xl overflow-hidden animate-scale-in pointer-events-auto`}

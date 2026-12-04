@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useUnsavedChanges, useDirtySnapshot } from "@/hooks/useUnsavedChanges";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
@@ -42,6 +43,9 @@ export default function ShiftOpen() {
   const [countedCash, setCountedCash] = useState<number>(0);
   const [reason, setReason] = useState<OpeningReason | null>(null);
   const [reasonNote, setReasonNote] = useState("");
+  // «هل تريد مغادرة الصفحة؟» (owner 2026-12-05): only once something was typed over what the screen filled in
+  const shiftDirty = useDirtySnapshot({ openingCash, countedCash, notes, reason, reasonNote }, !loading);
+  const { markClean } = useUnsavedChanges(shiftDirty, "لم يتم فتح الوردية بعد. هل تريد المغادرة وفقدان ما أدخلته؟");
 
   useEffect(() => {
     if (!branchId) return;
@@ -80,6 +84,7 @@ export default function ShiftOpen() {
     try {
       const row = await openShiftSecure(branchId, Number(countedCash) || 0, notes || undefined, autoAttendance, hasDiff(diff) ? reason : null, reasonNote.trim() || null);
       setHandoverOpen(false);
+      markClean();
       if (user) rememberOpen(user.id, branchId, true);
       if (row.opening_diff_state === "open") {
         toast.warning(`تم فتح الوردية وإبلاغ المالك بـ${diffWord(diff)} ${formatEGP(Math.abs(diff))} — يمكنك تصحيحه من صفحة الوردية`, { duration: 9000 });
