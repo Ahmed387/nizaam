@@ -53,12 +53,14 @@ BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('sub', OWNER, 'role', 'authenticated', 'session_id', 's-own')::text, true);
   EXECUTE 'SET LOCAL ROLE authenticated';
   n := eta_decide(ARRAY[v_o], 'decline', 'تجربة');
+  EXECUTE 'RESET ROLE';   -- the table itself is closed to authenticated: read it as the test
   out := out || ' | 7 decline=' || n || '/' || (SELECT status FROM eta_outbox WHERE id = v_o);
+  EXECUTE 'SET LOCAL ROLE authenticated';
   n := eta_decide(ARRAY[v_o], 'send');
-  out := out || ' send=' || n || '/' || (SELECT status FROM eta_outbox WHERE id = v_o);
   r := eta_outbox_list('sending', NULL, 50, 0);
-  out := out || ' list.sending=' || jsonb_array_length(r->'rows');
   EXECUTE 'RESET ROLE';
+  out := out || ' send=' || n || '/' || (SELECT status FROM eta_outbox WHERE id = v_o);
+  out := out || ' list.sending=' || jsonb_array_length(r->'rows');
 
   -- the sender's claim / report (service side)
   r := eta_issue_claim(T, 10);
