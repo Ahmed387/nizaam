@@ -11,7 +11,18 @@ describe("sale screen shortcuts", () => {
     expect(saleShortcut(k("s", { ctrlKey: true, code: "KeyS" }), true)).toBe("save");
     expect(saleShortcut(k("س", { ctrlKey: true, code: "KeyS" }), true)).toBe("save"); // Arabic keyboard
     expect(saleShortcut(k("p", { metaKey: true, code: "KeyP" }), true)).toBe("save_print");
-    expect(saleShortcut(k("F10"), false)).toBe("save_print");
+    expect(saleShortcut(k("F10"), false)).toBe("save_new");
+  });
+  it("the invoice design keys (owner PDF 2026-12-04): F3 quantity, F6 price, F7 discount, F8 delete line, F10 save & new", () => {
+    expect(saleShortcut(k("F3"), true)).toBe("qty");
+    expect(saleShortcut(k("F6"), true)).toBe("price");
+    expect(saleShortcut(k("F7"), true)).toBe("discount");
+    expect(saleShortcut(k("F8"), true)).toBe("remove_line");
+    expect(saleShortcut(k("F10"), true)).toBe("save_new");
+    // the browser keeps F5 / F11 / F12
+    expect(saleShortcut(k("F5"), false)).toBeNull();
+    expect(saleShortcut(k("F11"), false)).toBeNull();
+    expect(saleShortcut(k("F12"), false)).toBeNull();
   });
   it("+ − Delete / ? are typing inside a text box", () => {
     expect(saleShortcut(k("+"), true)).toBeNull();

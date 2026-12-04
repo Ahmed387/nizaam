@@ -39,6 +39,8 @@ import { enqueueSale, syncPendingSales } from "@/lib/offlineQueue";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
 import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
 import { Keyboard } from "lucide-react";
+import { AmountModeSwitch, DocTypeTabs, FieldLabel, InvoiceLayout, LineNumberInput, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand } from "@/components/invoice/InvoiceScreen";
+import { exportToExcel } from "@/lib/export";
 import { Search, Trash2, Printer, Loader2, ScanLine, BookmarkPlus, Plus, X, AlertTriangle, Camera, UserPlus, CheckCircle2, Clock, ShieldCheck, ShoppingCart, User as UserIcon, Minus, Wallet, Package, ChevronDown, ChevronUp, CreditCard, FileText, DoorClosed } from "lucide-react";
 import { AddAnotherBar } from "@/components/AddAnotherBar";
 import { computeInvoiceTotals } from "@/lib/invoiceCalc";
@@ -93,6 +95,8 @@ interface PaymentSplit {
   fee_value?: string;
   /** «إيصال التحويل» — uploaded to this payment's receipt voucher after the save (never sent to the server) */
   proof_files?: File[];
+  /** the one automatic row (cash by default): its amount follows the total until the cashier types one (never sent) */
+  follow?: boolean;
 }
 
 export default function NewSale() {
@@ -111,6 +115,15 @@ export default function NewSale() {
   const [activeIdx, setActiveIdx] = useState(0);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const printAfterSaveRef = useRef(false);
+  // the new design (owner PDF 2026-12-04): F10 «حفظ وجديد», «PDF» after the save, the line being added (Esc cancels it),
+  // the selected line (F3 / F6 / F8), the product-picker tab, and «the cashier chose how he is paid»
+  const newAfterSaveRef = useRef(false);
+  const pdfAfterSaveRef = useRef(false);
+  const pendingKeyRef = useRef<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [pickTab, setPickTab] = useState<"stock" | "catalog">("stock");
+  const payTouchedRef = useRef(false);
+  const [wallets, setWallets] = useState<Record<string, number> | null>(null);
   // الصنف المفتوح حاليًا — اللي قبله بيتطوى تلقائي
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
@@ -168,7 +181,7 @@ export default function NewSale() {
   // ===== Local autosave (crash / accidental reload safety net) =====
   // owner 2026-11-16: the payments (without the receipt photos — files can't be stored) and آجل come back too
   const localSnapshot = { items, customerId, invoiceDate, vatEnabled, vatRate, invoiceNotes, invoiceDiscountMode, invoiceDiscountInput,
-    payments: payments.map(({ proof_files: _f, ...p }) => p), creditMode };
+    payments: payments.map(({ proof_files: _f, follow: _fo, ...p }) => p), creditMode };
   const localDraft = useFormDraft<typeof localSnapshot>(
     "sale",
     [user?.id, branchId],
@@ -210,7 +223,7 @@ export default function NewSale() {
       setInvoiceNotes(d.invoiceNotes ?? "");
       setInvoiceDiscountMode(d.invoiceDiscountMode ?? "amount");
       setInvoiceDiscountInput(d.invoiceDiscountInput ?? 0);
-      if (Array.isArray(d.payments) && d.payments.length) setPayments(d.payments as PaymentSplit[]);
+      if (Array.isArray(d.payments) && d.payments.length) { payTouchedRef.current = true; setPayments(d.payments as PaymentSplit[]); }
       if (d.creditMode) setCreditMode(true);
       if (shortages.length) toast.warning(`تم استبعاد أصناف غير متاحة الآن: ${shortages.join("، ")}`);
       setLocalDraftDismissed(true);
@@ -606,6 +619,7 @@ export default function NewSale() {
         toast.success("تم استرجاع الفاتورة وتجديد الحجز لـ 24 ساعة");
       }
       setCustomerId(p.customerId ?? "");
+      payTouchedRef.current = true;
       setPayments(p.payments ?? []);
       setCreditMode(!!p.creditMode);
       setScheduleType(p.scheduleType ?? "open");
@@ -757,9 +771,28 @@ export default function NewSale() {
       }]);
     }
     setSearch("");
-    // افتح الصنف الجديد واطوِ اللي قبله + رجّع الفوكس للبحث
     setExpandedKey(p.id);
-    if (!scannerMode) setTimeout(() => searchInputRef.current?.focus(), 60);
+    setSelectedKey(p.id);
+    lastKeyRef.current = p.id;
+    // keyboard flow (owner PDF 2026-12-04): search → Enter → quantity → Enter → price → Enter → back to the search;
+    // Esc on the quantity / price of a NEW line takes it out again
+    pendingKeyRef.current = existing ? null : p.id;
+    if (!scannerMode) setTimeout(() => focusLine(p.id, "qty"), 80);
+  };
+
+  const focusLine = (key: string | null, field: "qty" | "price") => {
+    if (!key) return;
+    const el = document.querySelector<HTMLInputElement>(`[data-line-${field}="${key}"]`);
+    if (el) { el.focus(); el.select(); } else searchInputRef.current?.focus();
+  };
+  const backToSearch = () => { pendingKeyRef.current = null; setTimeout(() => searchInputRef.current?.focus(), 30); };
+  const cancelPending = (key: string) => {
+    if (pendingKeyRef.current === key) updateQty(key, 0);
+    backToSearch();
+  };
+  const prevLineKey = (key: string) => {
+    const i = items.findIndex((x) => itemKey(x) === key);
+    return i > 0 ? itemKey(items[i - 1]) : null;
   };
 
   // فوكس تلقائي على البحث أول ما يفتح قسم المنتجات
@@ -867,6 +900,77 @@ export default function NewSale() {
   const removePayment = (idx: number) => setPayments(payments.filter((_, i) => i !== idx));
   const updatePayment = (idx: number, patch: Partial<PaymentSplit>) =>
     setPayments(payments.map((p, i) => i === idx ? { ...p, ...patch } : p));
+
+  // ---- «الدفع» of the new design: نقدي (الدرج) / آجل / the vessels / المزيد ----
+  const payRow = (method: string, amount: number, follow = false): PaymentSplit => ({
+    payment_method: method, amount, reference_number: "", received_by_name: profile?.name ?? "",
+    transfer_to_account: "", transfer_from_account: "", fee_amount: 0, fee_on_customer: false, follow,
+  });
+  const pickMethod = (m: string) => {
+    payTouchedRef.current = true;
+    setCreditMode(false);
+    setPayments((curr) => {
+      if (!curr.length) return [payRow(m, Math.max(0, total), true)];
+      if (curr.some((p) => p.payment_method === m)) return curr;
+      const at = curr.length - 1; // one row → change it; several → change the last
+      return curr.map((p, i) => i === at ? { ...p, payment_method: m, reference_number: "", transfer_to_account: "", transfer_from_account: "", fee_mode: undefined, fee_value: undefined, proof_files: undefined } : p);
+    });
+  };
+  const pickCredit = () => { payTouchedRef.current = true; setPayments([]); setCreditMode(true); };
+  const addPayRow = () => {
+    payTouchedRef.current = true;
+    const usedM = new Set(payments.map((p) => p.payment_method));
+    const next = ["cash", ...methodOptions.map((o) => o.value)].find((m) => !usedM.has(m)) ?? "cash";
+    const rest = Math.max(0, +(total - payments.reduce((s, p) => s + (Number(p.amount) || 0), 0)).toFixed(2));
+    setPayments([...payments.map((p) => ({ ...p, follow: false })), payRow(next, rest)]);
+  };
+  // the automatic cash row follows the total; a new invoice starts «نقدي» (the cashier picks «آجل» or another vessel)
+  useEffect(() => {
+    setPayments((curr) => curr.length === 1 && curr[0].follow && Math.abs(Number(curr[0].amount) - total) > 0.001
+      ? [{ ...curr[0], amount: Math.max(0, total) }] : curr);
+  }, [total]);
+  useEffect(() => {
+    if (items.length > 0 && !payTouchedRef.current && !creditMode)
+      setPayments((curr) => curr.length ? curr : [payRow("cash", Math.max(0, total), true)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items.length]);
+  useEffect(() => {
+    if (!branchId) return;
+    supabase.rpc("get_branch_wallet_balances" as any, { p_branch_id: branchId }).then(({ data }) => {
+      const row = Array.isArray(data) ? (data as any[])[0] : (data as any);
+      if (!row) return;
+      const out: Record<string, number> = {};
+      for (const [k, v] of Object.entries(row)) if (k.endsWith("_balance")) out[k.slice(0, -8)] = Number(v) || 0;
+      setWallets(out);
+    });
+  }, [branchId]);
+
+  /** «حفظ وجديد» / «جديد»: an empty invoice for the next customer (the stock held for this one is already released). */
+  const resetForNew = () => {
+    setItems([]); setCustomerId(""); setPayments([]); setCreditMode(false); setInvoiceNotes("");
+    setInvoiceDiscountMode("amount"); setInvoiceDiscountInput(0); setExpandedKey(null); setSelectedKey(null);
+    setReservations({}); setSearch(""); setCatalogSearch("");
+    setInvoiceDate(new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" }));
+    draftIdRef.current = crypto.randomUUID();
+    saleRequestIdRef.current = null;
+    payTouchedRef.current = false;
+    pendingKeyRef.current = null;
+    lastKeyRef.current = null;
+    localDraft.clear();
+    setTimeout(() => searchInputRef.current?.focus(), 60);
+  };
+  const newInvoice = async () => {
+    if (items.length && !window.confirm("هتفضّي الفاتورة الحالية وتبدأ فاتورة جديدة؟")) return;
+    try { await releaseDraftReservations(draftIdRef.current, "cancelled"); } catch { /* the hold expires by itself */ }
+    resetForNew();
+  };
+  const exportLines = () => {
+    if (!items.length) { toast.error("أضف منتجات أولاً"); return; }
+    exportToExcel("فاتورة بيع جديدة", [{ name: "الأصناف", rows: items.map((i, n) => ({
+      "#": n + 1, "الصنف": i.product_name, "الكمية": i.quantity, "السعر": i.selling_price,
+      "خصم السطر": i.line_discount, "الإجمالي": Math.max(0, i.quantity * i.selling_price - i.line_discount),
+    })) }]);
+  };
 
   // Recompute fee for each payment when amount/method/fees change
   useEffect(() => {
@@ -1113,7 +1217,7 @@ export default function NewSale() {
         p_total: total,
         p_payment_method: primaryMethod,
         p_items: items as any,
-        p_payments: payments.map(({ proof_files: _pf, ...p }) => ({ ...p, received_by_name: profile?.name ?? p.received_by_name })), // دائمًا قائمة (قد تكون فارغة) — لا افتراض للدفع النقدي؛ المستلم = الحساب الذي داخل (السيرفر بيكتبه أيضاً)
+        p_payments: payments.map(({ proof_files: _pf, follow: _fo, ...p }) => ({ ...p, received_by_name: profile?.name ?? p.received_by_name })), // دائمًا قائمة (قد تكون فارغة) — لا افتراض للدفع النقدي؛ المستلم = الحساب الذي داخل (السيرفر بيكتبه أيضاً)
         p_vat_rate: vatEnabled ? Number(vatRate) || 0 : 0,
         p_vat_amount: vatAmount,
         p_invoice_date: invoiceDate || null,
@@ -1198,18 +1302,38 @@ export default function NewSale() {
 
       saleRequestIdRef.current = null;
       localDraft.clear();
+      if (newAfterSaveRef.current) {
+        // «حفظ وجديد» (F10): the saved invoice opens from the message, the screen is empty for the next customer
+        newAfterSaveRef.current = false;
+        docSuccess({
+          title: "تم حفظ الفاتورة — فاتورة جديدة جاهزة",
+          description: isCredit && creditRemaining > 0 ? `متبقي ${formatEGP(creditRemaining)} كآجل` : "تم تحصيل المبلغ بالكامل",
+          amount: total,
+          action: { label: "فتح الفاتورة", onClick: () => nav(`/branch/${branchId}/sales/${invId}`) },
+        });
+        resetForNew();
+        return;
+      }
       docSuccess({
         title: "تم إنشاء فاتورة البيع بنجاح",
         description: isCredit && creditRemaining > 0 ? `متبقي ${formatEGP(creditRemaining)} كآجل` : "تم تحصيل المبلغ بالكامل",
         amount: total,
         action: { label: "فتح الفاتورة", onClick: () => nav(`/branch/${branchId}/sales/${invId}`) },
       });
-      nav(`/branch/${branchId}/sales/${invId}${printAfterSaveRef.current ? "?print=1" : ""}`);
+      nav(`/branch/${branchId}/sales/${invId}${printAfterSaveRef.current ? "?print=1" : pdfAfterSaveRef.current ? "?pdf=1" : ""}`);
     } catch (e: any) {
+      newAfterSaveRef.current = false;
       toast.error(e.message);
     } finally {
       setBusy(false);
     }
+  };
+  const saveAs = (mode: "open" | "new" | "print" | "pdf") => {
+    if (!canSubmit) { toast.error(items.length ? "الفاتورة غير جاهزة للحفظ بعد — راجع المبالغ أو الخصم" : "أضف منتجات أولاً"); return; }
+    printAfterSaveRef.current = mode === "print";
+    pdfAfterSaveRef.current = mode === "pdf";
+    newAfterSaveRef.current = mode === "new";
+    submit();
   };
 
   // ===== Keyboard shortcuts (owner 2026-11-16; keys and texts in src/lib/saleShortcuts.ts) =====
@@ -1233,6 +1357,7 @@ export default function NewSale() {
   };
   const onSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setActiveIdx((i) => moveIndex(i, 1, filtered.length)); }
+    else if (e.key === "ArrowUp" && !search && items.length) { e.preventDefault(); focusLine(itemKey(items[items.length - 1]), "qty"); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setActiveIdx((i) => moveIndex(i, -1, filtered.length)); }
     else if (e.key === "Enter") { e.preventDefault(); addFromSearch(); }
     else if (e.key === "Escape") { e.preventDefault(); if (search) setSearch(""); else (e.target as HTMLInputElement).blur(); }
@@ -1264,11 +1389,21 @@ export default function NewSale() {
         return;
       }
       case "remove_last": { const k = lastItemKey(); if (k) updateQty(k, 0); return; }
-      case "save": case "save_print":
-        if (!canSubmit) { toast.error(items.length ? "الفاتورة غير جاهزة للحفظ بعد — راجع المبالغ أو الخصم" : "أضف منتجات أولاً"); return; }
-        printAfterSaveRef.current = action === "save_print";
-        submit();
+      case "save": saveAs("open"); return;
+      case "save_print": saveAs("print"); return;
+      case "save_new": saveAs("new"); return;
+      case "qty": focusLine(selectedKey && items.some((i) => itemKey(i) === selectedKey) ? selectedKey : lastItemKey(), "qty"); return;
+      case "price": focusLine(selectedKey && items.some((i) => itemKey(i) === selectedKey) ? selectedKey : lastItemKey(), "price"); return;
+      case "discount": {
+        const el = document.getElementById("invoice-discount") as HTMLInputElement | null;
+        el?.focus(); el?.select();
         return;
+      }
+      case "remove_line": {
+        const k = selectedKey && items.some((i) => itemKey(i) === selectedKey) ? selectedKey : lastItemKey();
+        if (k) { updateQty(k, 0); setSelectedKey(null); backToSearch(); }
+        return;
+      }
       case "help": setShortcutsOpen(true); return;
     }
   };
@@ -1288,19 +1423,19 @@ export default function NewSale() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const selKey = selectedKey && items.some((i) => itemKey(i) === selectedKey) ? selectedKey : null;
+  const restAfterPay = Math.max(0, +(total - paymentsSum).toFixed(2));
+  const payOptions = methodOptions.map((o) => ({ value: o.value, label: o.value === "cash" ? "نقدي (الدرج)" : o.label.replace(/^\p{Extended_Pictographic}️?\s*/u, ""), direct: (o as any).direct ?? null }));
+
   return (
     <BranchLayout>
-      <PageHeader title="فاتورة بيع جديدة" subtitle="نقطة البيع"
-        actions={<>
-          <Button variant="ghost" onClick={() => setShortcutsOpen(true)} title="اختصارات الكيبورد (?)">
-            <Keyboard className="w-4 h-4 me-1" /> اختصارات
+      <h1 className="sr-only">فاتورة بيع جديدة</h1>
+      <DocTypeTabs current="sale" branchId={branchId!} onShortcuts={() => setShortcutsOpen(true)}
+        extra={myShiftOpen ? (
+          <Button variant="outline" size="sm" className="shrink-0 gap-1 whitespace-nowrap" onClick={() => nav(`/branch/${branchId}/shifts/close`)}>
+            <DoorClosed className="w-4 h-4" /> إغلاق الوردية
           </Button>
-          {myShiftOpen && (
-            <Button variant="outline" onClick={() => nav(`/branch/${branchId}/shifts/close`)}>
-              <DoorClosed className="w-4 h-4 me-1" /> إغلاق الوردية
-            </Button>
-          )}
-        </>} />
+        ) : null} />
       {myShiftDiff && (
         <div className="mb-3 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-sm flex flex-wrap items-center gap-2">
           <span className="font-bold">فرق عهدة وردية مفتوح</span>
@@ -1326,7 +1461,7 @@ export default function NewSale() {
       )}
 
       {resumeDraft && (
-        <div className="card-elevated p-4 mb-4 border-2 border-success bg-success/5 flex items-center justify-between gap-3 flex-wrap">
+        <div className="rounded-xl p-3 mb-3 border-2 border-success bg-success/5 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5 text-success" />
             <div>
@@ -1340,907 +1475,364 @@ export default function NewSale() {
         </div>
       )}
 
-      <div className="space-y-4">
-        {/* ============ SECTION 1: بيانات العميل ============ */}
-        <div className="card-elevated overflow-hidden">
-          <button
-            type="button"
-            onClick={() => toggleSection("customer")}
-            className="w-full flex items-center gap-3 px-6 py-4 bg-gradient-to-l from-sky-500/10 via-sky-400/5 to-transparent border-b border-border hover:brightness-105 transition-all"
-          >
-            <div className="w-10 h-10 rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center border border-sky-500/30 shrink-0">
-              <UserIcon className="w-5 h-5" />
-            </div>
-            <div className="flex-1 text-center text-xl font-extrabold text-sky-700 dark:text-sky-300 tracking-tight">
-              بيانات العميل والفاتورة
-            </div>
-            <div className="w-10 h-10 rounded-lg bg-sky-500/10 flex items-center justify-center shrink-0">
-              {openSections.customer ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-            </div>
-          </button>
-          {openSections.customer && (
-          <div>
-
-            <div className="p-3 space-y-2">
-              <div className="grid md:grid-cols-2 gap-3">
-                <div id="sale-customer">
-                  <Label className="mb-1 block">العميل <span className="text-[10px] text-muted-foreground" dir="ltr">(F4)</span></Label>
-                  <div className="flex gap-2">
-                    <CustomerSelect className="flex-1" branchId={branchId} value={customerId} onChange={(id, c) => { setCustomerId(id); if (c) setCustomers((prev) => [...prev.filter((x) => x.id !== c.id), c]); }} />
-                    {canInBranch("customers.create", branchId) && (
-                      <Button type="button" variant="outline" size="icon" onClick={() => setNewCustOpen(true)} title="إضافة عميل جديد">
-                        <UserPlus className="w-4 h-4" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} />
+      <InvoiceLayout
+        main={<>
+          {/* ============ العميل والتاريخ ============ */}
+          <Panel testId="sale-party">
+            <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <div id="sale-customer" className="min-w-0">
+                <FieldLabel hint="F4">العميل (اختياري)</FieldLabel>
+                <div className="flex gap-2">
+                  <CustomerSelect className="flex-1" branchId={branchId} value={customerId} onChange={(id, c) => { setCustomerId(id); if (c) setCustomers((prev) => [...prev.filter((x) => x.id !== c.id), c]); }} />
+                  {canInBranch("customers.create", branchId) && (
+                    <Button type="button" variant="outline" size="icon" onClick={() => setNewCustOpen(true)} title="إضافة عميل جديد">
+                      <UserPlus className="w-4 h-4" />
+                    </Button>
+                  )}
                 </div>
               </div>
-
-            {/* the customer's ONE current balance, display only (owner PDF 2.5: «الرصيد الحالي 316,269.95 ج.م مدين») */}
+              <div className="min-w-0"><InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} /></div>
+            </div>
+            {/* the customer's ONE current balance, display only (owner PDF 2.5) */}
             {customerId && accountNet && (
               <CurrentBalance className="mt-2" net={accountNet.net} scope={accountNet.scope} testId="sale-balance" />
             )}
+          </Panel>
+
+          {/* ============ الأصناف ============ */}
+          <Panel testId="sale-lines">
+            <div className="flex flex-wrap items-center gap-1.5 mb-2">
+              {([["stock", "منتجات المخزن", Search], ["catalog", "قائمة الأسعار", BookmarkPlus]] as const).map(([v, label, Icon]) => (
+                <button key={v} type="button" onClick={() => setPickTab(v)} aria-pressed={pickTab === v}
+                  className={`rounded-md border px-2.5 py-1 text-xs whitespace-nowrap inline-flex items-center gap-1 ${pickTab === v ? "bg-success/15 text-success border-success/40 font-bold" : "bg-background border-border hover:bg-muted"}`}>
+                  <Icon className="w-3.5 h-3.5" /> {label}
+                </button>
+              ))}
+              <button type="button" onClick={() => setCameraOpen(true)}
+                className="rounded-md border border-border bg-background px-2.5 py-1 text-xs whitespace-nowrap inline-flex items-center gap-1 hover:bg-muted">
+                <Camera className="w-3.5 h-3.5" /> كاميرا
+              </button>
+              <button type="button" onClick={() => setScannerMode((x) => !x)} aria-pressed={scannerMode}
+                className={`rounded-md border px-2.5 py-1 text-xs whitespace-nowrap inline-flex items-center gap-1 ${scannerMode ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border hover:bg-muted"}`}>
+                <ScanLine className="w-3.5 h-3.5" /> {scannerMode ? "الباركود مُفعّل" : "باركود"}
+              </button>
             </div>
-          </div>
-          )}
-        </div>
 
-
-        {/* ============ SECTION 2: اختيار المنتجات ============ */}
-        <div className="card-elevated overflow-hidden">
-          <button
-            type="button"
-            onClick={() => toggleSection("products")}
-            className="w-full flex items-center gap-3 px-6 py-4 bg-gradient-to-l from-emerald-500/10 via-emerald-400/5 to-transparent border-b border-border hover:brightness-105 transition-all"
-          >
-            <div className="w-10 h-10 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/30 shrink-0">
-              <ShoppingCart className="w-5 h-5" />
-            </div>
-            <div className="flex-1 text-center text-xl font-extrabold text-emerald-700 dark:text-emerald-300 tracking-tight">
-              اختيار المنتجات وعناصر الفاتورة
-            </div>
-            <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
-              {openSections.products ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-            </div>
-          </button>
-          {openSections.products && (
-          <div className="p-4 space-y-4">
-
-          <div className="card-elevated p-4">
-
-            <Tabs defaultValue="stock" className="w-full">
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 mb-3">
-                <div />
-                <TabsList className="h-12 p-1.5 bg-muted/80 rounded-lg">
-                  <TabsTrigger
-                    value="stock"
-                    className="gap-2 px-5 py-2 text-base font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=inactive]:text-muted-foreground"
-                  >
-                    <Search className="w-5 h-5" /> منتجات المخزن
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="catalog"
-                    className="gap-2 px-5 py-2 text-base font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=inactive]:text-muted-foreground"
-                  >
-                    <BookmarkPlus className="w-5 h-5" /> قائمة الأسعار (حجز)
-                  </TabsTrigger>
-                </TabsList>
-                <div className="flex items-center gap-2 justify-start">
-                  <Button type="button" size="sm" variant="outline" onClick={() => setCameraOpen(true)} className="gap-2">
-                    <Camera className="w-4 h-4" /> كاميرا
-                  </Button>
-                  <Button type="button" size="sm" variant={scannerMode ? "default" : "outline"} onClick={() => setScannerMode((s) => !s)} className="gap-2">
-                    <ScanLine className="w-4 h-4" />
-                    {scannerMode ? "الباركود مُفعّل" : "تفعيل الباركود"}
-                  </Button>
-                </div>
-              </div>
-
-
-              {scannerMode && (
-                <div className="mb-3 p-3 rounded-lg bg-primary/5 border border-primary/20 flex items-center gap-3">
-                  <ScanLine className="w-5 h-5 text-primary animate-pulse" />
-                  <div className="flex-1">
-                    <div className="text-xs text-muted-foreground">امسح الباركود الآن — التركيز نشط تلقائياً</div>
-                    <Input
-                      ref={scannerInputRef}
-                      value={scanBuffer}
-                      onChange={(e) => setScanBuffer(e.target.value)}
-                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleScan(scanBuffer); setScanBuffer(""); } }}
-                      placeholder="انتظار المسح..." className="mt-1 h-8 font-mono text-sm" dir="ltr"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <TabsContent value="stock" className="m-0">
-                <div className="relative">
-                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    placeholder="ابحث بالاسم أو الكود... (F2) — ↓ ↑ ثم Enter للإضافة"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="pr-10 h-12 text-base"
-                    autoFocus
-                    ref={searchInputRef}
-                    onKeyDown={onSearchKey}
-
-                  />
-                </div>
-              </TabsContent>
-
-              <TabsContent value="catalog" className="m-0 space-y-2">
-                <div className="text-xs text-muted-foreground">
-                  لو الصنف غير موجود في المخزن، ابحث في كتالوج الموردين واعمل حجز للعميل حتى البضاعة توصل.
-                </div>
-                <div className="relative">
-                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    placeholder="ابحث بالاسم / الموديل / المورد"
-                    value={catalogSearch}
-                    onChange={(e) => setCatalogSearch(e.target.value)}
-                    className="pr-10 h-12 text-base"
-                  />
-                </div>
-              </TabsContent>
-            </Tabs>
-          </div>
-
-          {/* Search results panel — hero when searching */}
-          {search && (
-            <div className="card-elevated overflow-hidden">
-              <div className="p-4 border-b border-border flex items-center justify-between gap-2 flex-wrap">
-                <div>
-                  <div className="font-bold flex items-center gap-2"><Search className="w-4 h-4 text-primary" /> نتائج البحث</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">"{search}" — {filtered.length} منتج</div>
-                </div>
-                <Button size="sm" variant="ghost" onClick={() => setSearch("")}>مسح البحث</Button>
-              </div>
-              {filtered.length === 0 ? (
-                <div className="p-10 text-center text-muted-foreground text-sm">لا توجد منتجات مطابقة</div>
-              ) : (
-                <div className="p-4 grid grid-cols-1 gap-3">
-                  {filtered.map((p, hitIdx) => {
-                    const avail = availability[p.id] ?? Number(p.quantity || 0);
-                    const stock = Number(p.quantity || 0);
-                    const reserved = Math.max(0, stock - avail);
-                    const minLevel = Number((p as any).min_stock_level ?? p.low_stock_alert ?? 5);
-                    const stockTone = avail <= 0 ? "bg-destructive/10 text-destructive border-destructive/30" : avail <= minLevel ? "bg-warning/10 text-warning border-warning/30" : "bg-success/10 text-success border-success/30";
-                    const stockLabel = avail <= 0 ? "غير متاح" : avail < 3 ? "كمية محدودة" : avail <= minLevel ? "منخفض" : "متاح";
-                    const profit = Number(p.selling_price) - Number(p.cost_price);
-                    return (
-                      <button
-                        key={p.id}
-                        data-sale-hit={hitIdx}
-                        onClick={() => addItem(p)}
-                        className={`${hitIdx === activeIdx ? "ring-2 ring-primary border-primary " : ""}group text-right rounded-xl border-2 border-border bg-surface-1 hover:border-primary hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:border-border disabled:hover:shadow-none flex items-center gap-3 p-3 overflow-hidden`}
-                      >
-                        <div className="w-12 h-12 shrink-0 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-extrabold text-lg border border-primary/20">
-                          {(p.name || "?").trim().charAt(0)}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="font-bold text-base leading-snug line-clamp-3 group-hover:text-primary transition-colors">{p.name}</div>
-                          <div className="text-[11px] text-muted-foreground font-mono mt-0.5 truncate flex items-center gap-1.5">
-                            <span className="truncate">{p.sku}</span>
-                            {p.color && <ColorChip name={p.color} />}
-                          </div>
-                          <VariantLine attrs={p as any} className="block mt-0.5" />
-                          {showCost && Number(p.cost_price) > 0 && (
-                            <div className="text-[10px] text-muted-foreground mt-1">
-                              شراء: {formatEGP(p.cost_price)} · ربح: <span className="text-primary font-bold">{formatEGP(profit)}</span>
-                            </div>
-                          )}
-                        </div>
-                        <div className="shrink-0 text-left flex flex-col items-end gap-1">
-                          {Number(p.old_price) > 0 && Number(p.old_price) !== Number(p.selling_price) && (
-                            <div className="text-[11px] text-muted-foreground line-through">{formatEGP(p.old_price)}</div>
-                          )}
-                          <div className="text-xl font-extrabold text-success leading-tight">{formatEGP(p.selling_price)}</div>
-                          <div className="flex items-center gap-1.5">
-                            <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${stockTone}`}>{stockLabel}</span>
-                            <span className="text-[11px] text-muted-foreground">متوفر: <b className="text-foreground">{avail}</b></span>
-                          </div>
-                          {reserved > 0 && <div className="text-[9px] text-muted-foreground">محجوز: {reserved}</div>}
-                        </div>
-                        <div className="shrink-0 w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity border border-primary/20">
-                          <Plus className="w-4 h-4" />
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Catalog / pre-order results panel */}
-          {catalogSearch && (
-            <div className="card-elevated overflow-hidden">
-              <div className="p-4 border-b border-border flex items-center justify-between gap-2 flex-wrap">
-                <div>
-                  <div className="font-bold flex items-center gap-2"><BookmarkPlus className="w-4 h-4 text-primary" /> نتائج قائمة الأسعار (للحجز)</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">"{catalogSearch}" — {filteredCatalog.length} صنف</div>
-                </div>
-                <Button size="sm" variant="ghost" onClick={() => setCatalogSearch("")}>مسح البحث</Button>
-              </div>
-              {filteredCatalog.length === 0 ? (
-                <div className="p-10 text-center text-muted-foreground text-sm">لا توجد نتائج في القائمة</div>
-              ) : (
-                <div className="p-4 grid grid-cols-1 gap-3">
-                  {filteredCatalog.map((c: any) => (
-                    <div key={c.id} className="rounded-xl border-2 border-border bg-surface-1 hover:border-primary/50 hover:shadow-lg transition-all flex items-center gap-3 p-3 overflow-hidden">
-                      <div className="w-12 h-12 shrink-0 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-extrabold text-lg border border-primary/20">
-                        {(c.product_name || "?").trim().charAt(0)}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-bold text-base leading-snug line-clamp-3">{c.product_name}</div>
-                        <div className="text-[11px] text-muted-foreground mt-0.5 truncate">
-                          {c.supplier_name}{c.model_code ? ` · ${c.model_code}` : ""}{c.category ? ` · ${c.category}` : ""}
-                        </div>
-                      </div>
-                      <div className="shrink-0 text-left flex flex-col items-end gap-1">
-                        {Number(c.old_price) > 0 && Number(c.old_price) !== Number(c.display_price) && (
-                          <div className="text-[11px] text-muted-foreground line-through">{formatEGP(c.old_price)}</div>
-                        )}
-                        <div className="text-xl font-extrabold text-primary leading-tight">{formatEGP(c.display_price)}</div>
-                      </div>
-                      <Button size="sm" className="gap-1 btn-gradient shrink-0" onClick={() => setPreOrderItem(c)}>
-                        <BookmarkPlus className="w-3 h-3" /> حجز
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Items */}
-          <div className="card-elevated overflow-hidden">
-            <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-gradient-to-l from-primary/5 to-transparent">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20">
-                  <ShoppingCart className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="font-bold text-sm">عناصر الفاتورة</div>
-                  <div className="text-[11px] text-muted-foreground">{items.length} صنف{items.length > 0 && ` — إجمالي الكمية: ${items.reduce((s,i)=>s+Number(i.quantity||0),0)}`}</div>
-                </div>
-              </div>
-            </div>
-            {items.length === 0 ? (
-              <div className="p-10 text-center text-muted-foreground">
-                <Package className="w-10 h-10 mx-auto mb-2 opacity-40" />
-                <div className="text-sm">ابحث عن منتج لإضافته للفاتورة</div>
-              </div>
-            ) : (
-              <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-sm min-w-[950px] table-fixed border-collapse">
-                <colgroup>
-                  <col className="w-[35%]" />
-                  <col className="w-[13%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[15%]" />
-                  {showCost && <col className="w-[11%]" />}
-                  <col className="w-[12%]" />
-                  <col className="w-[45px]" />
-                </colgroup>
-                <thead><tr className="bg-surface-2 text-xs">
-                  <th className="p-2 text-right">المنتج</th>
-                  <th className="p-2">الكمية</th>
-                  <th className="p-2">سعر البيع</th>
-                  <th className="p-2">خصم السطر</th>
-                  {showCost && <th className="p-2">الربح</th>}
-                  <th className="p-2">الإجمالي</th>
-                  <th></th>
-                </tr></thead>
-                <tbody>
-                  {items.map((i) => {
-                    const k = itemKey(i);
-                    const lineTotal = Math.max(0, i.quantity * i.selling_price - i.line_discount);
-                    const effUnit = lineTotal / Math.max(1, i.quantity);
-                    const isLoss = i.cost_price > 0 && effUnit < i.cost_price;
-                    const isProfit = i.cost_price > 0 && effUnit >= i.cost_price;
-                    const lineProfit = (i.selling_price - i.cost_price) * i.quantity - i.line_discount;
-                    const linePct = i.cost_price > 0 ? ((effUnit - i.cost_price) / i.cost_price) * 100 : 0;
-                    const collapsed = expandedKey !== null && k !== expandedKey;
-                    if (collapsed) {
-                      return (
-                        <tr key={k} className="border-t border-border hover:bg-surface-2/60 cursor-pointer" onClick={() => setExpandedKey(k)}>
-                          <td className="p-2" colSpan={showCost ? 7 : 6}>
-                            <div className="flex items-center gap-3">
-                              <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
-                              <div className="font-medium flex-1 truncate">{i.product_name}</div>
-                              <div className="text-xs text-muted-foreground shrink-0">×{i.quantity}</div>
-                              <div className="font-bold shrink-0">{formatEGP(lineTotal)}</div>
-                              <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); updateQty(k, 0); }}>
-                                <Trash2 className="w-4 h-4 text-destructive" />
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    }
-                    return (
-                      <tr key={k} className={`border-t border-border ${isLoss ? "bg-destructive/5" : ""}`}>
-
-                        <td className="p-2 align-top font-medium">
-                          <div className="flex items-start gap-3 w-full p-2">
-                            <div className="w-9 h-9 shrink-0 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-extrabold border border-primary/20">
-                              {(i.product_name || "?").trim().charAt(0)}
-                            </div>
-                            <div className="flex-1 min-w-0 flex flex-col gap-1">
-                              <ProductCell
-                                className="min-w-0"
-                                name={
-                                  <div className="flex items-start gap-2 min-w-0">
-                                    {isLoss && <span title="بيع بخسارة" className="inline-block w-2.5 h-2.5 rounded-full bg-destructive shrink-0 mt-1.5" />}
-                                    {isProfit && <span title="بيع بمكسب" className="inline-block w-2.5 h-2.5 rounded-full bg-success shrink-0 mt-1.5" />}
-                                    <span className="min-w-0 text-sm font-semibold text-foreground leading-snug line-clamp-2 [overflow-wrap:anywhere]">
-                                      {i.product_name}
-                                    </span>
-                                  </div>
-                                }
-                                attrs={{ ...i, color: null }}
-                                sub={i.color ? (
-                                  <span className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                    <ColorChip name={i.color} />
-                                  </span>
-                                ) : undefined}
-                              />
-                              {showCost && <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">شراء: {formatEGP(i.cost_price)}</div>}
-                              {(() => {
-                                const r = reservations[i.product_id];
-                                if (!r) return null;
-                                const msLeft = new Date(r.expires_at).getTime() - nowTick;
-                                if (msLeft <= 0) {
-                                  return <div className="text-[10px] text-destructive flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> ❌ انتهى وقت الحجز — أعد إضافة المنتج</div>;
-                                }
-                                const totalSec = Math.floor(msLeft / 1000);
-                                const mm = String(Math.floor(totalSec / 60)).padStart(2, "0");
-                                const ss = String(totalSec % 60).padStart(2, "0");
-                                const warn = totalSec <= 5 * 60;
-                                return (
-                                  <div className={`text-[10px] flex items-center gap-1 ${warn ? "text-warning font-bold" : "text-success"}`}>
-                                    {warn ? <AlertTriangle className="w-3 h-3" /> : <ShieldCheck className="w-3 h-3" />}
-                                    {warn ? "⚠️ سيتم إلغاء الحجز خلال" : "محجوز — ينتهي خلال"} {mm}:{ss}
-                                  </div>
-                                );
-                              })()}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="p-2 text-center">
-                          <div className="inline-flex items-center rounded-lg border border-border overflow-hidden bg-background">
-                            <button type="button" onClick={() => updateQty(k, Math.max(1, Number(i.quantity || 0) - 1))} className="px-2 py-1.5 hover:bg-muted transition-colors" title="نقصان">
-                              <Minus className="w-3.5 h-3.5" />
-                            </button>
-                            <Input type="number" min="1" value={i.quantity} onChange={(e) => updateQty(k, parseInt(e.target.value) || 0)} className="w-14 h-8 text-center border-0 rounded-none focus-visible:ring-0" />
-                            <button type="button" onClick={() => updateQty(k, Number(i.quantity || 0) + 1)} className="px-2 py-1.5 hover:bg-muted transition-colors" title="زيادة">
-                              <Plus className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                          <PackStepper qty={i.quantity} product={products.find((p: any) => p.id === i.product_id)} onChange={(q) => updateQty(k, q)}
-                            piecePrice={i.selling_price}
-                            onApplyDiscount={(d) => setItems(items.map((x) => itemKey(x) === k ? { ...x, discount_mode: "amount", discount_input: d, line_discount: Math.min(d, x.quantity * x.selling_price) } : x))} />
-                        </td>
-                        <td className="p-2 text-center">
-                          <Input type="number" min="0" step="0.01" value={i.selling_price} onChange={(e) => updatePrice(k, parseFloat(e.target.value) || 0)} className="w-28 mx-auto text-center" />
-                        </td>
-                        <td className="p-2 text-center">
-                          <div className="inline-flex items-stretch rounded-lg border border-border overflow-hidden bg-background">
-                            <Input
-                              type="number" min="0" step="0.01"
-                              value={i.discount_input || ""}
-                              onChange={(e) => setDiscountInput(k, parseFloat(e.target.value) || 0)}
-                              className="w-24 h-9 text-center border-0 rounded-none focus-visible:ring-0"
-                              placeholder={i.discount_mode === "amount" ? "مبلغ" : "%"}
-                            />
-                            <div className="flex flex-col border-r border-border">
-                              <button
-                                type="button"
-                                onClick={() => setDiscountMode(k, "amount")}
-                                className={`px-2 text-[11px] font-bold flex-1 ${i.discount_mode === "amount" ? "bg-primary text-primary-foreground" : "bg-surface-2 hover:bg-muted"}`}
-                                title="مبلغ بالجنيه"
-                              >ج.م</button>
-                              <button
-                                type="button"
-                                onClick={() => setDiscountMode(k, "percent")}
-                                className={`px-2 text-[11px] font-bold flex-1 border-t border-border ${i.discount_mode === "percent" ? "bg-primary text-primary-foreground" : "bg-surface-2 hover:bg-muted"}`}
-                                title="نسبة مئوية"
-                              >%</button>
-                            </div>
-                          </div>
-                          {i.line_discount > 0 && (
-                            <div className="text-[10px] text-muted-foreground mt-1">= {formatEGP(i.line_discount)}</div>
-                          )}
-                        </td>
-
-
-                        {showCost && (
-                          <td className="p-2 text-center">
-                            <div className={lineProfit >= 0 ? "text-success font-bold" : "text-destructive font-bold"}>{formatEGP(lineProfit)}</div>
-                            <div className="text-xs text-muted-foreground">{linePct.toFixed(1)}%</div>
-                          </td>
-                        )}
-                        <td className="p-2 text-center font-bold">{formatEGP(lineTotal)}</td>
-                        <td className="p-2"><Button variant="ghost" size="sm" onClick={() => updateQty(k, 0)}><Trash2 className="w-4 h-4 text-destructive" /></Button></td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            {scannerMode && (
+              <div className="mb-2 p-2 rounded-lg bg-primary/5 border border-primary/20 flex items-center gap-2">
+                <ScanLine className="w-4 h-4 text-primary animate-pulse" />
+                <Input ref={scannerInputRef} value={scanBuffer} onChange={(e) => setScanBuffer(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleScan(scanBuffer); setScanBuffer(""); } }}
+                  placeholder="امسح الباركود الآن..." className="h-8 font-mono text-sm" dir="ltr" />
               </div>
             )}
 
-            {/* Mobile card list — نفس البيانات بشكل مناسب للموبايل */}
-            {items.length > 0 && (
-              <div className="md:hidden divide-y divide-border">
-                {items.map((i) => {
-                  const k = itemKey(i);
-                  const lineTotal = Math.max(0, i.quantity * i.selling_price - i.line_discount);
-                  const effUnit = lineTotal / Math.max(1, i.quantity);
-                  const isLoss = i.cost_price > 0 && effUnit < i.cost_price;
-                  const lineProfit = (i.selling_price - i.cost_price) * i.quantity - i.line_discount;
-                  const collapsed = expandedKey !== null && k !== expandedKey;
-                  if (collapsed) {
-                    return (
-                      <div key={`m-${k}`} className="p-3 flex items-center gap-2 cursor-pointer" onClick={() => setExpandedKey(k)}>
-                        <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
-                        <div className="font-medium text-sm flex-1 truncate">{i.product_name}</div>
-                        <div className="text-xs text-muted-foreground shrink-0">×{i.quantity}</div>
-                        <div className="font-bold text-sm shrink-0">{formatEGP(lineTotal)}</div>
-                        <Button variant="ghost" size="sm" className="shrink-0" onClick={(e) => { e.stopPropagation(); updateQty(k, 0); }}>
-                          <Trash2 className="w-4 h-4 text-destructive" />
-                        </Button>
-                      </div>
-                    );
-                  }
+            {pickTab === "stock" ? (
+              <div className="relative">
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input placeholder="ابحث بالاسم أو الكود (F2) ← Enter ← الكمية ← السعر" value={search}
+                  onChange={(e) => setSearch(e.target.value)} className="pr-10 h-10 border-success/50" autoFocus
+                  ref={searchInputRef} onKeyDown={onSearchKey} data-testid="sale-search" />
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <div className="relative">
+                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="ابحث في قائمة الأسعار بالاسم / الموديل / المورد" value={catalogSearch}
+                    onChange={(e) => setCatalogSearch(e.target.value)} className="pr-10 h-10" />
+                </div>
+                <div className="text-[11px] text-muted-foreground">لو الصنف غير موجود في المخزن، احجزه للعميل من قائمة أسعار الموردين حتى تصل البضاعة.</div>
+              </div>
+            )}
+
+            {/* search results — compact rows, ↓ ↑ and Enter */}
+            {pickTab === "stock" && search && (
+              <div className="mt-1 rounded-lg border border-border max-h-72 overflow-y-auto divide-y divide-border" data-testid="sale-results">
+                {filtered.length === 0 ? (
+                  <div className="p-4 text-center text-muted-foreground text-sm">لا توجد منتجات مطابقة</div>
+                ) : filtered.map((p, hitIdx) => {
+                  const avail = availability[p.id] ?? Number(p.quantity || 0);
+                  const minLevel = Number((p as any).min_stock_level ?? p.low_stock_alert ?? 5);
+                  const tone = avail <= 0 ? "text-destructive" : avail <= minLevel ? "text-warning" : "text-success";
                   return (
-                    <div key={`m-${k}`} className={`p-3 space-y-3 ${isLoss ? "bg-destructive/5" : ""}`}>
-
-                      <div className="flex items-start gap-2">
-                        <div className="w-9 h-9 shrink-0 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-extrabold border border-primary/20">
-                          {(i.product_name || "?").trim().charAt(0)}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="font-bold text-sm leading-snug break-words">{i.product_name}</div>
-                          <div className="flex items-center gap-2 mt-1">
-                            {i.color && <ColorChip name={i.color} />}
-                            {showCost && <span className="text-[11px] text-muted-foreground">شراء: {formatEGP(i.cost_price)}</span>}
-                          </div>
-                          <VariantLine attrs={i} className="block mt-0.5" />
-                        </div>
-                        <Button variant="ghost" size="sm" onClick={() => updateQty(k, 0)} className="shrink-0">
-                          <Trash2 className="w-4 h-4 text-destructive" />
-                        </Button>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <div className="text-[11px] text-muted-foreground mb-1">الكمية</div>
-                          <div className="flex items-center rounded-lg border border-border overflow-hidden bg-background">
-                            <button type="button" onClick={() => updateQty(k, Math.max(1, Number(i.quantity || 0) - 1))} className="px-3 py-2 hover:bg-muted">
-                              <Minus className="w-4 h-4" />
-                            </button>
-                            <Input type="number" min="1" value={i.quantity} onChange={(e) => updateQty(k, parseInt(e.target.value) || 0)} className="flex-1 h-10 text-center border-0 rounded-none focus-visible:ring-0" />
-                            <button type="button" onClick={() => updateQty(k, Number(i.quantity || 0) + 1)} className="px-3 py-2 hover:bg-muted">
-                              <Plus className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-[11px] text-muted-foreground mb-1">سعر البيع</div>
-                          <Input type="number" min="0" step="0.01" value={i.selling_price} onChange={(e) => updatePrice(k, parseFloat(e.target.value) || 0)} className="h-10 text-center" />
+                    <button key={p.id} type="button" data-sale-hit={hitIdx} onClick={() => addItem(p)}
+                      className={`w-full text-right flex items-center gap-3 px-3 py-2 hover:bg-muted/60 ${hitIdx === activeIdx ? "bg-primary/10 ring-1 ring-inset ring-primary" : ""}`}>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-semibold truncate">{p.name}</div>
+                        <div className="text-[11px] text-muted-foreground font-mono truncate flex items-center gap-1.5">
+                          <span>{p.sku}</span>{p.color && <ColorChip name={p.color} />}
+                          {showCost && Number(p.cost_price) > 0 && <span className="font-sans">· شراء {formatEGP(p.cost_price)}</span>}
                         </div>
                       </div>
-
-                      <div>
-                        <div className="text-[11px] text-muted-foreground mb-1">خصم السطر</div>
-                        <div className="flex items-stretch rounded-lg border border-border overflow-hidden bg-background">
-                          <Input
-                            type="number" min="0" step="0.01"
-                            value={i.discount_input || ""}
-                            onChange={(e) => setDiscountInput(k, parseFloat(e.target.value) || 0)}
-                            className="flex-1 h-10 text-center border-0 rounded-none focus-visible:ring-0"
-                            placeholder={i.discount_mode === "amount" ? "مبلغ" : "%"}
-                          />
-                          <button type="button" onClick={() => setDiscountMode(k, "amount")}
-                            className={`px-4 text-xs font-bold ${i.discount_mode === "amount" ? "bg-primary text-primary-foreground" : "bg-surface-2"}`}>ج.م</button>
-                          <button type="button" onClick={() => setDiscountMode(k, "percent")}
-                            className={`px-4 text-xs font-bold border-r border-border ${i.discount_mode === "percent" ? "bg-primary text-primary-foreground" : "bg-surface-2"}`}>%</button>
-                        </div>
-                        {i.line_discount > 0 && <div className="text-[10px] text-muted-foreground mt-1">= {formatEGP(i.line_discount)}</div>}
-                      </div>
-
-                      <div className="flex items-center justify-between pt-1 border-t border-border">
-                        {showCost ? (
-                          <div className={`text-xs font-bold ${lineProfit >= 0 ? "text-success" : "text-destructive"}`}>الربح: {formatEGP(lineProfit)}</div>
-                        ) : <span />}
-                        <div className="text-base font-extrabold">{formatEGP(lineTotal)}</div>
-                      </div>
-                    </div>
+                      <span className={`text-xs whitespace-nowrap ${tone}`}>متاح {avail}</span>
+                      <span className="text-sm font-bold tabular-nums whitespace-nowrap">{formatEGP(p.selling_price)}</span>
+                    </button>
                   );
                 })}
               </div>
             )}
-
-            {/* شريط «منتج آخر» — بالنقر الصريح يجهّزلك بحث صنف جديد */}
-            {items.length > 0 && (
-              <div className="p-4 pt-0">
-                <AddAnotherBar
-                  onActivate={() => {
-                    setExpandedKey(null);
-                    setSearch("");
-                    searchInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-                    setTimeout(() => searchInputRef.current?.focus(), 120);
-                  }}
-                  hint="— اضغط هنا لإضافة صنف جديد"
-                />
-              </div>
-            )}
-
-          </div>
-
-
-          </div>
-          )}
-        </div>
-
-
-        {/* ============ SECTION 3: طرق الدفع ============ */}
-        <div className="card-elevated overflow-hidden">
-          <button
-            type="button"
-            onClick={() => toggleSection("payment")}
-            className="w-full flex items-center gap-3 px-6 py-4 bg-gradient-to-l from-violet-500/10 via-violet-400/5 to-transparent border-b border-border hover:brightness-105 transition-all"
-          >
-            <div className="w-10 h-10 rounded-lg bg-violet-500/15 text-violet-600 dark:text-violet-400 flex items-center justify-center border border-violet-500/30 shrink-0">
-              <CreditCard className="w-5 h-5" />
-            </div>
-            <div className="flex-1 text-center text-xl font-extrabold text-violet-700 dark:text-violet-300 tracking-tight">
-              طرق الدفع
-            </div>
-            <div className="w-10 h-10 rounded-lg bg-violet-500/10 flex items-center justify-center shrink-0">
-              {openSections.payment ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-            </div>
-          </button>
-          {openSections.payment && (
-          <div className="p-4 space-y-4">
-
-          {/* Multi-payment methods */}
-          <div className="card-elevated p-5">
-
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <h3 className="font-bold">طرق الدفع</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">اختر طريقة واحدة أو قسّم المبلغ على أكثر من طريقة</p>
-              </div>
-              <Button size="sm" variant="outline" onClick={addPayment} className="gap-1" disabled={total <= 0}>
-                <Plus className="w-3 h-3" /> إضافة دفعة
-              </Button>
-            </div>
-
-            {payments.length === 0 ? (
-              <div className="text-xs text-muted-foreground p-4 rounded-lg bg-surface-2 text-center border border-dashed border-border">
-                💵 الافتراضي: المبلغ كله نقداً.<br/>
-                اضغط <b>«إضافة دفعة»</b> لاختيار طريقة أخرى أو لتقسيم المبلغ.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {payments.map((p, idx) => (
-                  <div key={idx} className="p-3 rounded-lg border border-border bg-surface-1 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-muted-foreground">دفعة #{idx + 1}</span>
-                      <Button variant="ghost" size="sm" onClick={() => removePayment(idx)} title="حذف الدفعة">
-                        <X className="w-3 h-3" />
-                      </Button>
+            {pickTab === "catalog" && catalogSearch && (
+              <div className="mt-1 rounded-lg border border-border max-h-72 overflow-y-auto divide-y divide-border">
+                {filteredCatalog.length === 0 ? (
+                  <div className="p-4 text-center text-muted-foreground text-sm">لا توجد نتائج في القائمة</div>
+                ) : filteredCatalog.map((c: any) => (
+                  <div key={c.id} className="flex items-center gap-3 px-3 py-2">
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-semibold truncate">{c.product_name}</div>
+                      <div className="text-[11px] text-muted-foreground truncate">{c.supplier_name}{c.model_code ? ` · ${c.model_code}` : ""}</div>
                     </div>
-
-                    {/* Method chips — clearer than dropdown */}
-                    <div>
-                      <Label className="text-xs mb-1.5 block">طريقة الدفع</Label>
-                      <div className="flex flex-wrap gap-1.5">
-                        {methodOptions.map((m) => (
-                          <button
-                            key={m.value}
-                            type="button"
-                            onClick={() => updatePayment(idx, { payment_method: m.value })}
-                            className={`px-2.5 py-1.5 rounded-md text-xs border transition-all ${
-                              p.payment_method === m.value
-                                ? "bg-primary text-primary-foreground border-primary font-bold shadow-sm"
-                                : "bg-background hover:bg-muted border-border"
-                            }`}
-                          >
-                            {m.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <Label className="text-xs mb-1.5 block">المبلغ</Label>
-                      <Input
-                        type="number" min="0" step="0.01" placeholder="0.00"
-                        data-pay-amount={idx}
-                        value={p.amount || ""}
-                        onChange={(e) => updatePayment(idx, { amount: parseFloat(e.target.value) || 0 })}
-                      />
-                    </div>
-
-                    {p.payment_method !== "cash" && (
-                      <div className="space-y-2 p-2.5 rounded-md bg-muted/40 border border-border/60">
-                        <div>
-                          <Label className="text-xs mb-1 block">رقم العملية / المرجع (اختياري)</Label>
-                          <Input
-                            placeholder="رقم التحويل أو الإيصال"
-                            value={p.reference_number}
-                            onChange={(e) => updatePayment(idx, { reference_number: e.target.value })}
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-xs mb-1 block">رقم الحساب / التليفون المُحوَّل <b>منه</b> *</Label>
-                          <Input
-                            dir="ltr" className="text-right"
-                            placeholder={customerLastFromAccount || "حساب العميل المُرسِل"}
-                            value={p.transfer_from_account}
-                            onChange={(e) => updatePayment(idx, { transfer_from_account: e.target.value })}
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-xs mb-1 block">حسابنا الذي الأموال وصلت <b>عليه</b> *</Label>
-                          <VesselAccountSelect method={p.payment_method} value={p.transfer_to_account}
-                                               onChange={(v) => updatePayment(idx, { transfer_to_account: v })}
-                                               placeholder={defaultBankAccount || "حسابنا الذي وصل عليه"} />
-                        </div>
-                        <PaymentProofInput compact files={p.proof_files} onChange={(f) => updatePayment(idx, { proof_files: f })} />
-                        <FeeField compact method={p.payment_method} amount={Number(p.amount) || 0} mode={p.fee_mode} value={p.fee_value}
-                          direction="in" vesselLabel={methodOptions.find((o) => o.value === p.payment_method)?.label ?? payMethodLabel(p.payment_method)}
-                          onChange={(m, v) => updatePayment(idx, { fee_mode: m, fee_value: v })}
-                          onCustomer={p.fee_on_customer} onCustomerChange={(v) => updatePayment(idx, { fee_on_customer: v })} />
-                      </div>
-                    )}
-
-                    <div>
-                      <Label className="text-xs mb-1 block">
-                        الموظف الذي استلم الأموال
-                        <span className="text-muted-foreground font-normal mr-1">(تلقائي: صاحب الحساب الذي طالع منه الفاتورة)</span>
-                      </Label>
-                      <Input value={profile?.name ?? ""} readOnly disabled data-testid="received-by" />
-                    </div>
+                    <span className="text-sm font-bold tabular-nums whitespace-nowrap">{formatEGP(c.display_price)}</span>
+                    <Button size="sm" variant="outline" className="h-7 gap-1" onClick={() => setPreOrderItem(c)}><BookmarkPlus className="w-3 h-3" /> حجز</Button>
                   </div>
                 ))}
-                <div className={`text-xs flex justify-between p-2 rounded ${paymentsValid ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}>
-                  <span>مجموع الدفعات</span>
-                  <span className="font-bold">{formatEGP(paymentsSum)} / {formatEGP(total)}</span>
-                </div>
-                {companyFeeTotal > 0 && (
-                  <div className="text-xs flex justify-between p-2 rounded bg-destructive/10 text-destructive">
-                    <span>عمولات تتحملها الشركة</span>
-                    <span className="font-bold">- {formatEGP(companyFeeTotal)}</span>
-                  </div>
-                )}
               </div>
             )}
-          </div>
 
+            {/* the lines */}
+            {items.length === 0 ? (
+              <div className="mt-3 p-6 text-center text-muted-foreground text-sm border border-dashed border-border rounded-lg">
+                <Package className="w-8 h-8 mx-auto mb-1 opacity-40" /> ابحث عن منتج لإضافته للفاتورة
+              </div>
+            ) : (<>
+              <div className="hidden md:block mt-3 overflow-x-auto rounded-lg border border-border">
+                <table className="w-full text-sm table-fixed border-collapse" data-no-resize data-testid="sale-lines-table">
+                  <colgroup>
+                    <col className="w-9" /><col /><col className="w-16" /><col className="w-24" /><col className="w-28" />
+                    <col className="w-32" />{showCost && <col className="w-24" />}<col className="w-28" /><col className="w-10" />
+                  </colgroup>
+                  <thead><tr className="bg-muted/60 text-xs text-muted-foreground">
+                    <th className="p-2 text-right font-medium">#</th>
+                    <th className="p-2 text-right font-medium">الصنف</th>
+                    <th className="p-2 font-medium">المتاح</th>
+                    <th className="p-2 font-medium">الكمية</th>
+                    <th className="p-2 font-medium">السعر</th>
+                    <th className="p-2 font-medium">خصم السطر</th>
+                    {showCost && <th className="p-2 font-medium">الربح</th>}
+                    <th className="p-2 font-medium">الإجمالي</th>
+                    <th />
+                  </tr></thead>
+                  <tbody>
+                    {items.map((i, n) => {
+                      const k = itemKey(i);
+                      const lineTotal = Math.max(0, i.quantity * i.selling_price - i.line_discount);
+                      const effUnit = lineTotal / Math.max(1, i.quantity);
+                      const isLoss = i.cost_price > 0 && effUnit < i.cost_price;
+                      const lineProfit = (i.selling_price - i.cost_price) * i.quantity - i.line_discount;
+                      const avail = availability[i.product_id] ?? Number(products.find((p: any) => p.id === i.product_id)?.quantity ?? 0);
+                      const r = reservations[i.product_id];
+                      const msLeft = r ? new Date(r.expires_at).getTime() - nowTick : null;
+                      return (
+                        <tr key={k} onFocusCapture={() => { setSelectedKey(k); lastKeyRef.current = k; }} onClick={() => setSelectedKey(k)}
+                          className={`border-t border-border align-middle ${isLoss ? "bg-destructive/5" : ""} ${selKey === k ? "outline outline-1 -outline-offset-1 outline-primary/60" : ""}`}>
+                          <td className="p-2 text-muted-foreground tabular-nums">{n + 1}</td>
+                          <td className="p-2 min-w-0">
+                            <div className="font-semibold leading-snug line-clamp-2 [overflow-wrap:anywhere]" title={i.product_name}>{i.product_name}</div>
+                            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                              {i.color && <ColorChip name={i.color} />}
+                              {showCost && <span>شراء {formatEGP(i.cost_price)}</span>}
+                              {msLeft != null && msLeft <= 0 && <span className="text-destructive">انتهى الحجز — أعد إضافة الصنف</span>}
+                              {msLeft != null && msLeft > 0 && msLeft <= 5 * 60000 && <span className="text-warning">الحجز ينتهي خلال {Math.ceil(msLeft / 60000)} د</span>}
+                            </div>
+                          </td>
+                          <td className={`p-2 text-center tabular-nums ${avail <= 0 ? "text-destructive" : ""}`}>{avail}</td>
+                          <td className="p-1.5">
+                            <LineNumberInput label={`كمية ${i.product_name}`} integer min={1} value={i.quantity} dataKey={{ "data-line-qty": k }}
+                              onCommit={(q) => updateQty(k, q)} onEnter={() => focusLine(k, "price")} onEscape={() => cancelPending(k)}
+                              onUp={() => focusLine(prevLineKey(k), "qty")} />
+                            <PackStepper qty={i.quantity} product={products.find((p: any) => p.id === i.product_id)} onChange={(q) => updateQty(k, q)}
+                              piecePrice={i.selling_price}
+                              onApplyDiscount={(d) => setItems(items.map((x) => itemKey(x) === k ? { ...x, discount_mode: "amount", discount_input: d, line_discount: Math.min(d, x.quantity * x.selling_price) } : x))} />
+                          </td>
+                          <td className="p-1.5">
+                            <LineNumberInput label={`سعر ${i.product_name}`} step="0.01" value={i.selling_price} dataKey={{ "data-line-price": k }}
+                              onCommit={(v) => updatePrice(k, v)} onEnter={backToSearch} onEscape={() => cancelPending(k)}
+                              onUp={() => focusLine(prevLineKey(k), "price")} />
+                          </td>
+                          <td className="p-1.5">
+                            <div className="flex items-center gap-1">
+                              <Input type="number" min="0" step="0.01" value={i.discount_input || ""} placeholder="0"
+                                onChange={(e) => setDiscountInput(k, parseFloat(e.target.value) || 0)} className="h-8 px-1 text-center tabular-nums" aria-label={`خصم ${i.product_name}`} />
+                              <AmountModeSwitch mode={i.discount_mode} onChange={(m) => setDiscountMode(k, m)} />
+                            </div>
+                          </td>
+                          {showCost && <td className={`p-2 text-center tabular-nums font-semibold ${lineProfit >= 0 ? "text-success" : "text-destructive"}`}>{formatEGP(lineProfit)}</td>}
+                          <td className="p-2 text-center font-bold tabular-nums">{formatEGP(lineTotal)}</td>
+                          <td className="p-1 text-center">
+                            <button type="button" onClick={() => updateQty(k, 0)} className="p-1 text-destructive" aria-label={`حذف ${i.product_name}`} title="حذف السطر (F8)"><Trash2 className="w-4 h-4" /></button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
 
-          {/* Credit / installments — auto-active when payments < total */}
-          <div className="card-elevated p-5">
-            <div className="flex items-center gap-3">
-              <Checkbox
-                id="credit-mode"
-                checked={creditMode}
-                onCheckedChange={(v) => setCreditMode(!!v)}
-                className="w-5 h-5"
-              />
-              <Label htmlFor="credit-mode" className="font-bold text-base cursor-pointer">
-                بيع بالآجل (تسجيل المتبقي كمديونية)
-              </Label>
-              {creditRemaining > 0 && !creditMode && (
-                <span className="text-xs text-warning mr-2">— مُفعّل تلقائياً (يوجد متبقي)</span>
-              )}
+              {/* phone: one card per line */}
+              <div className="md:hidden mt-3 divide-y divide-border rounded-lg border border-border">
+                {items.map((i) => {
+                  const k = itemKey(i);
+                  const lineTotal = Math.max(0, i.quantity * i.selling_price - i.line_discount);
+                  const open = expandedKey === k;
+                  return (
+                    <div key={`m-${k}`} className="p-3">
+                      <button type="button" className="w-full flex items-start gap-2 text-right" onClick={() => setExpandedKey(open ? null : k)}>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-semibold leading-snug break-words">{i.product_name}</div>
+                          <div className="text-xs text-muted-foreground tabular-nums">{i.quantity} × {formatEGP(i.selling_price)}{i.line_discount > 0 ? ` − ${formatEGP(i.line_discount)}` : ""}</div>
+                        </div>
+                        <div className="text-sm font-bold tabular-nums">{formatEGP(lineTotal)}</div>
+                      </button>
+                      {open && (
+                        <div className="mt-2 grid grid-cols-3 gap-2">
+                          <div><div className="text-[11px] text-muted-foreground mb-0.5">الكمية</div>
+                            <div className="flex items-center rounded-md border border-border overflow-hidden">
+                              <button type="button" onClick={() => updateQty(k, Math.max(1, Number(i.quantity || 0) - 1))} className="px-2 py-1.5"><Minus className="w-3.5 h-3.5" /></button>
+                              <span className="flex-1 text-center tabular-nums">{i.quantity}</span>
+                              <button type="button" onClick={() => updateQty(k, Number(i.quantity || 0) + 1)} className="px-2 py-1.5"><Plus className="w-3.5 h-3.5" /></button>
+                            </div>
+                          </div>
+                          <div><div className="text-[11px] text-muted-foreground mb-0.5">السعر</div>
+                            <LineNumberInput label={`سعر ${i.product_name}`} step="0.01" value={i.selling_price} onCommit={(v) => updatePrice(k, v)} />
+                          </div>
+                          <div><div className="text-[11px] text-muted-foreground mb-0.5">خصم</div>
+                            <Input type="number" min="0" step="0.01" value={i.discount_input || ""} onChange={(e) => setDiscountInput(k, parseFloat(e.target.value) || 0)} className="h-8 text-center" />
+                          </div>
+                          <button type="button" onClick={() => updateQty(k, 0)} className="col-span-3 text-xs text-destructive inline-flex items-center gap-1"><Trash2 className="w-3.5 h-3.5" /> حذف الصنف</button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-1 text-[11px] text-muted-foreground">{items.length} صنف — إجمالي الكمية {items.reduce((s, i) => s + Number(i.quantity || 0), 0)}</div>
+            </>)}
+          </Panel>
+
+          {/* ============ الملاحظات ============ */}
+          <Panel testId="sale-notes">
+            <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <div>
+                <FieldLabel>ملاحظات الفاتورة (تظهر في المطبوع)</FieldLabel>
+                <Textarea value={invoiceNotes} onChange={(e) => setInvoiceNotes(e.target.value)} placeholder="أي ملاحظات..."
+                  rows={1} maxLength={300} className="text-sm resize-none min-h-9" />
+              </div>
+              <div><FieldLabel>المستلم</FieldLabel><LockedRecipientInput value={recipientName} className="" /></div>
             </div>
-            {isCredit && (
-              <div className="mt-4 space-y-4">
-                <div className="text-sm flex justify-between items-center p-3 rounded-lg bg-warning/10 border border-warning/30">
-                  <span className="font-medium">المتبقي كآجل:</span>
-                  <b className="text-warning text-base">{formatEGP(creditRemaining)}</b>
-                </div>
-                {/* no instalment schedules (owner 2026-11-14): the rest stays on his account */}
+          </Panel>
+        </>}
+
+        aside={<>
+          <SumSection n={1} title="الحساب">
+            <SumRow label="مجموع الأصناف" value={formatEGP(subtotal)} />
+            <SumRow label={<>الخصم <span dir="ltr" className="text-[10px] text-muted-foreground">(F7)</span></>}
+              control={<AmountModeSwitch mode={invoiceDiscountMode} onChange={setInvoiceDiscountMode} />}
+              value={<Input id="invoice-discount" type="number" min={0} step="0.01" value={invoiceDiscountInput || ""} placeholder="0"
+                onChange={(e) => setInvoiceDiscountInput(Math.max(0, Number(e.target.value) || 0))}
+                className="h-8 text-left tabular-nums" disabled={items.length === 0} aria-label="خصم الفاتورة" />} />
+            {invoiceDiscount > 0 && <SumRow label="بعد الخصم" value={formatEGP(subtotalAfterInvoiceDiscount)} valueClass="text-muted-foreground" />}
+            <SumRow className="rounded-md bg-primary/5 px-2"
+              label={<label className="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked={vatEnabled} onChange={(e) => setVatEnabled(e.target.checked)} className="w-4 h-4" /> القيمة المضافة</label>}
+              control={vatEnabled ? <span className="inline-flex items-center gap-0.5"><Input type="number" min={0} max={100} step="0.01" value={vatRate}
+                onChange={(e) => setVatRate(Number(e.target.value) || 0)} className="h-7 w-14 px-1 text-center" aria-label="نسبة الضريبة" />%</span> : null}
+              value={formatEGP(vatEnabled ? vatAmount : 0)} />
+            {showCost && items.length > 0 && (
+              <div className="mt-1 pt-1 border-t border-dashed border-border">
+                <PermPart page="sales" part="cost_total"><SumRow label="إجمالي التكلفة" value={formatEGP(totalCost)} valueClass="text-muted-foreground" /></PermPart>
+                <PermPart page="sales" part="net_profit"><SumRow label="صافي الربح" value={canViewNetProfit ? formatEGP(totalProfit) : NET_PROFIT_MASK}
+                  valueClass={!canViewNetProfit ? "text-muted-foreground" : totalProfit >= 0 ? "text-success font-bold" : "text-destructive font-bold"} /></PermPart>
+                <PermPart page="sales" part="profit_pct"><SumRow label="نسبة الربح" value={canViewNetProfit ? `${profitPct.toFixed(2)}%` : "---"}
+                  valueClass={!canViewNetProfit ? "text-muted-foreground" : totalProfit >= 0 ? "text-success" : "text-destructive"} /></PermPart>
               </div>
             )}
-          </div>
+          </SumSection>
 
+          <TotalBand tone="green" label="الإجمالي" value={total} testId="sale-total" />
 
-
-          {/* Live discount bar */}
           {items.length > 0 && (
-            <PermPart page="sales" part="discount_bar"><div className={`card-elevated p-4 border-2 ${overLimit ? "border-destructive bg-destructive/5" : "border-success/40 bg-success/5"}`}>
-              <div className="space-y-1.5 text-sm">
-                <div className="flex justify-between"><span className="text-muted-foreground">إجمالي قبل الخصم</span><span className="font-bold">{formatEGP(totalBeforeDiscount)}</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">إجمالي الخصم</span><span className="font-bold">{formatEGP(totalDiscountAmount)}</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">نسبة الخصم الفعلية</span><span className={`font-bold ${overLimit ? "text-destructive" : "text-success"}`}>{effectiveDiscountPct.toFixed(2)}%</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">الحد المسموح للفرع</span><span className="font-bold">{Number(allowedPct).toFixed(2)}%</span></div>
-                <div className={`flex justify-between pt-1.5 border-t ${overLimit ? "border-destructive/30 text-destructive" : "border-success/30 text-success"}`}>
-                  <span className="font-bold">الحالة</span>
-                  <span className="font-bold">
-                    {overLimit
-                      ? `⚠️ تجاوزت الحد المسموح بـ ${(effectiveDiscountPct - allowedPct).toFixed(2)}%`
-                      : "✅ ضمن الحد المسموح"}
-                  </span>
-                </div>
-              </div>
+            <PermPart page="sales" part="discount_bar"><div className={`rounded-xl border p-2.5 text-xs space-y-1 ${overLimit ? "border-destructive bg-destructive/5" : "border-success/40 bg-success/5"}`}>
+              <div className="flex justify-between"><span className="text-muted-foreground">نسبة الخصم الفعلية</span><span className={`font-bold ${overLimit ? "text-destructive" : "text-success"}`}>{effectiveDiscountPct.toFixed(2)}%</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">الحد المسموح للفرع</span><span className="font-bold">{Number(allowedPct).toFixed(2)}%</span></div>
+              {overLimit && <div className="font-bold text-destructive">تجاوزت الحد المسموح بـ {(effectiveDiscountPct - allowedPct).toFixed(2)}%</div>}
             </div></PermPart>
           )}
 
           {overLimit && isCashierOnly && !bannerDismissed && !resumeDraft && (
-            <div className="card-elevated p-4 border-2 border-destructive bg-destructive/5 space-y-3">
-              <div className="flex items-start gap-2 text-destructive">
-                <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
-                <div className="text-sm font-bold">
-                  نسبة الخصم الكلية {effectiveDiscountPct.toFixed(1)}% تتجاوز الحد المسموح {Number(allowedPct).toFixed(1)}%
-                  <div className="font-normal text-xs mt-1">يرجى تعديل الخصم أو طلب موافقة المدير</div>
-                </div>
+            <div className="rounded-xl p-3 border-2 border-destructive bg-destructive/5 space-y-2">
+              <div className="flex items-start gap-2 text-destructive text-sm font-bold">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                نسبة الخصم {effectiveDiscountPct.toFixed(1)}% تتجاوز الحد المسموح {Number(allowedPct).toFixed(1)}% — عدّل الخصم أو اطلب موافقة المدير
               </div>
               <div className="flex gap-2">
-                <Button variant="outline" className="flex-1" onClick={() => setBannerDismissed(true)}>تعديل الخصم</Button>
-                <Button variant="destructive" className="flex-1" disabled={requestingApproval} onClick={sendDiscountApprovalRequest}>
+                <Button variant="outline" size="sm" className="flex-1" onClick={() => setBannerDismissed(true)}>تعديل الخصم</Button>
+                <Button variant="destructive" size="sm" className="flex-1" disabled={requestingApproval} onClick={sendDiscountApprovalRequest}>
                   {requestingApproval ? <Loader2 className="w-4 h-4 animate-spin" /> : "طلب موافقة"}
                 </Button>
               </div>
             </div>
           )}
 
-          </div>
+          {lossItems.length > 0 && (
+            <div data-testid="below-cost-box" className={`p-3 rounded-xl text-xs ${hasLoss ? "bg-destructive/10 border border-destructive/30 text-destructive" : "bg-warning/10 border border-warning/40 text-warning"}`}>
+              <div className="flex items-center gap-2 font-bold mb-1">
+                <AlertTriangle className="w-4 h-4" /> {hasLoss ? "لا يمكن إصدار الفاتورة" : "بيع بأقل من سعر الشراء"}
+              </div>
+              <div>بأقل من سعر الشراء: {lossItems.map((i) => i.product_name).join("، ")}</div>
+              <div className="mt-1">{hasLoss
+                ? "عدّل السعر أو خفّض الخصم — البيع بأقل من سعر الشراء محتاج صلاحية يفتحها المالك."
+                : "مسموحلك — والمالك سيصله إشعار بهذه الفاتورة."}</div>
+            </div>
           )}
-        </div>
 
-        {/* ============ SECTION 4: الفاتورة ============ */}
-        <div className="card-elevated overflow-hidden">
-          <button
-            type="button"
-            onClick={() => toggleSection("summary")}
-            className="w-full flex items-center gap-3 px-6 py-4 bg-gradient-to-l from-indigo-500/10 via-indigo-400/5 to-transparent border-b border-border hover:brightness-105 transition-all"
-          >
-            <div className="w-10 h-10 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/30 shrink-0">
-              <FileText className="w-5 h-5" />
-            </div>
-            <div className="flex-1 text-center text-xl font-extrabold text-indigo-700 dark:text-indigo-300 tracking-tight">
-              الفاتورة والإجمالي
-            </div>
-            <div className="w-10 h-10 rounded-lg bg-indigo-500/10 flex items-center justify-center shrink-0">
-              {openSections.summary ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-            </div>
-          </button>
-          {openSections.summary && (
-          <div className="p-4">
-
-          <div className="card-elevated p-5">
-
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">إجمالي الأصناف</span><span className="font-bold">{formatEGP(subtotal)}</span></div>
-
-              {/* Invoice-level discount */}
-              <div className="mt-2 p-2.5 rounded-lg bg-surface-2 border border-dashed border-border space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-xs">خصم إجمالي الفاتورة</span>
-                  <div className="inline-flex rounded-md border border-border overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => setInvoiceDiscountMode("amount")}
-                      className={`px-2 py-0.5 text-[10px] ${invoiceDiscountMode === "amount" ? "bg-primary text-primary-foreground" : "bg-background"}`}
-                    >ج.م</button>
-                    <button
-                      type="button"
-                      onClick={() => setInvoiceDiscountMode("percent")}
-                      className={`px-2 py-0.5 text-[10px] border-r border-border ${invoiceDiscountMode === "percent" ? "bg-primary text-primary-foreground" : "bg-background"}`}
-                    >%</button>
+          <PaymentVessels title="الدفع (يدخل إلينا)" options={payOptions}
+            rows={payments.map((p) => ({ method: p.payment_method, amount: Number(p.amount) || 0 }))} total={total}
+            creditActive={creditMode || payments.length === 0} creditHint="المبلغ كله على حساب العميل — لازم تختار العميل"
+            onPick={pickMethod} onCredit={pickCredit}
+            onAmount={(idx, v) => { payTouchedRef.current = true; updatePayment(idx, { amount: v, follow: false }); }}
+            onRemove={(idx) => { payTouchedRef.current = true; removePayment(idx); }}
+            onAddRow={addPayRow}
+            rowNote={(idx) => {
+              const b = wallets?.[payments[idx]?.payment_method];
+              return b != null ? <div className="text-[11px] text-muted-foreground tabular-nums">رصيد {formatEGP(b)}</div> : null;
+            }}
+            details={(idx) => {
+              const p = payments[idx];
+              if (!p || p.payment_method === "cash") return null;
+              return (
+                <div className="mt-1.5 grid grid-cols-2 gap-1.5 rounded-md bg-muted/40 p-2">
+                  <div className="col-span-2"><FieldLabel>حسابنا اللي وصلت عليه *</FieldLabel>
+                    <VesselAccountSelect method={p.payment_method} value={p.transfer_to_account} className="h-8"
+                      onChange={(v) => updatePayment(idx, { transfer_to_account: v })} placeholder={defaultBankAccount || "حسابنا الذي وصل عليه"} /></div>
+                  <div><FieldLabel>المحوَّل منه *</FieldLabel>
+                    <Input dir="ltr" className="h-8 text-right" placeholder={customerLastFromAccount || "حساب العميل"} value={p.transfer_from_account}
+                      onChange={(e) => updatePayment(idx, { transfer_from_account: e.target.value })} /></div>
+                  <div><FieldLabel>رقم العملية</FieldLabel>
+                    <Input className="h-8" placeholder="اختياري" value={p.reference_number} onChange={(e) => updatePayment(idx, { reference_number: e.target.value })} /></div>
+                  <div className="col-span-2"><PaymentProofInput compact files={p.proof_files} onChange={(f) => updatePayment(idx, { proof_files: f })} /></div>
+                  <div className="col-span-2">
+                    <FeeField compact method={p.payment_method} amount={Number(p.amount) || 0} mode={p.fee_mode} value={p.fee_value}
+                      direction="in" vesselLabel={methodOptions.find((o) => o.value === p.payment_method)?.label ?? payMethodLabel(p.payment_method)}
+                      onChange={(m, v) => updatePayment(idx, { fee_mode: m, fee_value: v })}
+                      onCustomer={p.fee_on_customer} onCustomerChange={(v) => updatePayment(idx, { fee_on_customer: v })} />
                   </div>
                 </div>
-                <Input
-                  type="number" min={0} step="0.01"
-                  value={invoiceDiscountInput || ""}
-                  onChange={(e) => setInvoiceDiscountInput(Math.max(0, Number(e.target.value) || 0))}
-                  placeholder={invoiceDiscountMode === "amount" ? "قيمة الخصم بالجنيه" : "نسبة الخصم %"}
-                  className="h-8 text-sm"
-                  disabled={items.length === 0}
-                />
-                {invoiceDiscount > 0 && (
-                  <div className="flex justify-between text-xs">
-                    <span className="text-muted-foreground">قيمة الخصم</span>
-                    <span className="font-bold text-destructive">- {formatEGP(invoiceDiscount)}</span>
-                  </div>
-                )}
-              </div>
-
-              {invoiceDiscount > 0 && (
-                <div className="flex justify-between"><span className="text-muted-foreground">بعد الخصم</span><span className="font-bold">{formatEGP(subtotalAfterInvoiceDiscount)}</span></div>
-              )}
-
-
-              {/* VAT toggle (optional, editable rate) */}
-              <div className="mt-2 p-2.5 rounded-lg bg-surface-2 border border-dashed border-border space-y-2">
-                <label className="flex items-center justify-between gap-2 cursor-pointer">
-                  <span className="font-bold text-xs">إضافة ضريبة القيمة المضافة</span>
-                  <input type="checkbox" checked={vatEnabled} onChange={(e) => setVatEnabled(e.target.checked)} className="w-4 h-4" />
-                </label>
-                {vatEnabled && (
-                  <>
-                    <div className="flex items-center gap-2">
-                      <Label className="text-xs whitespace-nowrap">النسبة %</Label>
-                      <Input
-                        type="number" min={0} max={100} step="0.01"
-                        value={vatRate}
-                        onChange={(e) => setVatRate(Number(e.target.value) || 0)}
-                        className="h-8 text-sm"
-                      />
-                    </div>
-                    <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">قيمة الضريبة</span>
-                      <span className="font-bold">{formatEGP(vatAmount)}</span>
-                    </div>
-                  </>
-                )}
-            </div>
-
-<div className="mt-3 space-y-1"><Label className="text-xs font-bold">المستلم</Label><LockedRecipientInput value={recipientName} className="" /></div>
-            <div className="mt-3 space-y-1">
-              <Label className="text-xs font-bold">ملاحظات (تظهر في الفاتورة المطبوعة)</Label>
-              <Textarea
-                value={invoiceNotes}
-                onChange={(e) => setInvoiceNotes(e.target.value)}
-                placeholder="مثال: تسليم يوم الأحد — يشمل ضمان شهر"
-                rows={2}
-                maxLength={300}
-                className="text-sm resize-none"
-              />
-            </div>
-
-
-              <div className="border-t border-border pt-3 flex justify-between text-base"><span className="font-bold">الإجمالي النهائي</span><span className={`${overLimit && isCashierOnly ? "text-destructive" : "text-primary"} font-extrabold text-xl`}>{formatEGP(total)}</span></div>
-              {showCost && items.length > 0 && (
-                <div className="mt-3 pt-3 border-t border-dashed border-border space-y-1">
-                  <PermPart page="sales" part="cost_total"><div className="flex justify-between text-xs"><span className="text-muted-foreground">إجمالي التكلفة</span><span>{formatEGP(totalCost)}</span></div></PermPart>
-                  <PermPart page="sales" part="net_profit"><div className="flex justify-between"><span className="font-bold">💰 صافي الربح</span><span className={!canViewNetProfit ? "text-muted-foreground font-extrabold" : totalProfit >= 0 ? "text-success font-extrabold" : "text-destructive font-extrabold"}>{canViewNetProfit ? formatEGP(totalProfit) : NET_PROFIT_MASK}</span></div></PermPart>
-                  <PermPart page="sales" part="profit_pct"><div className="flex justify-between text-xs"><span className="text-muted-foreground">نسبة الربح</span><span className={!canViewNetProfit ? "text-muted-foreground font-bold" : totalProfit >= 0 ? "text-success font-bold" : "text-destructive font-bold"}>{canViewNetProfit ? `${profitPct.toFixed(2)}%` : "---"}</span></div></PermPart>
-                </div>
-              )}
-            </div>
-
-            {lossItems.length > 0 && (
-              <div data-testid="below-cost-box" className={`mt-3 p-3 rounded-lg text-xs ${hasLoss ? "bg-destructive/10 border border-destructive/30 text-destructive" : "bg-warning/10 border border-warning/40 text-warning"}`}>
-                <div className="flex items-center gap-2 font-bold mb-1">
-                  <AlertTriangle className="w-4 h-4" /> {hasLoss ? "لا يمكن إصدار الفاتورة" : "بيع بأقل من سعر الشراء"}
-                </div>
-                <div>المنتجات التالية يتم بيعها بأقل من سعر الشراء:</div>
-                <ul className="mt-1 list-disc list-inside">
-                  {lossItems.map((i) => <li key={i.product_id}>{i.product_name}</li>)}
-                </ul>
-                <div className="mt-1">{hasLoss
-                  ? "عدّل السعر أو خفّض الخصم — البيع بأقل من سعر الشراء محتاج صلاحية يفتحها المالك."
-                  : "مسموحلك — والمالك سيصله إشعار بهذه الفاتورة."}</div>
-              </div>
-            )}
-
-            <Button
-              className="w-full mt-4 h-14 btn-gradient text-base font-extrabold shadow-lg shadow-primary/20 hover:scale-[1.01] active:scale-[0.98] transition-transform"
-              disabled={busy || !items.length || hasLoss || !paymentsValid || (overLimit && isCashierOnly)}
-              onClick={() => { printAfterSaveRef.current = false; submit(); }}
-              title="Ctrl+S حفظ — Ctrl+P حفظ وطباعة"
-            >
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Printer className="w-4 h-4 ml-2" /> إنشاء وطباعة</>}
-            </Button>
-          </div>
-
-          </div>
+              );
+            }} />
+          {restAfterPay > 0 && items.length > 0 && !customerId && (
+            <div className="rounded-md bg-warning/10 text-warning text-xs p-2">الباقي {formatEGP(restAfterPay)} آجل — اختر العميل (F4) أو اختر وعاء للدفع.</div>
           )}
-        </div>
-      </div>
+          {companyFeeTotal > 0 && (
+            <div className="text-xs flex justify-between p-2 rounded-md bg-destructive/10 text-destructive">
+              <span>عمولات تتحملها الشركة</span><span className="font-bold">- {formatEGP(companyFeeTotal)}</span>
+            </div>
+          )}
+          {payments.length > 0 && <div className="text-[11px] text-muted-foreground px-1" data-testid="received-by">استلم الفلوس: {profile?.name ?? ""}</div>}
 
+          <SaveButtons tone="green" busy={busy} disabled={!canSubmit}
+            onSave={() => saveAs("open")} onSaveNew={() => saveAs("new")} onPrint={() => saveAs("print")}
+            onExcel={exportLines} onPdf={() => saveAs("pdf")} onNew={newInvoice} />
+        </>} />
 
+      <MobileTotalBar total={total} onSave={() => saveAs("open")} busy={busy} disabled={!canSubmit} />
 
       <PreOrderDialog
         open={!!preOrderItem}

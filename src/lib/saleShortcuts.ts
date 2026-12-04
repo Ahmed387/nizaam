@@ -3,23 +3,29 @@
 // sale screen) show `SALE_SHORTCUTS` — so what is taught is exactly what works.
 
 export type SaleAction =
-  | "search" | "customer" | "payment" | "save" | "save_print" | "qty_up" | "qty_down" | "remove_last" | "help";
+  | "search" | "customer" | "payment" | "save" | "save_print" | "save_new" | "qty_up" | "qty_down" | "remove_last" | "help"
+  | "qty" | "price" | "discount" | "remove_line";
 
 export type ShortcutInfo = { keys: string[]; action: SaleAction | "pick" | "close" | "global"; title: string; how: string };
 
 export const SALE_SHORTCUTS: ShortcutInfo[] = [
   { keys: ["F2", "/"], action: "search", title: "البحث عن صنف",
-    how: "يودّيك لخانة البحث من أي مكان في الشاشة. اكتب جزء من الاسم أو الكود." },
+    how: "يودّيك لخانة البحث من أي مكان في الشاشة. اكتب جزءاً من الاسم أو الكود." },
   { keys: ["↓", "↑", "Enter"], action: "pick", title: "اختيار صنف من النتائج",
-    how: "تنقل الأسهم بين النتائج (المختار عليه إطار). يضيفه Enter إلى الفاتورة ويفرغ البحث لتكتب الصنف التالي. وإذا كتبت الكود كاملاً أو مسحت الباركود فيضيفه Enter مباشرة." },
+    how: "تتنقل الأسهم بين النتائج. Enter يضيف الصنف وينقلك لخانة الكمية، ثم Enter للسعر، ثم Enter يرجعك للبحث للصنف التالي." },
+  { keys: ["F3"], action: "qty", title: "الكمية", how: "يودّيك لكمية السطر المحدد (آخر سطر لو لم تحدد سطراً)." },
+  { keys: ["F6"], action: "price", title: "السعر", how: "يودّيك لسعر السطر المحدد." },
+  { keys: ["F7"], action: "discount", title: "الخصم", how: "يودّيك لخانة خصم الفاتورة في الملخص." },
+  { keys: ["F8"], action: "remove_line", title: "حذف السطر المحدد", how: "يحذف السطر المحدد (أو آخر سطر) من الفاتورة." },
+  { keys: ["↑"], action: "pick", title: "تعديل سطر سابق", how: "وخانة البحث فارغة: السهم لأعلى يفتح كمية آخر سطر لتعدّلها." },
   { keys: ["+"], action: "qty_up", title: "زوّد الكمية", how: "يزيد كمية آخر صنف أُضيف قطعةً واحدة. يعمل وخانة البحث فارغة، أو والمؤشر خارج أي خانة." },
   { keys: ["-"], action: "qty_down", title: "قلّل الكمية", how: "يقلّل كمية آخر صنف قطعة (أقل شيء 1)." },
   { keys: ["Delete"], action: "remove_last", title: "شيل آخر صنف", how: "يزيل آخر صنف تمت إضافته من الفاتورة." },
   { keys: ["F4"], action: "customer", title: "اختيار العميل", how: "يفتح قائمة العملاء واكتب الاسم أو التليفون، الأسهم وEnter للاختيار." },
-  { keys: ["F8"], action: "payment", title: "طرق الدفع", how: "يفتح دفعة لو لا يوجد ويودّيك لخانة المبلغ. من غير دفعة الفاتورة كلها نقداً." },
-  { keys: ["Ctrl+S", "F9"], action: "save", title: "حفظ الفاتورة", how: "مثل زر «إنشاء» تماماً، بالشروط والأسئلة نفسها، ثم تُفتح الفاتورة." },
-  { keys: ["Ctrl+P", "F10"], action: "save_print", title: "حفظ وطباعة", how: "يحفظ وبعدين يطبع إيصال 80 مم تلقائياً." },
-  { keys: ["Esc"], action: "close", title: "إغلاق / مسح البحث", how: "يغلق أي نافذة مفتوحة. في خانة البحث: أول مرة يفرّغها، وفي المرة الثانية يُخرجك منها لكي تعمل + و − و Delete." },
+  { keys: ["Ctrl+S", "F9"], action: "save", title: "حفظ الفاتورة", how: "يحفظ وتبقى الفاتورة أمامك لتطبعها أو تراجعها." },
+  { keys: ["F10"], action: "save_new", title: "حفظ وجديد", how: "يحفظ ثم يفتح فاتورة فارغة فوراً للعميل التالي." },
+  { keys: ["Ctrl+P"], action: "save_print", title: "حفظ وطباعة", how: "يحفظ وبعدين يطبع إيصال 80 مم تلقائياً." },
+  { keys: ["Esc"], action: "close", title: "إلغاء الصنف الحالي", how: "في الكمية أو السعر: يلغي الصنف اللي بتضيفه ويرجعك للبحث. في البحث: يفرّغه. ويغلق أي نافذة مفتوحة." },
   { keys: ["?"], action: "help", title: "الاختصارات", how: "يفتح هذا الشرح داخل شاشة البيع." },
   { keys: ["Ctrl+K"], action: "global", title: "بحث في النظام كله", how: "من أي صفحة: رقم فاتورة أو اسم عميل أو كود صنف، وEnter يفتحه." },
 ];
@@ -35,10 +41,13 @@ export function saleShortcut(e: KeyLike, typing: boolean): SaleAction | null {
   if (mod) return null;
   switch (e.key) {
     case "F2": return "search";
+    case "F3": return "qty";
     case "F4": return "customer";
-    case "F8": return "payment";
+    case "F6": return "price";
+    case "F7": return "discount";
+    case "F8": return "remove_line";
     case "F9": return "save";
-    case "F10": return "save_print";
+    case "F10": return "save_new";
   }
   if (typing) return null;
   if (e.key === "/") return "search";
