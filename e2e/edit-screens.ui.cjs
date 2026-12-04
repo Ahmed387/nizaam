@@ -176,7 +176,9 @@ async function purchaseInvoice(browser) {
   // each product line is folded (one open at a time): open them one by one and keep every value seen
   const s = await snapshot(page);
   for (const name of ["غسالة تجربة", "ثلاجة تجربة"]) {
-    await page.getByText(name, { exact: true }).last().click().catch(() => {}); await page.waitForTimeout(400);
+    // the new purchase screen (2026-12-04) lists the lines in a table; a click on the name opens that line's details
+    const inTable = page.getByTestId("ship-lines-table").getByText(name, { exact: true });
+    await ((await inTable.count()) ? inTable.first() : page.getByText(name, { exact: true }).last()).click().catch(() => {}); await page.waitForTimeout(400);
     s.inputs.push(...(await snapshot(page)).inputs);
   }
   const L = "تعديل فاتورة شراء";

@@ -41,6 +41,8 @@ export interface PaymentSplit {
   fee_value?: string;
   /** «إيصال التحويل» — uploaded to this payment's voucher after the save */
   proof_files?: File[];
+  /** the purchase screen's automatic row: its amount follows the total until typed (never sent) */
+  follow?: boolean;
 }
 
 export interface PaymentPlanState {
@@ -296,7 +298,7 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
   );
 }
 
-function withFee(s: PaymentSplit): PaymentSplit {
+export function withFee(s: PaymentSplit): PaymentSplit {
   const fee = feeOf(s.method, s.amount, s.fee_mode, s.fee_value);
   return { ...s, fee_amount: fee, fee_type: s.fee_mode === "percent" ? "percentage" : s.fee_mode === "fixed" ? "fixed" : undefined };
 }

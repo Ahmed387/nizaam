@@ -1,3 +1,4 @@
+import { usePdfParam } from "@/hooks/usePdfParam";
 import { useEffect, useState } from "react";
 import { canEditDoc } from "@/lib/docEditAccess";
 import { RestoreCancelledButton } from "@/components/docEdit/RestoreCancelledButton";
@@ -54,6 +55,8 @@ export default function ShipmentView() {
   const [loading, setLoading] = useState(true);
   const [cancelOpen, setCancelOpen] = useState(false);
 
+  // «PDF» from the purchase screen (owner design 2026-12-04): /shipments/:id?pdf=1 downloads the A4 document
+  usePdfParam(!!ship && items.length > 0, `فاتورة شراء ${ship?.shipment_number ?? ""}.pdf`);
   const [docStatus, setDocStatus] = useState<{ paid: number; remaining: number; state: string } | null>(null);
   useEffect(() => {
     if (!ship?.id) { setDocStatus(null); return; }

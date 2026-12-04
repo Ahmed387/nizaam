@@ -1,4 +1,4 @@
-import { exportElementToPdf } from "@/lib/inventoryPdf";
+import { usePdfParam } from "@/hooks/usePdfParam";
 import { packOf, packText } from "@/components/PackUnits";
 import { PermGate } from "@/components/ProtectedRoute";
 import { canEditDoc } from "@/lib/docEditAccess";
@@ -152,21 +152,8 @@ export default function InvoiceView() {
     }, 700);
     return () => clearTimeout(t);
   }, [params, inv, items.length, setParams]);
-  // «PDF» from the sale screen (owner design 2026-12-04): /sales/:id?pdf=1 downloads the A4 invoice as a file once
-  // it is on screen, then drops the flag
-  const pdfDoneRef = useRef(false);
-  useEffect(() => {
-    if (params.get("pdf") !== "1" || pdfDoneRef.current || !inv || !items.length) return;
-    pdfDoneRef.current = true;
-    const t = setTimeout(async () => {
-      const el = document.getElementById("invoice-print-area");
-      try {
-        if (el) await exportElementToPdf(el, { filename: `فاتورة ${inv.invoice_number}.pdf`, sessionId: "" });
-      } catch (e: any) { toast.error(e?.message ?? "تعذر إنشاء ملف PDF"); }
-      const next = new URLSearchParams(params); next.delete("pdf"); setParams(next, { replace: true });
-    }, 900);
-    return () => clearTimeout(t);
-  }, [params, inv, items.length, setParams]);
+  // «PDF» from the sale screen (owner design 2026-12-04): /sales/:id?pdf=1 downloads the A4 invoice
+  usePdfParam(!!inv && items.length > 0, `فاتورة ${inv?.invoice_number ?? ""}.pdf`);
   // came back from the customer's page with a mobile saved (owner 2026-11-19): point at the WhatsApp button
   const loc = useLocation();
   const [waHi, setWaHi] = useState(false);

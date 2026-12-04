@@ -44,6 +44,17 @@ import { AddAnotherBar } from "@/components/AddAnotherBar";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { saveContact } from "@/lib/contactWrites";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
+import { AmountModeSwitch, DocTypeTabs, FieldLabel, InvoiceLayout, LineNumberInput, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand } from "@/components/invoice/InvoiceScreen";
+import { withFee, type PaymentSplit as PlanSplit } from "@/components/PaymentPlanSelector";
+import { VesselAccountSelect } from "@/components/payments/VesselAccountSelect";
+import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
+import { FeeField } from "@/components/payments/FeeField";
+import { loadAllPaymentMethods, choosable, type PaymentMethodOption } from "@/lib/paymentMethods";
+import { filterProductsBySearch } from "@/lib/search";
+import { isTyping, moveIndex, saleShortcut } from "@/lib/saleShortcuts";
+import { ShortcutsGuide } from "@/components/ShortcutsGuide";
+import { exportToExcel } from "@/lib/export";
+import { Search, Pencil } from "lucide-react";
 
 interface Line {
   id?: string | null;
@@ -110,7 +121,20 @@ export default function NewShipment() {
 
   const [busy, setBusy] = useState(false);
   useUnsavedChanges(lines.length > 0, "لديك فاتورة شراء غير محفوظة. هل تريد المغادرة وفقدان البيانات؟");
-  const [plan, setPlan] = useState<PaymentPlanState>(defaultPlan());
+  // owner design 2026-12-04: the payment rows of the summary column ARE the plan — no rows = «آجل»
+  const emptyPlan = (): PaymentPlanState => ({ ...defaultPlan(), mode: "credit", paidNow: 0, splits: [] });
+  const [plan, setPlan] = useState<PaymentPlanState>(emptyPlan());
+  const payTouchedRef = useRef(false);
+  const [methodOptions, setMethodOptions] = useState<PaymentMethodOption[]>([]);
+  const [wallets, setWallets] = useState<Record<string, number> | null>(null);
+  // keyboard flow + search (same keys as the sale screen, src/lib/saleShortcuts.ts)
+  const [search, setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [hit, setHit] = useState(0);
+  const [selLine, setSelLine] = useState<number | null>(null);
+  const pendingLineRef = useRef<number | null>(null);
+  const openAfterSaveRef = useRef<"" | "open" | "pdf">("");
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [supplierDlg, setSupplierDlg] = useState(false);
   const [newSup, setNewSup] = useState({ name: "", contact_person: "", phone: "", address: "" });
   const [savingSup, setSavingSup] = useState(false);
@@ -144,7 +168,7 @@ export default function NewShipment() {
     setVatValue(d.vatValue ?? 0);
     setNotes(d.notes ?? "");
     setLines(d.lines ?? []);
-    if (d.plan) setPlan(d.plan);
+    if (d.plan) { payTouchedRef.current = true; setPlan(d.plan); }
     formDraft.dismiss();
   };
 
@@ -388,6 +412,57 @@ export default function NewShipment() {
 
   const grandTotal = netAfterInvoiceDiscount + totalExtras + Number(admin || 0) + vatAmount;
 
+  // ---- «الدفع (يخرج منا)»: rows ↔ the plan (mode / paid now follow the rows) ----
+  const planOf = (splits: PlanSplit[], total = grandTotal): PaymentPlanState => {
+    const sum = splits.reduce((t, x) => t + (Number(x.amount) || 0), 0);
+    return { ...plan, splits: splits.map(withFee), paidNow: +sum.toFixed(2),
+      mode: splits.length === 0 ? "credit" : sum >= total - 0.01 ? "full" : "partial", method: splits[0] as any };
+  };
+  const newSplit = (method: string, amount: number, follow = false): PlanSplit =>
+    ({ id: crypto.randomUUID(), method: method as any, amount, fee_amount: 0, follow });
+  const pickPay = (m: string) => {
+    payTouchedRef.current = true;
+    const cur = plan.splits;
+    if (!cur.length) return setPlan(planOf([newSplit(m, Math.max(0, +grandTotal.toFixed(2)), true)]));
+    if (cur.some((x) => x.method === m)) return;
+    const at = cur.length - 1;
+    setPlan(planOf(cur.map((x, i) => i === at ? { ...x, method: m as any, reference_number: "", transfer_to_account: "", transfer_from_account: "", fee_mode: undefined, fee_value: undefined, proof_files: undefined } : x)));
+  };
+  const payCredit = () => { payTouchedRef.current = true; setPlan(planOf([])); };
+  const paySplit = (idx: number, patch: Partial<PlanSplit>) => {
+    payTouchedRef.current = true;
+    setPlan(planOf(plan.splits.map((x, i) => i === idx ? { ...x, ...patch } : x)));
+  };
+  const payRemove = (idx: number) => { payTouchedRef.current = true; setPlan(planOf(plan.splits.filter((_, i) => i !== idx))); };
+  const payAddRow = () => {
+    payTouchedRef.current = true;
+    const used = new Set(plan.splits.map((x) => x.method as string));
+    const next = ["cash", ...methodOptions.map((o) => o.value)].find((m) => !used.has(m)) ?? "cash";
+    const rest = Math.max(0, +(grandTotal - plan.splits.reduce((t, x) => t + (Number(x.amount) || 0), 0)).toFixed(2));
+    setPlan(planOf([...plan.splits.map((x) => ({ ...x, follow: false })), newSplit(next, rest)]));
+  };
+  // the automatic cash row follows the total; a new purchase starts «نقدي (الدرج)» for the whole total
+  useEffect(() => {
+    if (isEdit) return;
+    setPlan((p) => {
+      const sp = p.splits;
+      const follows = sp.length === 1 && sp[0].follow && Math.abs(Number(sp[0].amount) - grandTotal) > 0.001;
+      const splits = follows ? [{ ...sp[0], amount: Math.max(0, +grandTotal.toFixed(2)) }] : sp;
+      const sum = splits.reduce((t, x) => t + (Number(x.amount) || 0), 0);
+      const mode = splits.length === 0 ? "credit" : sum >= grandTotal - 0.01 ? "full" : "partial";
+      if (!follows && mode === p.mode) return p;
+      return { ...p, splits: splits.map(withFee), paidNow: +sum.toFixed(2), mode };
+    });
+  }, [grandTotal, isEdit]);
+  useEffect(() => {
+    if (isEdit || payTouchedRef.current || lines.length === 0) return;
+    setPlan((p) => p.splits.length ? p : { ...p, splits: [newSplit("cash", Math.max(0, +grandTotal.toFixed(2)), true)], paidNow: +grandTotal.toFixed(2), mode: "full" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lines.length, isEdit]);
+  useEffect(() => {
+    loadAllPaymentMethods().then((opts) => setMethodOptions(opts.filter(choosable))).catch(() => {});
+  }, []);
+
   // ===== رصيد خزنة الفرع — الدفع النقدي مش مسموح لو الخزنة فاضية =====
   const [treasuryBalance, setTreasuryBalance] = useState<number | null>(null);
   const fetchTreasuryBalance = async (): Promise<number | null> => {
@@ -398,6 +473,11 @@ export default function NewShipment() {
     const row = Array.isArray(data) ? data[0] : data;
     const bal = Number(row?.total_balance ?? 0);
     setTreasuryBalance(bal);
+    if (row) {
+      const out: Record<string, number> = {};
+      for (const [k, v] of Object.entries(row)) if (k.endsWith("_balance")) out[k.slice(0, -8)] = Number(v) || 0;
+      setWallets(out);
+    }
     return bal;
   };
   useEffect(() => { fetchTreasuryBalance(); }, [branchId]);
@@ -546,6 +626,8 @@ export default function NewShipment() {
         return toast.error(`أدخل الماركة والموديل للصنف الجديد: ${l.product_name}`);
     }
 
+    if (plan.splits.reduce((t, x) => t + (Number(x.amount) || 0), 0) > grandTotal + 0.01)
+      return toast.error("المدفوع أكبر من إجمالي الفاتورة — راجع مبالغ الدفع");
     // 🚫 امنع الدفع لو الخزنة مفيهاش رصيد كافي — متاح الآجل فقط
     if (plannedPaidNow > 0) {
       const bal = await fetchTreasuryBalance();
@@ -610,7 +692,7 @@ export default function NewShipment() {
           apply_credit: false,
           credit_amount: null,
           // 0274: the money paid with the invoice is saved with it — a failure saves nothing
-          payments: planPayments(plan),
+          payments: planPayments(plan).map(({ follow: _f, proof_files: _p, ...x }: any) => x),
         },
       });
       if (rpcErr) throw rpcErr;
@@ -665,6 +747,14 @@ export default function NewShipment() {
       } catch (e) { console.warn("audit failed", e); }
 
       formDraft.clear();
+      const after = openAfterSaveRef.current;
+      openAfterSaveRef.current = "";
+      if (after) {
+        // F9 «حفظ الفاتورة» / «PDF»: the saved purchase opens
+        docSuccess({ title: "تم تسجيل فاتورة الشراء بنجاح", description: `عدد الأصناف: ${lines.length}`, amount: grandTotal });
+        nav(`/branch/${branchId}/shipments/${ship.id}${after === "pdf" ? "?pdf=1" : ""}`);
+        return;
+      }
       docSuccess({
         title: "تم تسجيل فاتورة الشراء بنجاح",
         description: `عدد الأصناف: ${lines.length}`,
@@ -681,9 +771,17 @@ export default function NewShipment() {
       setAdmin(0);
       setNotes("");
       setLines([]);
-      setPlan(defaultPlan());
+      setInvDiscValue(0);
+      setVatValue(0);
+      setPlan(emptyPlan());
+      payTouchedRef.current = false;
+      setSearch("");
+      setSelLine(null);
+      setInvoiceDate(cairoTodayDay());
       loadProducts();
+      setTimeout(() => searchRef.current?.focus(), 60);
     } catch (err: any) {
+      openAfterSaveRef.current = "";
       console.error("shipment save failed:", err);
       docError({ title: "فشل حفظ فاتورة الشراء", description: err.message ?? "خطأ غير متوقع" });
     } finally {
@@ -691,13 +789,103 @@ export default function NewShipment() {
     }
   };
 
+  // ---- lines: search an item → Enter → quantity → Enter → purchase price → Enter → back to the search ----
+  const hits = search.trim() ? filterProductsBySearch(products as any[], search).slice(0, 50) : [];
+  const focusLine = (i: number | null, field: "qty" | "price") => {
+    if (i == null) return;
+    const el = document.querySelector<HTMLInputElement>(`[data-line-${field}="${i}"]`);
+    if (el) { el.focus(); el.select(); } else searchRef.current?.focus();
+  };
+  const backToSearch = () => { pendingLineRef.current = null; setTimeout(() => searchRef.current?.focus(), 30); };
+  const addExisting = (p: any) => {
+    const at = lines.findIndex((l) => l.product_id === p.id);
+    if (at >= 0) {
+      updateLine(at, { quantity: Number(lines[at].quantity || 0) + 1 });
+      pendingLineRef.current = null; setSelLine(at); setSearch("");
+      setTimeout(() => focusLine(at, "qty"), 60);
+      return;
+    }
+    const idx = lines.length;
+    setLines([...lines, { product_id: p.id, product_name: p.name, sku: p.sku, quantity: 1, cost_price: Number(p.cost_price) || 0,
+      discount_percent: 0, discount_amount: 0, image: p.image ?? "", brand: p.brand ?? "", model: p.model ?? "", color: p.color ?? "",
+      product_type: p.product_type ?? "", capacity: p.capacity ?? "", size: p.size ?? "" }]);
+    pendingLineRef.current = idx; setSelLine(idx); setActiveLine(null); setSearch(""); setHit(0);
+    setTimeout(() => focusLine(idx, "qty"), 80);
+  };
+  const onSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); setHit((i) => moveIndex(i, 1, hits.length)); }
+    else if (e.key === "ArrowUp" && !search && lines.length) { e.preventDefault(); focusLine(lines.length - 1, "qty"); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setHit((i) => moveIndex(i, -1, hits.length)); }
+    else if (e.key === "Enter") {
+      e.preventDefault();
+      const term = search.trim(); if (!term) return;
+      const exact = (products as any[]).find((p) => p.sku && String(p.sku).toLowerCase() === term.toLowerCase());
+      const pick = exact ?? hits[Math.min(Math.max(hit, 0), hits.length - 1)];
+      if (pick) addExisting(pick); else toast.error(`لا يوجد صنف بـ «${term}» — لو صنف جديد اضغط «صنف جديد»`);
+    } else if (e.key === "Escape") { e.preventDefault(); setSearch(""); }
+  };
+  const cancelPending = (i: number) => { if (pendingLineRef.current === i) removeLine(i); backToSearch(); };
+  const newProductLine = () => { pendingLineRef.current = null; addAnother(); };
+  const exportLines = () => {
+    if (!lines.length) { toast.error("أضف أصنافاً أولاً"); return; }
+    exportToExcel("فاتورة شراء جديدة", [{ name: "الأصناف", rows: lines.map((l, n) => ({
+      "#": n + 1, "الصنف": l.product_name, "الكود": l.sku, "الكمية": l.quantity, "سعر الشراء": l.cost_price,
+      "خصم %": l.discount_percent, "خصم مبلغ": l.discount_amount, "الإجمالي": lineNet(l),
+    })) }]);
+  };
+  const clearForm = () => {
+    if (lines.length && !window.confirm("هتفضّي فاتورة الشراء الحالية وتبدأ واحدة جديدة؟")) return;
+    setSupplierId(""); setShipping(0); setCustoms(0); setOtherCost(0); setOtherDesc(""); setAdmin(0); setNotes("");
+    setInvDiscValue(0); setVatValue(0); setLines([]); setPlan(emptyPlan()); payTouchedRef.current = false;
+    setSearch(""); setSelLine(null); setActiveLine(null); formDraft.clear();
+    setTimeout(() => searchRef.current?.focus(), 60);
+  };
+  const saveAs = (mode: "open" | "new" | "pdf") => {
+    if (busy) return;
+    openAfterSaveRef.current = isEdit ? "" : mode === "new" ? "" : mode;
+    submit();
+  };
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyRef.current = (e: KeyboardEvent) => {
+    if (e.defaultPrevented || document.querySelector("[role=dialog][data-state=open]")) return;
+    const a = saleShortcut(e, isTyping(document.activeElement));
+    if (!a) return;
+    const sel = selLine != null && selLine < lines.length ? selLine : lines.length ? lines.length - 1 : null;
+    e.preventDefault();
+    switch (a) {
+      case "search": searchRef.current?.focus(); searchRef.current?.select(); return;
+      case "customer": (document.querySelector("#ship-supplier [role=combobox], #ship-supplier button") as HTMLElement | null)?.click(); return;
+      case "qty": focusLine(sel, "qty"); return;
+      case "price": focusLine(sel, "price"); return;
+      case "discount": { const el = document.getElementById("invoice-discount") as HTMLInputElement | null; el?.focus(); el?.select(); return; }
+      case "remove_line": case "remove_last": if (sel != null) { removeLine(sel); setSelLine(null); backToSearch(); } return;
+      case "save": case "save_print": saveAs("open"); return;
+      case "save_new": saveAs("new"); return;
+      case "help": setShortcutsOpen(true); return;
+    }
+  };
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => keyRef.current(e);
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, []);
+  const payOptions = methodOptions.map((o) => ({ value: o.value, label: o.value === "cash" ? "نقدي (الدرج)" : o.label.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ""), direct: (o as any).direct ?? null }));
+
   return (
     <BranchLayout>
       {editQuestionsDialog}
-      <PageHeader
-        title={isEdit ? "تعديل فاتورة الشراء" : "فاتورة شراء جديدة"}
-        subtitle={isEdit ? (isOwner ? "تعديل مباشر" : "التعديل سيتم إرساله للمالك يوافق عليه") : "استلام بضاعة من مورد"}
-      />
+      {isEdit ? (
+        <PageHeader title="تعديل فاتورة الشراء" subtitle={isOwner ? "تعديل مباشر" : "التعديل سيتم إرساله للمالك يوافق عليه"} />
+      ) : (<>
+        <h1 className="sr-only">فاتورة شراء جديدة</h1>
+        <DocTypeTabs current="purchase" branchId={branchId!} onShortcuts={() => setShortcutsOpen(true)} />
+      </>)}
+      <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto" dir="rtl">
+          <DialogHeader><DialogTitle>اختصارات شاشات الفواتير</DialogTitle></DialogHeader>
+          <ShortcutsGuide compact />
+        </DialogContent>
+      </Dialog>
 
       {!isEdit && formDraft.draft && lines.length === 0 && (
         <DraftRestoreBar
@@ -708,634 +896,285 @@ export default function NewShipment() {
         />
       )}
 
-      <div className="space-y-4">
-      {/* 1) Supplier */}
-      <CollapsibleSection
-        title="بيانات المورد والفاتورة"
-        icon={<UserIcon className="w-5 h-5" />}
-        open={openSections.supplier}
-        onToggle={() => toggleSection("supplier")}
-        accent="blue"
-      >
-        <div className="p-5 space-y-4">
-          <div className="grid md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="text-sm font-bold text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-sky-500 shadow-sm shadow-sky-500/30" /> المورد *
-              </Label>
-              <div className="flex gap-2">
-                <div className="flex-1">
-                  <PartyCombobox type="supplier" branchId={branchId} value={supplierId} onChange={(id) => setSupplierId(id)} placeholder="— اختر مورد —" />
-                </div>
-                {canInBranch("customers.create", branchId) && (
-                  <Button type="button" size="icon" variant="outline" onClick={() => setSupplierDlg(true)} title="مورد جديد" className="shrink-0 border-sky-500/40 text-sky-600 hover:bg-sky-500/10 hover:text-sky-700">
-                    <UserPlus className="w-4 h-4" />
-                  </Button>
-                )}
-              </div>
-              {/* the supplier's ONE current balance shows under the picker («الرصيد الحالي … مدين / دائن», owner PDF 2.5) */}
-            </div>
-            <div className="space-y-2">
-              <Label className="text-sm font-bold text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-sky-500 shadow-sm shadow-sky-500/30" /> اسم المستلم
-              </Label>
-              <LockedRecipientInput value={receivedBy} className="" />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-sm font-bold text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-sky-500 shadow-sm shadow-sky-500/30" /> تاريخ الوصول
-              </Label>
-              <Input type="date" value={arrival} onChange={(e) => setArrival(e.target.value)} className="border-sky-500/20 focus-visible:ring-sky-500/30" />
-            </div>
-            <div className="space-y-2">
-              <InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} label="تاريخ فاتورة الشراء" />
-            </div>
-          </div>
-          {suppliers.length === 0 && canInBranch("customers.create", branchId) && (
-            <button type="button" onClick={() => setSupplierDlg(true)}
-              className="w-full p-3 border-2 border-dashed border-sky-500/40 rounded-xl text-sm text-sky-700 dark:text-sky-300 hover:bg-sky-500/10 flex items-center justify-center gap-2 font-bold bg-gradient-to-l from-sky-500/5 to-transparent">
-              <UserPlus className="w-4 h-4" /> لا يوجد موردين — اضغط لإضافة مورد جديد
-            </button>
-          )}
-        </div>
-      </CollapsibleSection>
-
-
-      {/* 2) Extras / admin costs */}
-      <CollapsibleSection
-        title="المصاريف الإدارية والإضافية"
-        icon={<Wallet className="w-5 h-5" />}
-        open={openSections.extras}
-        onToggle={() => toggleSection("extras")}
-        accent="amber"
-      >
-        <div className="p-5">
-          <div className="flex items-center justify-end mb-4">
-            <button
-              type="button"
-              onClick={() => setShowExtrasBreakdown((v) => !v)}
-              className="text-xs font-bold text-amber-700 dark:text-amber-300 hover:underline inline-flex items-center gap-1 bg-amber-500/10 px-3 py-1.5 rounded-full border border-amber-500/20"
-            >
-              {showExtrasBreakdown ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-              {showExtrasBreakdown ? "إخفاء التفصيل" : "تفصيل المصاريف"}
-            </button>
-          </div>
-
-          {/* Default compact view: total shipping + admin + grand extras */}
-          <div className="grid md:grid-cols-3 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-amber-700 dark:text-amber-300">إجمالي مصاريف الشحن (ج.م)</Label>
-              {showExtrasBreakdown ? (
-                <div className="h-10 rounded-md border border-amber-500/20 bg-amber-500/5 px-3 flex items-center font-bold text-amber-700 dark:text-amber-300">
-                  {formatEGP(totalExtras)}
-                </div>
-              ) : (
-                <>
-                  <Input
-                    type="number"
-                    min={0}
-                    value={shipping}
-                    onChange={(e) => { setShipping(Number(e.target.value)); setCustoms(0); setOtherCost(0); }}
-                    placeholder="0"
-                    className="border-amber-500/20 focus-visible:ring-amber-500/30"
-                  />
-                  <p className="text-[10px] text-muted-foreground">شامل الشحن والجمارك والمصاريف الأخرى</p>
-                </>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-amber-700 dark:text-amber-300">مصاريف إدارية (ج.م)</Label>
-              <Input type="number" min={0} value={admin} onChange={(e) => setAdmin(Number(e.target.value))} placeholder="0" className="border-amber-500/20 focus-visible:ring-amber-500/30" />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-amber-700 dark:text-amber-300">الإجمالي الإضافي</Label>
-              <div className="h-10 rounded-md border border-amber-500/20 bg-gradient-to-l from-amber-500/10 to-transparent px-3 flex items-center font-bold text-amber-700 dark:text-amber-300">
-                {formatEGP(totalExtras + Number(admin || 0))}
-              </div>
-            </div>
-          </div>
-
-          {/* Breakdown (collapsible) */}
-          {showExtrasBreakdown && (
-            <div className="mt-4 pt-4 border-t border-dashed border-amber-500/20 grid md:grid-cols-3 gap-4">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-amber-700 dark:text-amber-300">مصاريف الشحن (ج.م){lastShipping !== null && lastShipping > 0 && !isEdit ? ` — آخر مرة: ${lastShipping}` : ""}</Label>
-                <Input type="number" min={0} value={shipping} onChange={(e) => setShipping(Number(e.target.value))} placeholder={lastShipping ? String(lastShipping) : "0"} className="border-amber-500/20 focus-visible:ring-amber-500/30" />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-amber-700 dark:text-amber-300">مصاريف الجمارك (ج.م){lastCustoms !== null && lastCustoms > 0 && !isEdit ? ` — آخر مرة: ${lastCustoms}` : ""}</Label>
-                <Input type="number" min={0} value={customs} onChange={(e) => setCustoms(Number(e.target.value))} placeholder={lastCustoms ? String(lastCustoms) : "0"} className="border-amber-500/20 focus-visible:ring-amber-500/30" />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-amber-700 dark:text-amber-300">مصاريف أخرى (ج.م)</Label>
-                <Input type="number" min={0} value={otherCost} onChange={(e) => setOtherCost(Number(e.target.value))} placeholder="0" className="border-amber-500/20 focus-visible:ring-amber-500/30" />
-              </div>
-              <div className="space-y-1.5 md:col-span-3">
-                <Label className="text-xs font-bold text-amber-700 dark:text-amber-300">وصف المصاريف الأخرى</Label>
-                <Input value={otherDesc} onChange={(e) => setOtherDesc(e.target.value)} placeholder="مثال: مصاريف نقل داخلي" className="border-amber-500/20 focus-visible:ring-amber-500/30" />
-              </div>
-            </div>
-          )}
-
-          {/* Notes — own row */}
-          <div className="mt-4 space-y-1.5">
-            <Label className="text-xs font-bold text-amber-700 dark:text-amber-300">ملاحظات</Label>
-            <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="أي ملاحظات عن فاتورة الشراء..." className="resize-none border-amber-500/20 focus-visible:ring-amber-500/30" />
-          </div>
-
-          {/* Live distribution preview */}
-          {lines.length > 0 && (totalExtras > 0 || invoiceDiscountAmount > 0) && (
-            <div className="mt-5 rounded-xl border border-amber-500/20 overflow-hidden bg-gradient-to-b from-amber-500/[0.03] to-transparent">
-              <div className="px-4 py-3 bg-amber-500/5 border-b border-amber-500/15 flex items-center justify-between flex-wrap gap-2">
-                <span className="text-sm font-bold text-amber-800 dark:text-amber-200">توزيع الخصم والمصاريف على الأصناف</span>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {invoiceDiscountAmount > 0 && (
-                    <span className="px-2.5 py-1 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[11px] font-bold whitespace-nowrap border border-rose-500/15">
-                      خصم الفاتورة − {formatEGP(invoiceDiscountAmount)}
-                    </span>
-                  )}
-                  {totalExtras > 0 && (
-                    <span className="px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[11px] font-bold whitespace-nowrap border border-amber-500/15">
-                      مصاريف {formatEGP(totalExtras)}
-                    </span>
+      <InvoiceLayout
+        main={<>
+          {/* ============ المورد ============ */}
+          <Panel testId="ship-party">
+            <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+              <div id="ship-supplier" className="min-w-0">
+                <FieldLabel hint="F4">المورد *</FieldLabel>
+                <div className="flex gap-2">
+                  <div className="flex-1 min-w-0"><PartyCombobox type="supplier" branchId={branchId} value={supplierId} onChange={(id) => setSupplierId(id)} placeholder="— اختر مورد —" /></div>
+                  {canInBranch("customers.create", branchId) && (
+                    <Button type="button" size="icon" variant="outline" onClick={() => setSupplierDlg(true)} title="مورد جديد" className="shrink-0">
+                      <UserPlus className="w-4 h-4" />
+                    </Button>
                   )}
                 </div>
               </div>
+              <div className="min-w-0"><FieldLabel>تاريخ الوصول</FieldLabel><Input type="date" value={arrival} onChange={(e) => setArrival(e.target.value)} className="h-10" /></div>
+              <div className="min-w-0"><FieldLabel>اسم المستلم</FieldLabel><LockedRecipientInput value={receivedBy} className="" /></div>
+            </div>
+            <div className="mt-2 max-w-xs"><InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} label="تاريخ فاتورة الشراء" /></div>
+            {suppliers.length === 0 && canInBranch("customers.create", branchId) && (
+              <button type="button" onClick={() => setSupplierDlg(true)}
+                className="mt-2 w-full p-2 border border-dashed border-border rounded-lg text-sm hover:bg-muted flex items-center justify-center gap-2">
+                <UserPlus className="w-4 h-4" /> لا يوجد موردين — اضغط لإضافة مورد جديد
+              </button>
+            )}
+          </Panel>
 
-              <div className="divide-y divide-amber-500/10">
-                {distribution.map((d, i) => (
-                  <div key={i} className="p-3 space-y-2.5">
-                    {/* Header: product + qty */}
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="text-sm font-semibold leading-snug">{d.line.product_name || "— صنف بدون اسم —"}</span>
-                      <span className="shrink-0 px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/15 text-[11px] font-bold whitespace-nowrap">
-                        الكمية: {d.line.quantity}
-                      </span>
+          {/* ============ الأصناف ============ */}
+          <Panel testId="ship-lines">
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input ref={searchRef} value={search} onChange={(e) => { setSearch(e.target.value); setHit(0); }} onKeyDown={onSearchKey}
+                  placeholder="ابحث بالاسم أو الكود (F2) ← الكمية ← سعر الشراء" className="pr-10 h-10 border-destructive/40" data-testid="ship-search" autoFocus={!isEdit} />
+              </div>
+              <Button type="button" variant="outline" onClick={newProductLine} className="shrink-0 gap-1 whitespace-nowrap"><Plus className="w-4 h-4" /> صنف جديد</Button>
+            </div>
+            {search.trim() && (
+              <div className="mt-1 rounded-lg border border-border max-h-72 overflow-y-auto divide-y divide-border" data-testid="ship-results">
+                {hits.length === 0 ? (
+                  <div className="p-4 text-center text-muted-foreground text-sm">لا يوجد صنف بهذا الاسم — لو صنف جديد اضغط «صنف جديد»</div>
+                ) : hits.map((p: any, k: number) => (
+                  <button key={p.id} type="button" onClick={() => addExisting(p)}
+                    className={`w-full text-right flex items-center gap-3 px-3 py-2 hover:bg-muted/60 ${k === hit ? "bg-primary/10 ring-1 ring-inset ring-primary" : ""}`}>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-semibold truncate">{p.name}</div>
+                      <div className="text-[11px] text-muted-foreground font-mono truncate">{p.sku}</div>
                     </div>
-
-                    {/* Metrics */}
-                    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2">
-                      <Metric label="سعر الوحدة قبل الخصم" value={formatEGP(d.unitBefore)} className="text-muted-foreground line-through" />
-                      <Metric
-                        label={`نصيبه من الخصم (${d.invDiscPct.toFixed(1)}%)`}
-                        value={`− ${formatEGP(d.invDiscUnit)} / وحدة`}
-                        hint={`إجمالي − ${formatEGP(d.invDiscShare)}`}
-                        className="text-rose-600"
-                      />
-                      <Metric label="سعر الوحدة بعد الخصم" value={formatEGP(d.baseUnit)} className="text-foreground font-bold" />
-                      <Metric label="نصيب الشحن/الوحدة" value={`+ ${formatEGP(d.unitExtra)}`} className="text-amber-600" />
-                      <Metric label="التكلفة الحقيقية/الوحدة" value={formatEGP(d.trueUnit)} className="text-emerald-600 font-bold" highlight />
-                    </div>
-
-                    <div className="text-[11px] text-emerald-600 font-semibold">
-                      سعر البيع المقترح (+30%): {formatEGP(d.trueUnit * 1.3)}
-                    </div>
-                  </div>
+                    <span className="text-xs whitespace-nowrap text-muted-foreground">متاح {Number(p.quantity ?? 0)}</span>
+                    <span className="text-sm font-bold tabular-nums whitespace-nowrap">{formatEGP(p.cost_price)}</span>
+                  </button>
                 ))}
               </div>
-            </div>
-          )}
-        </div>
-      </CollapsibleSection>
+            )}
 
+            {lines.length === 0 ? (
+              <div className="mt-3 p-6 text-center text-muted-foreground text-sm border border-dashed border-border rounded-lg">
+                <Package className="w-8 h-8 mx-auto mb-1 opacity-40" /> ابحث عن صنف من المخزن أو اضغط «صنف جديد»
+              </div>
+            ) : (
+              <div className="mt-3 overflow-x-auto rounded-lg border border-border">
+                <table className="w-full min-w-[640px] text-sm table-fixed border-collapse" data-no-resize data-testid="ship-lines-table">
+                  <colgroup>
+                    <col className="w-9" /><col /><col className="w-14" /><col className="w-20" /><col className="w-28" />
+                    <col className="w-20" /><col className="w-28" /><col className="w-16" />
+                  </colgroup>
+                  <thead><tr className="bg-muted/60 text-xs text-muted-foreground">
+                    <th className="p-2 text-right font-medium">#</th>
+                    <th className="p-2 text-right font-medium">الصنف</th>
+                    <th className="p-2 font-medium">المتاح</th>
+                    <th className="p-2 font-medium">الكمية</th>
+                    <th className="p-2 font-medium">سعر الشراء</th>
+                    <th className="p-2 font-medium">خصم %</th>
+                    <th className="p-2 font-medium">الإجمالي</th>
+                    <th />
+                  </tr></thead>
+                  <tbody>
+                    {lines.map((l, i) => {
+                      const avail = l.product_id ? Number((products as any[]).find((p) => p.id === l.product_id)?.quantity ?? 0) : null;
+                      return (
+                        <tr key={i} onFocusCapture={() => setSelLine(i)} onClick={() => setSelLine(i)}
+                          className={`border-t border-border ${selLine === i ? "outline outline-1 -outline-offset-1 outline-primary/60" : ""}`}>
+                          <td className="p-2 text-muted-foreground tabular-nums">{i + 1}</td>
+                          <td className="p-2 min-w-0">
+                            <div className="font-semibold leading-snug line-clamp-2 [overflow-wrap:anywhere] cursor-pointer" title="اضغط لتفاصيل الصنف" onClick={() => setActiveLine(i)}>{l.product_name || <span className="text-muted-foreground">صنف جديد — اضغط ✎ لإكمال بياناته</span>}</div>
+                            <div className="text-[11px] text-muted-foreground truncate">{l.product_id ? l.sku : "صنف جديد"}{(l.discount_amount ?? 0) > 0 ? ` · خصم ${formatEGP(l.discount_amount)}` : ""}</div>
+                          </td>
+                          <td className="p-2 text-center tabular-nums">{avail ?? "—"}</td>
+                          <td className="p-1.5">
+                            <LineNumberInput label={`كمية ${l.product_name}`} integer min={1} value={Number(l.quantity) || 0} dataKey={{ "data-line-qty": String(i) }}
+                              onCommit={(q) => updateLine(i, { quantity: q })} onEnter={() => focusLine(i, "price")} onEscape={() => cancelPending(i)}
+                              onUp={() => focusLine(i > 0 ? i - 1 : null, "qty")} />
+                            {l.product_id && <PackStepper qty={l.quantity} product={(products as any[]).find((p) => p.id === l.product_id)} onChange={(q) => updateLine(i, { quantity: q })} />}
+                          </td>
+                          <td className="p-1.5">
+                            <LineNumberInput label={`سعر شراء ${l.product_name}`} step="0.01" value={Number(l.cost_price) || 0} dataKey={{ "data-line-price": String(i) }}
+                              onCommit={(v) => updateLine(i, { cost_price: v })} onEnter={backToSearch} onEscape={() => cancelPending(i)}
+                              onUp={() => focusLine(i > 0 ? i - 1 : null, "price")} />
+                          </td>
+                          <td className="p-1.5">
+                            <Input type="number" min={0} max={100} step="0.01" value={l.discount_percent || ""} placeholder="0" aria-label={`خصم ${l.product_name}`}
+                              onChange={(e) => updateLine(i, { discount_percent: Number(e.target.value) || 0 })} className="h-8 px-1 text-center tabular-nums" />
+                          </td>
+                          <td className="p-2 text-center font-bold tabular-nums">{formatEGP(lineNet(l))}</td>
+                          <td className="p-1 text-center whitespace-nowrap">
+                            <button type="button" onClick={() => setActiveLine(activeLine === i ? null : i)} className="p-1 text-muted-foreground hover:text-foreground" aria-label={`تفاصيل ${l.product_name}`} title="التفاصيل: الكود والصورة والماركة والموديل وخصم المبلغ"><Pencil className="w-4 h-4" /></button>
+                            <button type="button" onClick={() => removeLine(i)} className="p-1 text-destructive" aria-label={`حذف ${l.product_name}`} title="حذف السطر (F8)"><Trash2 className="w-4 h-4" /></button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
-
-
-      {/* 3) Products */}
-      <CollapsibleSection
-        title={`المنتجات${lines.length > 0 ? ` (${lines.length})` : ""}`}
-        icon={<Package className="w-5 h-5" />}
-        open={openSections.products}
-        onToggle={() => toggleSection("products")}
-        accent="emerald"
-      >
-        {lines.length === 0 ? (
-          <div className="text-center py-12 px-4">
-            <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-sky-500/20 flex items-center justify-center shadow-inner">
-              <Package className="w-7 h-7 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <p className="text-sm text-muted-foreground mb-3">لا توجد أصناف حتى الآن — ابدأ بإضافة أول منتج</p>
-            <Button onClick={addAnother} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"><Plus className="w-4 h-4" />إضافة منتج</Button>
-          </div>
-
-
-
-
-        ) : (
-          <div className="p-4 space-y-3">
-            {lines.map((l, i) => {
-              const net = lineNet(l);
-              const gross = l.quantity * l.cost_price;
-              const expanded = activeLine === i;
-
-              if (!expanded) {
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => setActiveLine(i)}
-                    className="group w-full text-right rounded-2xl border border-emerald-500/25 bg-gradient-to-l from-emerald-500/[0.12] via-sky-500/[0.05] to-transparent hover:border-emerald-500/60 hover:shadow-md hover:shadow-emerald-500/10 transition-all flex items-center gap-3 p-3"
-                  >
-                    <span className="shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-sky-500 text-white text-[11px] font-bold flex items-center justify-center shadow-sm">{i + 1}</span>
-                    {l.image
-                      ? <ProductImage src={l.image} alt="" className="w-10 h-10 rounded-xl object-cover border-2 border-emerald-500/20 shrink-0 shadow-sm" />
-                      : <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-100 to-sky-100 dark:from-emerald-950 dark:to-sky-950 flex items-center justify-center border border-emerald-500/20 shrink-0"><ImageIcon className="w-5 h-5 text-emerald-600 dark:text-emerald-400" /></span>}
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-bold text-sm truncate text-foreground">{l.product_name || "صنف بدون اسم"}</span>
-                      <span className="block text-[11px] text-muted-foreground truncate">
-                        {[l.brand, l.model, l.color].filter(Boolean).join(" · ") || l.sku}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/15">× {l.quantity}</span>
-                    <span className="shrink-0 font-bold text-emerald-600 dark:text-emerald-400 text-sm bg-emerald-500/10 px-2 py-1 rounded-lg">{formatEGP(net)}</span>
-                    <ChevronDown className="w-4 h-4 text-emerald-500/70 group-hover:text-emerald-600 shrink-0" />
-
-                    <span
-                      role="button"
-                      tabIndex={-1}
-                      onClick={(e) => { e.stopPropagation(); removeLine(i); }}
-                      className="shrink-0 text-rose-500 hover:bg-rose-500/10 rounded-lg p-1.5 transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </span>
-                  </button>
-                );
-              }
-
+            {/* the details of ONE line (new item: name, code, image, brand / model…) */}
+            {activeLine !== null && lines[activeLine] && (() => {
+              const i = activeLine; const l = lines[i];
               return (
-                <div key={i} className="rounded-2xl border-2 border-emerald-500/40 bg-gradient-to-b from-emerald-500/[0.04] to-sky-500/[0.02] shadow-md shadow-emerald-500/5 transition-colors overflow-hidden">
-                  {/* Header: image + product picker + delete */}
-                  <div className="flex items-start gap-3 p-4 border-b border-emerald-500/15 bg-gradient-to-l from-emerald-500/5 to-transparent">
-                    <button
-                      type="button"
-                      onClick={() => setActiveLine(null)}
-                      className="shrink-0 mt-1 text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
-                      title="طي الصنف"
-                    >
-                      <ChevronUp className="w-5 h-5" />
-                    </button>
-                    <div className="shrink-0 w-40">
-                      <ImageField
-                        value={l.image || null}
-                        onChange={(v) => updateLine(i, { image: v ?? "" })}
-                        folder={branchId!}
-                        label=""
-                        size="sm"
-                        readOnly={l.product_id !== null}
-                      />
+                <div className="mt-3 rounded-xl border border-primary/30 bg-primary/[0.03]" data-testid="ship-line-details">
+                  <div className="flex items-start gap-3 p-3 border-b border-border">
+                    <div className="shrink-0 w-32">
+                      <ImageField value={l.image || null} onChange={(v) => updateLine(i, { image: v ?? "" })} folder={branchId!} label="" size="sm" readOnly={l.product_id !== null} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <ShipmentLineProductCell
                         branchId={branchId!}
                         value={{ product_id: l.product_id, product_name: l.product_name, sku: l.sku, image: l.image }}
                         onChange={(p) => updateLine(i, {
-                          product_id: p.product_id,
-                          product_name: p.product_name,
-                          sku: p.sku || l.sku || genSku(),
-                          cost_price: p.cost_price || l.cost_price,
-                          image: p.image || l.image,
-                          brand: p.brand ?? l.brand ?? "",
-                          model: p.model ?? l.model ?? "",
-                          color: p.color ?? l.color ?? "",
-                          product_type: p.product_type ?? l.product_type ?? "",
-                          capacity: p.capacity ?? l.capacity ?? "",
-                          size: p.size ?? l.size ?? "",
+                          product_id: p.product_id, product_name: p.product_name, sku: p.sku || l.sku || genSku(),
+                          cost_price: p.cost_price || l.cost_price, image: p.image || l.image,
+                          brand: p.brand ?? l.brand ?? "", model: p.model ?? l.model ?? "", color: p.color ?? l.color ?? "",
+                          product_type: p.product_type ?? l.product_type ?? "", capacity: p.capacity ?? l.capacity ?? "", size: p.size ?? l.size ?? "",
                         })}
                       />
                     </div>
-                    <Button size="sm" variant="ghost" onClick={() => removeLine(i)} className="text-rose-500 hover:bg-rose-500/10 hover:text-rose-600 shrink-0 -mt-1">
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
                   </div>
-
-                  {/* Numeric fields row */}
-                  <div className="grid grid-cols-2 md:grid-cols-6 gap-3 p-4">
-                    <div className="space-y-1 md:col-span-2">
-                      <Label className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">الكود (SKU)</Label>
-                      <Input
-                        value={l.sku}
-                        onChange={(e) => updateLine(i, { sku: e.target.value })}
-                        readOnly={l.product_id !== null}
-                        className={l.product_id !== null ? "bg-surface-2 font-mono text-xs h-9 border-emerald-500/20" : "font-mono text-xs h-9 border-emerald-500/20 focus-visible:ring-emerald-500/30"}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">الكمية</Label>
-                      <Input type="number" min={1} value={l.quantity} onChange={(e) => updateLine(i, { quantity: Number(e.target.value) })} className="h-9 border-emerald-500/20 focus-visible:ring-emerald-500/30" />
-                      {l.product_id && <PackStepper qty={l.quantity} product={products.find((p: any) => p.id === l.product_id)} onChange={(q) => updateLine(i, { quantity: q })} />}
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">سعر التكلفة</Label>
-                      <Input type="number" min={0} step="0.01" value={l.cost_price} onChange={(e) => updateLine(i, { cost_price: Number(e.target.value) })} className="h-9 border-emerald-500/20 focus-visible:ring-emerald-500/30" />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">خصم %</Label>
-                      <Input type="number" min={0} max={100} step="0.01" value={l.discount_percent} onChange={(e) => updateLine(i, { discount_percent: Number(e.target.value) })} placeholder="0" className="h-9 border-emerald-500/20 focus-visible:ring-emerald-500/30" />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">خصم مبلغ</Label>
-                      <Input type="number" min={0} step="0.01" value={l.discount_amount} onChange={(e) => updateLine(i, { discount_amount: Number(e.target.value) })} placeholder="0" className="h-9 border-emerald-500/20 focus-visible:ring-emerald-500/30" />
-                    </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 p-3">
+                    <div className="md:col-span-2"><FieldLabel>الكود (SKU)</FieldLabel>
+                      <Input value={l.sku} onChange={(e) => updateLine(i, { sku: e.target.value })} readOnly={l.product_id !== null} className="h-9 font-mono text-xs" /></div>
+                    <div><FieldLabel>الكمية</FieldLabel><Input type="number" min={1} value={l.quantity} onChange={(e) => updateLine(i, { quantity: Number(e.target.value) })} className="h-9" /></div>
+                    <div><FieldLabel>سعر الشراء</FieldLabel><Input type="number" min={0} step="0.01" value={l.cost_price} onChange={(e) => updateLine(i, { cost_price: Number(e.target.value) })} className="h-9" /></div>
+                    <div><FieldLabel>خصم %</FieldLabel><Input type="number" min={0} max={100} step="0.01" value={l.discount_percent} onChange={(e) => updateLine(i, { discount_percent: Number(e.target.value) })} className="h-9" /></div>
+                    <div><FieldLabel>خصم مبلغ</FieldLabel><Input type="number" min={0} step="0.01" value={l.discount_amount} onChange={(e) => updateLine(i, { discount_amount: Number(e.target.value) })} className="h-9" /></div>
                   </div>
-
-                  {/* Variant attributes row */}
-                  <div className="px-4 pb-4">
-                    <VariantAttributesFields
-                      compact
-                      subtitle="سجّل خصائص الصنف ليتميز في المخزن والفواتير"
-                      value={{
-                        brand: l.brand ?? "",
-                        model: l.model ?? "",
-                        color: l.color ?? "",
-                        product_type: l.product_type ?? "",
-                        capacity: l.capacity ?? "",
-                        size: l.size ?? "",
-                      }}
-                      required={["brand", "model"]}
-                      onChange={(patch) => updateLine(i, patch as any)}
-                    />
+                  <div className="px-3 pb-3">
+                    <VariantAttributesFields compact subtitle="سجّل خصائص الصنف ليتميز في المخزن والفواتير"
+                      value={{ brand: l.brand ?? "", model: l.model ?? "", color: l.color ?? "", product_type: l.product_type ?? "", capacity: l.capacity ?? "", size: l.size ?? "" }}
+                      required={["brand", "model"]} onChange={(patch) => updateLine(i, patch as any)} />
                   </div>
-
-                  {/* Net summary footer */}
-                  <div className="px-4 py-3 bg-gradient-to-l from-emerald-500/5 via-sky-500/[0.02] to-transparent border-t border-emerald-500/10 text-xs space-y-2">
-                    {invoiceDiscountAmount > 0 && distribution[i] && (
-                      <div className="flex items-center justify-between gap-2 flex-wrap rounded-xl border border-rose-500/30 bg-rose-500/5 px-3 py-2">
-                        <span className="font-bold text-rose-600 dark:text-rose-400">
-                          نصيب الصنف من خصم الفاتورة: − {formatEGP(distribution[i].invDiscShare)} ({distribution[i].invDiscPct.toFixed(1)}%)
-                        </span>
-                        <span className="flex items-center gap-2">
-                          <span className="text-muted-foreground">سعر الوحدة: <b className="line-through">{formatEGP(distribution[i].unitBefore)}</b></span>
-                          <span className="text-emerald-600 dark:text-emerald-400 font-bold">→ {formatEGP(distribution[i].baseUnit)}</span>
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-emerald-800 dark:text-emerald-200 font-bold">الصافي</span>
-                      <div className="flex items-center gap-2">
-                        {(l.discount_percent > 0 || l.discount_amount > 0) && (
-                          <span className="text-[10px] text-muted-foreground line-through">{formatEGP(gross)}</span>
-                        )}
-                        <span className="font-bold text-emerald-600 dark:text-emerald-400 text-sm bg-emerald-500/10 px-2 py-1 rounded-lg">{formatEGP(net)}</span>
-                        <Button size="sm" variant="outline" className="h-8 text-[11px] gap-1 border-emerald-500/30 text-emerald-700 hover:bg-emerald-500/10" onClick={() => setActiveLine(null)}>
-                          <ChevronUp className="w-3 h-3" />تم — اطوِ الصنف
-                        </Button>
-                      </div>
-                    </div>
+                  <div className="flex justify-end gap-2 px-3 pb-3">
+                    <Button size="sm" variant="outline" onClick={() => { setActiveLine(null); backToSearch(); }}>تم</Button>
                   </div>
                 </div>
               );
-            })}
-            {/* شريط «منتج آخر» — بالنقر الصريح فقط (مكوّن موحّد) */}
-            <AddAnotherBar
-              ready={canAddAnother}
-              onActivate={addAnother}
-              label="منتج آخر"
-              hint="— اضغط هنا لإضافة صنف جديد"
-              notReadyText="أكمل بيانات الصنف الحالي (الاسم + الكمية + السعر + الماركة والموديل) وسيظهر لك «منتج آخر»"
-            />
+            })()}
+            {lines.length > 0 && (
+              <div className="mt-1 text-[11px] text-muted-foreground">{lines.length} صنف — {lines.reduce((t, l) => t + (Number(l.quantity) || 0), 0)} قطعة</div>
+            )}
+          </Panel>
 
-
-          </div>
-        )}
-
-      </CollapsibleSection>
-
-
-      {/* 4) Payment plan for supplier */}
-      {!isEdit ? (
-        <CollapsibleSection
-          title="طريقة الدفع للمورد"
-          icon={<CreditCard className="w-5 h-5" />}
-          open={openSections.payment}
-          onToggle={() => toggleSection("payment")}
-          accent="violet"
-        >
-          <div className="p-5">
-            {treasuryBalance !== null && (
-              <div className={`mb-4 rounded-xl border px-4 py-3 flex items-center justify-between gap-3 ${overTreasury ? "border-rose-500 bg-rose-500/10" : "border-violet-500/20 bg-gradient-to-l from-violet-500/10 to-transparent"}`}>
-                <div className="text-sm">
-                  <div className={`font-bold ${overTreasury ? "text-rose-700 dark:text-rose-300" : "text-violet-700 dark:text-violet-300"}`}>رصيد خزينة الفرع الآن</div>
-                  <div className={`text-xs ${overTreasury ? "text-rose-600 font-semibold" : "text-muted-foreground"}`}>
-                    {overTreasury
-                      ? `لا يمكن دفع ${formatEGP(plannedPaidNow)} — المتاح ${formatEGP(treasuryBalance)} فقط. اختر "آجل" أو قلّل المبلغ.`
-                      : "أقصى مبلغ يمكنك أن تدفعه نقدي الآن هو هذا الرصيد."}
+          {/* how the invoice discount and the expenses spread over the items */}
+          {lines.length > 0 && (totalExtras > 0 || invoiceDiscountAmount > 0) && (
+            <Panel testId="ship-distribution">
+              <div className="text-sm font-bold mb-2">توزيع الخصم والمصاريف على الأصناف</div>
+              <div className="divide-y divide-border">
+                {distribution.map((d, i) => (
+                  <div key={i} className="py-2 space-y-1.5">
+                    <div className="flex items-start justify-between gap-3 text-sm"><span className="font-semibold">{d.line.product_name || "— صنف بدون اسم —"}</span><span className="text-xs text-muted-foreground whitespace-nowrap">الكمية {d.line.quantity}</span></div>
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+                      <Metric label="سعر الوحدة قبل الخصم" value={formatEGP(d.unitBefore)} className="text-muted-foreground line-through" />
+                      <Metric label={`نصيبه من الخصم (${d.invDiscPct.toFixed(1)}%)`} value={`− ${formatEGP(d.invDiscUnit)} / وحدة`} className="text-rose-600" />
+                      <Metric label="بعد الخصم" value={formatEGP(d.baseUnit)} className="font-bold" />
+                      <Metric label="نصيب المصاريف/الوحدة" value={`+ ${formatEGP(d.unitExtra)}`} className="text-amber-600" />
+                      <Metric label="التكلفة الحقيقية/الوحدة" value={formatEGP(d.trueUnit)} className="text-emerald-600 font-bold" highlight />
+                    </div>
                   </div>
-                </div>
-                <b className={`text-lg whitespace-nowrap ${overTreasury ? "text-rose-600" : "text-violet-600 dark:text-violet-400"}`}>{formatEGP(treasuryBalance)}</b>
+                ))}
+              </div>
+            </Panel>
+          )}
+
+          {/* ============ الملاحظات ============ */}
+          <Panel testId="ship-notes">
+            <FieldLabel>ملاحظات</FieldLabel>
+            <Textarea rows={1} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="أي ملاحظات عن فاتورة الشراء..." className="resize-none min-h-9 text-sm" />
+            {isEdit && !isOwner && (
+              <div className="mt-2"><FieldLabel>سبب التعديل *</FieldLabel>
+                <Textarea rows={2} value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="اكتب سبب التعديل ليراجعه المالك..." /></div>
+            )}
+          </Panel>
+        </>}
+
+        aside={<>
+          <SumSection n={1} title="الحساب">
+            <SumRow label="مجموع الأصناف" value={formatEGP(itemsNet)} />
+            {itemsDiscount > 0 && <SumRow label="منها خصومات الأصناف" value={`− ${formatEGP(itemsDiscount)}`} valueClass="text-muted-foreground text-xs" />}
+            <SumRow label={<>مصاريف الشحن{lastShipping ? <span className="text-[10px] text-muted-foreground"> (آخر مرة {lastShipping})</span> : null}</>}
+              control={<button type="button" className="text-[11px] text-primary whitespace-nowrap" onClick={() => setShowExtrasBreakdown((v) => !v)}>{showExtrasBreakdown ? "إخفاء" : "تفصيل"}</button>}
+              value={showExtrasBreakdown ? <span className="font-semibold">{formatEGP(totalExtras)}</span>
+                : <Input type="number" min={0} value={shipping || ""} placeholder="0" aria-label="مصاريف الشحن"
+                    onChange={(e) => { setShipping(Number(e.target.value) || 0); setCustoms(0); setOtherCost(0); }} className="h-8 text-left tabular-nums" />} />
+            {showExtrasBreakdown && (
+              <div className="rounded-md bg-muted/40 px-2 py-1 mb-1">
+                <SumRow label="الشحن" value={<Input type="number" min={0} value={shipping || ""} placeholder="0" aria-label="الشحن" onChange={(e) => setShipping(Number(e.target.value) || 0)} className="h-7 text-left tabular-nums" />} />
+                <SumRow label="الجمارك" value={<Input type="number" min={0} value={customs || ""} placeholder="0" aria-label="الجمارك" onChange={(e) => setCustoms(Number(e.target.value) || 0)} className="h-7 text-left tabular-nums" />} />
+                <SumRow label="مصاريف أخرى" value={<Input type="number" min={0} value={otherCost || ""} placeholder="0" aria-label="مصاريف أخرى" onChange={(e) => setOtherCost(Number(e.target.value) || 0)} className="h-7 text-left tabular-nums" />} />
+                <Input value={otherDesc} onChange={(e) => setOtherDesc(e.target.value)} placeholder="وصف المصاريف الأخرى" className="h-7 text-xs my-1" />
               </div>
             )}
-            <PaymentPlanSelector total={grandTotal} value={plan} onChange={setPlan} />
-          </div>
-        </CollapsibleSection>
-      ) : shipmentId ? (
-        <CollapsibleSection
-          title="طريقة الدفع والمبلغ المدفوع"
-          icon={<CreditCard className="w-5 h-5" />}
-          open={openSections.payment}
-          onToggle={() => toggleSection("payment")}
-          accent="violet"
-        >
-          <div className="p-5 space-y-3">
-            <div className="rounded-xl border border-violet-500/20 bg-violet-500/10 p-3 text-xs leading-relaxed text-violet-800 dark:text-violet-200">
-              <b>خذ بالك:</b> هذه الدفعات يتم تسجيله فورًا في الخزينة وحساب المورد — أي غير مربوطة بزرار «حفظ التعديلات» تحت.
-              أي دفعة تضيفها أو تعدلها هنا يتم حفظه تلقائياً مباشرة.
-            </div>
-            <ShipmentPaymentsPanel shipmentId={shipmentId} canEdit={canEditPayments} />
-          </div>
+            <SumRow label="مصاريف إدارية" value={<Input type="number" min={0} value={admin || ""} placeholder="0" aria-label="مصاريف إدارية" onChange={(e) => setAdmin(Number(e.target.value) || 0)} className="h-8 text-left tabular-nums" />} />
+            <SumRow label={<>الخصم <span dir="ltr" className="text-[10px] text-muted-foreground">(F7)</span></>}
+              control={<AmountModeSwitch mode={invDiscType} onChange={setInvDiscType} />}
+              value={<Input id="invoice-discount" type="number" min={0} step="0.01" value={invDiscValue || ""} placeholder="0" aria-label="خصم الفاتورة"
+                onChange={(e) => setInvDiscValue(Number(e.target.value) || 0)} className="h-8 text-left tabular-nums" />} />
+            {invoiceDiscountAmount > 0 && <SumRow label="قيمة الخصم" value={`− ${formatEGP(invoiceDiscountAmount)}`} valueClass="text-destructive text-xs" />}
+            <SumRow className="rounded-md bg-primary/5 px-2" label={<span title="ضريبة القيمة المضافة">الضريبة</span>}
+              control={<span className="inline-flex items-center gap-1"><Input type="number" min={0} step="0.01" value={vatValue || ""} placeholder="0" aria-label="ضريبة القيمة المضافة"
+                onChange={(e) => setVatValue(Number(e.target.value) || 0)} className="h-7 w-16 px-1 text-center" /><AmountModeSwitch mode={vatType} onChange={setVatType} /></span>}
+              value={formatEGP(vatAmount)} />
+          </SumSection>
 
-        </CollapsibleSection>
-      ) : null}
+          <TotalBand tone="red" label="الإجمالي" value={grandTotal} testId="ship-total" />
 
-      {/* Edit reason (manager only) */}
-      {isEdit && !isOwner && (
-        <div className="card-elevated p-4">
-          <Label className="text-sm font-bold">سبب التعديل *</Label>
-          <Textarea
-            rows={2}
-            className="mt-2"
-            value={editReason}
-            onChange={(e) => setEditReason(e.target.value)}
-            placeholder="اكتب سبب التعديل ليراجعه المدير..."
-          />
-        </div>
-      )}
-
-      {/* 5) Summary + save */}
-      <CollapsibleSection
-        title="الملخص والحفظ"
-        icon={<FileText className="w-5 h-5" />}
-        open={openSections.summary}
-        onToggle={() => toggleSection("summary")}
-        accent="indigo"
-      >
-        <div className="p-5">
-          {/* Grand total hero */}
-          <div className="rounded-2xl border border-indigo-500/30 bg-gradient-to-l from-indigo-600/15 via-violet-500/10 to-emerald-500/5 p-5 mb-5 shadow-lg shadow-indigo-500/10">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold text-indigo-800/80 dark:text-indigo-200/80 mb-1">إجمالي الفاتورة</div>
-                <div className="text-3xl md:text-4xl font-black text-indigo-700 dark:text-indigo-300 tracking-tight">{formatEGP(grandTotal)}</div>
-                <div className="text-xs text-muted-foreground mt-1">{lines.length} صنف · {lines.reduce((s, l) => s + (Number(l.quantity) || 0), 0)} قطعة</div>
-                {vatAmount > 0 && (
-                  <div className="text-xs mt-1 text-teal-700 dark:text-teal-300 font-semibold">
-                    شامل ضريبة قيمة مضافة {formatEGP(vatAmount)}{vatType === "percent" ? ` (${Number(vatValue) || 0}%)` : ""}
-                  </div>
-                )}
-              </div>
-              {(() => {
-                const splitsSum = plan.splits.reduce((s, l) => s + Number(l.amount || 0), 0);
-                const paidNow = plan.mode === "credit" ? 0 : Number(plan.paidNow || 0);
-                const effectivePaid = plan.mode === "full" ? grandTotal : Math.max(paidNow, splitsSum);
-                const remaining = Math.max(0, grandTotal - effectivePaid);
-                const over = effectivePaid > grandTotal + 0.01;
-                const status = remaining < 0.01 ? "مدفوعة بالكامل" : effectivePaid > 0 ? "دفع جزئي" : "غير مدفوعة";
-                const statusClass = remaining < 0.01
-                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
-                  : effectivePaid > 0
-                    ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
-                    : "bg-slate-500/10 text-muted-foreground border-slate-500/20";
+          {!isEdit ? (<>
+            <PaymentVessels title="الدفع (يخرج منا)" options={payOptions}
+              rows={plan.splits.map((x) => ({ method: x.method as string, amount: Number(x.amount) || 0 }))} total={grandTotal}
+              creditActive={plan.splits.length === 0} creditLabel="آجل" creditHint="المبلغ كله على حسابنا عند المورد"
+              onPick={pickPay} onCredit={payCredit} onAmount={(i, v) => paySplit(i, { amount: v, follow: false })}
+              onRemove={payRemove} onAddRow={payAddRow}
+              rowNote={(i) => {
+                const b = wallets?.[plan.splits[i]?.method as string];
+                return b != null ? <div className="text-[11px] text-muted-foreground tabular-nums">المتاح {formatEGP(b)}</div> : null;
+              }}
+              details={(i) => {
+                const sp = plan.splits[i];
+                if (!sp || sp.method === "cash") return null;
                 return (
-                  <div className="flex flex-col gap-2 min-w-[180px]">
-                    <div className={`px-3 py-1.5 rounded-lg border text-xs font-bold text-center ${statusClass}`}>{status}</div>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-lg bg-background/60 border border-border px-2 py-1.5 text-center">
-                        <div className="text-muted-foreground">مدفوع</div>
-                        <b className="text-emerald-600">{formatEGP(effectivePaid)}</b>
-                      </div>
-                      <div className="rounded-lg bg-background/60 border border-border px-2 py-1.5 text-center">
-                        <div className="text-muted-foreground">متبقي</div>
-                        <b className={remaining > 0 ? "text-amber-600" : "text-emerald-600"}>{formatEGP(remaining)}</b>
-                      </div>
+                  <div className="mt-1.5 grid grid-cols-2 gap-1.5 rounded-md bg-muted/40 p-2">
+                    <div className="col-span-2"><FieldLabel>حسابنا اللي بنحوّل منه * (المتاح تبعته)</FieldLabel>
+                      <VesselAccountSelect sending method={sp.method} className="h-8" value={sp.transfer_from_account}
+                        onChange={(v) => paySplit(i, { transfer_from_account: v })} placeholder="حسابنا الذي تم التحويل منه" /></div>
+                    <div><FieldLabel>حساب المورد</FieldLabel>
+                      <Input dir="ltr" className="h-8 text-right" value={sp.transfer_to_account ?? ""} onChange={(e) => paySplit(i, { transfer_to_account: e.target.value })} /></div>
+                    <div><FieldLabel>رقم العملية</FieldLabel>
+                      <Input className="h-8" placeholder="اختياري" value={sp.reference_number ?? ""} onChange={(e) => paySplit(i, { reference_number: e.target.value })} /></div>
+                    <div className="col-span-2"><PaymentProofInput compact files={sp.proof_files} onChange={(f) => paySplit(i, { proof_files: f })} /></div>
+                    <div className="col-span-2">
+                      <FeeField compact method={sp.method} amount={Number(sp.amount) || 0} mode={sp.fee_mode} value={sp.fee_value}
+                        direction="out" party="المورد" vesselLabel={payOptions.find((o) => o.value === sp.method)?.label ?? String(sp.method)}
+                        onChange={(m, v) => paySplit(i, { fee_mode: m, fee_value: v })} />
                     </div>
-                    {over && (
-                      <div className="text-[11px] text-rose-600 font-semibold text-center">
-                        زيادة {formatEGP(effectivePaid - grandTotal)}
-                      </div>
-                    )}
                   </div>
                 );
-              })()}
-            </div>
-          </div>
+              }} />
+            {overTreasury && (
+              <div className="rounded-md bg-destructive/10 text-destructive text-xs p-2">
+                لا يمكن دفع {formatEGP(plannedPaidNow)} — المتاح في الخزينة {formatEGP(treasuryBalance ?? 0)} فقط. اختر «آجل» أو قلّل المبلغ.
+              </div>
+            )}
+            <SaveButtons tone="red" busy={busy} saveLabel="حفظ الفاتورة"
+              onSave={() => saveAs("open")} onSaveNew={() => saveAs("new")} onExcel={exportLines} onPdf={() => saveAs("pdf")} onNew={clearForm} />
+          </>) : (<>
+            {shipmentId && (
+              <SumSection n={3} title="الدفع (يخرج منا)">
+                <div className="text-[11px] text-muted-foreground mb-2">الدفعات هنا بتتسجل فوراً في الخزينة وحساب المورد — مش مربوطة بزرار «حفظ التعديلات».</div>
+                <ShipmentPaymentsPanel shipmentId={shipmentId} canEdit={canEditPayments} />
+              </SumSection>
+            )}
+            <Button onClick={submit} disabled={busy} className="w-full h-11 font-bold" data-testid="save-invoice">
+              {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+              {isAdmin ? "حفظ التعديلات" : "إرسال طلب التعديل"}
+            </Button>
+          </>)}
+        </>} />
 
-          {/* Detail grid */}
-          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-3 mb-5">
-            {/* Goods */}
-            <div className="rounded-xl border border-indigo-500/20 bg-gradient-to-l from-indigo-500/[0.05] to-transparent p-3 space-y-2">
-              <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
-                <span className="w-5 h-5 rounded-md bg-indigo-500/15 flex items-center justify-center text-[10px]">١</span>
-                قيمة البضاعة
-              </div>
-              <div className="space-y-1 text-sm">
-                <div className="flex justify-between"><span className="text-muted-foreground text-xs">إجمالي الأصناف</span><b>{formatEGP(itemsGross)}</b></div>
-                {itemsDiscount > 0 && (
-                  <div className="flex justify-between text-rose-600 text-xs"><span>خصومات الأصناف</span><b>− {formatEGP(itemsDiscount)}</b></div>
-                )}
-                <div className="flex justify-between border-t border-dashed border-indigo-500/20 pt-1"><span className="text-muted-foreground text-xs">صافي البضاعة</span><b className="text-indigo-700 dark:text-indigo-300">{formatEGP(itemsNet)}</b></div>
-              </div>
-            </div>
-
-            {/* Invoice discount */}
-            <div className="rounded-xl border border-dashed border-rose-400/40 bg-rose-500/[0.04] p-3 space-y-2">
-              <div className="flex items-center gap-2 text-rose-700 dark:text-rose-300 text-xs font-bold">
-                <span className="w-5 h-5 rounded-md bg-rose-500/15 flex items-center justify-center text-[10px]">٢</span>
-                خصم على الفاتورة
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex rounded-md overflow-hidden border border-rose-500/30 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setInvDiscType("amount")}
-                    className={`px-3 h-8 text-xs font-bold ${invDiscType === "amount" ? "bg-rose-600 text-white" : "bg-rose-500/10 text-rose-700 dark:text-rose-300"}`}
-                  >ج.م</button>
-                  <button
-                    type="button"
-                    onClick={() => setInvDiscType("percent")}
-                    className={`px-3 h-8 text-xs font-bold ${invDiscType === "percent" ? "bg-rose-600 text-white" : "bg-rose-500/10 text-rose-700 dark:text-rose-300"}`}
-                  >%</button>
-                </div>
-                {invoiceDiscountAmount > 0 && (
-                  <span className="text-xs font-bold text-rose-600">− {formatEGP(invoiceDiscountAmount)}</span>
-                )}
-              </div>
-              <Input
-                type="number"
-                min={0}
-                max={invDiscType === "percent" ? 100 : undefined}
-                step="0.01"
-                value={invDiscValue}
-                onChange={(e) => setInvDiscValue(Number(e.target.value))}
-                placeholder="0"
-                className="h-9 border-rose-500/20 focus-visible:ring-rose-500/30"
-              />
-              <p className="text-[10px] text-muted-foreground leading-relaxed">
-                يُوزَّع على الأصناف بالتناسب ويُخفّض تكلفة الوحدة.
-              </p>
-            </div>
-
-            {/* Expenses */}
-            <div className="rounded-xl border border-amber-500/20 bg-gradient-to-l from-amber-500/[0.05] to-transparent p-3 space-y-2">
-              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 text-xs font-bold">
-                <span className="w-5 h-5 rounded-md bg-amber-500/15 flex items-center justify-center text-[10px]">٣</span>
-                المصاريف الإضافية
-              </div>
-              <div className="space-y-1 text-sm">
-                <div className="flex justify-between"><span className="text-muted-foreground text-xs">الشحن</span><b>{formatEGP(shipping)}</b></div>
-                <div className="flex justify-between"><span className="text-muted-foreground text-xs">الجمارك</span><b>{formatEGP(customs)}</b></div>
-                <div className="flex justify-between"><span className="text-muted-foreground text-xs">مصاريف أخرى</span><b>{formatEGP(otherCost)}</b></div>
-                <div className="flex justify-between border-t border-dashed border-amber-500/20 pt-1"><span className="text-muted-foreground text-xs">إدارية</span><b>{formatEGP(admin)}</b></div>
-              </div>
-            </div>
-
-            {/* VAT */}
-            <div className="rounded-xl border border-teal-500/25 bg-gradient-to-l from-teal-500/[0.06] to-transparent p-3 space-y-2">
-              <div className="flex items-center gap-2 text-teal-700 dark:text-teal-300 text-xs font-bold">
-                <span className="w-5 h-5 rounded-md bg-teal-500/15 flex items-center justify-center text-[10px]">٤</span>
-                ضريبة القيمة المضافة
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex rounded-md overflow-hidden border border-teal-500/30 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setVatType("amount")}
-                    className={`px-3 h-8 text-xs font-bold ${vatType === "amount" ? "bg-teal-600 text-white" : "bg-teal-500/10 text-teal-700 dark:text-teal-300"}`}
-                  >ج.م</button>
-                  <button
-                    type="button"
-                    onClick={() => setVatType("percent")}
-                    className={`px-3 h-8 text-xs font-bold ${vatType === "percent" ? "bg-teal-600 text-white" : "bg-teal-500/10 text-teal-700 dark:text-teal-300"}`}
-                  >%</button>
-                </div>
-                {vatAmount > 0 && (
-                  <span className="text-xs font-bold text-teal-700 dark:text-teal-300">+ {formatEGP(vatAmount)}</span>
-                )}
-              </div>
-              <Input
-                type="number"
-                min={0}
-                max={vatType === "percent" ? 100 : undefined}
-                step="0.01"
-                value={vatValue}
-                onChange={(e) => setVatValue(Number(e.target.value))}
-                placeholder="0"
-                className="h-9 border-teal-500/20 focus-visible:ring-teal-500/30"
-              />
-              <p className="text-[10px] text-muted-foreground leading-relaxed">
-                يتم احتساب على صافي البضاعة بعد الخصم، وتُضاف إلى إجمالي الفاتورة — ولا تدخل في تكلفة الوحدة (يتم تسجيل في حساب «ضريبة القيمة المضافة على المشتريات»).
-              </p>
-            </div>
-          </div>
-
-
-          {/* Save button */}
-          <Button onClick={submit} disabled={busy} size="lg" className="w-full gap-2 bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white shadow-xl shadow-indigo-500/20 h-14 text-lg font-bold rounded-xl">
-            {busy && <Loader2 className="w-5 h-5 animate-spin" />}
-            {isEdit ? (isAdmin ? "حفظ التعديلات" : "إرسال طلب التعديل") : "حفظ فاتورة الشراء"}
-          </Button>
-        </div>
-      </CollapsibleSection>
-      </div>
-
+      {!isEdit && <MobileTotalBar total={grandTotal} onSave={() => saveAs("open")} busy={busy} />}
 
       <Dialog open={confirmEditOpen} onOpenChange={setConfirmEditOpen}>
         <DialogContent>
