@@ -69,6 +69,9 @@ import { printDocuments } from "@/lib/bulkPrint";
 import { exportToExcel } from "@/lib/export";
 import { Eye, Layers, Printer, Pencil, Tags, ExternalLink, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { VoucherDialog } from "@/components/VoucherDialog";
+import { BranchRequestButton } from "@/components/branchRequests/BranchRequestDialog";
+import type { BranchRequest } from "@/lib/branchRequests";
+import { rpcErrorText } from "@/lib/rpcError";
 import { fetchVoucher, useVoucherActions } from "@/components/vouchers/VoucherActions";
 import { SlipActions } from "@/components/treasury/SlipActions";
 import { useNavigate } from "react-router-dom";
@@ -462,7 +465,7 @@ export default function Treasury() {
       return toast.error(`رصيد وعاء ${PAYMENT_METHOD_LABELS[tPayment.method]} غير كافٍ — المتاح: ${formatEGP(available)}`);
     }
 
-    const { error } = await supabase.rpc("transfer_treasury_atomic", {
+    const { data: newTransferId, error } = await supabase.rpc("transfer_treasury_atomic", {
       p_from_branch: branchId!,
       p_to_branch: tForm.to,
       p_amount: amt,
@@ -493,6 +496,13 @@ export default function Treasury() {
       } else toast.warning("الإيصال ما لم يتم رفعه — ارفعه من 📎 على التحويل");
     }
 
+    // 0321: a send opened from «طلبات من الفروع» closes that request (all → «تم التنفيذ», less → «تم تنفيذ جزء»)
+    if (fulfillReq && newTransferId) {
+      const { data: fr, error: fe } = await supabase.rpc("fulfill_branch_request" as any, { p_id: fulfillReq.id, p_money_transfer: newTransferId } as any);
+      if (fe) toast.error("تم التحويل لكن لم يُربط بالطلب: " + rpcErrorText(fe));
+      else toast.success((fr as any)?.status === "fulfilled" ? `تم تنفيذ الطلب ${fulfillReq.request_number} بالكامل` : `تم تنفيذ جزء من الطلب ${fulfillReq.request_number}`);
+      setFulfillReq(null);
+    }
     const toBr = branches.find((b) => b.id === tForm.to);
 
     toast.success(needsOwnerApproval(amt, limits.money, isOwnerUser)
@@ -538,6 +548,24 @@ export default function Treasury() {
 
   const otherBranches = branches.filter((b) => b.id !== branchId);
   const canAck = !!branchId && canInBranch("money_transfers.update", branchId);
+  // 0321: «إرسال» on a «طلب أموال من فرع» opens «تحويل لفرع» filled with the request (he may send less — owner answer 3)
+  const [fulfillReq, setFulfillReq] = useState<BranchRequest | null>(null);
+  const askedFulfill = searchParams.get("fulfill");
+  useEffect(() => {
+    if (!askedFulfill || !canTransfer) return;
+    const next = new URLSearchParams(searchParams); next.delete("fulfill"); setSearchParams(next, { replace: true });
+    (async () => {
+      const { data } = await (supabase.from("branch_requests" as any) as any).select("*").eq("id", askedFulfill).maybeSingle();
+      const req = data as BranchRequest | null;
+      if (!req || req.kind !== "money") return toast.error("الطلب غير موجود");
+      if (req.from_branch_id !== branchId) return toast.error("هذا الطلب على فرع آخر");
+      if (req.status !== "pending") return toast.info(`تم الرد على الطلب ${req.request_number} من قبل`);
+      setFulfillReq(req);
+      setTForm({ to: req.to_branch_id, amount: String(Number(req.amount)), reason: `تنفيذ طلب ${req.request_number}${req.reason ? ` — ${req.reason}` : ""}`, date: cairoTodayDay() });
+      setOpenTransfer(true);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedFulfill, canTransfer]);
   // «صندوق الوارد» → «استلام» opens THIS window on that transfer (?tab=transfers&receive=<id>)
   const askedReceive = searchParams.get("receive");
   useEffect(() => {
@@ -733,6 +761,7 @@ export default function Treasury() {
             <Button type="button" onClick={() => setNewVoucher("payment")} data-testid="new-payment-voucher"
               className="gap-1.5 border border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 font-semibold"><ArrowUpRight className="w-4 h-4" /> سند صرف جديد</Button>
           )}
+          <BranchRequestButton kind="money" branchId={branchId} />
           {/* the till's actions in ONE «⋮ إجراءات» (owner 2026-11-28); the rows of every tab have their own «⋮» */}
           <ActionsMenu testId="treasury-actions">
             {branchId && canInBranch("vessel_transfers.create", branchId) && (
@@ -1026,10 +1055,16 @@ export default function Treasury() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={openTransfer} onOpenChange={setOpenTransfer}>
+      <Dialog open={openTransfer} onOpenChange={(v) => { setOpenTransfer(v); if (!v) setFulfillReq(null); }}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>تحويل لفرع آخر</DialogTitle></DialogHeader>
           <div className="space-y-3">
+            {fulfillReq && (
+              <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="fulfill-banner">
+                <div className="font-semibold">تنفيذ الطلب {fulfillReq.request_number} — المطلوب {formatEGP(Number(fulfillReq.amount))}</div>
+                <div className="text-xs text-muted-foreground">يمكنك تحويل المبلغ كله أو جزء منه.</div>
+              </div>
+            )}
             <div className="rounded-lg border-r-4 border-primary bg-primary/5 p-3 text-sm leading-7">
               تحوّل من <b>خزينة {branches.find((b) => b.id === branchId)?.name ?? "الفرع الحالي"}</b> (وعاء{" "}
               <b>{PAYMENT_METHOD_LABELS[tPayment.method]}</b>
@@ -1047,7 +1082,7 @@ export default function Treasury() {
 
             <div>
               <Label>الفرع المستهدف *</Label>
-              <select className="w-full bg-input border border-border rounded-lg p-2 mt-1.5" value={tForm.to} onChange={(e) => setTForm({...tForm, to: e.target.value})}>
+              <select className="w-full bg-input border border-border rounded-lg p-2 mt-1.5" value={tForm.to} disabled={!!fulfillReq} onChange={(e) => setTForm({...tForm, to: e.target.value})}>
                 <option value="">— اختر —</option>
                 {otherBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>

@@ -34,6 +34,9 @@ import { MetricCardWithHint } from "@/components/MetricCardWithHint";
 import { formatEGP } from "@/lib/format";
 import { format as formatDateFns } from "date-fns";
 import { cn } from "@/lib/utils";
+import { BranchRequestButton } from "@/components/branchRequests/BranchRequestDialog";
+import { prefillSend, requestSummary, type BranchRequest } from "@/lib/branchRequests";
+import { rpcErrorText } from "@/lib/rpcError";
 import { CancelStockTransferDialog, EditStockTransferDialog, StockTransferBadge, stockSenderCanChange } from "@/components/transfers/StockTransferChangeDialogs";
 
 type Item = { product_id: string; quantity: string };
@@ -138,6 +141,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
 
   const resetForm = () => {
     setToBranch(""); setReason(""); setRecipientName(""); setTransferNotes(""); setItems([{ product_id: "", quantity: "" }]); setTransferDate(cairoToday());
+    setFulfillReq(null);
   };
 
   const submit = async () => {
@@ -174,6 +178,12 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
       catch (e: any) { toast.error("تعذر حفظ المستلم والملاحظات: " + (e?.message ?? "")); }
     }
 
+    // 0321: a send opened from «طلبات من الفروع» closes that request (all → «تم التنفيذ», less / other → «تم تنفيذ جزء»)
+    if (fulfillReq && groupId) {
+      const { data: fr, error: fe } = await supabase.rpc("fulfill_branch_request" as any, { p_id: fulfillReq.id, p_stock_group: groupId } as any);
+      if (fe) toast.error("تم الإرسال لكن لم يُربط بالطلب: " + rpcErrorText(fe));
+      else toast.success((fr as any)?.status === "fulfilled" ? `تم تنفيذ الطلب ${fulfillReq.request_number} بالكامل` : `تم تنفيذ جزء من الطلب ${fulfillReq.request_number}`);
+    }
     const toBr = branches.find((b) => b.id === toBranch);
     const { data: waitRows } = await supabase.from("stock_transfers").select("id").eq("group_id", groupId as string).eq("status", "awaiting_approval" as any).limit(1);
     const waiting = (waitRows ?? []).length > 0;
@@ -195,6 +205,29 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
   // ===== نافذة الاستلام الموحدة =====
   // «صندوق الوارد» → «استلام» opens the receive window on that send (?receive=<group id or transfer id>)
   const [askParams, setAskParams] = useSearchParams();
+  // 0321: «إرسال» on a «طلب من فرع» opens the send window filled with the request (he may change it — owner answer 3)
+  const [fulfillReq, setFulfillReq] = useState<BranchRequest | null>(null);
+  const askedFulfill = askParams.get("fulfill");
+  useEffect(() => {
+    if (!askedFulfill || loading || !canSend) return;
+    const next = new URLSearchParams(askParams); next.delete("fulfill"); setAskParams(next, { replace: true });
+    (async () => {
+      const { data } = await (supabase.from("branch_requests" as any) as any).select("*").eq("id", askedFulfill).maybeSingle();
+      const req = data as BranchRequest | null;
+      if (!req || req.kind !== "goods") return toast.error("الطلب غير موجود");
+      if (req.from_branch_id !== branchId) return toast.error("هذا الطلب على فرع آخر");
+      if (req.status !== "pending") return toast.info(`تم الرد على الطلب ${req.request_number} من قبل`);
+      const { lines, short } = prefillSend(req.items ?? [], (id) => products.find((p) => p.id === id)?.quantity);
+      resetForm();
+      setFulfillReq(req);
+      setToBranch(req.to_branch_id);
+      setItems(lines.length ? lines : [{ product_id: "", quantity: "" }]);
+      setReason(`تنفيذ طلب ${req.request_number}${req.reason ? ` — ${req.reason}` : ""}`);
+      setOpen(true);
+      if (short.length) toast.warning("بعض الأصناف ليست عندك بالكمية المطلوبة", { description: short.map((x) => `${x.name}: المطلوب ${x.asked} — المتاح ${x.have}`).join("\n"), duration: 8000 });
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedFulfill, loading, canSend]);
   const askedReceive = askParams.get("receive");
   useEffect(() => {
     if (!askedReceive || !canReceive || !incoming.length) return;
@@ -417,7 +450,10 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
       embedded={embedded}
       title="نقل المخزون بين الفروع"
       subtitle="إرسال واستقبال البضاعة بين الفروع"
-      actions={canInBranch("transfers.create", branchId) ? <Button onClick={() => setOpen(true)} className="gap-2"><Plus className="w-4 h-4" /> طلب نقل جديد</Button> : null}
+      actions={<div className="flex flex-wrap gap-2">
+        <BranchRequestButton kind="goods" branchId={branchId} />
+        {canInBranch("transfers.create", branchId) && <Button onClick={() => setOpen(true)} className="gap-2"><Plus className="w-4 h-4" /> طلب نقل جديد</Button>}
+      </div>}
     >
       <Tabs defaultValue="incoming">
         <TabsList>
@@ -743,9 +779,16 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
         <DialogContent className="max-w-2xl w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle className="flex items-center gap-2"><ArrowLeftRight className="w-5 h-5" /> طلب نقل بضاعة</DialogTitle></DialogHeader>
           <div className="space-y-3 min-w-0">
+            {fulfillReq && (
+              <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="fulfill-banner">
+                <div className="font-semibold">تنفيذ الطلب {fulfillReq.request_number}</div>
+                <div className="text-muted-foreground">المطلوب: {requestSummary(fulfillReq, formatEGP)}</div>
+                <div className="text-xs text-muted-foreground">يمكنك إرسال الكل أو جزء منه أو أصناف أخرى — ما ترسله هو ما يصل إليهم.</div>
+              </div>
+            )}
             <div className="min-w-0">
               <Label>الفرع المستلم *</Label>
-              <select value={toBranch} onChange={(e) => setToBranch(e.target.value)}
+              <select value={toBranch} onChange={(e) => setToBranch(e.target.value)} disabled={!!fulfillReq}
                 className="w-full mt-1 bg-surface border border-border rounded-md px-3 py-2 text-sm">
                 <option value="">— اختر —</option>
                 {branches.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.code})</option>)}

@@ -7,7 +7,7 @@ const who = (o: Partial<InboxWho> = {}, keys: string[] = []): InboxWho => ({
 
 describe("صندوق الوارد — each person sees only his remit", () => {
   it("the owner decides every kind", () => {
-    const v = inboxVisible(who({ isOwner: true, isAdmin: true, stockBranches: ["b"], moneyBranches: ["b"] },
+    const v = inboxVisible(who({ isOwner: true, isAdmin: true, stockBranches: ["b"], moneyBranches: ["b"], sendGoodsBranches: ["b"], sendMoneyBranches: ["b"] },
       ["admin_approvals_requests.view", "admin_approvals_discounts.view", "admin_approvals_advances.view"]));
     expect(Object.values(v).every(Boolean)).toBe(true);
   });
@@ -22,6 +22,14 @@ describe("صندوق الوارد — each person sees only his remit", () => {
     const v = inboxVisible(who({ isBranchManager: true }));
     expect(v.discounts && v.voids).toBe(true);
     expect(v.docs || v.below_cost || v.shift_diffs).toBe(false);
+  });
+});
+
+describe("«طلبات من الفروع» (0321)", () => {
+  it("whoever may send goods or money from a branch answers what other branches ask of it", () => {
+    expect(inboxVisible(who({ sendGoodsBranches: ["shalaby"] })).branch_requests).toBe(true);
+    expect(inboxVisible(who({ sendMoneyBranches: ["sekka"] })).branch_requests).toBe(true);
+    expect(inboxVisible(who({ stockBranches: ["sekka"] })).branch_requests).toBe(false);
   });
 });
 

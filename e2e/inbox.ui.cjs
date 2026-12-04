@@ -159,7 +159,8 @@ function seed() {
   { const db = seed(); const { ctx, page } = await open(browser, db, WH);
     await page.goto(`${BASE}/branch/${B1}/inbox`); await settle(page);
     const cats = await page.locator('[data-testid^="inbox-cat-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid").replace("inbox-cat-", "")));
-    check("أمين المخزن: يشوف استلام البضاعة بس", cats.length === 1 && cats[0] === "stock_in", cats.join(","));
+    // he also sends goods (warehouse default) → he answers «طلبات من الفروع» too (0321)
+    check("أمين المخزن: يشوف استلام البضاعة وطلبات الفروع بس", cats.join(",") === "branch_requests,stock_in", cats.join(","));
     check("أمين المخزن: النقلة ظاهرة", await vis(page.getByText(/نقلة من .* إلى/)));
     check("أمين المخزن: مش شايف طلبات تعديل السندات", !(await vis(page.getByText("PV-9001"))));
     await page.locator('[data-testid="inbox-body-stock_in"] a', { hasText: "استلام / رفض" }).first().click(); await settle(page);

@@ -10,7 +10,13 @@ import { formatDateTime, formatEGP } from "@/lib/format";
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/lib/paymentMethods";
 import { receiverCanAct } from "@/lib/treasuryTransfer";
 import { OUT_STATUS_LABEL, outStatus, type OutItem } from "@/lib/inbox";
-import { PackageCheck, Wallet, ExternalLink } from "lucide-react";
+import { BR_KIND_LABEL, BR_STATUS_LABEL, brOutStatus, requestSummary, type BranchRequest } from "@/lib/branchRequests";
+import { branchRequestsFilter } from "@/hooks/useInbox";
+import { rpcErrorText } from "@/lib/rpcError";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { PackageCheck, Wallet, ExternalLink, ArrowDownToLine, Send, X } from "lucide-react";
 
 const Empty = ({ text }: { text: string }) => <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{text}</div>;
 const branchName = (bs: { id: string; name: string }[], id?: string | null) => bs.find((b) => b.id === id)?.name ?? "فرع";
@@ -129,6 +135,86 @@ export function ShiftDiffsSection({ branchId, branches }: { branchId?: string | 
   );
 }
 
+/** «طلبات من الفروع» (0321): what other branches ask of a branch where he sends — «إرسال» opens the normal send window
+ *  filled with the request (he may send all, part or other items), «رفض» needs a reason */
+export function BranchRequestsSection({ goodsBranches, moneyBranches, branches }: { goodsBranches: string[]; moneyBranches: string[]; branches: { id: string; name: string }[] }) {
+  const [rows, setRows] = useState<BranchRequest[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [rej, setRej] = useState<BranchRequest | null>(null);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const filter = branchRequestsFilter(goodsBranches, moneyBranches);
+  const load = useCallback(async () => {
+    if (!filter) { setRows([]); setLoading(false); return; }
+    const { data } = await (supabase.from("branch_requests" as any) as any).select("*").eq("status", "pending").or(filter).order("created_at", { ascending: false }).limit(200);
+    const rs = (data ?? []) as BranchRequest[];
+    setRows(rs);
+    const ids = Array.from(new Set(rs.map((r) => r.requested_by)));
+    if (ids.length) {
+      const { data: ps } = await supabase.from("profiles").select("id, name").in("id", ids);
+      setNames(Object.fromEntries(((ps ?? []) as any[]).map((p) => [p.id, p.name])));
+    }
+    setLoading(false);
+  }, [filter]);
+  useEffect(() => { load(); }, [load]);
+  useRealtimeRefresh(["branch_requests"], load);
+
+  const reject = async () => {
+    if (!rej) return;
+    if (!note.trim()) return toast.error("اكتب سبب الرفض");
+    setBusy(true);
+    const { error } = await supabase.rpc("reject_branch_request" as any, { p_id: rej.id, p_note: note.trim() } as any);
+    setBusy(false);
+    if (error) return toast.error(rpcErrorText(error));
+    toast.success(`تم رفض الطلب ${rej.request_number} — وصل الرد لصاحبه`);
+    setRej(null); setNote(""); load();
+  };
+
+  if (loading) return <Empty text="جاري التحميل…" />;
+  if (!rows.length) return <Empty text="لا توجد طلبات من الفروع بانتظار ردك" />;
+  return (
+    <div className="space-y-3">
+      {rows.map((r) => {
+        const send = r.kind === "goods" ? `/branch/${r.from_branch_id}/transfers?fulfill=${r.id}` : `/branch/${r.from_branch_id}/treasury?tab=transfers&fulfill=${r.id}`;
+        return (
+          <div key={r.id} className="rounded-lg border bg-card p-3" data-testid="br-row">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 font-semibold">
+                  <ArrowDownToLine className="h-4 w-4 text-primary" />
+                  {r.request_number} — {branchName(branches, r.to_branch_id)} {r.kind === "goods" ? "تطلب بضاعة" : "تطلب أموال"} من {branchName(branches, r.from_branch_id)}
+                </div>
+                <div className="text-xs text-muted-foreground">{names[r.requested_by] ?? "موظف"} — {formatDateTime(r.created_at)}{r.reason ? ` — ${r.reason}` : ""}</div>
+              </div>
+              <div className="flex gap-2">
+                <Button asChild size="sm" className="gap-1"><Link to={send} data-testid="br-send"><Send className="h-3.5 w-3.5" /> إرسال</Link></Button>
+                <Button size="sm" variant="outline" className="gap-1 text-destructive" onClick={() => { setRej(r); setNote(""); }} data-testid="br-reject"><X className="h-3.5 w-3.5" /> رفض</Button>
+              </div>
+            </div>
+            {r.kind === "goods" ? (
+              <ul className="mt-2 list-disc pr-5 text-sm text-muted-foreground">
+                {(r.items ?? []).map((i) => <li key={i.product_id}>{i.product_name ?? "صنف"} × {i.quantity}</li>)}
+              </ul>
+            ) : <div className="mt-2 text-lg font-bold">{formatEGP(Number(r.amount))}</div>}
+          </div>
+        );
+      })}
+      <Dialog open={!!rej} onOpenChange={(v) => !busy && !v && setRej(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>رفض الطلب {rej?.request_number}</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">{rej ? requestSummary(rej, formatEGP) : ""}</p>
+          <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="سبب الرفض (يصل لصاحب الطلب)" data-testid="br-reject-note" />
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setRej(null)} disabled={busy}>رجوع</Button>
+            <Button variant="destructive" onClick={reject} disabled={busy} data-testid="br-reject-confirm">رفض الطلب</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
 const ENTITY: Record<string, string> = { invoice: "فاتورة بيع", shipment: "فاتورة شراء", return: "مرتجع بيع", sale_return: "مرتجع بيع",
   purchase_return: "مرتجع شراء", voucher: "سند", contact: "حساب", payment_void: "إلغاء دفعة", treasury_transfer: "تحويل أموال", stock_transfer: "نقل بضاعة" };
 
@@ -142,13 +228,14 @@ export function OutboxSection({ branchId, branches }: { branchId?: string | null
     if (!user || !tenantId) return;
     const since = new Date(Date.now() - 30 * 86400000).toISOString();
     const br = (q: any, col = "branch_id") => (branchId ? q.eq(col, branchId) : q);
-    const [a, d, adv, bc, st, mt] = await Promise.all([
+    const [a, d, adv, bc, st, mt, brq] = await Promise.all([
       br(supabase.from("approval_requests" as any).select("id, entity_type, entity_label, action, status, admin_note, created_at, branch_id").eq("tenant_id", tenantId).eq("requested_by", user.id).or(`status.eq.pending,created_at.gte.${since}`)),
       br(supabase.from("discount_approval_requests" as any).select("id, product_name, requested_price, quantity, status, admin_note, created_at, branch_id").eq("tenant_id", tenantId).eq("cashier_id", user.id).or(`status.eq.pending,created_at.gte.${since}`)),
       br(supabase.from("advance_requests" as any).select("id, amount, status, rejection_reason, created_at, branch_id").eq("tenant_id", tenantId).eq("requested_by", user.id).or(`status.in.(pending_branch_manager,pending_admin,approved_pending_funds),created_at.gte.${since}`)),
       br((supabase.from("below_cost_requests" as any) as any).select("id, request_number, total_loss, status, decision_note, created_at, branch_id").eq("tenant_id", tenantId).eq("cashier_id", user.id).or(`status.eq.pending,created_at.gte.${since}`)),
       br(supabase.from("stock_transfers").select("id, group_id, to_branch_id, from_branch_id, quantity, status, rejection_reason, created_at, products(name)").eq("transferred_by", user.id).or(`status.eq.pending,created_at.gte.${since}`), "from_branch_id"),
       br(supabase.from("treasury_transfers").select("id, to_branch_id, from_branch_id, amount, approval_status, cancelled_at, rejected_at, acknowledged_at, rejection_reason, created_at").eq("transferred_by", user.id).gte("created_at", since), "from_branch_id"),
+      br((supabase.from("branch_requests" as any) as any).select("*").eq("requested_by", user.id).or(`status.eq.pending,created_at.gte.${since}`), "to_branch_id"),
     ]);
     const out: OutItem[] = [];
     for (const r of (a.data ?? []) as any[]) out.push({ kind: "طلب " + (r.action === "delete" ? "إلغاء" : "تعديل"), id: r.id, label: `${ENTITY[r.entity_type] ?? r.entity_type} ${r.entity_label ?? ""}`, branch: r.branch_id, at: r.created_at, status: outStatus("approval", r), note: r.admin_note });
@@ -162,12 +249,21 @@ export function OutboxSection({ branchId, branches }: { branchId?: string | null
       out.push({ kind: "نقل بضاعة", id: k, label: `إلى ${branchName(branches, rs[0].to_branch_id)} — ${rs.map((x) => `${x.products?.name ?? "صنف"} × ${x.quantity}`).slice(0, 3).join("، ")}${rs.length > 3 ? "…" : ""}`, branch: rs[0].from_branch_id, at: rs[0].created_at, status: outStatus("stock", { status: st0 }), note: rs.find((x) => x.rejection_reason)?.rejection_reason });
     }
     for (const r of (mt.data ?? []) as any[]) out.push({ kind: "تحويل أموال", id: r.id, label: `${formatEGP(Number(r.amount))} إلى ${branchName(branches, r.to_branch_id)}`, branch: r.from_branch_id, at: r.created_at, status: outStatus("money", r), note: r.rejection_reason });
+    for (const r of (brq.data ?? []) as BranchRequest[]) out.push({ kind: BR_KIND_LABEL[r.kind], id: r.id,
+      label: `${r.request_number} من ${branchName(branches, r.from_branch_id)} — ${requestSummary(r, formatEGP)}`, branch: r.to_branch_id, at: r.created_at,
+      status: brOutStatus(r.status), statusText: BR_STATUS_LABEL[r.status], note: r.decision_note ?? r.reason, cancelRequestId: r.status === "pending" ? r.id : undefined });
     out.sort((x, y) => (x.status === "pending" ? 0 : 1) - (y.status === "pending" ? 0 : 1) || y.at.localeCompare(x.at));
     setItems(out);
     setLoading(false);
   }, [user, tenantId, branchId, branches]);
   useEffect(() => { load(); }, [load]);
-  useRealtimeRefresh(["approval_requests", "discount_approval_requests", "advance_requests", "below_cost_requests", "stock_transfers", "treasury_transfers"], load);
+  useRealtimeRefresh(["approval_requests", "discount_approval_requests", "advance_requests", "below_cost_requests", "stock_transfers", "treasury_transfers", "branch_requests"], load);
+  const cancelRequest = async (id: string) => {
+    const { error } = await supabase.rpc("cancel_branch_request" as any, { p_id: id } as any);
+    if (error) return toast.error(rpcErrorText(error));
+    toast.success("تم إلغاء الطلب");
+    load();
+  };
 
   const shown = show === "pending" ? items.filter((i) => i.status === "pending") : items;
   const tone = (s: OutItem["status"]) => (s === "pending" ? "bg-warning/10 text-warning" : s === "approved" ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive");
@@ -183,7 +279,10 @@ export function OutboxSection({ branchId, branches }: { branchId?: string | null
             <div className="text-sm"><Badge variant="outline" className="ml-2">{i.kind}</Badge><span className="font-semibold">{i.label}</span></div>
             <div className="text-xs text-muted-foreground">{branchName(branches, i.branch)} — {formatDateTime(i.at)}{i.note ? ` — ${i.note}` : ""}</div>
           </div>
-          <span className={`rounded px-2 py-1 text-xs ${tone(i.status)}`}>{OUT_STATUS_LABEL[i.status]}</span>
+          <div className="flex items-center gap-2">
+            {i.cancelRequestId && <Button size="sm" variant="ghost" className="h-7 text-destructive" onClick={() => cancelRequest(i.cancelRequestId!)} data-testid="br-cancel">إلغاء الطلب</Button>}
+            <span className={`rounded px-2 py-1 text-xs ${tone(i.status)}`}>{i.statusText ?? OUT_STATUS_LABEL[i.status]}</span>
+          </div>
         </div>
       ))}
       {!loading && <p className="text-xs text-muted-foreground"><ExternalLink className="ml-1 inline h-3 w-3" />يصلك القرار أيضًا في الإشعارات.</p>}

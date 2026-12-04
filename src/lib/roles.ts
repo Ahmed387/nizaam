@@ -39,7 +39,7 @@ type PermGroup = {
 };
 
 /** 0285: the three switches of a transfer between branches. */
-export const TRANSFER_LABELS = { view: "يُبلَّغ ويشوف", create: "يبعت (ويعدّل / يلغي قبل الاستلام)", update: "يستلم / يرفض" } as const;
+export const TRANSFER_LABELS = { view: "يُبلَّغ ويشوف", create: "يبعت (ويعدّل / يلغي قبل الاستلام)", update: "يستلم / يرفض", request: "يطلب من فرع تاني" } as const;
 
 /** Branch/operations permission catalog. */
 export const BRANCH_PERMISSION_GROUPS: PermGroup[] = [
@@ -54,8 +54,9 @@ export const BRANCH_PERMISSION_GROUPS: PermGroup[] = [
   // الاعتماد وإلغاء الجرد المعتمد لصاحب الشركة بس.
   { key: "stock_count", label: "جرد المخزن", actions: ["create", "update"] },
   // 0285 (owner 2026-11-25): who sends / who receives, goods and money, per person per branch — set by the owner
-  { key: "transfers", label: "تحويل البضاعة بين الفروع", actions: ["view", "create", "update"], labels: TRANSFER_LABELS },
-  { key: "money_transfers", label: "تحويل الأموال بين الفروع", actions: ["view", "create", "update"], labels: TRANSFER_LABELS },
+  // 0321 (owner 2026-12-04): «يطلب من فرع تاني» — asks another branch for goods / money (moves nothing)
+  { key: "transfers", label: "تحويل البضاعة بين الفروع", actions: ["view", "create", "update", "request"], labels: TRANSFER_LABELS },
+  { key: "money_transfers", label: "تحويل الأموال بين الفروع", actions: ["view", "create", "update", "request"], labels: TRANSFER_LABELS },
   // 0262 (owner 2026-11-18 «خليهم اوبشن واحد»): ONE switch for customers AND suppliers — `suppliers.*` reads `customers.*`
   { key: "customers", label: "العملاء والموردين", actions: ["view", "create", "update", "delete"] },
   { key: "treasury", label: "الخزينة", actions: ["view"] },
@@ -186,8 +187,8 @@ export const PERM_HELP: Record<string, string> = {
   shipments: "فواتير الشراء من الموردين ودخول البضاعة للمخزن وتكاليف فاتورة الشراء.",
   inventory: "أصناف المخزن وكمياتها وأسعارها. «تعديل» يسمح بتغيير بيانات الصنف وسعره.",
   stock_count: "جرد الفرع: «يضيف» = يفتح جرد ويدخّل الكميات التي على الرف ويسلّمه. «يعدل» = يراجع الفروق ويكتب أسبابها ويبعته لصاحب الشركة، أو يرجّعه للعد، أو يلغيه قبل الاعتماد. الاعتماد لصاحب الشركة فقط.",
-  transfers: "تحويل بضاعة من فرع إلى فرع. «يُبلَّغ ويرى» = يصله إشعار بكل تحويل من فرعه أو إليه (من أرسل ومن استلم وما التفاصيل بالتحديد). «يرسل» = ينشئ التحويل ويعدّل الكمية أو يلغيه ما دام لم يُستلم. «يستلم / يرفض» = يؤكد ما وصل فعلاً أو يرفضه. التحويل الذي تفوق قيمته الحد الذي حدده صاحب الشركة ينتظر موافقته.",
-  money_transfers: "تحويل أموال من خزينة فرع لفرع آخر. «يُبلَّغ ويشوف» = يصله إشعار بكل تحويل. «يبعت» = يحوّل ويعدّل المبلغ والعمولة أو يلغي ما دام لم يتم استلامه. «يستلم / يرفض» = يأكد المبلغ الذي وصل وعلى أنهي وعاء، أو يرفضه. التحويل الذي فوق الحد الذي حدده صاحب الشركة ينتظر موافقته.",
+  transfers: "تحويل بضاعة من فرع إلى فرع. «يُبلَّغ ويرى» = يصله إشعار بكل تحويل من فرعه أو إليه (من أرسل ومن استلم وما التفاصيل بالتحديد). «يرسل» = ينشئ التحويل ويعدّل الكمية أو يلغيه ما دام لم يُستلم. «يستلم / يرفض» = يؤكد ما وصل فعلاً أو يرفضه. التحويل الذي تفوق قيمته الحد الذي حدده صاحب الشركة ينتظر موافقته. «يطلب من فرع تاني» = يطلب بضاعة من فرع آخر (يرى كمياته)، والفرع الآخر يرسل ما يريده أو يرفض.",
+  money_transfers: "تحويل أموال من خزينة فرع لفرع آخر. «يُبلَّغ ويشوف» = يصله إشعار بكل تحويل. «يبعت» = يحوّل ويعدّل المبلغ والعمولة أو يلغي ما دام لم يتم استلامه. «يستلم / يرفض» = يأكد المبلغ الذي وصل وعلى أنهي وعاء، أو يرفضه. التحويل الذي فوق الحد الذي حدده صاحب الشركة ينتظر موافقته. «يطلب من فرع تاني» = يطلب مبلغًا من فرع آخر، والفرع الآخر يحوّل ما يريده أو يرفض.",
   customers: "ملف العملاء وأرصدتهم وكشوف حسابهم.",
   suppliers: "ملف الموردين والمستحق عليهم أو لهم.",
   treasury: "خزينة الفرع: الوارد والصادر والرصيد الحالي — يرى أموال الفرع.",
@@ -335,7 +336,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, Record<string, boolean>> =
   warehouse: {
     "dashboard.view": true, "inventory.view": true, "inventory.create": true, "inventory.update": true,
     "stock_count.create": true,
-    "transfers.view": true, "transfers.create": true, "transfers.update": true,
+    "transfers.view": true, "transfers.create": true, "transfers.update": true, "transfers.request": true,
     "shipments.view": true, "shipments.create": true, "shipments.update": true,
     "customers.view": true, "customers.create": true, "customers.update": true,
     "employees.view": true, "employees.create": true, "employees.update": true,

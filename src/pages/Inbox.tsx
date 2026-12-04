@@ -11,7 +11,8 @@ import AdminAdvanceApprovals from "@/pages/admin/AdminAdvanceApprovals";
 import BelowCostApprovals from "@/pages/admin/BelowCostApprovals";
 import PendingDiscountApprovals from "@/pages/branch/PendingDiscountApprovals";
 import PendingVoidApprovals from "@/pages/branch/PendingVoidApprovals";
-import { MoneyInSection, OutboxSection, ShiftDiffsSection, StockInSection } from "@/components/inbox/InboxSections";
+import { BranchRequestsSection, MoneyInSection, OutboxSection, ShiftDiffsSection, StockInSection } from "@/components/inbox/InboxSections";
+import { BranchRequestButton } from "@/components/branchRequests/BranchRequestDialog";
 import { Inbox as InboxIcon, Send } from "lucide-react";
 
 /**
@@ -23,7 +24,7 @@ export default function Inbox() {
   const { id: branchId } = useParams<{ id: string }>();
   const { can, isAdmin } = useAuth();
   const [params, setParams] = useSearchParams();
-  const { who, visible, counts, scope } = useInbox(branchId ?? null);
+  const { who, visible, counts, names } = useInbox(branchId ?? null);
   const Layout: any = branchId ? BranchLayout : AdminLayout;
 
   const box = params.get("box") === "out" ? "out" : "in";
@@ -36,7 +37,8 @@ export default function Inbox() {
 
   return (
     <Layout>
-      <PageHeader title="صندوق الوارد" subtitle="كل ما ينتظر قرارك في مكان واحد، وما أرسلته ولم يُرد عليه بعد" />
+      <PageHeader title="صندوق الوارد" subtitle="كل ما ينتظر قرارك في مكان واحد، وما أرسلته ولم يُرد عليه بعد"
+        actions={branchId ? <div className="flex flex-wrap gap-2"><BranchRequestButton kind="goods" branchId={branchId} /><BranchRequestButton kind="money" branchId={branchId} /></div> : undefined} />
       <Tabs value={box} onValueChange={(v) => go({ box: v })}>
         <TabsList>
           <TabsTrigger value="in" className="gap-1"><InboxIcon className="h-4 w-4" /> الوارد
@@ -65,16 +67,17 @@ export default function Inbox() {
                 {cat === "discounts" && (companyDiscounts ? <AdminDiscountApprovals embedded /> : <PendingDiscountApprovals embedded branchId={branchId ?? null} />)}
                 {cat === "voids" && <PendingVoidApprovals embedded branchId={branchId ?? null} />}
                 {cat === "advances" && <AdminAdvanceApprovals embedded />}
-                {cat === "stock_in" && <StockInSection branchIds={who.stockBranches} branches={scope} />}
-                {cat === "money_in" && <MoneyInSection branchIds={who.moneyBranches} branches={scope} />}
-                {cat === "shift_diffs" && <ShiftDiffsSection branchId={branchId ?? null} branches={scope} />}
+                {cat === "branch_requests" && <BranchRequestsSection goodsBranches={who.sendGoodsBranches ?? []} moneyBranches={who.sendMoneyBranches ?? []} branches={names} />}
+                {cat === "stock_in" && <StockInSection branchIds={who.stockBranches} branches={names} />}
+                {cat === "money_in" && <MoneyInSection branchIds={who.moneyBranches} branches={names} />}
+                {cat === "shift_diffs" && <ShiftDiffsSection branchId={branchId ?? null} branches={names} />}
               </div>
             </>
           )}
         </TabsContent>
 
         <TabsContent value="out" className="mt-4">
-          <OutboxSection branchId={branchId ?? null} branches={scope} />
+          <OutboxSection branchId={branchId ?? null} branches={names} />
         </TabsContent>
       </Tabs>
     </Layout>
