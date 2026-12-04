@@ -33,6 +33,11 @@ import { AddAnotherBar } from "@/components/AddAnotherBar";
 import { CollapsibleSection } from "@/components/CollapsibleSection";
 import { loadAllPaymentMethods, choosable, PaymentMethodOption, methodRequiresReference, methodAccountLabel } from "@/lib/paymentMethods";
 import { InvoiceDateInput } from "@/components/InvoiceDateInput";
+import { DocTypeTabs, FieldLabel, InvoiceLayout, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand } from "@/components/invoice/InvoiceScreen";
+import { refundFor, refundRows } from "@/lib/invoiceScreen";
+import { ShortcutsGuide } from "@/components/ShortcutsGuide";
+import { saleShortcut, isTyping } from "@/lib/saleShortcuts";
+import { exportToExcel } from "@/lib/export";
 import { evaluateReturnPolicy } from "@/lib/returnPolicy";
 import { useAuth } from "@/contexts/AuthContext";
 import { logAudit } from "@/lib/roles";
@@ -190,7 +195,7 @@ export default function NewSaleReturn() {
           sold_qty: qty,
           already_returned: ret,
           max_qty: max,
-          quantity: max, // pre-fill with max
+          quantity: 0, // owner design 2026-12-04: tick (✓) what comes back; an edit pre-fills the old return below
         };
       });
 
@@ -317,7 +322,21 @@ export default function NewSaleReturn() {
     if (refundMode === "cash") { setCashPart(total); setTransferPart(0); setBalancePart(0); }
     else if (refundMode === "transfer") { setCashPart(0); setTransferPart(total); setBalancePart(0); }
     else if (refundMode === "balance") { setCashPart(0); setTransferPart(0); setBalancePart(total); }
+    else if (refundMode === "mixed" && total > 0) {
+      // (total 0 = the lines are still loading — an edit keeps its saved split)
+      // the money part stays, the rest of the (new) total goes on his account
+      const money = Math.min(total, cashPart + transferPart);
+      if (cashPart > total) setCashPart(total); else if (transferPart > total) setTransferPart(total);
+      setBalancePart(Math.max(0, Math.round((total - money) * 100) / 100));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refundMode, total]);
+  // «طريقة الاسترداد» rows (one money vessel + the rest on his account), src/lib/invoiceScreen.ts
+  const refundState = { mode: refundMode, cash: cashPart, transfer: transferPart, balance: balancePart, method: transferMethod };
+  const applyRefund = (method: string | null, amount: number) => {
+    const r = refundFor(method, amount, total, transferMethod);
+    setTransferMethod(r.method); setCashPart(r.cash); setTransferPart(r.transfer); setBalancePart(r.balance); setRefundMode(r.mode);
+  };
 
   const mixedSum = cashPart + transferPart + balancePart;
   const mixedValid = refundMode !== "mixed" || Math.abs(mixedSum - total) < 0.01;
@@ -474,9 +493,11 @@ export default function NewSaleReturn() {
           (cashBack > 0 ? ` • تم ردّه نقداً من الخزينة: ${formatEGP(cashBack)}` : ""),
       });
       setSavedNumber(number);
+      if (newAfterSaveRef.current) { newAfterSaveRef.current = false; resetForNew(); return; }
       setPrintOpen(true);
 
     } catch (err: any) {
+      newAfterSaveRef.current = false;
       docError({ title: editId ? "فشل تعديل مردود البيع" : "فشل حفظ مردود البيع", description: err.message ?? "خطأ غير متوقع" });
     } finally {
       setBusy(false);
@@ -513,20 +534,44 @@ export default function NewSaleReturn() {
     setOverrideApproved(null);
   };
 
-  // Shortcuts
+  // Keys of the invoice screens (owner design 2026-12-04, src/lib/saleShortcuts.ts): F2 the original invoice,
+  // F3 the quantity, F8 nothing back on the selected line, F9 save, F10 save & new
+  const newAfterSaveRef = useRef(false);
+  const [selLine, setSelLine] = useState<number | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const resetForNew = () => {
+    setInvoice(null); setCustomer(null); setLines([]); setNotes(""); setReasonPick(COMMON_REASONS[0]); setReasonOther("");
+    setRefundMode("cash"); setRefundRef(""); setRefundAccount(""); setRefundProofs([]); setSelLine(null);
+    setInvoiceDate(cairoTodayDay()); formDraft.clear();
+  };
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyRef.current = (e: KeyboardEvent) => {
+    if (e.defaultPrevented || pickOpen || document.querySelector("[role=dialog][data-state=open]")) return;
+    const a = saleShortcut(e, isTyping(document.activeElement));
+    if (!a) return;
+    const sel = selLine != null && selLine < lines.length ? selLine : null;
+    switch (a) {
+      case "search": if (!editId) { e.preventDefault(); setPickOpen(true); } return;
+      case "qty": { e.preventDefault(); const el = qtyRefs.current[sel ?? 0]; el?.focus(); el?.select?.(); return; }
+      case "remove_line": if (sel != null) { e.preventDefault(); updateLine(sel, { quantity: 0 }); } return;
+      case "save": case "save_print": e.preventDefault(); submit(false); return;
+      case "save_new": e.preventDefault(); if (!editId) newAfterSaveRef.current = true; submit(false); return;
+      case "help": e.preventDefault(); setShortcutsOpen(true); return;
+    }
+  };
   useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        submit(false);
-      } else if (e.key === "Escape" && !busy && !pickOpen) {
-        nav(`/branch/${branchId}/invoices?tab=sale_return`);
-      }
-    };
+    const h = (e: KeyboardEvent) => keyRef.current(e);
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [busy, lines, invoice, refundMode, cashPart, transferPart, balancePart, refundRef, finalReason, pickOpen]);
+  }, []);
+  const exportLines = () => {
+    const rows = lines.filter((l) => l.quantity > 0);
+    if (!rows.length) { toast.error("علّم الأصناف المرتجعة أولاً"); return; }
+    exportToExcel("مردود بيع جديد", [{ name: "الأصناف", rows: rows.map((l, n) => ({
+      "#": n + 1, "الصنف": l.product_name, "المباع": l.sold_qty, "كمية المرتجع": l.quantity, "السعر": l.unit_refund, "قيمة المردود": l.quantity * l.unit_refund,
+    })) }]);
+  };
+  const refundOptions = methodOptions.map((o) => ({ value: o.value, label: o.label.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ""), direct: (o as any).direct ?? null }));
 
   const printReceipt = (size: "thermal" | "a4") => {
     const html = `<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>${savedNumber}</title>
@@ -558,302 +603,147 @@ export default function NewSaleReturn() {
     w.document.write(html); w.document.close();
   };
 
+  const rRows = refundRows(refundState);
   return (
     <BranchLayout>
-      <PageHeader
-        title={editId ? `تعديل مردود بيع ${editOld?.number ?? ""}` : "مردود بيع جديد"}
-        subtitle={editId ? "عند الحفظ: المردود القديم يتم إلغاؤه والجديد يُسجَّل بنفس تاريخه" : "إرجاع بضاعة من العميل"}
-      />
+      {editId ? (
+        <PageHeader title={`تعديل مردود بيع ${editOld?.number ?? ""}`} subtitle="عند الحفظ: المردود القديم يتم إلغاؤه والجديد يُسجَّل بنفس تاريخه" />
+      ) : (<>
+        <h1 className="sr-only">مردود بيع جديد</h1>
+        <DocTypeTabs current="sale_return" branchId={branchId!} onShortcuts={() => setShortcutsOpen(true)} />
+      </>)}
+      <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto" dir="rtl">
+          <DialogHeader><DialogTitle>اختصارات شاشات الفواتير</DialogTitle></DialogHeader>
+          <div className="text-xs text-muted-foreground">في المردود: F2 يختار الفاتورة الأصلية بدل البحث عن صنف.</div>
+          <ShortcutsGuide compact />
+        </DialogContent>
+      </Dialog>
 
       {editId && editOld && (
-        <div dir="rtl" className="mb-4 rounded-xl border-2 border-primary/40 bg-primary/5 p-4 text-sm font-medium space-y-1">
+        <div dir="rtl" className="mb-3 rounded-xl border-2 border-primary/40 bg-primary/5 p-3 text-sm font-medium space-y-1">
           <div className="font-extrabold text-primary">✏️ تعدّل المردود {editOld.number} — قيمته {formatEGP(editOld.total)} — بتاريخ {formatDate(editOld.day)}</div>
           <div>ما سيحدث عند الحفظ: يُلغى المردود القديم (ويبقى في القائمة ملغياً) ويُسجَّل مردود جديد بنفس التاريخ وبنفس الفاتورة. وفي هذا اليوم تُظهر الخزينة والمخزن والقيد الفرق فقط.</div>
         </div>
       )}
 
       {formDraft.draft && !invoice && !editId && (
-        <DraftRestoreBar
-          savedAt={formDraft.draft.savedAt}
-          summary={`${formDraft.draft.data.lines?.length ?? 0} صنف`}
-          onRestore={restoreDraft}
-          onDismiss={formDraft.clear}
-        />
+        <DraftRestoreBar savedAt={formDraft.draft.savedAt} summary={`${formDraft.draft.data.lines?.length ?? 0} صنف`}
+          onRestore={restoreDraft} onDismiss={formDraft.clear} />
       )}
 
-      <div className="space-y-4">
-        {/* 1) Customer + invoice link */}
-        <CollapsibleSection
-          title="بيانات العميل والفاتورة"
-          icon={<UserIcon className="w-5 h-5" />}
-          open={openSections.customer}
-          accent="blue"
-          onToggle={() => toggleSection("customer")}
-        >
-          <div className="p-5 space-y-4">
-            <div className="grid md:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label className="text-sm font-bold text-foreground flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary" /> العميل *
-                </Label>
-                <div className="h-10 px-3 rounded-md border border-border bg-muted/40 flex items-center text-sm font-semibold">
-                  {customer?.name ?? (invoice ? "نقدي" : "اختر الفاتورة لعرض العميل")}
+      <InvoiceLayout
+        main={<>
+          {/* ============ العميل والسبب والتاريخ ============ */}
+          <Panel testId="sr-party">
+            <div className="grid gap-3 md:grid-cols-3">
+              <div className="min-w-0"><FieldLabel>العميل *</FieldLabel>
+                <div className="h-10 px-3 rounded-md border border-border bg-muted/40 flex items-center text-sm font-semibold truncate">
+                  {customer?.name ?? (invoice ? "نقدي" : "يُملأ من الفاتورة")}
                 </div>
               </div>
-              <div className="space-y-2">
-                {editId ? (
-                  <>
-                    <Label className="text-sm font-bold text-foreground">تاريخ المردود</Label>
-                    <div className="h-10 px-3 rounded-md border border-border bg-muted/40 flex items-center text-sm font-semibold">
-                      {editOld ? formatDate(editOld.day) : "…"} <span className="text-[11px] text-muted-foreground mr-2">(نفس تاريخ المردود القديم)</span>
-                    </div>
-                  </>
-                ) : (
-                  <InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} label="تاريخ المردود" />
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label className="text-sm font-bold text-foreground flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary" /> الفاتورة الأصلية
-                </Label>
-                {editId ? (
-                  <div className="h-10 px-3 rounded-md border border-border bg-muted/40 flex items-center text-sm font-mono font-semibold">
-                    {invoice?.invoice_number ?? "…"}
-                  </div>
-                ) : (
-                <ReturnDocPicker kind="sale" branchId={branchId!} open={pickOpen} onOpenChange={setPickOpen} onPick={(id) => pickInvoice(id)}>
-                  <Button variant="outline" className="gap-2 w-full h-10 border-primary/40 text-primary hover:bg-primary/10">
-                    <FileText className="w-4 h-4" /> {invoice ? "تغيير الفاتورة" : "اختر فاتورة البيع"}
-                  </Button>
-                </ReturnDocPicker>
-                )}
-              </div>
-            </div>
-            {invoice && (
-              <div className="p-3 rounded-lg border border-primary/30 bg-primary/5 text-sm flex flex-wrap items-center gap-x-4 gap-y-1">
-                {customer?.phone && <span dir="ltr" className="font-mono">{customer.phone}</span>}
-                {customer && accountNet != null && (
-                  <span>رصيد حسابه: <b className={accountNet > 0.005 ? "text-success" : accountNet < -0.005 ? "text-destructive" : ""}>{formatEGP(Math.abs(accountNet))} {accountNet > 0.005 ? "مدين" : accountNet < -0.005 ? "دائن" : "صفر"}</b></span>
-                )}
-                <span>فاتورة: <b className="font-mono text-primary">{invoice.invoice_number}</b></span>
-                <span>الإجمالي: <b className="text-primary">{formatEGP(invoice.total)}</b></span>
-              </div>
-            )}
-            {invoice && (
-              <div className="text-xs text-success flex items-center gap-1">
-                <Link2 className="w-3 h-3" />مرتبط بفاتورة بيع — امتلأت المنتجات والأسعار تلقائياً
-              </div>
-            )}
-          </div>
-        </CollapsibleSection>
-
-        {/* 2) Products (locked to invoice) */}
-        <CollapsibleSection
-          title="المنتجات المُرتجعة"
-          icon={<Package className="w-5 h-5" />}
-          open={openSections.products}
-          accent="rose"
-          onToggle={() => toggleSection("products")}
-        >
-          <div className="p-5">
-            {!invoice ? (
-              <div className="text-center text-sm text-muted-foreground py-8">اختر فاتورة لعرض المنتجات</div>
-            ) : lines.length === 0 ? (
-              <div className="text-center text-sm text-muted-foreground py-8">لا توجد منتجات قابلة للإرجاع في هذه الفاتورة</div>
-            ) : (
-              <div className="space-y-2">
-                {(() => {
-                  // بنعرض كل الأصناف دايماً عشان اليوزر يقدر يدخل كميات لأكتر من صنف
-                  const visible = lines.map((l, i) => ({ l, i }));
-                  return (
-                    <>
-                      {visible.map(({ l, i }) => (
-                  <div key={l.invoice_item_id} className="grid grid-cols-12 gap-2 items-center p-2 border rounded">
-                    <div className="col-span-5 text-sm">
-                      <div className="font-medium">{l.product_name}</div>
-                      <VariantLine attrs={l as any} className="block" />
-                      <div className="text-[11px] text-muted-foreground">
-                        مباع: {l.sold_qty}
-                        {l.already_returned > 0 && <> • مردود سابق: {l.already_returned}</>}
-                        {" • "}<b>متاح للإرجاع: {l.max_qty}</b>
-                      </div>
-                    </div>
-                    <div className="col-span-2">
-                      <Input
-                        ref={(el) => { qtyRefs.current[i] = el; }}
-                        type="number"
-                        min={0}
-                        max={l.max_qty}
-                        value={l.quantity}
-                        disabled={l.max_qty === 0}
-                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); focusNextQty(i); } }}
-                        onChange={(e) => {
-                          const v = Math.max(0, Math.min(l.max_qty, Number(e.target.value)));
-                          updateLine(i, { quantity: v });
-                        }}
-                      />
-                    </div>
-                    <div className="col-span-3 text-sm text-muted-foreground text-center">
-                      {/* owner 2026-11-29: the refund per piece can be lowered, never above the invoice's price */}
-                      <Input type="number" min={0} max={l.max_unit} step="0.01" value={l.unit_refund} disabled={l.max_qty === 0}
-                        aria-label={`سعر الوحدة — ${l.product_name}`} className="h-8 text-center tabular-nums"
-                        onChange={(e) => updateLine(i, { unit_refund: Math.max(0, Math.min(l.max_unit, Number(e.target.value) || 0)) })} />
-                      <div className="text-[10px] mt-0.5">سعره في الفاتورة {formatEGP(l.max_unit)}</div>
-                    </div>
-                    <div className="col-span-2 text-sm text-center font-bold text-primary">
-                      {formatEGP(l.quantity * l.unit_refund)}
-                    </div>
-                  </div>
-                      ))}
-                      {/* شريط «صنف آخر» — بالنقر الصريح ينقلك إلى أول صنف ما زال فارغاً */}
-                      {lines.some((x) => x.max_qty > 0 && (x.quantity ?? 0) === 0) && (
-                        <AddAnotherBar
-                          label="صنف آخر"
-                          hint="— اضغط هنا للانتقال للصنف الذي بعده"
-                          onActivate={() => {
-                            const idx = lines.findIndex((x) => x.max_qty > 0 && (x.quantity ?? 0) === 0);
-                            if (idx >= 0) { qtyRefs.current[idx]?.focus(); qtyRefs.current[idx]?.select?.(); }
-                          }}
-                        />
-                      )}
-                    </>
-                  );
-                })()}
-
-              </div>
-            )}
-          </div>
-
-        </CollapsibleSection>
-
-        {/* 3) Refund mode + reason + notes */}
-        <CollapsibleSection
-          title="طريقة الاسترداد والسبب"
-          icon={<CreditCard className="w-5 h-5" />}
-          open={openSections.payment}
-          accent="violet"
-          onToggle={() => toggleSection("payment")}
-        >
-          <div className="p-5 space-y-4">
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <Label>السبب *</Label>
+              <div className="min-w-0"><FieldLabel>السبب *</FieldLabel>
                 <Select value={reasonPick} onValueChange={setReasonPick}>
-                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                   <SelectContent>{COMMON_REASONS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
                 </Select>
-                {reasonPick === "أخرى" && (
-                  <Input value={reasonOther} onChange={(e) => setReasonOther(e.target.value)} placeholder="اكتب السبب" className="mt-2" />
-                )}
+                {reasonPick === "أخرى" && <Input value={reasonOther} onChange={(e) => setReasonOther(e.target.value)} placeholder="اكتب السبب" className="mt-1.5 h-9" />}
               </div>
-              <div>
-                <Label>المستلم</Label>
-                <LockedRecipientInput value={recipientName} className="mt-1.5" />
-              </div>
-              <div>
-                <Label>ملاحظات</Label>
-                <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" />
+              <div className="min-w-0">
+                {editId ? (<>
+                  <FieldLabel>تاريخ المردود</FieldLabel>
+                  <div className="h-10 px-3 rounded-md border border-border bg-muted/40 flex items-center text-sm font-semibold">
+                    {editOld ? formatDate(editOld.day) : "…"} <span className="text-[11px] text-muted-foreground mr-2">(نفس التاريخ)</span>
+                  </div>
+                </>) : <InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} label="تاريخ المردود" />}
               </div>
             </div>
-
-            <div className="space-y-3">
-              <Label>{customer ? `العميل سيأخذ ${formatEGP(total)} أموال، أم تُخصم من حسابه؟ *` : "طريقة الاسترداد *"}</Label>
-              {customer && accountNet != null && accountNet > 0.005 && refundMode !== "balance" && (cashPart + transferPart) > 0 && (
-                <div className="rounded-md border border-warning/50 bg-warning/10 p-2 text-xs flex flex-wrap items-center justify-between gap-2">
-                  <span>العميل عليه <b>{formatEGP(accountNet)}</b> — الأفضل تنزل المردود من حسابه بدلاً من أن ترجعله أموال.</span>
-                  <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => setRefundMode("balance")}>نزّلها من حسابه</Button>
-                </div>
-              )}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                {([
-                  { v: "cash" as RefundMode, lbl: "💵 صرف نقدي" },
-                  { v: "transfer" as RefundMode, lbl: "📱 تحويل" },
-                  { v: "balance" as RefundMode, lbl: "📒 تنزل من حسابه", disabled: !customer },
-                  { v: "mixed" as RefundMode, lbl: "⚖️ مختلط" },
-                ]).map((o) => (
-                  <button
-                    key={o.v}
-                    type="button"
-                    disabled={(o as any).disabled}
-                    onClick={() => setRefundMode(o.v)}
-                    className={`text-sm px-3 py-2 rounded-md border disabled:opacity-50 disabled:cursor-not-allowed ${refundMode === o.v ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted"}`}
-                  >
-                    {o.lbl}
-                  </button>
-                ))}
-              </div>
-
-              {(refundMode === "transfer" || (refundMode === "mixed" && transferPart > 0)) && (
-                <div className="grid md:grid-cols-3 gap-3 p-3 rounded-lg bg-muted/30 border">
-                  <div>
-                    <Label className="text-xs">طريقة التحويل</Label>
-                    <Select value={transferMethod} onValueChange={setTransferMethod}>
-                      <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
-                      <SelectContent>{methodOptions.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label className="text-xs">رقم العملية (اختياري)</Label>
-                    <Input value={refundRef} onChange={(e) => setRefundRef(e.target.value)} className="mt-1.5" placeholder="رقم التحويل" />
-                  </div>
-                  <div className="col-span-full">
-                    <PaymentProofInput compact files={refundProofs} onChange={setRefundProofs} />
-                  </div>
-                  <div>
-                    <Label className="text-xs">{hasAccounts ? "حسابنا الذي الأموال تم تحويلها منه *" : methodAccountLabel(transferMethod)}</Label>
-                    <VesselAccountSelect method={transferMethod} className="mt-1.5" value={refundAccount} onChange={setRefundAccount} />
-                  </div>
-                </div>
-              )}
-
-              {refundMode === "mixed" && (
-                <div className="grid md:grid-cols-3 gap-3 p-3 rounded-lg bg-muted/30 border">
-                  <div>
-                    <Label className="text-xs">المبلغ النقدي</Label>
-                    <Input type="number" step="0.01" value={cashPart} onChange={(e) => setCashPart(Number(e.target.value))} className="mt-1.5" />
-                  </div>
-                  <div>
-                    <Label className="text-xs">المبلغ المُحوَّل</Label>
-                    <Input type="number" step="0.01" value={transferPart} onChange={(e) => setTransferPart(Number(e.target.value))} className="mt-1.5" />
-                  </div>
-                  <div>
-                    <Label className="text-xs">ينزل من حسابه</Label>
-                    <Input type="number" step="0.01" value={balancePart} disabled={!customer} onChange={(e) => setBalancePart(Number(e.target.value))} className="mt-1.5" />
-                  </div>
-                  <div className={`md:col-span-3 text-xs ${mixedValid ? "text-success" : "text-destructive"} flex items-center gap-1`}>
-                    {!mixedValid && <AlertTriangle className="w-3 h-3" />}
-                    المجموع: {formatEGP(mixedSum)} / المطلوب: {formatEGP(total)}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </CollapsibleSection>
-
-        {/* 4) Summary + save */}
-        <CollapsibleSection
-          title="الملخص والحفظ"
-          icon={<FileText className="w-5 h-5" />}
-          open={openSections.summary}
-          accent="indigo"
-          onToggle={() => toggleSection("summary")}
-        >
-          <div className="p-5 space-y-3">
-            <div className="font-bold text-lg">ملخص المردود</div>
-            <div className="flex justify-between text-sm"><span>عدد الأصناف</span><Badge variant="secondary">{lines.filter((l) => l.quantity > 0).length}</Badge></div>
-            <div className="flex justify-between text-sm"><span>إجمالي الكمية</span><Badge variant="secondary">{lines.reduce((s, l) => s + l.quantity, 0)}</Badge></div>
-            <div className="border-t pt-3 flex justify-between text-xl">
-              <span>الإجمالي</span>
-              <b className="text-primary">{formatEGP(total)}</b>
-            </div>
-            {refundMode === "balance" && customer && total > 0 && (
-              <div className="text-xs bg-warning/10 border border-warning/30 rounded p-2 flex items-start gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5 mt-0.5 text-warning" />
-                <span>رصيد العميل سيتم تعديله من {formatEGP(customer.balance ?? 0)} إلى {formatEGP(Number(customer.balance ?? 0) - total)}</span>
+            {invoice && customer && accountNet != null && (
+              <div className="mt-2 text-xs text-muted-foreground">
+                رصيد حسابه: <b className={accountNet > 0.005 ? "text-success" : accountNet < -0.005 ? "text-destructive" : ""}>{formatEGP(Math.abs(accountNet))} {accountNet > 0.005 ? "مدين" : accountNet < -0.005 ? "دائن" : "صفر"}</b>
+                {customer?.phone && <span dir="ltr" className="font-mono mr-3">{customer.phone}</span>}
               </div>
             )}
+          </Panel>
+
+          {/* ============ الفاتورة الأصلية وأصنافها ============ */}
+          <Panel testId="sr-lines">
+            {editId ? (
+              <div className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">فاتورة البيع الأصلية: <b className="font-mono">{invoice?.invoice_number ?? "…"}</b></div>
+            ) : (
+              <ReturnDocPicker kind="sale" branchId={branchId!} open={pickOpen} onOpenChange={setPickOpen} onPick={(id) => pickInvoice(id)}>
+                <button type="button" data-testid="pick-original"
+                  className="w-full rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-sm text-warning text-right flex items-center gap-2 hover:bg-warning/15">
+                  <FileText className="w-4 h-4 shrink-0" />
+                  {invoice
+                    ? <span className="truncate">الفاتورة <b className="font-mono">{invoice.invoice_number}</b> — {formatEGP(invoice.total)} <span className="text-xs">(اضغط لتغييرها)</span></span>
+                    : <span>اختر فاتورة البيع الأصلية <span dir="ltr">(F2)</span> ← أصنافها تظهر لتعلّم ما تريد إرجاعه</span>}
+                </button>
+              </ReturnDocPicker>
+            )}
+            {!invoice ? (
+              <div className="mt-3 p-6 text-center text-muted-foreground text-sm border border-dashed border-border rounded-lg">
+                <Package className="w-8 h-8 mx-auto mb-1 opacity-40" /> اختر الفاتورة الأصلية لعرض أصنافها
+              </div>
+            ) : lines.length === 0 ? (
+              <div className="mt-3 p-6 text-center text-muted-foreground text-sm">لا توجد منتجات قابلة للإرجاع في هذه الفاتورة</div>
+            ) : (
+              <div className="mt-3 overflow-x-auto rounded-lg border border-border">
+                <table className="w-full min-w-[560px] text-sm table-fixed border-collapse" data-no-resize data-testid="sr-lines-table">
+                  <colgroup><col className="w-10" /><col /><col className="w-16" /><col className="w-24" /><col className="w-32" /><col className="w-28" /></colgroup>
+                  <thead><tr className="bg-muted/60 text-xs text-muted-foreground">
+                    <th className="p-2 font-medium">✓</th>
+                    <th className="p-2 text-right font-medium">الصنف</th>
+                    <th className="p-2 font-medium">المباع</th>
+                    <th className="p-2 font-medium">كمية المرتجع</th>
+                    <th className="p-2 font-medium">السعر</th>
+                    <th className="p-2 font-medium">قيمة المردود</th>
+                  </tr></thead>
+                  <tbody>
+                    {lines.map((l, i) => {
+                      const on = l.quantity > 0;
+                      return (
+                        <tr key={l.invoice_item_id} onFocusCapture={() => setSelLine(i)} className={`border-t border-border ${on ? "bg-warning/5" : ""} ${selLine === i ? "outline outline-1 -outline-offset-1 outline-primary/60" : ""}`}>
+                          <td className="p-2 text-center">
+                            <input type="checkbox" className="w-4 h-4" checked={on} disabled={l.max_qty === 0} aria-label={`إرجاع ${l.product_name}`}
+                              onChange={(e) => { updateLine(i, { quantity: e.target.checked ? Math.max(1, l.max_qty) : 0 }); if (e.target.checked) setTimeout(() => { qtyRefs.current[i]?.focus(); qtyRefs.current[i]?.select?.(); }, 30); }} />
+                          </td>
+                          <td className="p-2 min-w-0">
+                            <div className="font-semibold leading-snug line-clamp-2">{l.product_name}</div>
+                            <VariantLine attrs={l as any} className="block" />
+                            {l.already_returned > 0 && <div className="text-[11px] text-muted-foreground">مردود سابق {l.already_returned} — متاح {l.max_qty}</div>}
+                          </td>
+                          <td className="p-2 text-center tabular-nums">{l.sold_qty}</td>
+                          <td className="p-1.5">
+                            <Input ref={(el) => { qtyRefs.current[i] = el; }} type="number" min={0} max={l.max_qty} value={l.quantity} disabled={l.max_qty === 0}
+                              aria-label={`كمية المرتجع — ${l.product_name}`} className="h-8 text-center tabular-nums"
+                              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); focusNextQty(i); } }}
+                              onChange={(e) => updateLine(i, { quantity: Math.max(0, Math.min(l.max_qty, Number(e.target.value))) })} />
+                          </td>
+                          <td className="p-1.5">
+                            {/* owner 2026-11-29: the refund per piece can be lowered, never above the invoice's price */}
+                            <Input type="number" min={0} max={l.max_unit} step="0.01" value={l.unit_refund} disabled={l.max_qty === 0}
+                              aria-label={`سعر الوحدة — ${l.product_name}`} className="h-8 text-center tabular-nums" title={`سعره في الفاتورة ${formatEGP(l.max_unit)}`}
+                              onChange={(e) => updateLine(i, { unit_refund: Math.max(0, Math.min(l.max_unit, Number(e.target.value) || 0)) })} />
+                          </td>
+                          <td className="p-2 text-center font-bold tabular-nums">{formatEGP(l.quantity * l.unit_refund)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+
+          {/* ============ الملاحظات ============ */}
+          <Panel testId="sr-notes">
+            <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <div><FieldLabel>ملاحظات</FieldLabel><Textarea rows={1} value={notes} onChange={(e) => setNotes(e.target.value)} className="resize-none min-h-9 text-sm" /></div>
+              <div><FieldLabel>المستلم</FieldLabel><LockedRecipientInput value={recipientName} className="" /></div>
+            </div>
             {editId && editOld && (
-              <div className="space-y-2 border-t pt-3">
+              <div className="space-y-1.5 border-t border-border mt-3 pt-2">
                 <div className="text-xs font-bold text-muted-foreground">قبل ← بعد</div>
                 {(() => {
                   const d = fullEditDiff(oldAmounts.current, lines.filter((l) => l.quantity > 0).map((l) => ({ product_id: l.product_id, product_name: l.product_name, quantity: l.quantity, unit: l.unit_refund })), formatEGP, Object.fromEntries(lines.map((l) => [l.product_id, l.product_name])));
@@ -861,22 +751,61 @@ export default function NewSaleReturn() {
                     ? <div className="text-xs text-muted-foreground">الكميات والأسعار كما هي</div>
                     : d.map((t) => <div key={t} className="text-xs" data-testid="return-edit-diff">{t}</div>);
                 })()}
-                <Label className="text-xs">سبب التعديل *</Label>
+                <FieldLabel>سبب التعديل *</FieldLabel>
                 <Textarea rows={2} value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="مثال: العميل أعد الكنكة فقط والغسالة تم تسجيلها بالغلط" />
               </div>
             )}
-            <div className="grid grid-cols-1 gap-2">
-              <Button onClick={() => submit(false)} disabled={busy || total === 0 || !invoice || (!!editId && !editOld)} className="w-full gap-2" size="lg">
-                {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-                {editId ? "حفظ التعديل" : "حفظ مردود البيع"}
-              </Button>
+          </Panel>
+        </>}
+
+        aside={<>
+          <SumSection n={1} title="الحساب">
+            <SumRow label="عدد الأصناف" value={lines.filter((l) => l.quantity > 0).length} />
+            <SumRow label="إجمالي الكمية" value={lines.reduce((t, l) => t + l.quantity, 0)} />
+            <SumRow label="مجموع المردود" value={formatEGP(total)} valueClass="font-semibold" />
+          </SumSection>
+          <TotalBand tone="amber" label="إجمالي المسترد" value={total} testId="sr-total" />
+
+          {customer && accountNet != null && accountNet > 0.005 && refundMode !== "balance" && (cashPart + transferPart) > 0 && (
+            <div className="rounded-md border border-warning/50 bg-warning/10 p-2 text-xs flex flex-wrap items-center justify-between gap-2">
+              <span>العميل عليه <b>{formatEGP(accountNet)}</b> — الأفضل تنزل المردود من حسابه بدل ما ترجعله فلوس.</span>
+              <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => applyRefund(null, 0)}>نزّلها من حسابه</Button>
             </div>
+          )}
+          <PaymentVessels title="طريقة الاسترداد (يخرج منا)" options={refundOptions} rows={rRows} total={total} maxRows={1}
+            creditActive={refundMode === "balance"} creditLabel="خصم من رصيده" canCredit={!!customer}
+            creditHint="المردود كله ينزل من حساب العميل"
+            onPick={(m) => applyRefund(m, rRows[0]?.amount && refundMode === "mixed" ? rRows[0].amount : total)}
+            onCredit={() => applyRefund(null, 0)}
+            onAmount={(_i, v) => applyRefund(rRows[0]?.method ?? "cash", v)}
+            onRemove={() => customer ? applyRefund(null, 0) : toast.error("بيع نقدي من غير عميل: المردود يرجع فلوس")}
+            onAddRow={() => {}}
+            details={(i) => {
+              const m = rRows[i]?.method;
+              if (!m || m === "cash") return null;
+              return (
+                <div className="mt-1.5 grid grid-cols-2 gap-1.5 rounded-md bg-muted/40 p-2">
+                  <div className="col-span-2"><FieldLabel>{hasAccounts ? "حسابنا اللي بنحوّل منه *" : methodAccountLabel(transferMethod)}</FieldLabel>
+                    <VesselAccountSelect sending method={transferMethod} className="h-8" value={refundAccount} onChange={setRefundAccount} /></div>
+                  <div className="col-span-2"><FieldLabel>رقم العملية</FieldLabel>
+                    <Input value={refundRef} onChange={(e) => setRefundRef(e.target.value)} className="h-8" placeholder="اختياري" /></div>
+                  <div className="col-span-2"><PaymentProofInput compact files={refundProofs} onChange={setRefundProofs} /></div>
+                </div>
+              );
+            }} />
 
-            <p className="text-[11px] text-muted-foreground text-center">Ctrl+S للحفظ — Esc للإلغاء</p>
-          </div>
-        </CollapsibleSection>
-      </div>
+          {editId ? (
+            <Button onClick={() => submit(false)} disabled={busy || total === 0 || !invoice || !editOld} className="w-full h-11 font-bold" data-testid="save-invoice">
+              {busy && <Loader2 className="w-4 h-4 animate-spin" />} حفظ التعديل
+            </Button>
+          ) : (
+            <SaveButtons tone="amber" busy={busy} disabled={total === 0 || !invoice} saveLabel="حفظ المردود"
+              onSave={() => submit(false)} onSaveNew={() => { newAfterSaveRef.current = true; submit(false); }}
+              onExcel={exportLines} onNew={() => { if (!lines.some((l) => l.quantity > 0) || window.confirm("هتفضّي المردود الحالي؟")) resetForNew(); }} />
+          )}
+        </>} />
 
+      {!editId && <MobileTotalBar label="إجمالي المسترد" total={total} onSave={() => submit(false)} busy={busy} disabled={total === 0 || !invoice} />}
 
       {/* Invoice picker */}
 

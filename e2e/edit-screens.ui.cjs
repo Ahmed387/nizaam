@@ -216,7 +216,8 @@ async function saleReturn(browser) {
   check(`${L}: الكمية المرتجعة 1 بسعر 1,400`, has(s, "1") && has(s, "1400"), s.inputs.join(" | "));
   check(`${L}: السبب`, shows(s, "عيب صناعة") || has(s, "عيب صناعة"));
   check(`${L}: الملاحظات`, has(s, "ملاحظة المردود"));
-  check(`${L}: طريقة الرد مختلط 900 تحويل + 500 على حسابه`, has(s, "900") && has(s, "500"), "");
+  // new return screen (2026-12-04): the money part is a typed row, the rest «على حسابه» is shown as «المتبقي»
+  check(`${L}: طريقة الرد مختلط 900 تحويل + 500 على حسابه`, has(s, "900") && (has(s, "500") || shows(s, "500")), "");
   check(`${L}: رقم العملية والحساب`, has(s, "REF-55"));
   await page.screenshot({ path: `${OUT}/edit-sale-return.png`, fullPage: true });
   await ctx.close();
@@ -241,7 +242,7 @@ async function purchaseReturn(browser) {
   check(`${L}: الكمية 2 بسعر 1,100`, has(s, "2") && has(s, "1100"), s.inputs.join(" | "));
   check(`${L}: السبب`, shows(s, "تالف") || has(s, "تالف"));
   check(`${L}: الملاحظات`, has(s, "ملاحظة مردود الشراء"));
-  check(`${L}: مختلط 1,200 نقدي + 1,000 من حسابنا`, has(s, "1200") && has(s, "1000"));
+  check(`${L}: مختلط 1,200 نقدي + 1,000 من حسابنا`, has(s, "1200") && (has(s, "1000") || shows(s, "1,000")));
   await page.screenshot({ path: `${OUT}/edit-purchase-return.png`, fullPage: true });
   await ctx.close();
 }

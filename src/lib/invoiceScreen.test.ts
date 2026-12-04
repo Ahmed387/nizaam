@@ -44,3 +44,23 @@ describe("invoice screens (owner design 2026-12-04)", () => {
     expect(payStatus(100, 99.995).state).toBe("complete");
   });
 });
+
+import { refundFor, refundRows } from "./invoiceScreen";
+
+describe("returns: the refund as payment rows (one money vessel + the rest on the account)", () => {
+  const base = { mode: "cash" as const, cash: 10032, transfer: 0, balance: 0, method: "vodafone" };
+  it("cash / transfer / on the account / mixed → rows", () => {
+    expect(refundRows(base)).toEqual([{ method: "cash", amount: 10032 }]);
+    expect(refundRows({ ...base, mode: "transfer", cash: 0, transfer: 10032 })).toEqual([{ method: "vodafone", amount: 10032 }]);
+    expect(refundRows({ ...base, mode: "balance", cash: 0, balance: 10032 })).toEqual([]);
+    expect(refundRows({ ...base, mode: "mixed", cash: 3000, balance: 7032 })).toEqual([{ method: "cash", amount: 3000 }]);
+  });
+  it("picking a vessel and an amount sets the mode and the parts", () => {
+    expect(refundFor("cash", 10032, 10032, "vodafone")).toEqual({ mode: "cash", cash: 10032, transfer: 0, balance: 0, method: "vodafone" });
+    expect(refundFor("instapay", 10032, 10032, "vodafone")).toEqual({ mode: "transfer", cash: 0, transfer: 10032, balance: 0, method: "instapay" });
+    expect(refundFor("cash", 3000, 10032, "vodafone")).toEqual({ mode: "mixed", cash: 3000, transfer: 0, balance: 7032, method: "vodafone" });
+    expect(refundFor("instapay", 4000, 10032, "vodafone")).toEqual({ mode: "mixed", cash: 0, transfer: 4000, balance: 6032, method: "instapay" });
+    expect(refundFor(null, 0, 10032, "vodafone")).toEqual({ mode: "balance", cash: 0, transfer: 0, balance: 10032, method: "vodafone" });
+    expect(refundFor("cash", 99999, 10032, "x").mode).toBe("cash"); // never above the total
+  });
+});

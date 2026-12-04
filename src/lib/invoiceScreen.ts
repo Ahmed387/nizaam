@@ -64,3 +64,29 @@ export function payStatus(total: number, paid: number): { state: "complete" | "c
   if (Math.abs(rest) < 0.01) return { state: "complete", rest: 0 };
   return rest > 0 ? { state: "credit", rest } : { state: "over", rest };
 }
+
+/** A return's refund (the screens' state): one money vessel (cash or a transfer vessel) and the rest on the account. */
+export type RefundState = { mode: "cash" | "transfer" | "balance" | "mixed"; cash: number; transfer: number; balance: number; method: string };
+
+/** The refund as rows of «طريقة الاسترداد» (no row = all on the customer's / supplier's account). */
+export function refundRows(s: RefundState): { method: string; amount: number }[] {
+  if (s.mode === "cash") return [{ method: "cash", amount: s.cash }];
+  if (s.mode === "transfer") return [{ method: s.method, amount: s.transfer }];
+  if (s.mode === "balance") return [];
+  const out: { method: string; amount: number }[] = [];
+  if (s.cash > 0) out.push({ method: "cash", amount: s.cash });
+  if (s.transfer > 0) out.push({ method: s.method, amount: s.transfer });
+  return out;
+}
+
+/** A vessel and an amount picked on the screen → the refund state (the rest of the total goes on the account). */
+export function refundFor(method: string | null, amount: number, total: number, prevMethod: string): RefundState {
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const amt = r2(Math.min(Math.max(0, amount), total));
+  if (!method || amt <= 0.005) return { mode: "balance", cash: 0, transfer: 0, balance: r2(total), method: prevMethod };
+  const full = Math.abs(amt - total) < 0.01;
+  if (method === "cash") return full ? { mode: "cash", cash: r2(total), transfer: 0, balance: 0, method: prevMethod }
+    : { mode: "mixed", cash: amt, transfer: 0, balance: r2(total - amt), method: prevMethod };
+  return full ? { mode: "transfer", cash: 0, transfer: r2(total), balance: 0, method }
+    : { mode: "mixed", cash: 0, transfer: amt, balance: r2(total - amt), method };
+}

@@ -199,9 +199,9 @@ export type PayRowView = { method: string; amount: number };
  * (vessel · amount · ✕, its details under it), «+ إضافة وعاء آخر» and «المتبقي».
  */
 export function PaymentVessels({ title, options, rows, total, creditActive, creditLabel = "آجل", creditHint, onPick, onCredit,
-  onAmount, onRemove, onAddRow, details, rowNote, canCredit = true }: {
+  onAmount, onRemove, onAddRow, details, rowNote, canCredit = true, maxRows }: {
   title: string; options: VesselOption[]; rows: PayRowView[]; total: number; creditActive: boolean; creditLabel?: string;
-  creditHint?: string; canCredit?: boolean;
+  creditHint?: string; canCredit?: boolean; maxRows?: number;
   onPick: (method: string) => void; onCredit: () => void; onAmount: (idx: number, v: number) => void; onRemove: (idx: number) => void;
   onAddRow: () => void; details?: (idx: number) => ReactNode; rowNote?: (idx: number) => ReactNode;
 }) {
@@ -244,7 +244,7 @@ export function PaymentVessels({ title, options, rows, total, creditActive, cred
           {details?.(idx)}
         </div>
       ))}
-      {rows.length > 0 && st.state === "credit" && (
+      {rows.length > 0 && st.state === "credit" && (maxRows == null || rows.length < maxRows) && (
         <button type="button" onClick={onAddRow} className="w-full border-t border-border py-1.5 text-xs text-primary flex items-center gap-1">
           <Plus className="w-3.5 h-3.5" /> إضافة وعاء آخر
         </button>
