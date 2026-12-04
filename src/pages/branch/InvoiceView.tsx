@@ -25,6 +25,7 @@ import { MultiMethodPaymentDialog } from "@/components/MultiMethodPaymentDialog"
 import { CancelInvoiceDialog } from "@/components/CancelInvoiceDialog";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { ThermalReceiptPrint, printThermalInvoice } from "@/components/ThermalReceiptPrint";
+import { useEtaQr } from "@/hooks/useEtaQr";
 import { RecordAttachments } from "@/components/RecordAttachments";
 import { EditableInvoiceDate } from "@/components/EditableInvoiceDate";
 import { ColorChip } from "@/components/ColorPicker";
@@ -37,6 +38,7 @@ import { MessageCircle } from "lucide-react";
 
 export default function InvoiceView() {
   const { id, invoiceId } = useParams<{ id: string; invoiceId: string }>();
+  const etaQr = useEtaQr("invoices", invoiceId);
   const nav = useNavigate();
   const { hasRole, isAdmin, tenant, tenantId, canInBranch } = useAuth();
   const [inv, setInv] = useState<any>(null);
@@ -533,6 +535,7 @@ export default function InvoiceView() {
       {/* Thermal 80mm print layout — hidden on screen, only shown when printing */}
       <ThermalReceiptPrint
         kind="sale"
+        etaQr={etaQr}
         branchName={branch?.name}
         invoiceNumber={inv.invoice_number}
         createdAt={inv.created_at}

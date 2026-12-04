@@ -12,6 +12,7 @@ import BelowCostApprovals from "@/pages/admin/BelowCostApprovals";
 import PendingDiscountApprovals from "@/pages/branch/PendingDiscountApprovals";
 import PendingVoidApprovals from "@/pages/branch/PendingVoidApprovals";
 import { BranchRequestsSection, MoneyInSection, OutboxSection, ShiftDiffsSection, StockInSection } from "@/components/inbox/InboxSections";
+import { EtaAskSection } from "@/components/inbox/EtaAskSection";
 import { BranchRequestButton } from "@/components/branchRequests/BranchRequestDialog";
 import { Inbox as InboxIcon, Send } from "lucide-react";
 
@@ -24,7 +25,7 @@ export default function Inbox() {
   const { id: branchId } = useParams<{ id: string }>();
   const { can, isAdmin } = useAuth();
   const [params, setParams] = useSearchParams();
-  const { who, visible, counts, names } = useInbox(branchId ?? null);
+  const { who, visible, counts, names, reload } = useInbox(branchId ?? null);
   const Layout: any = branchId ? BranchLayout : AdminLayout;
 
   const box = params.get("box") === "out" ? "out" : "in";
@@ -71,6 +72,7 @@ export default function Inbox() {
                 {cat === "stock_in" && <StockInSection branchIds={who.stockBranches} branches={names} />}
                 {cat === "money_in" && <MoneyInSection branchIds={who.moneyBranches} branches={names} />}
                 {cat === "shift_diffs" && <ShiftDiffsSection branchId={branchId ?? null} branches={names} />}
+                {cat === "eta" && <EtaAskSection onChange={reload} />}
               </div>
             </>
           )}

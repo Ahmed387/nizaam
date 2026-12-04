@@ -48,7 +48,7 @@ export function useInbox(branchId?: string | null) {
     const head = { count: "exact" as const, head: true };
     const none = Promise.resolve({ count: 0 } as any);
     const brOr = branchRequestsFilter(who.sendGoodsBranches ?? [], who.sendMoneyBranches ?? []);
-    const [docs, voids, disc, adv, below, stock, money, shifts, breq] = await Promise.all([
+    const [docs, voids, disc, adv, below, stock, money, shifts, breq, eta] = await Promise.all([
       visible.docs ? branchOf(supabase.from("approval_requests").select("id", head).eq("tenant_id", tenantId).eq("status", "pending").neq("entity_type", "payment_void")) : none,
       visible.voids ? branchOf(supabase.from("approval_requests").select("id", head).eq("tenant_id", tenantId).eq("status", "pending").eq("entity_type", "payment_void")) : none,
       visible.discounts ? branchOf(supabase.from("discount_approval_requests").select("id", head).eq("tenant_id", tenantId).eq("status", "pending")) : none,
@@ -59,9 +59,12 @@ export function useInbox(branchId?: string | null) {
         .is("acknowledged_at", null).is("rejected_at", null).is("cancelled_at", null).or("approval_status.is.null,approval_status.not.in.(waiting,refused)") : none,
       visible.shift_diffs ? branchOf((supabase.from("cashier_shifts" as any) as any).select("id", head).eq("opening_diff_state", "open")) : none,
       visible.branch_requests && brOr ? (supabase.from("branch_requests" as any) as any).select("id", head).eq("status", "pending").or(brOr) : none,
+      // 0326: eta_outbox is read only through its RPC (no table grants); count = documents waiting for the owner
+      visible.eta ? (supabase.rpc as any)("eta_outbox_list", { p_group: "ask", p_branch: null, p_limit: 1, p_offset: 0 })
+        .then((r: any) => ({ count: r.error ? 0 : Number(r.data?.counts?.waiting_owner ?? 0) })) : none,
     ]);
     setCounts({ docs: docs.count ?? 0, voids: voids.count ?? 0, discounts: disc.count ?? 0, advances: adv.count ?? 0, below_cost: below.count ?? 0,
-      stock_in: stock.count ?? 0, money_in: money.count ?? 0, shift_diffs: shifts.count ?? 0, branch_requests: breq.count ?? 0 });
+      stock_in: stock.count ?? 0, money_in: money.count ?? 0, shift_diffs: shifts.count ?? 0, branch_requests: breq.count ?? 0, eta: eta.count ?? 0 });
   }, [tenantId, user, visible, who, branchOf]);
 
   useEffect(() => { load(); }, [load]);

@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatEGP, formatDateTime } from "@/lib/format";
 import { ArrowRight, Printer } from "lucide-react";
 import { ThermalReceiptPrint, printThermalInvoice } from "@/components/ThermalReceiptPrint";
+import { useEtaQr } from "@/hooks/useEtaQr";
 import { EditableInvoiceDate } from "@/components/EditableInvoiceDate";
 import { VariantLine } from "@/components/VariantChips";
 import { CancelReturnButton, CancelledReturnBanner } from "@/components/CancelReturnButton";
@@ -20,6 +21,7 @@ import { RecordAttachments } from "@/components/RecordAttachments";
 
 export default function SaleReturnView() {
   const { id: branchId, returnId } = useParams<{ id: string; returnId: string }>();
+  const etaQr = useEtaQr("returns", returnId);
   const nav = useNavigate();
   const { tenant } = useAuth();
   const [ret, setRet] = useState<any>(null);
@@ -181,6 +183,7 @@ export default function SaleReturnView() {
 
       <ThermalReceiptPrint
         kind="sale_return"
+        etaQr={etaQr}
         branchName={branch?.name}
         invoiceNumber={ret.return_number}
         createdAt={ret.created_at}

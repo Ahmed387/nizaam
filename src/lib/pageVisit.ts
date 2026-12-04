@@ -14,6 +14,7 @@ const EXTRA: { re: RegExp; key: string; label: string }[] = [
   { re: /^\/branch\/[^/]+\/shifts\/close/, key: "shift_close", label: "إغلاق الوردية" },
   { re: /^\/branch\/[^/]+\/inventory-count/, key: "inventory_count", label: "الجرد" },
   { re: /^\/admin\/eta-invoices/, key: "admin_eta", label: "الفواتير الإلكترونية" },
+  { re: /^\/admin\/eta-issue/, key: "eta_issue", label: "الإصدار لمنظومة الضرائب" },
   { re: /^\/admin\/financial-statements/, key: "admin_fin_statements", label: "القوائم المالية" },
   { re: /^\/admin\/audit-log/, key: "admin_audit_log", label: "سجل العمليات" },
   { re: /^\/admin\/hidden-contacts/, key: "admin_hidden_contacts", label: "الحسابات المخفية" },

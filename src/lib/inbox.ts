@@ -4,7 +4,7 @@
  * (owner / admin / branch manager / the person's receive switches per branch). The decisions themselves go through the
  * existing doors (approval RPCs, partial_confirm_transfer, receive_treasury_transfer, settle_shift_opening).
  */
-export type InboxCat = "docs" | "below_cost" | "discounts" | "voids" | "advances" | "branch_requests" | "stock_in" | "money_in" | "shift_diffs";
+export type InboxCat = "docs" | "below_cost" | "discounts" | "voids" | "advances" | "branch_requests" | "stock_in" | "money_in" | "shift_diffs" | "eta";
 
 export const INBOX_CATS: { key: InboxCat; label: string }[] = [
   { key: "docs", label: "تعديل وإلغاء المستندات" },
@@ -16,6 +16,7 @@ export const INBOX_CATS: { key: InboxCat; label: string }[] = [
   { key: "stock_in", label: "استلام بضاعة" },
   { key: "money_in", label: "استلام أموال" },
   { key: "shift_diffs", label: "فروق العهدة" },
+  { key: "eta", label: "الرفع لمنظومة الضرائب" },
 ];
 export const inboxCatLabel = (k: InboxCat) => INBOX_CATS.find((c) => c.key === k)?.label ?? k;
 
@@ -44,6 +45,8 @@ export function inboxVisible(w: InboxWho): Record<InboxCat, boolean> {
     stock_in: w.stockBranches.length > 0,
     money_in: w.moneyBranches.length > 0,
     shift_diffs: w.isOwner,
+    // 0326: documents waiting for «قبول / رفض» before they go to the tax system
+    eta: w.isOwner || w.can("eta_issue.update"),
   };
 }
 

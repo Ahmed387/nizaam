@@ -123,6 +123,7 @@ export const ADMIN_SUBSECTION_PERMISSION_GROUPS: PermGroup[] = [
   { key: "admin_acc_assets", label: "المحاسبة ← الأصول الثابتة", actions: ["view"] },
   { key: "admin_acc_branch_capital", label: "المحاسبة ← توزيع رأس المال على الفروع", actions: ["view"] },
   { key: "admin_eta", label: "المالية ← الفواتير الإلكترونية الواردة (منظومة الضرائب)", actions: ["view"] },
+  { key: "eta_issue", label: "المالية ← الإصدار لمنظومة الضرائب (إيصالات وفواتير)", actions: ["view", "update"] },
   // التقارير
   { key: "admin_monthly_profit", label: "ملخص الأرباح الشهري", actions: ["view"] },
   { key: "admin_reports_owner", label: "التقارير ← نظرة المالك", actions: ["view"] },
@@ -238,6 +239,7 @@ export const PERM_HELP: Record<string, string> = {
   admin_acc_assets: "الأصول الثابتة وإهلاكها.",
   admin_acc_branch_capital: "توزيع رأس المال على الفروع.",
   admin_eta: "فواتير الموردين الذين تم تسجيلها على منظومة الفاتورة الإلكترونية باسم شركتك (استقبال فقط).",
+  eta_issue: "الإيصالات والفواتير التي تُرفع لمنظومة الضرائب: «عرض» يرى القائمة، و«تعديل» يقرر الرفع (قبول/رفض) ويضيف أكواد الأصناف وبيانات المشتري. الإعدادات لصاحب الشركة فقط.",
   admin_monthly_profit: "ملخص الأرباح الشهري بالعامية: الشركة كسبت كام هذا الشهر ونصيب كل شريك.",
   admin_reports_owner: "نظرة المالك داخل مركز التقارير.",
   admin_reports_central: "تقارير العمليات المركزية لكل الفروع.",

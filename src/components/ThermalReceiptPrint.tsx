@@ -51,6 +51,8 @@ export interface ThermalReceiptProps {
   originalRefLabel?: string | null;
   hidePrices?: boolean;
   itemsMode?: "default" | "transfer";
+  /** 0326: the tax-system QR (data URL) once the receipt reached the system */
+  etaQr?: string | null;
 }
 
 interface CompanyInfo {
@@ -355,6 +357,12 @@ export function ThermalReceiptPrint(props: ThermalReceiptProps) {
         <div className="tr-pay-method">طريقة الدفع: {props.paymentMethodLabel}</div>
       )}
 
+      {props.etaQr && (
+        <div className="tr-eta-qr" style={{ textAlign: "center", margin: "4px 0" }}>
+          <img src={props.etaQr} alt="رمز الإيصال الإلكتروني" style={{ width: "28mm", height: "28mm", display: "inline-block" }} />
+          <div style={{ fontSize: "8pt" }}>إيصال إلكتروني — منظومة الضرائب المصرية</div>
+        </div>
+      )}
       <div className="tr-footer">
         <div className="tr-thanks">شكراً لزيارتكم</div>
         {phone && <div className="tr-phone">ت: {phone}</div>}

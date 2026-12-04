@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { EtaBuyerCard } from "@/components/contacts/EtaBuyerCard";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { formatEGP } from "@/lib/format";
 import { logAudit } from "@/lib/roles";
@@ -47,7 +48,7 @@ export default function ContactFile() {
   const routeBranchId = params.id;
   const contactId = params.supplierId || params.contactId;
   const nav = useNavigate();
-  const { user, profile, tenantId, branches, isAdmin, hasRole, canInBranch } = useAuth();
+  const { user, profile, tenantId, branches, isAdmin, hasRole, canInBranch, can, isOwner } = useAuth();
   const isAdminView = !routeBranchId;
   const Layout = isAdminView ? AdminLayout : BranchLayout;
   const backTo = isAdminView ? "/admin/contacts" : `/branch/${routeBranchId}/contacts`;
@@ -269,6 +270,8 @@ export default function ContactFile() {
         <ContactBalanceHeader customer={ov.customer} supplier={ov.supplier}
           scopeLabel={scopeBranch ? `فرع ${scopeOptions.find((b) => b.id === scope)?.name ?? ""}` : "كل الفروع"} />
       )}
+
+      {c && contactId && hasCustomer && (can("eta_issue.view") || isOwner) && <EtaBuyerCard contactId={contactId} canEdit={can("eta_issue.update") || isOwner} />}
 
       {ov && c && contactId && (
         <Tabs defaultValue="moves" className="w-full">

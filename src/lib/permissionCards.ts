@@ -31,7 +31,7 @@ const LAYOUT: { id: string; label: string; tab: CardTab; keys: string[] }[] = [
   { id: "c_catalog", label: "الفروع والمخازن", tab: "company", keys: ["admin_catalog", "admin_product_attributes"] },
   { id: "c_staff", label: "الموظفين", tab: "company", keys: ["admin_employees", "admin_presence", "admin_shifts"] },
   { id: "c_contacts", label: "الحسابات", tab: "company", keys: ["admin_contacts"] },
-  { id: "c_finance", label: "المالية والمحاسبة", tab: "company", keys: ["admin_finance", "admin_main_treasury", "admin_financial_position"] },
+  { id: "c_finance", label: "المالية والمحاسبة", tab: "company", keys: ["admin_finance", "admin_main_treasury", "admin_financial_position", "eta_issue"] },
   { id: "c_reports", label: "التقارير", tab: "company", keys: ["admin_reports_hub", "admin_monthly_profit", "admin_historical_analytics"] },
   { id: "c_settings", label: "الإعدادات وفحص النظام", tab: "company", keys: ["admin_settings", "admin_system_health"] },
   { id: "o_owner", label: "تعديل بموافقة المالك", tab: "owner", keys: ["doc_edit_sales", "doc_edit_purchases", "doc_edit_returns", "doc_edit_vouchers", "voucher_category", "sell_below_cost", "contact_opening"] },
