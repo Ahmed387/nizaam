@@ -199,10 +199,13 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     { to: "/partner/dashboard", label: "↩ بوابة الشريك", icon: <LayoutDashboard className="w-4 h-4" />, group: "التنقل" },
   ] : [];
 
+  // owner 2026-12-04 «زيها زي صفحة المالك بندخلها من لوحة التحكم»: an employee who has company pages gets the owner's
+  // sidebar only — no «… — <فرع>» lines (3 branches × 7 pages); he enters a branch from its card («دخول») on the home
+  // and the branch sidebar takes over there («↩ لوحة التحكم» brings him back)
   const nav = isAdmin || ownerView
     ? [...partnerBackNav, ...adminNav]
     : adminNav.length > 0
-      ? [...partnerBackNav, ...adminNav, ...employeeBranchNav]
+      ? [...partnerBackNav, ...adminNav]
       : hasRole("supervisor")
         ? supervisorNav
         : employeeBranchNav;
