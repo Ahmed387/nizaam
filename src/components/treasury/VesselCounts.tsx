@@ -4,6 +4,7 @@ import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } 
 import { amountIn, dayIn, hasAny, searchHas } from "@/lib/listFilter";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { PermButton } from "@/contexts/PermCustomize";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -136,7 +137,8 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)} data-testid="vessel-count-open"><Scale className="w-4 h-4 ml-1" /> تسوية الوعاء</Button>
+      {/* its own «ظاهر / مخفي» switch on the till page (owner 2026-12-04) */}
+      <PermButton label="تسوية الوعاء"><Button variant="outline" onClick={() => setOpen(true)} data-testid="vessel-count-open"><Scale className="w-4 h-4 ml-1" /> تسوية الوعاء</Button></PermButton>
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>تسوية الوعاء — عدّ الأموال التي معك</DialogTitle></DialogHeader>

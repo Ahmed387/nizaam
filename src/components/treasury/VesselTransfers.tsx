@@ -6,6 +6,7 @@ import { accountKey } from "@/lib/vesselAccounts";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { PermButton } from "@/contexts/PermCustomize";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -88,7 +89,8 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}><Repeat className="w-4 h-4 ml-1" /> تحويل بين الأوعية</Button>
+      {/* its own «ظاهر / مخفي» switch on the till page (owner 2026-12-04) */}
+      <PermButton label="تحويل بين الأوعية"><Button variant="outline" onClick={() => setOpen(true)}><Repeat className="w-4 h-4 ml-1" /> تحويل بين الأوعية</Button></PermButton>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>تحويل بين أوعية الفرع</DialogTitle></DialogHeader>
