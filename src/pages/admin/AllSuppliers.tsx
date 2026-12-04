@@ -1,4 +1,5 @@
 import { OwnerAccountActions } from "@/components/contact/OwnerAccountActions";
+import { PermGate } from "@/components/ProtectedRoute";
 import { useHiddenContactIds } from "@/components/contact/HideContactButton";
 import { useInternalAccounts } from "@/components/contact/InternalBranchBadge";
 import { netOf, netText, netTone, netLabel } from "@/lib/netBalance";
@@ -75,7 +76,6 @@ export default function AllSuppliers() {
   const [opening, setOpening] = useState<OpeningForm>(openingFormOf(0));
   const [openingNow, setOpeningNow] = useState<number | null>(null);
   // 0262: buttons follow «العملاء والموردين ← يضيف / يعدل / يلغي» (the server checks the same; whoever has it acts directly)
-  const canAddC = canInBranch("customers.create");
   const canEditRow = (r: any) => canInBranch("customers.update", r?.branch_id ?? null);
   const canArchiveRow = (r: any) => canInBranch("customers.delete", r?.branch_id ?? null);
   const nav = useNavigate();
@@ -432,7 +432,7 @@ export default function AllSuppliers() {
               { label: "تصدير PDF", icon: <Printer className="w-4 h-4" />, onClick: exportPDF },
             ]} />
             <Button variant="outline" onClick={() => openNewShipment()}><Truck className="w-4 h-4 ml-1" /> فاتورة شراء جديدة</Button>
-            {canAddC && <Button className="btn-gradient" onClick={openNew}><Plus className="w-4 h-4 ml-1" /> جهة جديدة</Button>}
+            <PermGate perm="customers.create"><Button className="btn-gradient" onClick={openNew}><Plus className="w-4 h-4 ml-1" /> جهة جديدة</Button></PermGate>
           </div>
         }
       />

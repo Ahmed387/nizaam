@@ -1,4 +1,5 @@
 import { fetchLastPurchaseCosts } from "@/lib/lastPurchaseCost";
+import { PermGate } from "@/components/ProtectedRoute";
 import { readAll } from "@/hooks/useWholeList";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { PermTable } from "@/components/PermTable";
@@ -776,7 +777,7 @@ export default function Inventory() {
               { label: "تصدير Excel", icon: <FileSpreadsheet className="w-4 h-4" />, onClick: () => exportInventory("excel"), disabled: !filtered.length },
               { label: "تصدير PDF", icon: <Printer className="w-4 h-4" />, onClick: () => exportInventory("pdf"), disabled: !filtered.length },
             ]} />}
-            {canNewProduct && <PermPart page="inventory" part="new_product_button"><Button className="btn-gradient" onClick={() => setOpen(true)}><Plus className="w-4 h-4 ml-1" /> منتج جديد</Button></PermPart>}
+            {!otherView && <PermGate perm="inventory.create" branch={branchId} bare><PermPart page="inventory" part="new_product_button"><Button className="btn-gradient" onClick={() => setOpen(true)}><Plus className="w-4 h-4 ml-1" /> منتج جديد</Button></PermPart></PermGate>}
           </div>
         )}
 

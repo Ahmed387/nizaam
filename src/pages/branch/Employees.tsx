@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { PermGate } from "@/components/ProtectedRoute";
 import { autoButtons } from "@/contexts/PermCustomize";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { useNavigate, useParams } from "react-router-dom";
@@ -41,9 +42,8 @@ const POSITIONS = [
 export default function Employees() {
   const { id: branchId } = useParams<{ id: string }>();
   const nav = useNavigate();
-  const { tenant, isAdmin, canInBranch } = useAuth();
+  const { tenant, isAdmin } = useAuth();
   // 0264: «الموظفين ← يضيف» in this branch; anyone but the owner / admin adds only regular roles (the server checks the same)
-  const canAddEmp = canInBranch("employees.create", branchId);
   const limitedRoles = !isAdmin;
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -159,9 +159,9 @@ export default function Employees() {
 
         <TabsContent value="list" className="mt-4">
           {autoButtons(<div className="flex gap-2 flex-wrap justify-end mb-3">
-            {canAddEmp && <Button variant="outline" onClick={() => setImportOpen(true)}><FileSpreadsheet className="w-4 h-4 ml-1" /> استيراد Excel</Button>}
+            <PermGate perm="employees.create" branch={branchId}><Button variant="outline" onClick={() => setImportOpen(true)}><FileSpreadsheet className="w-4 h-4 ml-1" /> استيراد Excel</Button></PermGate>
             {isAdmin && <Button variant="outline" onClick={() => setBulkOpen(true)}><KeyRound className="w-4 h-4 ml-1" /> إنشاء حسابات دخول جماعية</Button>}
-            {canAddEmp && <Button onClick={() => setOpen(true)} className="gap-2"><Plus className="w-4 h-4" /> إضافة موظف</Button>}
+            <PermGate perm="employees.create" branch={branchId}><Button onClick={() => setOpen(true)} className="gap-2"><Plus className="w-4 h-4" /> إضافة موظف</Button></PermGate>
           </div>)}
           <div className="flex justify-end mb-2">
             <Select value={payFilter} onValueChange={(v: any) => setPayFilter(v)}>

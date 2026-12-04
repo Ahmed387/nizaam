@@ -1,4 +1,5 @@
 import { OwnerAccountActions } from "@/components/contact/OwnerAccountActions";
+import { PermGate } from "@/components/ProtectedRoute";
 import { useHiddenContactIds } from "@/components/contact/HideContactButton";
 import { useInternalAccounts } from "@/components/contact/InternalBranchBadge";
 import { netOf, netText, netTone, netLabel, netKind } from "@/lib/netBalance";
@@ -128,7 +129,6 @@ export default function Contacts() {
   const isManager = hasRole("branch_manager");
   // 0262 (owner 2026-11-18): the buttons follow «العملاء والموردين» — يضيف / يعدل / يلغي — in this branch; the server checks
   // the same switch (save_contact / delete_contact), so whoever has it acts directly
-  const canAddC = canInBranch("customers.create", branchId);
   const canEditC = canInBranch("customers.update", branchId);
   const canArchiveC = canInBranch("customers.delete", branchId);
   // the owner's account actions on every row (merge / hide / both settlements, owner 2026-11-28): one read for the list
@@ -404,9 +404,9 @@ export default function Contacts() {
               { label: "تصدير Excel", icon: <FileSpreadsheet className="w-4 h-4" />, onClick: handleExportExcel, disabled: !total, show: partShown("export_buttons") },
               { label: "تصدير PDF", icon: <Printer className="w-4 h-4" />, onClick: handleExportPDF, disabled: !total, show: partShown("export_buttons") },
             ]} />
-            <PermPart page="customers" part="add_button">{canAddC && <Button className="btn-gradient" onClick={openNew}>
+            <PermGate perm="customers.create" branch={branchId} bare><PermPart page="customers" part="add_button"><Button className="btn-gradient" onClick={openNew}>
               <Plus className="w-4 h-4 ml-1" /> إضافة جهة
-            </Button>}</PermPart>
+            </Button></PermPart></PermGate>
           </div>
         }
       />

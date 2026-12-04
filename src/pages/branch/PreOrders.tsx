@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { PermGate } from "@/components/ProtectedRoute";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
@@ -21,14 +22,14 @@ const STATUS_LABEL: Record<string, { ar: string; cls: string }> = {
   cancelled: { ar: "ملغي", cls: "bg-destructive/15 text-destructive" },
 };
 
-export default function PreOrders() {
+/** `embedded` (owner 2026-12-04): shown as the «طلبات الحجز» tab of «الفواتير والمستندات», without its own layout / title */
+export default function PreOrders({ embedded = false }: { embedded?: boolean } = {}) {
   const { id: branchId } = useParams<{ id: string }>();
   const [params] = useSearchParams();
   const focusId = params.get("focus");
   const nav = useNavigate();
   const { canInBranch } = useAuth();
   // 0264: «طلبات الحجز ← يضيف / يعدل (إتمام البيع) / يلغي» in this branch (the server checks the same)
-  const canNew = canInBranch("preorders.create", branchId);
   const canComplete = canInBranch("preorders.update", branchId);
   const canCancelPo = canInBranch("preorders.delete", branchId);
   const canManage = canComplete || canCancelPo;
@@ -88,17 +89,17 @@ export default function PreOrders() {
     });
   }, [rows, search, statusFilter]);
 
+  const Wrap = embedded ? Fragment : BranchLayout;
+  const newBtn = (
+    <PermGate perm="preorders.create" branch={branchId ?? null}><Button className="btn-gradient" onClick={() => setPickerOpen(true)}>
+      <BookmarkPlus className="w-4 h-4 ml-1" /> حجز جديد
+    </Button></PermGate>
+  );
   return (
-    <BranchLayout>
-      <PageHeader
-        title="طلبات الحجز"
-        subtitle="إدارة حجوزات العملاء"
-        actions={canNew ? (
-          <Button className="btn-gradient" onClick={() => setPickerOpen(true)}>
-            <BookmarkPlus className="w-4 h-4 ml-1" /> حجز جديد
-          </Button>
-        ) : null}
-      />
+    <Wrap>
+      {embedded
+        ? <div className="flex items-center justify-between gap-2 mb-3"><h2 className="text-lg font-extrabold">طلبات الحجز</h2>{newBtn}</div>
+        : <PageHeader title="طلبات الحجز" subtitle="إدارة حجوزات العملاء" actions={newBtn} />}
 
       <div className="card-elevated p-4 mb-4 flex flex-wrap items-center gap-2">
         <Input className="max-w-xs" placeholder="ابحث برقم/عميل/منتج" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -146,14 +147,14 @@ export default function PreOrders() {
           { key: "created_at", header: "التاريخ", render: (r: any) => formatDateTime(r.created_at) },
           { key: "actions", header: "إجراءات", render: (r: any) => (
             <div className="flex gap-1">
-              {(r.status === "pending" || r.status === "received") && canManage && (
+              {(r.status === "pending" || r.status === "received") && (
                 <>
-                  {canComplete && <Button size="sm" variant="outline" onClick={() => setCompleteFor(r)}>
+                  <PermGate perm="preorders.update" branch={branchId ?? null}><Button size="sm" variant="outline" onClick={() => setCompleteFor(r)}>
                     <CheckCircle2 className="w-3 h-3 ml-1" /> إتمام البيع
-                  </Button>}
-                  {canCancelPo && <Button size="sm" variant="outline" onClick={() => setCancelFor(r)}>
+                  </Button></PermGate>
+                  <PermGate perm="preorders.delete" branch={branchId ?? null}><Button size="sm" variant="outline" onClick={() => setCancelFor(r)}>
                     <XCircle className="w-3 h-3 ml-1 text-destructive" /> إلغاء
-                  </Button>}
+                  </Button></PermGate>
                 </>
               )}
               {r.status === "completed" && r.invoice_id && (
@@ -190,7 +191,7 @@ export default function PreOrders() {
         catalogItem={pickedItem}
         onCreated={() => { setPickedItem(null); load(); }}
       />
-    </BranchLayout>
+    </Wrap>
   );
 }
 

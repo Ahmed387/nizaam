@@ -13,6 +13,12 @@ function RedirectToInbox({ query }: { query: string }) {
   return <Navigate to={`${id ? `/branch/${id}` : "/admin"}/inbox${q ? `?${q}` : ""}`} replace />;
 }
 
+function RedirectToPreordersTab() {
+  const { id } = useParams();
+  const focus = new URLSearchParams(useLocation().search).get("focus");
+  return <Navigate to={`/branch/${id}/invoices?tab=preorders${focus ? `&focus=${focus}` : ""}`} replace />;
+}
+
 function RedirectToContacts({ tab }: { tab: "customer" | "supplier" }) {
   const { id } = useParams();
   return <Navigate to={`/branch/${id}/contacts?tab=${tab}`} replace />;
@@ -147,7 +153,6 @@ const NewSale = lazy(() => import("./pages/branch/NewSale"));
 const ShiftOpen = lazy(() => import("./pages/branch/ShiftOpen"));
 const ShiftClose = lazy(() => import("./pages/branch/ShiftClose"));
 const EditSaleInvoice = lazy(() => import("./pages/branch/EditSaleInvoice"));
-const PreOrders = lazy(() => import("./pages/branch/PreOrders"));
 const SalesHistory = lazy(() => import("./pages/branch/SalesHistory"));
 const InvoiceView = lazy(() => import("./pages/branch/InvoiceView"));
 const Inventory = lazy(() => import("./pages/branch/Inventory"));
@@ -421,7 +426,8 @@ const App = () => (
             
             <Route path="/branch/:id/sales/:invoiceId/edit" element={<ProtectedRoute perm="sales.create"><EditSaleInvoice /></ProtectedRoute>} />
             <Route path="/branch/:id/sales/:invoiceId" element={<ProtectedRoute perm="sales.view"><InvoiceView /></ProtectedRoute>} />
-            <Route path="/branch/:id/pre-orders" element={<ProtectedRoute perm="preorders.view"><PreOrders /></ProtectedRoute>} />
+            {/* owner 2026-12-04: «طلبات الحجز» is a tab of «الفواتير والمستندات» — the old address opens it (focus kept) */}
+            <Route path="/branch/:id/pre-orders" element={<ProtectedRoute perm="preorders.view"><RedirectToPreordersTab /></ProtectedRoute>} />
             <Route path="/branch/:id/shipments" element={<ProtectedRoute perm="shipments.view"><Shipments /></ProtectedRoute>} />
             <Route path="/branch/:id/shipments/new" element={<ProtectedRoute perm="shipments.create"><NewShipment /></ProtectedRoute>} />
             <Route path="/branch/:id/shipments/:shipmentId" element={<ProtectedRoute perm="shipments.view"><ShipmentView /></ProtectedRoute>} />

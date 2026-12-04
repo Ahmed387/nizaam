@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { PermRoutePage } from "@/contexts/PermCustomize";
+import { PermButton, PermNeed, PermRoutePage, textOfNode, usePermCustomize } from "@/contexts/PermCustomize";
 import { useAuth } from "@/contexts/AuthContext";
 import { AppRole } from "@/lib/roles";
 import { Loader2 } from "lucide-react";
@@ -96,8 +96,21 @@ export function ProtectedRoute({
   return <PermRoutePage perm={perm}>{children}</PermRoutePage>;
 }
 
-/** Inline permission gate for buttons / sections inside pages. Hides children when permission is missing. */
-export function PermGate({ perm, fallback = null, children }: { perm: string; fallback?: ReactNode; children: ReactNode }) {
-  const { can } = useAuth();
-  return can(perm) ? <>{children}</> : <>{fallback}</>;
+/**
+ * Inline permission gate for buttons / sections inside pages. Hides children when the permission is missing
+ * (`branch` given → that branch's rule, like canInBranch).
+ * In «افتح الصفحة وظبطها» (owner 2026-12-04 «اي صلاحية اختارها … اظهرها او اخفيها حتى لو مش من اختصاصه تتفعله»):
+ * the button is always drawn with its own switch, linked to `perm` — showing it to an employee who lacks the
+ * permission («مقفول عليه — فعّلها له») opens that permission for him; hiding it hides only the button.
+ */
+/** `bare`: the children already carry their own switch (a <PermPart>) — only link it to `perm` */
+export function PermGate({ perm, branch, label, bare, fallback = null, children }: { perm: string; branch?: string | null; label?: string; bare?: boolean; fallback?: ReactNode; children: ReactNode }) {
+  const { can, canInBranch } = useAuth();
+  const c = usePermCustomize();
+  if (c.active && perm) {
+    const text = (label ?? textOfNode(children)).replace(/\s+/g, " ").trim();
+    return <PermNeed perm={perm}>{text && !bare ? <PermButton label={text}>{children}</PermButton> : children}</PermNeed>;
+  }
+  const ok = !perm || (branch !== undefined ? canInBranch(perm, branch ?? null) : can(perm));
+  return ok ? <>{children}</> : <>{fallback}</>;
 }

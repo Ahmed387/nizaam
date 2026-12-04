@@ -25,7 +25,7 @@ import { useCanViewNetProfit } from "@/lib/netProfitAccess";
 import { CancelInvoiceDialog } from "@/components/CancelInvoiceDialog";
 import { CancelPurchaseDialog } from "@/components/CancelPurchaseDialog";
 import { formatEGP, formatDate, formatDateTime } from "@/lib/format";
-import { Plus, ShoppingCart, PackagePlus, PackageCheck, AlertTriangle, RotateCcw, Undo2, ArrowDownCircle, ArrowUpCircle, ArrowLeftRight, FileText, ClipboardList, FileSpreadsheet, Printer, Search, X, Eye, Pencil, XCircle, Calendar as CalendarIcon, Check, ChevronDown, ChevronsUpDown } from "lucide-react";
+import { Plus, ShoppingCart, PackagePlus, PackageCheck, AlertTriangle, RotateCcw, Undo2, ArrowDownCircle, ArrowUpCircle, ArrowLeftRight, FileText, ClipboardList, FileSpreadsheet, Printer, Search, X, Eye, Pencil, XCircle, Calendar as CalendarIcon, Check, ChevronDown, ChevronsUpDown, BookmarkPlus } from "lucide-react";
 import { exportToExcel, printReport } from "@/lib/export";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { toast } from "sonner";
@@ -65,6 +65,7 @@ import { AccountCell, SourceCell, PrintDocButton } from "@/components/documents/
 import { fetchTreasuryLinks, payMethodLabel, SRC_LABEL, srcPath } from "@/lib/treasuryLinks";
 import type { BulkKind } from "@/lib/bulkDocs";
 import { PriorYearReturnButton } from "@/components/returns/PriorYearReturnDialog";
+import PreOrders from "@/pages/branch/PreOrders";
 
 type TabKey = "sale" | "purchase" | "sale_return" | "purchase_return" | "income" | "expense" | "transfer" | "quote";
 
@@ -158,7 +159,10 @@ export default function Invoices() {
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
   const tabOn = usePartVisible("invoices");
-  const askedTab = (params.get("tab") as TabKey) || "sale";
+  // owner 2026-12-04: «طلبات الحجز» is a tab of this page (?tab=preorders) — it shows its own screen, the document
+  // tables below stay on «فواتير البيع» behind it
+  const preView = params.get("tab") === "preorders" && canInBranch("preorders.view", branchId);
+  const askedTab = (params.get("tab") === "preorders" ? "sale" : params.get("tab") as TabKey) || "sale";
   // a document type hidden for this person (permissions 0114) falls back to the first one he can see
   const tab: TabKey = tabOn(`tab_${askedTab}`) ? askedTab : (TABS.find((t) => tabOn(`tab_${t.key}`))?.key ?? askedTab);
   // Cancelled documents never appear in the main table: they live in their own «الملغاة» view.
@@ -1168,14 +1172,9 @@ export default function Invoices() {
         subtitle="كل فواتير ومستندات الفرع في مكان واحد"
         actions={
           <div className="flex flex-wrap gap-2">
-            <PermGate perm="preorders.view">
-              <Button asChild variant="outline" size="sm" className="gap-2">
-                <Link to={`/branch/${branchId}/pre-orders`}><FileText className="w-4 h-4" /> طلبات الحجز</Link>
-              </Button>
-            </PermGate>
-            {tab === "sale_return" && branchId && <PriorYearReturnButton branchId={branchId} onDone={() => load()} />}
-            {cfg.newLink && (
-              <PermGate perm={(cfg as any).newPerm ?? ""}>
+            {!preView && tab === "sale_return" && branchId && <PriorYearReturnButton branchId={branchId} onDone={() => load()} />}
+            {!preView && cfg.newLink && (
+              <PermGate perm={(cfg as any).newPerm ?? ""} branch={branchId}>
                 {(tab === "income" || tab === "expense") && branchId ? (
                   // the voucher form opens HERE (owner 2026-11-18 «مش قادرين ينفذوا اي سند»): the link went to the till page,
                   // which a cashier without «الخزنة» cannot open, so he was sent back home with the voucher never made
@@ -1200,13 +1199,24 @@ export default function Invoices() {
         {TABS.map((t) => (
           <PermPart key={t.key} page="invoices" part={`tab_${t.key}`}><button onClick={() => setTab(t.key)}
             className={`w-full h-full flex flex-col items-center gap-1.5 p-3 rounded-lg border transition-all ${
-              tab === t.key ? "border-primary bg-primary/5 shadow-md" : "border-border hover:border-primary/50"
+              !preView && tab === t.key ? "border-primary bg-primary/5 shadow-md" : "border-border hover:border-primary/50"
             }`}>
             <t.icon className={`w-5 h-5 ${t.color}`} />
             <span className="text-[11px] font-semibold text-center leading-tight">{t.label}</span>
           </button></PermPart>
         ))}
+        <PermGate perm="preorders.view">
+          <PermPart page="invoices" part="tab_preorders"><button onClick={() => setTab("preorders")} data-testid="tab-preorders"
+            className={`w-full h-full flex flex-col items-center gap-1.5 p-3 rounded-lg border transition-all ${
+              preView ? "border-primary bg-primary/5 shadow-md" : "border-border hover:border-primary/50"
+            }`}>
+            <BookmarkPlus className="w-5 h-5 text-secondary" />
+            <span className="text-[11px] font-semibold text-center leading-tight">طلبات الحجز</span>
+          </button></PermPart>
+        </PermGate>
       </div>
+
+      {preView ? <PreOrders embedded /> : (<>
 
       {hasCancelledView && (
         <PermPart page="invoices" part="cancelled_view"><div className="flex items-center gap-2 mb-3" role="tablist" aria-label="عرض المستندات">
@@ -1523,6 +1533,7 @@ export default function Invoices() {
       {/* One hoisted cancel-return window for every row (portal to <body>, no scroll lock). */}
       <CancelReturnDialog target={selectedReturnForCancel} onClose={() => setSelectedReturnForCancel(null)} onDone={() => load()} />
 
+      </>)}
     </BranchLayout>
   );
 }

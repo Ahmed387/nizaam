@@ -106,15 +106,15 @@ export function TemplatesPermissions() {
       get,
       changed: (k: string) => get(k) !== def(k),
       set: (k: string, v: boolean) => put(setKey(map, k, v)),
-      resetPage: (p: CatalogPage) => {
+      resetPage: (ps: CatalogPage[]) => {
         let n = { ...map };
-        pageKeys(p).forEach((k) => {
+        ps.flatMap((p) => pageKeys(p)).forEach((k) => {
           if (MATRIX_KEYS.includes(k)) n[k] = (DEFAULT_ROLE_PERMISSIONS[role] ?? {})[k] === true;
           else delete n[k];
         });
         put(n);
       },
-      allowAll: (p: CatalogPage) => { let n = { ...map }; pageKeys(p).forEach((k) => { n = setKey(n, k, true); }); put(n); },
+      allowAll: (ps: CatalogPage[]) => { let n = { ...map }; ps.flatMap((p) => pageKeys(p)).forEach((k) => { n = setKey(n, k, true); }); put(n); },
     };
   };
 
@@ -128,8 +128,8 @@ export function TemplatesPermissions() {
       get: (k: string) => effective([t.base_role], rolePerms, t.perms, k),
       changed: (k: string) => k in t.perms,
       set: (k: string, v: boolean) => put(setOverride([t.base_role], rolePerms, t.perms, k, v)),
-      resetPage: (p: CatalogPage) => put(resetPage(p, t.perms)),
-      allowAll: (p: CatalogPage) => put(allowAllPage([t.base_role], rolePerms, p, t.perms)),
+      resetPage: (ps: CatalogPage[]) => put(ps.reduce((acc, p) => resetPage(p, acc), t.perms)),
+      allowAll: (ps: CatalogPage[]) => put(ps.reduce((acc, p) => allowAllPage([t.base_role], rolePerms, p, acc), t.perms)),
     };
   };
 

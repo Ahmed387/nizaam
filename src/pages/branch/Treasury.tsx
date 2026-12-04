@@ -1,4 +1,5 @@
 import { ActionsMenu } from "@/components/table/ActionsMenu";
+import { PermGate } from "@/components/ProtectedRoute";
 import { CANCEL_CATEGORY, dropCancelledPairs } from "@/lib/voucherCancel";
 import { cairoTodayDay, addDaysDay, monthStartDay } from "@/lib/cairoDate";
 import { loadMyVesselRules, methodLevel, myVesselRulesCache } from "@/lib/vesselAccess";
@@ -753,13 +754,13 @@ export default function Treasury() {
     <BranchLayout>
       <PageHeader title="الخزينة" subtitle="عرض فقط — كل الحركات تتم عبر سندات القبض والصرف"
         actions={<div className="flex flex-wrap items-center gap-2">
-          {branchId && can("receipt_vouchers.create") && (
-            <Button type="button" onClick={() => setNewVoucher("receipt")} data-testid="new-receipt-voucher"
-              className="gap-1.5 border border-success/50 bg-success/10 text-success hover:bg-success/20 font-semibold"><ArrowDownLeft className="w-4 h-4" /> سند قبض جديد</Button>
+          {branchId && (
+            <PermGate perm="receipt_vouchers.create" branch={branchId}><Button type="button" onClick={() => setNewVoucher("receipt")} data-testid="new-receipt-voucher"
+              className="gap-1.5 border border-success/50 bg-success/10 text-success hover:bg-success/20 font-semibold"><ArrowDownLeft className="w-4 h-4" /> سند قبض جديد</Button></PermGate>
           )}
-          {branchId && can("payment_vouchers.create") && (
-            <Button type="button" onClick={() => setNewVoucher("payment")} data-testid="new-payment-voucher"
-              className="gap-1.5 border border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 font-semibold"><ArrowUpRight className="w-4 h-4" /> سند صرف جديد</Button>
+          {branchId && (
+            <PermGate perm="payment_vouchers.create" branch={branchId}><Button type="button" onClick={() => setNewVoucher("payment")} data-testid="new-payment-voucher"
+              className="gap-1.5 border border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 font-semibold"><ArrowUpRight className="w-4 h-4" /> سند صرف جديد</Button></PermGate>
           )}
           <BranchRequestButton kind="money" branchId={branchId} />
           {/* the till's actions in ONE «⋮ إجراءات» (owner 2026-11-28); the rows of every tab have their own «⋮» */}
@@ -770,10 +771,10 @@ export default function Treasury() {
             {branchId && (
               <VesselCountButton branchId={branchId} board={vesselBoard} onDone={() => window.dispatchEvent(new Event("treasury:refresh"))} />
             )}
-            {canTransfer && otherBranches.length > 0 && (
-              <PermPart page="treasury" part="transfer_button"><Button className="btn-gradient" onClick={() => setOpenTransfer(true)}>
+            {!!branchId && otherBranches.length > 0 && (
+              <PermGate perm="money_transfers.create" branch={branchId} bare><PermPart page="treasury" part="transfer_button"><Button className="btn-gradient" onClick={() => setOpenTransfer(true)}>
                 <ArrowLeftRight className="w-4 h-4 ml-1" /> تحويل لفرع
-              </Button></PermPart>
+              </Button></PermPart></PermGate>
             )}
           </ActionsMenu>
         </div>}

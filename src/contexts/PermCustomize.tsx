@@ -25,11 +25,13 @@ interface Customize {
   preview: boolean;
   targetName: string;
   isVisible: (key: string, need?: string) => boolean;
+  /** 2026-12-04: is the permission a box needs open for him (else its switch reads «مقفول عليه — فعّلها له») */
+  needOpen: (need?: string) => boolean;
   toggle: (key: string, need?: string) => void;
   register: (key: string, meta: Meta) => () => void;
 }
 
-const Ctx = createContext<Customize>({ active: false, preview: false, targetName: "", isVisible: () => true, toggle: () => {}, register: () => () => {} });
+const Ctx = createContext<Customize>({ active: false, preview: false, targetName: "", isVisible: () => true, needOpen: () => true, toggle: () => {}, register: () => () => {} });
 export const usePermCustomize = () => useContext(Ctx);
 
 const partInfo = (page: string, part: string) =>
@@ -117,6 +119,7 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
   const writeBranch = !roleMode && scopeBranch && urlBranch ? urlBranch : null;
   // a box inside <PermNeed perm> is shown only when that permission is open too — ONE switch for both (2026-12-03)
   const isVisible = useCallback((key: string, need?: string) => (state ? partShown(state.roles, state.rolePerms, state.draft, key, need, urlBranch) : true), [state, urlBranch]);
+  const needOpen = useCallback((need?: string) => (!need || !state ? true : effective(state.roles, state.rolePerms, state.draft, need, urlBranch)), [state, urlBranch]);
   const siblingsOf = (need?: string) => (need ? Array.from(registry.current.entries()).filter(([, m]) => m.need === need).map(([k]) => k) : []);
   const toggle = useCallback((key: string, need?: string) => setState((s) =>
     (s ? { ...s, draft: linkedToggle({ roles: s.roles, rolePerms: s.rolePerms, draft: s.draft, key, need, branch: urlBranch, writeBranch, siblings: siblingsOf(need) }) } : s)), [urlBranch, writeBranch]);
@@ -193,7 +196,7 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
   }) : null;
   const branchName = (id: string | null) => (id ? branches.find((b: any) => b.id === id)?.name ?? "فرع" : null);
 
-  const value = useMemo<Customize>(() => ({ active, preview, targetName: state?.name ?? "", isVisible, toggle, register }), [active, preview, state?.name, isVisible, toggle, register]);
+  const value = useMemo<Customize>(() => ({ active, preview, targetName: state?.name ?? "", isVisible, needOpen, toggle, register }), [active, preview, state?.name, isVisible, needOpen, toggle, register]);
   const pages = PERMISSION_CATALOG.flatMap((s) => s.pages.map((p) => ({ ...p, section: s.label }))).filter((p) => p.route);
   const goTo = (key: string) => {
     const p = pages.find((x) => x.key === key);
@@ -328,10 +331,11 @@ export function PermPart({ page, part, label, auto, group, children, className }
   return (
     <div className={`relative rounded-xl ${visible ? "ring-2 ring-emerald-400/60" : "ring-2 ring-dashed ring-rose-400/70"} ${className ?? ""}`} data-perm-part={key}>
       <div className={visible ? "" : "opacity-40 pointer-events-none select-none"} aria-hidden={!visible}><InPart.Provider value={inside}>{children}</InPart.Provider></div>
-      <button type="button" data-am-skip="" aria-pressed={visible} aria-label={`${visible ? "إخفاء" : "إظهار"} ${name} عن ${c.targetName}`} onClick={() => c.toggle(key, need)}
+      <button type="button" data-am-skip="" aria-pressed={visible} aria-label={`${visible ? "إخفاء" : need && !c.needOpen(need) ? "فعّل" : "إظهار"} ${name} عن ${c.targetName}`} onClick={() => c.toggle(key, need)}
+        title={need ? `مربوط بصلاحية «${keyLabel(need)}»${!c.needOpen(need) ? " — مقفولة عليه، الضغط يفتحها له" : ""}` : undefined}
         className={`absolute -top-3 left-3 z-10 flex items-center gap-1 min-h-[32px] rounded-full px-3 text-xs font-extrabold shadow ${visible ? "bg-emerald-50 text-emerald-800 border border-emerald-300" : "bg-white text-rose-700 border border-rose-300"}`}>
         {visible ? <Eye className="w-3.5 h-3.5" aria-hidden="true" /> : <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />}
-        {visible ? "ظاهر" : "مخفي — أظهره"}
+        {visible ? "ظاهر" : need && !c.needOpen(need) ? "مقفول عليه — فعّلها له" : "مخفي — أظهره"}
         {info?.sensitive && <Lock className="w-3 h-3" aria-label="رقم حساس" />}
       </button>
       {!visible && <span className="absolute bottom-2 left-2 z-10 rounded-full bg-rose-600 text-white text-[11px] font-extrabold px-2 py-0.5">مخفي عن {c.targetName}</span>}

@@ -1,4 +1,5 @@
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
+import { PermGate } from "@/components/ProtectedRoute";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { saveDocAnnotations } from "@/lib/docAnnotations";
 import { useEffect, useMemo, useState } from "react";
@@ -452,7 +453,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
       subtitle="إرسال واستقبال البضاعة بين الفروع"
       actions={<div className="flex flex-wrap gap-2">
         <BranchRequestButton kind="goods" branchId={branchId} />
-        {canInBranch("transfers.create", branchId) && <Button onClick={() => setOpen(true)} className="gap-2"><Plus className="w-4 h-4" /> طلب نقل جديد</Button>}
+        <PermGate perm="transfers.create" branch={branchId}><Button onClick={() => setOpen(true)} className="gap-2"><Plus className="w-4 h-4" /> طلب نقل جديد</Button></PermGate>
       </div>}
     >
       <Tabs defaultValue="incoming">

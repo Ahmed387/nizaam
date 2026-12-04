@@ -17,24 +17,26 @@ function Harness({ onChange }: { onChange?: (o: Record<string, boolean>) => void
         get: (k) => effective(["cashier"], rp, o, k),
         changed: (k) => k in o,
         set: (k, v) => upd(setOverride(["cashier"], rp, o, k, v)),
-        resetPage: (p) => upd(resetPage(p, o)),
-        allowAll: (p) => upd(allowAllPage(["cashier"], rp, p, o)),
+        resetPage: (ps) => upd(ps.reduce((acc, p) => resetPage(p, acc), o)),
+        allowAll: (ps) => upd(ps.reduce((acc, p) => allowAllPage(["cashier"], rp, p, acc), o)),
         customizeHref: (p) => (p.route ? `${p.route.replace(":branch", "b1")}?perm_for=u1` : null),
       }} />
     </MemoryRouter>
   );
 }
 
-describe("PermissionEditor", () => {
-  it("shows the five sidebar tabs with how many pages are on", () => {
+describe("PermissionEditor (by page, owner 2026-12-04)", () => {
+  it("three tabs: branch pages, company pages, owner-only — no personal-expenses tab", () => {
     render(<Harness />);
     const tabs = screen.getAllByRole("tab").map((t) => t.textContent);
-    expect(tabs[0]).toMatch(/^عام/);
-    expect(tabs[4]).toMatch(/المصاريف الشخصية/);
-    expect(tabs[0]).toMatch(/من/);
+    expect(tabs).toHaveLength(3);
+    expect(tabs[0]).toMatch(/^صفحات الفرع.*من/);
+    expect(tabs[1]).toMatch(/^صفحات الشركة/);
+    expect(tabs[2]).toMatch(/^تعديل بموافقة المالك/);
+    expect(screen.queryByRole("tab", { name: /المصاريف الشخصية/ })).toBeNull();
   });
 
-  it("hiding a page with its switch stores one override and marks it «متعدّل»", () => {
+  it("hiding a page with its card switch stores one override and marks it «متعدّل»", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     fireEvent.click(screen.getByRole("switch", { name: "إخفاء الرئيسية" }));
@@ -42,13 +44,49 @@ describe("PermissionEditor", () => {
     expect(screen.getAllByText(/متعدّل عن القالب/).length).toBeGreaterThan(0);
   });
 
+  it("«الفواتير والمستندات» holds sales, purchases, reservations, returns, cash / credit and attachments", () => {
+    render(<Harness />);
+    const card = screen.getByTestId("perm-card-b_docs");
+    expect(within(card).queryByTestId("perm-row-sales")).toBeNull(); // closed until opened
+    fireEvent.click(within(card).getByRole("button", { name: "تفاصيل الفواتير والمستندات" }));
+    for (const k of ["sales", "shipments", "preorders", "returns", "doc_class", "attachments"]) expect(within(card).getByTestId(`perm-row-${k}`)).toBeInTheDocument();
+    expect(within(card).getByText(/من \d+ مسموح/)).toBeInTheDocument();
+  });
+
+  it("vouchers are inside «الخزينة»", () => {
+    render(<Harness />);
+    const card = screen.getByTestId("perm-card-b_treasury");
+    fireEvent.click(within(card).getByRole("button", { name: "تفاصيل الخزينة" }));
+    expect(within(card).getByTestId("perm-row-receipt_vouchers")).toBeInTheDocument();
+    expect(within(card).getByTestId("perm-row-payment_vouchers")).toBeInTheDocument();
+  });
+
   it("action chips switch create / update / delete", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
-    fireEvent.click(screen.getByRole("tab", { name: /العمليات/ }));
-    const row = screen.getByText("المبيعات").closest("div.border-b") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: "يلغي" }));
+    const card = screen.getByTestId("perm-card-b_docs");
+    fireEvent.click(within(card).getByRole("button", { name: "تفاصيل الفواتير والمستندات" }));
+    fireEvent.click(within(within(card).getByTestId("perm-row-sales")).getByRole("button", { name: "يلغي" }));
     expect(onChange).toHaveBeenLastCalledWith({ "sales.delete": true });
+  });
+
+  it("«الكل مسموح» opens every key of every page of the card at once", () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    fireEvent.click(within(screen.getByTestId("perm-card-b_docs")).getByRole("button", { name: /الكل مسموح/ }));
+    const last = onChange.mock.calls.at(-1)![0];
+    expect(last["sales.delete"]).toBe(true);
+    expect(last["preorders.delete"]).toBe(true);
+    expect(last["attachments.delete"]).toBe(true);
+  });
+
+  it("the owner-only tab: one switch per key, open", () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    fireEvent.click(screen.getByRole("tab", { name: /تعديل بموافقة المالك/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /فتح تعديل فواتير البيع/ }));
+    expect(onChange).toHaveBeenLastCalledWith({ "doc_edit_sales.update": true });
+    expect(screen.getByRole("radiogroup", { name: /البيع بأقل من سعر الشراء/ })).toBeInTheDocument();
   });
 
   it("search finds a card on any tab", () => {
@@ -59,17 +97,10 @@ describe("PermissionEditor", () => {
     expect(screen.queryAllByRole("tab")).toHaveLength(0);
   });
 
-  it("every open page offers «افتح الصفحة وظبطها» (the real page, box by box)", () => {
+  it("every open page offers «افتح الصفحة وظبطها»; a hidden one does not", () => {
     render(<Harness />);
     const link = screen.getAllByRole("link", { name: /افتح الصفحة وظبطها/ })[0];
     expect(link.getAttribute("href")).toMatch(/^\/branch\/b1\/dashboard\?perm_for=u1/);
-    // no preview, no parts grid any more
-    expect(screen.queryByText(/معاينة/)).toBeNull();
-    expect(screen.queryByRole("button", { name: /أجزاء/ })).toBeNull();
-  });
-
-  it("a hidden page has no «افتح الصفحة وظبطها»", () => {
-    render(<Harness />);
     const before = screen.getAllByRole("link", { name: /افتح الصفحة وظبطها/ }).length;
     fireEvent.click(screen.getByRole("switch", { name: "إخفاء الرئيسية" }));
     expect(screen.queryAllByRole("link", { name: /افتح الصفحة وظبطها/ }).length).toBe(before - 1);
@@ -78,12 +109,5 @@ describe("PermissionEditor", () => {
   it("shows the branch it is setting", () => {
     render(<MemoryRouter><PermissionEditor bind={{ resetWord: "القالب", get: () => true, changed: () => false, set: () => {}, resetPage: () => {}, allowAll: () => {}, scopeNote: "في فرع سكة تلة فقط" }} /></MemoryRouter>);
     expect(screen.getByText("في فرع سكة تلة فقط")).toBeInTheDocument();
-  });
-
-  it("the personal-expenses tab only explains, it changes nothing", () => {
-    render(<Harness />);
-    fireEvent.click(screen.getByRole("tab", { name: /المصاريف الشخصية/ }));
-    expect(screen.getByText("المصاريف الشخصية الخاصة بك أنت فقط")).toBeInTheDocument();
-    expect(screen.queryAllByRole("switch")).toHaveLength(0);
   });
 });

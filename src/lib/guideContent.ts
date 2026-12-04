@@ -282,13 +282,13 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       {
         title: "طلب حجز (Pre-order)",
         desc: "لو الصنف غير موجود الآن، أنشئ حجز بعربون. الحجز يحجز الكمية عندما توصل، والعربون يتم تسجيله في الخزينة.",
-        to: b("/pre-orders"),
+        to: b("/invoices?tab=preorders"),
         perm: "preorders.view",
       },
       {
         title: "استلام وإقفال الحجز",
         desc: "بمجرد أن البضاعة تيجي، افتح الحجز واعمله إتمام بيع — الفرق بين العربون والإجمالي يُحصَّل ساعتها.",
-        to: b("/pre-orders"),
+        to: b("/invoices?tab=preorders"),
         perm: "preorders.update",
       },
     ],

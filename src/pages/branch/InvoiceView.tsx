@@ -1,4 +1,5 @@
 import { packOf, packText } from "@/components/PackUnits";
+import { PermGate } from "@/components/ProtectedRoute";
 import { canEditDoc } from "@/lib/docEditAccess";
 import { fetchContactBalance } from "@/lib/contactBalances";
 import { PermTable } from "@/components/PermTable";
@@ -168,7 +169,6 @@ export default function InvoiceView() {
   const invEffect = inv.status === "active" ? Number(inv.total ?? 0) - invPaidOn : 0;
   const liveBal = accountNet ? { curr: accountNet.net, prev: netBefore(accountNet.net, "sale", invEffect) } : null;
 
-  const canCancel = canInBranch("sales.delete", inv.branch_id) && inv.status === "active";
   // 0257: «تعديل فواتير البيع» — owner-granted; every edit waits for the owner's approval
   const canEdit = canEditDoc(canInBranch, "invoice", inv.branch_id) && inv.status === "active";
 
@@ -200,14 +200,14 @@ export default function InvoiceView() {
                 highlight={waHi} pdf={{ tenantId, kind: "sale", docId: inv.id, element: () => document.getElementById("invoice-print-area") }}
                 fixPath={inv.contact_id && canInBranch("customers.update", inv.branch_id) ? contactFixPath({ branchId: id, contactId: inv.contact_id, back: loc.pathname }) : null} />
             )}
-            {canCancel && (
-              <Button
+            {inv.status === "active" && (
+              <PermGate perm="sales.delete" branch={inv.branch_id}><Button
                 variant="outline"
                 onClick={() => setCancelOpen(true)}
                 className="border-warning text-warning hover:bg-warning/10"
               >
                 <X className="w-4 h-4 ml-1" /> إلغاء الفاتورة
-              </Button>
+              </Button></PermGate>
             )}
             <Button variant="ghost" size="icon" onClick={printThermalInvoice} title="تحميل PDF"><FileDown className="w-4 h-4" /></Button>
           </div>

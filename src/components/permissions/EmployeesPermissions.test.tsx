@@ -121,7 +121,7 @@ describe("Employees permissions screen", () => {
   it("in a «عرض فقط» branch the write buttons are locked", async () => {
     db.branch_users[0] = { user_id: "c1", branch_id: "b1", access_level: "read" };
     show("/admin/settings?tab=user-permissions&user=c1&branch=b1");
-    fireEvent.click(await screen.findByRole("tab", { name: /^العمليات/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "تفاصيل الفواتير والمستندات" }));
     const add = (await screen.findAllByRole("button", { name: /هذا الفرع «عرض فقط»/ }))[0];
     expect(add).toBeDisabled();
     db.branch_users[0] = { user_id: "c1", branch_id: "b1", access_level: "manage" };
@@ -135,7 +135,7 @@ describe("Employees permissions screen", () => {
     fireEvent.click(screen.getByRole("tab", { name: /الشركاء \(1\)/ }));
     fireEvent.click(await screen.findByRole("button", { name: /الحاج ناصر/ }));
     expect(screen.queryByRole("button", { name: /mohayassr07/ })).toBeNull();
-    fireEvent.click(await screen.findByRole("tab", { name: /^العمليات/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "تفاصيل الفواتير والمستندات" }));
     expect((await screen.findAllByRole("button", { name: /الشريك عرض فقط/ }))[0]).toBeDisabled();
   });
 

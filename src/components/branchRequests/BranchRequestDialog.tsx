@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
+import { PermGate } from "@/components/ProtectedRoute";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -150,14 +150,13 @@ export function BranchRequestDialog({ open, onOpenChange, kind, toBranchId, onDo
 
 /** the «طلب … من فرع» button of a branch page, shown to whoever has the ask switch there */
 export function BranchRequestButton({ kind, branchId, variant = "outline" }: { kind: BranchRequestKind; branchId?: string | null; variant?: "outline" | "default" }) {
-  const { canInBranch } = useAuth();
   const [open, setOpen] = useState(false);
-  if (!branchId || !canInBranch(askKeyOf(kind), branchId)) return null;
+  if (!branchId) return null;
   return (
     <>
-      <Button variant={variant} className="gap-2" onClick={() => setOpen(true)} data-testid={`br-open-${kind}`}>
+      <PermGate perm={askKeyOf(kind)} branch={branchId}><Button variant={variant} className="gap-2" onClick={() => setOpen(true)} data-testid={`br-open-${kind}`}>
         <ArrowDownToLine className="h-4 w-4" /> {kind === "goods" ? "طلب بضاعة من فرع" : "طلب أموال من فرع"}
-      </Button>
+      </Button></PermGate>
       <BranchRequestDialog open={open} onOpenChange={setOpen} kind={kind} toBranchId={branchId} />
     </>
   );

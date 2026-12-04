@@ -131,6 +131,7 @@ export const PAGE_PARTS: Record<string, PagePart[]> = {
     { id: "tab_expense", label: "سندات الصرف", kind: "تبويب" },
     { id: "tab_transfer", label: "تحويل المخازن", kind: "تبويب" },
     { id: "tab_quote", label: "عروض الأسعار", kind: "تبويب" },
+    { id: "tab_preorders", label: "طلبات الحجز", kind: "تبويب" },
     { id: "cancelled_view", label: "زر «النشطة / الملغاة»", kind: "زر" },
     { id: "filters", label: "الفلاتر", kind: "بطاقة" },
     { id: "bulk_bar", label: "شريط التحديد الجماعي (طباعة / تحويل نقدي وآجل)", kind: "بطاقة" },
@@ -170,7 +171,7 @@ export const PAGE_ROUTES: Record<string, string> = {
   dashboard: "/branch/:branch/dashboard",
   sales: "/branch/:branch/sales/new",
   invoices: "/branch/:branch/invoices",
-  preorders: "/branch/:branch/pre-orders",
+  preorders: "/branch/:branch/invoices", // a tab of «الفواتير والمستندات» since 2026-12-04
   shipments: "/branch/:branch/shipments/new",
   inventory: "/branch/:branch/inventory",
   transfers: "/branch/:branch/transfers",

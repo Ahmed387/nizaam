@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-const auth = { isAdmin: false, isOwner: false, tenantId: "t1", branches: [] as any[], roleLabel: (r: string) => r, can: (k: string) => k !== "part.dashboard.till_balance.view" };
+const auth = { isAdmin: false, isOwner: false, tenantId: "t1", branches: [] as any[], roleLabel: (r: string) => r, can: (k: string) => k !== "part.dashboard.till_balance.view", canInBranch: (k: string) => k !== "part.dashboard.till_balance.view" };
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth }));
 
 const rpc = vi.fn();
@@ -28,6 +28,8 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: (t: string)
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { PermCustomizeProvider, PermNeed, PermPart } from "./PermCustomize";
+import { PermGate } from "@/components/ProtectedRoute";
+import { Button } from "@/components/ui/button";
 
 /** «حفظ» opens the summary first (owner 2026-12-03); «تأكيد الحفظ» saves. */
 async function saveAndConfirm() {
@@ -172,12 +174,29 @@ describe("save summary and linked balance cards (owner 2026-12-03)", () => {
       <PermNeed perm="treasury_balances.view"><PermPart page="dashboard" part="sales_today" label="كارت الرصيد"><div>كارت الرصيد</div></PermPart></PermNeed>
     </PermCustomizeProvider></MemoryRouter>);
     // the cashier has no treasury_balances.view: the card shows hidden even though the card itself has no rule
-    fireEvent.click(await screen.findByRole("button", { name: /إظهار .* عن mohayassr07/ }));
+    // 2026-12-04: the permission it needs is closed for him → «مقفول عليه — فعّلها له»
+    const grant = await screen.findByRole("button", { name: /فعّل .* عن mohayassr07/ });
+    expect(grant).toHaveTextContent("مقفول عليه — فعّلها له");
+    fireEvent.click(grant);
     expect(screen.getByRole("button", { name: /إخفاء .* عن mohayassr07/ })).toBeInTheDocument();
     await saveAndConfirm();
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_user_permissions", {
       p_user: "u2",
       p_rows: [{ key: "part.dashboard.sales_month.view", allowed: false }, { key: "treasury_balances.view", allowed: true }],
+    }));
+  });
+
+  it("a button behind a permission he lacks is drawn with «فعّلها له» — it opens that permission for him (owner 2026-12-04)", async () => {
+    render(<MemoryRouter initialEntries={["/branch/b1/dashboard?perm_for=u2"]}><PermCustomizeProvider>
+      <PermGate perm="sales.delete" branch="b1"><Button>إلغاء الفاتورة</Button></PermGate>
+    </PermCustomizeProvider></MemoryRouter>);
+    const grant = await screen.findByRole("button", { name: /فعّل .*إلغاء الفاتورة.* عن mohayassr07/ });
+    expect(grant).toHaveTextContent("مقفول عليه — فعّلها له");
+    fireEvent.click(grant);
+    await saveAndConfirm();
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_user_permissions", {
+      p_user: "u2",
+      p_rows: [{ key: "part.dashboard.sales_month.view", allowed: false }, { key: "sales.delete", allowed: true }],
     }));
   });
 });

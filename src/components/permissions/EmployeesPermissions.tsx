@@ -222,8 +222,8 @@ export function EmployeesPermissions() {
     get: (k: string) => !locked(k) && effective(effRoles, rolePermsX, overrides, k, scope, rules),
     changed: (k: string) => (scope ? `${k}@${scope}` : k) in overrides,
     set: (k: string, v: boolean) => { if (!locked(k)) setOverrides((o) => setOverride(effRoles, rolePermsX, o, k, v, scope, rules)); },
-    resetPage: (p: CatalogPage) => setOverrides((o) => resetPage(p, o, scope)),
-    allowAll: (p: CatalogPage) => setOverrides((o) => allowAllPage(effRoles, rolePermsX, p, o, scope, rules)),
+    resetPage: (ps: CatalogPage[]) => setOverrides((o) => ps.reduce((acc, p) => resetPage(p, acc, scope), o)),
+    allowAll: (ps: CatalogPage[]) => setOverrides((o) => ps.reduce((acc, p) => allowAllPage(effRoles, rolePermsX, p, acc, scope, rules), o)),
     locked,
     customizeHref: (p: CatalogPage) => {
       if (!p.route || !userId) return null;

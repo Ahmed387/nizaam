@@ -71,7 +71,7 @@ export default function SalesHistory() {
         actions={
           <div className="flex gap-2 flex-wrap">
             <PermGate perm="preorders.view">
-              <Link to={`/branch/${id}/pre-orders`}>
+              <Link to={`/branch/${id}/invoices?tab=preorders`}>
                 <Button variant="outline"><BookmarkPlus className="w-4 h-4 ml-1" /> طلبات الحجز</Button>
               </Link>
             </PermGate>
