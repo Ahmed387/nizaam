@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DOC_EDIT_KEY, type DocEditEntity } from "@/lib/docEditAccess";
+import { canEditDoc, type DocEditEntity } from "@/lib/docEditAccess";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -47,7 +47,7 @@ export function RestoreCancelledButton({ kind, doc, onDone }: {
   const [busy, setBusy] = useState(false);
 
   // 0257: «تعديل …» keys — owner-granted; the restore waits for the owner's approval
-  const allowed = isOwner || can(DOC_EDIT_KEY[kind as DocEditEntity]);
+  const allowed = isOwner || canEditDoc(can, kind as DocEditEntity); // 0323: either choice
   // an automatic voucher (of an invoice / return / purchase) comes back with its document, not alone
   if (!allowed || (kind === "voucher" && doc.source_type)) return null;
 

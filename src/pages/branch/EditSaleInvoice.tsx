@@ -36,6 +36,7 @@ import { StagedOp, applyStagedPayments, stagedOpLabel, stagedPaidDelta } from "@
 import { computeInvoiceTotals } from "@/lib/invoiceCalc";
 import { confirmAlert } from "@/components/ConfirmDialog";
 import { useDocEditQuestions } from "@/components/docEdit/DocEditQuestions";
+import { docEditMode } from "@/lib/docEditAccess";
 import { activeReturnsOf, chainSteps, excessAfterEdit, returnEditEffect, submitDocumentEdit, submitMessage } from "@/lib/documentEdit";
 
 type Item = {
@@ -112,7 +113,9 @@ export default function EditSaleInvoice() {
     setDraftDismissed(true);
     formDraft.dismiss();
   };
-  const { isAdmin, isOwner } = useAuth();
+  const { isAdmin, isOwner, canInBranch } = useAuth();
+  // 0323: «يعدل مباشرة» answers the questions himself, like the owner
+  const editDirect = isOwner || docEditMode(canInBranch, "invoice", branchId) === "direct";
   // 0141: the questions before the edit is sent (returns on the invoice / money paid above the new total)
   const { ask, dialog: questionsDialog } = useDocEditQuestions();
   const toggleSection = (k: keyof typeof openSections) => setOpenSections((s) => focusSection(s, k));
@@ -515,7 +518,7 @@ export default function EditSaleInvoice() {
         const lastMethod = [...payments].reverse().find((x: any) => !x.voided_at)?.payment_method ?? "cash";
         const a = await ask({
           // a request carries the return ids — the owner answers on «طلبات الموافقة»
-          returns: isOwner && rets.ids.length ? { numbers: rets.numbers, effects,
+          returns: editDirect && rets.ids.length ? { numbers: rets.numbers, effects,
             onEditReturn: () => nav(`/branch/${branchId}/sale-returns/new?edit=${rets.ids[0]}`) } : undefined,
           excess: excess > 0 ? { amount: excess, defaultMethod: lastMethod } : undefined,
         });

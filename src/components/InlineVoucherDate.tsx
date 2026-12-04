@@ -16,13 +16,14 @@ const cairoToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Ca
  * recreates it on the new date. Closed fiscal periods are enforced server-side.
  */
 export function InlineVoucherDate({ voucher, onSaved }: { voucher: any; onSaved?: () => void }) {
-  const { isAdmin } = useAuth();
+  const { isOwner } = useAuth();
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState<string>(voucher.voucher_date?.slice(0, 10) ?? "");
   const [busy, setBusy] = useState(false);
   const label = formatDate(voucher.voucher_date);
 
-  if (!isAdmin || voucher.status !== "active") return <span>{label}</span>;
+  // `edit_voucher` runs for the owner only (0141); anybody else changes the date from the voucher (one door, 0323)
+  if (!isOwner || voucher.status !== "active") return <span>{label}</span>;
 
   const save = async () => {
     const today = cairoToday();

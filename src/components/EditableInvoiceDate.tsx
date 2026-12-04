@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DOC_EDIT_KEY } from "@/lib/docEditAccess";
+import { canEditDoc } from "@/lib/docEditAccess";
 import { Calendar as CalendarIcon, Pencil, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,8 +40,9 @@ const toLocalInput = (iso: string) => {
 export function EditableInvoiceDate({ table, recordId, value, fallback, compact, readOnly, onSaved }: Props) {
   const { isAdmin, isOwner, can } = useAuth();
   // 0257: sale / purchase invoice dates follow «تعديل فواتير البيع / الشراء» (owner-granted, approval by the owner)
-  const canEdit = !readOnly && (table === "invoices" ? isOwner || can(DOC_EDIT_KEY.invoice)
-    : table === "shipments" ? isOwner || can(DOC_EDIT_KEY.shipment) : isAdmin);
+  // 0323: either choice («مباشرة» / «ينتظر موافقتك») shows it
+  const canEdit = !readOnly && (table === "invoices" ? isOwner || canEditDoc(can, "invoice")
+    : table === "shipments" ? isOwner || canEditDoc(can, "shipment") : isAdmin);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const initial = toLocalInput(value ?? fallback ?? "");

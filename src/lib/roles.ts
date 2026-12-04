@@ -33,9 +33,9 @@ export const ROLE_LABELS: Record<AppRole, string> = {
 export const SELF_ONLY_ROLES: AppRole[] = ["worker", "driver"];
 
 type PermGroup = {
-  key: string; label: string; actions: ("view" | "create" | "update" | "delete" | "request")[];
+  key: string; label: string; actions: ("view" | "create" | "update" | "delete" | "request" | "direct")[];
   /** words for the action chips when «يشوف / يضيف / يعدل» don't fit (0285 transfers) */
-  labels?: Partial<Record<"view" | "create" | "update" | "delete" | "request", string>>;
+  labels?: Partial<Record<"view" | "create" | "update" | "delete" | "request" | "direct", string>>;
 };
 
 /** 0285: the three switches of a transfer between branches. */
@@ -257,27 +257,30 @@ export const PERM_HELP: Record<string, string> = {
   // تعديل المستندات (0257): صاحب الشركة بس اللي يفتحها، وكل تعديل بيروح له طلب موافقة
   contact_opening: "يحط أو يعدّل الرصيد الافتتاحي لحساب عميل / مورد من نموذج الحساب (بتاريخ 1/1/2026) — يتم تسجيل الفرق فقط. صاحب الشركة فقط من يفتحها، لموظف بعينه.",
   sell_below_cost: "بيع صنف بسعر (بعد خصم السطر) أقل من سعر شرائه — في فاتورة جديدة أو تعديل. ثلاثة اختيارات: غير مسموح (يرفض النظام الفاتورة)، أو يبيع مباشرة وتصلك رسالة بكل فاتورة، أو يرسل لك طلباً وينتظر موافقتك. لا يحددها إلا صاحب الشركة، لموظف بعينه.",
-  doc_edit_sales: "يطلب تعديل فاتورة بيع (أصنافها أو تاريخها) أو استرجاعها من الملغاة. التعديل ينتظر موافقة صاحب الشركة.",
-  doc_edit_purchases: "يطلب تعديل فاتورة شراء (أصنافها أو تاريخها) أو استرجاعها. التعديل ينتظر موافقة صاحب الشركة.",
-  doc_edit_returns: "يطلب تعديل مردود بيع أو شراء أو استرجاعه. التعديل ينتظر موافقة صاحب الشركة.",
-  doc_edit_vouchers: "يطلب تعديل سند قبض أو صرف أو استرجاعه. التعديل ينتظر موافقة صاحب الشركة.",
+  doc_edit_sales: "تعديل فاتورة بيع (أصنافها أو تاريخها) أو استرجاعها من الملغاة. ثلاثة اختيارات: غير مسموح، أو يعدل مباشرة وتصلك رسالة بكل تعديل، أو يرسل لك طلباً وينتظر موافقتك. لا يحددها إلا صاحب الشركة، لموظف بعينه.",
+  doc_edit_purchases: "تعديل فاتورة شراء (أصنافها أو تاريخها) أو استرجاعها. ثلاثة اختيارات: غير مسموح، أو يعدل مباشرة وتصلك رسالة، أو ينتظر موافقتك. لا يحددها إلا صاحب الشركة.",
+  doc_edit_returns: "تعديل مردود بيع أو شراء أو استرجاعه. ثلاثة اختيارات: غير مسموح، أو يعدل مباشرة وتصلك رسالة، أو ينتظر موافقتك. لا يحددها إلا صاحب الشركة.",
+  doc_edit_vouchers: "تعديل سند قبض أو صرف أو استرجاعه. ثلاثة اختيارات: غير مسموح، أو يعدل مباشرة وتصلك رسالة، أو ينتظر موافقتك. لا يحددها إلا صاحب الشركة.",
+  voucher_category: "تغيير تصنيف سند قبض / صرف يدوي ليس على عميل أو مورد (المبلغ والخزينة لا يتغيرون؛ ربح شهر السند يتغير). ثلاثة اختيارات: غير مسموح، أو يغيّر مباشرة وتصلك رسالة، أو ينتظر موافقتك. لا يحددها إلا صاحب الشركة.",
 };
 
 /** صلاحيات بيانات حسّاسة — بتتمنح لموظف بعينه فقط (مش أدوار). */
 export const SENSITIVE_PERMISSION_GROUPS: PermGroup[] = [
   { key: "net_profit", label: "رؤية صافي الربح", actions: ["view"] },
-  { key: "doc_edit_sales", label: "تعديل فواتير البيع (بموافقة المالك)", actions: ["update"] },
-  { key: "doc_edit_purchases", label: "تعديل فواتير الشراء (بموافقة المالك)", actions: ["update"] },
-  { key: "doc_edit_returns", label: "تعديل المردودات (بموافقة المالك)", actions: ["update"] },
-  { key: "doc_edit_vouchers", label: "تعديل السندات (بموافقة المالك)", actions: ["update"] },
+  // 0323 (owner 2026-12-04): three choices each — update = «ينتظر موافقتك», direct = «يعدل مباشرة + إشعار لك»
+  { key: "doc_edit_sales", label: "تعديل فواتير البيع (المالك يحددها)", actions: ["update", "direct"] },
+  { key: "doc_edit_purchases", label: "تعديل فواتير الشراء (المالك يحددها)", actions: ["update", "direct"] },
+  { key: "doc_edit_returns", label: "تعديل المردودات (المالك يحددها)", actions: ["update", "direct"] },
+  { key: "doc_edit_vouchers", label: "تعديل السندات (المالك يحددها)", actions: ["update", "direct"] },
+  { key: "voucher_category", label: "تغيير تصنيف السند (المالك يحددها)", actions: ["update", "direct"] },
   // 0303 (owner 2026-11-29): owner-granted, one employee at a time; the server refuses a sale line under its purchase price
   { key: "sell_below_cost", label: "البيع بأقل من سعر الشراء (المالك يفتحها)", actions: ["create", "request"] },
   // 0307 (owner 2026-11-30 «(ب)»): owner-granted; the server refuses anybody else
   { key: "contact_opening", label: "تعديل الرصيد الافتتاحي (المالك يفتحها)", actions: ["update"] },
 ];
 
-/** 0257 / 0303 / 0307: keys only the company owner grants, one employee at a time — no role, template, manager or default gives them. */
-export const isOwnerOnlyKey = (key: string) => /^(doc_edit_[a-z]+\.update|sell_below_cost\.(create|request)|contact_opening\.update)$/.test(key);
+/** 0257 / 0303 / 0307 / 0323: keys only the company owner grants, one employee at a time — no role, template, manager or default gives them. */
+export const isOwnerOnlyKey = (key: string) => /^(doc_edit_[a-z]+\.(update|direct)|voucher_category\.(update|direct)|sell_below_cost\.(create|request)|contact_opening\.update)$/.test(key);
 
 
 /** Full permission catalog used by the admin Role Permissions panel. */

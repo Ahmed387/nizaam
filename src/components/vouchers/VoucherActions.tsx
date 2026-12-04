@@ -11,17 +11,23 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchVoucherCategories, type Voucher, type VoucherCategory, type VoucherType } from "@/lib/vouchers";
 import { formatEGP } from "@/lib/format";
 import { cancelEffectLines, type CancelPreview } from "@/lib/voucherCancel";
+import { canEditDoc } from "@/lib/docEditAccess";
+import { choiceMode } from "@/lib/ownerChoice";
+import { submitDocumentEdit, submitMessage } from "@/lib/documentEdit";
 
 /**
  * The voucher actions «تعديل / تغيير التصنيف / إلغاء» with their dialogs — ONE place for the receipt / payment tabs and
  * the till's «حركة الخزنة» (owner 2026-11-28 «نفس الإجراءات الموجودة فى سندات القبض وسندات الصرف»), with the SAME rules:
- * تعديل = admin, active; تغيير التصنيف = owner, active manual voucher with no customer / supplier (0191);
- * إلغاء = active, admin or whoever has «…vouchers.delete» on a manual voucher (`cancel_voucher` decides again).
+ * 0323 (owner 2026-12-04 «طالما عطيته الصلاحيات من الصفحة يبقي يقدر يشوف»): every item follows the person's own
+ * permission IN THE VOUCHER'S BRANCH (`canInBranch`), never a role:
+ * تعديل = active + «تعديل السندات» (مباشرة أو بموافقتك); تغيير التصنيف = active manual voucher with no customer / supplier
+ * (0191) + «تغيير تصنيف السند» (مباشرة أو بموافقتك); إلغاء = active + «…vouchers.delete» on a manual voucher
+ * (admins: any). The server decides again (`request_document_edit`, `cancel_voucher`).
  */
 type V = Pick<Voucher, "id" | "type" | "status" | "branch_id"> & { source?: string | null; source_type?: string | null; party_id?: string | null; voucher_number?: string | null; amount?: number | string | null; category_id?: string | null };
 
 export function useVoucherActions(onDone: () => void) {
-  const { isAdmin, isOwner, can } = useAuth();
+  const { isAdmin, isOwner, canInBranch } = useAuth();
   const [editTarget, setEditTarget] = useState<Voucher | null>(null);
   const [editFocusDate, setEditFocusDate] = useState(false);
   const [catTarget, setCatTarget] = useState<V | null>(null);
@@ -48,17 +54,27 @@ export function useVoucherActions(onDone: () => void) {
     fetchVoucherCategories(catTarget.type as VoucherType).then(setCatList).catch(() => setCatList([]));
   }, [catTarget]);
 
-  const canEdit = (v: V) => isAdmin && v.status === "active";
-  const canCategory = (v: V) => isOwner && v.status === "active" && v.source === "manual" && !v.party_id;
-  const canCancel = (v: V) => v.status === "active" && (isAdmin || (can(`${v.type === "receipt" ? "receipt_vouchers" : "payment_vouchers"}.delete`) && v.source === "manual"));
+  const canEdit = (v: V) => v.status === "active" && canEditDoc(canInBranch, "voucher", v.branch_id);
+  const categoryMode = (v: V) => choiceMode("voucher_category", (k) => canInBranch(k, v.branch_id));
+  const canCategory = (v: V) => v.status === "active" && v.source === "manual" && !v.party_id && (isOwner || categoryMode(v) !== "off");
+  const canCancel = (v: V) => v.status === "active" && (isAdmin || (canInBranch(`${v.type === "receipt" ? "receipt_vouchers" : "payment_vouchers"}.delete`, v.branch_id) && v.source === "manual"));
 
   const doChangeCategory = async () => {
     if (!catTarget || !catNew) return;
     setCatBusy(true);
     try {
-      const { data, error } = await (supabase.rpc as any)("change_voucher_category", { p_voucher: catTarget.id, p_category: catNew, p_reason: catReason.trim() || null });
-      if (error) throw error;
-      toast.success(`تم تغيير تصنيف ${data?.voucher ?? ""} من «${data?.from ?? "—"}» إلى «${data?.to ?? ""}»${data?.entry ? " — وسُجّل قيد إعادة التبويب" : ""}`);
+      // 0323: the one door — the owner / «مباشرة» apply now, «ينتظر موافقتك» becomes a request
+      const label = `سند ${catTarget.voucher_number ?? ""}`.trim();
+      const res = await submitDocumentEdit({
+        entity: "voucher", entityId: catTarget.id, label,
+        payload: { rpc: "change_voucher_category", args: { p_voucher: catTarget.id, p_category: catNew, p_reason: catReason.trim() || null } },
+        reason: catReason.trim() || null,
+      });
+      if (res.mode === "requested") toast.success(submitMessage(res, `تغيير تصنيف ${label}`));
+      else {
+        const data = res.result ?? {};
+        toast.success(`تم تغيير تصنيف ${data?.voucher ?? ""} من «${data?.from ?? "—"}» إلى «${data?.to ?? ""}»${data?.entry ? " — وسُجّل قيد إعادة التبويب" : ""}`);
+      }
       setCatTarget(null);
       onDone();
     } catch (e: any) { toast.error(e?.message ?? "تعذر تغيير التصنيف"); } finally { setCatBusy(false); }

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { actionLabel, CatalogPage, type PermAction } from "@/lib/permissionCatalog";
 import { CARD_TABS, PERM_CARDS, cardKeys, cardMatches, rowLabel, type CardTab, type PermCard } from "@/lib/permissionCards";
-import { belowCostMode, belowCostModeKeys, type BelowCostMode } from "@/lib/sellBelowCost";
+import { choiceKeys, choiceMode, choicesOf, isChoiceKey } from "@/lib/ownerChoice";
 
 export interface EditorBinding {
   get: (key: string) => boolean;
@@ -28,23 +28,19 @@ export interface EditorBinding {
 
 export const pageOnKey = (p: CatalogPage) => `${p.key}.${p.actions.includes("view") ? "view" : p.actions[0]}`;
 
-/** 0315 (owner 2026-12-03): «البيع بأقل من سعر الشراء» is one choice of three, not a switch and chips */
-const BELOW_COST_CHOICES: { mode: BelowCostMode; label: string; help: string }[] = [
-  { mode: "off", label: "غير مسموح", help: "يرفض النظام الفاتورة" },
-  { mode: "direct", label: "يبيع مباشرة + إشعار لك", help: "تصلك رسالة بكل فاتورة" },
-  { mode: "approval", label: "ينتظر موافقتك", help: "يرسل لك طلباً وتوافق أو ترفض" },
-];
-
-function BelowCostChoice({ bind, label }: { bind: EditorBinding; label: string }) {
-  const mode = belowCostMode(bind.get);
-  const why = bind.locked?.("sell_below_cost.create") ?? null;
+/** 0315 / 0323 (owner 2026-12-04): every «تعديل بموافقة المالك» edit is one choice of three, not a switch */
+function OwnerChoice({ bind, page, label }: { bind: EditorBinding; page: string; label: string }) {
+  const mode = choiceMode(page, bind.get);
+  const keys = Object.keys(choiceKeys(page, "off"));
+  const why = keys.map((k) => bind.locked?.(k) ?? null).find(Boolean) ?? null;
+  const changed = keys.some((k) => bind.changed(k));
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
-      {BELOW_COST_CHOICES.map((c) => {
+    <div role="radiogroup" aria-label={label} className={`flex flex-wrap gap-1.5 ${changed ? "rounded-lg ring-2 ring-warning/30 p-0.5" : ""}`}>
+      {choicesOf(page).map((c) => {
         const sel = c.mode === mode;
         return (
           <button key={c.mode} type="button" role="radio" aria-checked={sel} disabled={!!why} title={why ?? c.help}
-            onClick={() => Object.entries(belowCostModeKeys(c.mode)).forEach(([k, v]) => { if (bind.get(k) !== v) bind.set(k, v); })}
+            onClick={() => Object.entries(choiceKeys(page, c.mode)).forEach(([k, v]) => { if (bind.get(k) !== v) bind.set(k, v); })}
             className={`min-h-[40px] rounded-lg px-3 py-1 text-xs font-bold border text-right transition-colors ${sel ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground hover:border-primary/50"} ${why ? "opacity-60 cursor-not-allowed" : ""}`}>
             <span className="block">{c.label}</span>
             <span className={`block font-normal text-[11px] ${sel ? "opacity-90" : ""}`}>{c.help}</span>
@@ -79,13 +75,13 @@ export function PermissionEditor({ bind }: { bind: EditorBinding; personalNote?:
     );
   };
 
-  /** the owner-only keys: one switch each («البيع بأقل من التكلفة» = its three choices) */
+  /** the owner-only keys: three choices each (`OWNER_CHOICE`), else one switch */
   const ownerRow = (p: CatalogPage) => {
-    if (p.key === "sell_below_cost") return (
+    if (isChoiceKey(p.key)) return (
       <div key={p.key} className="space-y-2 py-2">
         <div className="font-bold text-sm">{p.label}</div>
         {p.help && <div className="text-xs text-muted-foreground leading-relaxed">{p.help}</div>}
-        <BelowCostChoice bind={bind} label={p.label} />
+        <OwnerChoice bind={bind} page={p.key} label={p.label} />
       </div>
     );
     const k = pageOnKey(p);
@@ -152,7 +148,7 @@ export function PermissionEditor({ bind }: { bind: EditorBinding; personalNote?:
                 className="flex-1 min-w-[180px] flex items-center gap-2 text-right">
                 {!isOwner && <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />}
                 <span className="font-extrabold">{card.label}</span>
-                <span className="text-xs text-muted-foreground">{isOwner ? "كل تعديل منه ينتظر موافقتك" : `${onCount(card)} من ${keys.length} مسموح`}</span>
+                <span className="text-xs text-muted-foreground">{isOwner ? "لكل تعديل: غير مسموح · مباشرة + إشعار لك · ينتظر موافقتك" : `${onCount(card)} من ${keys.length} مسموح`}</span>
                 {changed && <span className="text-[11px] font-bold rounded-full px-2 py-0.5 bg-warning/15 text-warning">متعدّل عن {bind.resetWord}</span>}
               </button>
               <div className="flex flex-wrap gap-1.5">

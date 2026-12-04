@@ -4,12 +4,10 @@ import { BranchLayout } from "@/components/layout/Layouts";
 import { VoucherViewDialog } from "@/components/VoucherViewDialog";
 import { VoucherDialog } from "@/components/VoucherDialog";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
 
 /** A voucher on its own address, so «فتح الكل» can open receipt / payment vouchers as tabs. */
 export default function VoucherView() {
   const { id: branchId, voucherId } = useParams<{ id: string; voucherId: string }>();
-  const { isAdmin } = useAuth();
   const nav = useNavigate();
   const [v, setV] = useState<any>(null);
   const [missing, setMissing] = useState(false);
@@ -31,7 +29,7 @@ export default function VoucherView() {
       {!v && !missing && <div className="p-8 text-center text-muted-foreground">جاري التحميل...</div>}
       {v && !edit && (
         <VoucherViewDialog voucher={v} open onOpenChange={(o) => { if (!o) back(); }} categoryName={v.voucher_categories?.name}
-          onEdit={isAdmin ? (x, focus) => setEdit({ v: x, focus: !!focus }) : undefined} />
+          onEdit={(x, focus) => setEdit({ v: x, focus: !!focus })} /* 0323: the dialog shows it by «تعديل السندات» */ />
       )}
       {edit && (
         <VoucherDialog open onOpenChange={(o) => { if (!o) setEdit(null); }} branchId={edit.v.branch_id}

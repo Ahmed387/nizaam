@@ -16,7 +16,8 @@ function Harness({ onChange }: { onChange?: (o: Record<string, boolean>) => void
         resetWord: "القالب",
         get: (k) => effective(["cashier"], rp, o, k),
         changed: (k) => k in o,
-        set: (k, v) => upd(setOverride(["cashier"], rp, o, k, v)),
+        // like the real employee screen: each change builds on the last one (a choice of three sets two keys)
+        set: (k, v) => setO((prev) => { const n = setOverride(["cashier"], rp, prev, k, v); onChange?.(n); return n; }),
         resetPage: (ps) => upd(ps.reduce((acc, p) => resetPage(p, acc), o)),
         allowAll: (ps) => upd(ps.reduce((acc, p) => allowAllPage(["cashier"], rp, p, acc), o)),
         customizeHref: (p) => (p.route ? `${p.route.replace(":branch", "b1")}?perm_for=u1` : null),
@@ -80,13 +81,20 @@ describe("PermissionEditor (by page, owner 2026-12-04)", () => {
     expect(last["attachments.delete"]).toBe(true);
   });
 
-  it("the owner-only tab: one switch per key, open", () => {
+  it("the owner-only tab: three choices for every edit (0323), a switch for the rest", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     fireEvent.click(screen.getByRole("tab", { name: /تعديل بموافقة المالك/ }));
-    fireEvent.click(screen.getByRole("switch", { name: /فتح تعديل فواتير البيع/ }));
-    expect(onChange).toHaveBeenLastCalledWith({ "doc_edit_sales.update": true });
-    expect(screen.getByRole("radiogroup", { name: /البيع بأقل من سعر الشراء/ })).toBeInTheDocument();
+    const sales = screen.getByRole("radiogroup", { name: /تعديل فواتير البيع/ });
+    fireEvent.click(within(sales).getByRole("radio", { name: /ينتظر موافقتك/ }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ "doc_edit_sales.update": true }));
+    fireEvent.click(within(sales).getByRole("radio", { name: /يعدل مباشرة/ }));
+    const last = onChange.mock.calls.at(-1)![0];
+    expect(last["doc_edit_sales.direct"]).toBe(true);
+    expect(last["doc_edit_sales.update"]).not.toBe(true);
+    for (const n of [/تعديل فواتير الشراء/, /تعديل المردودات/, /تعديل السندات/, /تغيير تصنيف السند/, /البيع بأقل من سعر الشراء/])
+      expect(screen.getByRole("radiogroup", { name: n })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: /تعديل الرصيد الافتتاحي/ })).toBeInTheDocument();
   });
 
   it("search finds a card on any tab", () => {

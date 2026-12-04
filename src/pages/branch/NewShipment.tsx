@@ -31,6 +31,7 @@ import { ShipmentLineProductCell } from "@/components/ShipmentLineProductCell";
 
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { useDocEditQuestions } from "@/components/docEdit/DocEditQuestions";
+import { docEditMode } from "@/lib/docEditAccess";
 import { activeReturnsOf, lineDiff, returnEditEffect, submitDocumentEdit, submitMessage } from "@/lib/documentEdit";
 import { fetchDocumentStatus } from "@/lib/ledger";
 import { InvoiceDateInput } from "@/components/InvoiceDateInput";
@@ -92,6 +93,8 @@ export default function NewShipment() {
   const { user, profile, isAdmin, isOwner, hasRole, tenantId, canInBranch } = useAuth();
   const isManager = hasRole("branch_manager");
   const canEditPayments = isAdmin || isOwner || isManager;
+  // 0323: «يعدل مباشرة» = runs at once (answers the questions himself, like the owner); else a request
+  const editDirect = isOwner || docEditMode(canInBranch, "shipment", branchId) === "direct";
   const nav = useNavigate();
 
   const [suppliers, setSuppliers] = useState<any[]>([]);
@@ -570,7 +573,7 @@ export default function NewShipment() {
       const diff = lineDiff(orig?.lines ?? [], lines.map((l) => ({ product_id: l.product_id, name: l.product_name, qty: Number(l.quantity), price: Number(l.cost_price) })));
       const rets = await activeReturnsOf("purchase", shipmentId);
       let returnAction: "cancel" | "keep" | undefined;
-      if (rets.ids.length && isOwner) {
+      if (rets.ids.length && editDirect) {
         const pids = Object.keys(rets.qtyByProduct);
         const { data: stockRows } = pids.length
           ? await supabase.from("products").select("id, quantity").in("id", pids)
@@ -875,7 +878,7 @@ export default function NewShipment() {
     <BranchLayout>
       {editQuestionsDialog}
       {isEdit ? (
-        <PageHeader title="تعديل فاتورة الشراء" subtitle={isOwner ? "تعديل مباشر" : "التعديل سيتم إرساله للمالك يوافق عليه"} />
+        <PageHeader title="تعديل فاتورة الشراء" subtitle={editDirect ? (isOwner ? "تعديل مباشر" : "تعديل مباشر — المالك تصله رسالة بالتعديل") : "التعديل سيتم إرساله للمالك يوافق عليه"} />
       ) : (<>
         <h1 className="sr-only">فاتورة شراء جديدة</h1>
         <DocTypeTabs current="purchase" branchId={branchId!} onShortcuts={() => setShortcutsOpen(true)} />
@@ -1169,7 +1172,7 @@ export default function NewShipment() {
             )}
             <Button onClick={submit} disabled={busy} className="w-full h-11 font-bold" data-testid="save-invoice">
               {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-              {isAdmin ? "حفظ التعديلات" : "إرسال طلب التعديل"}
+              {editDirect ? "حفظ التعديلات" : "إرسال طلب التعديل"}
             </Button>
           </>)}
         </>} />

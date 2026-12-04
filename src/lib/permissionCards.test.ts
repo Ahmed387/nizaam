@@ -13,7 +13,7 @@ describe("permissions by page (owner 2026-12-04)", () => {
     const keys = (id: string) => PERM_CARDS.find((c) => c.id === id)!.pages.map((p) => p.key);
     expect(keys("b_docs")).toEqual(["invoices", "sales", "shipments", "preorders", "returns", "doc_class", "attachments"]);
     expect(keys("b_treasury")).toEqual(expect.arrayContaining(["receipt_vouchers", "payment_vouchers", "money_transfers"]));
-    expect(keys("o_owner")).toEqual(["doc_edit_sales", "doc_edit_purchases", "doc_edit_returns", "doc_edit_vouchers", "sell_below_cost", "contact_opening"]);
+    expect(keys("o_owner")).toEqual(["doc_edit_sales", "doc_edit_purchases", "doc_edit_returns", "doc_edit_vouchers", "voucher_category", "sell_below_cost", "contact_opening"]);
   });
   it("a card's keys = its pages' actions + tabs", () => {
     const c = PERM_CARDS.find((x) => x.id === "c_inbox")!;

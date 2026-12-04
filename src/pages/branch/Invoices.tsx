@@ -868,7 +868,7 @@ export default function Invoices() {
                   <Button variant="ghost" size="icon" className="h-8 w-8" title="عرض السند" onClick={() => setViewVoucher(r)}>
                     <Eye className="w-4 h-4" />
                   </Button>
-                  {isAdmin && r.status === "active" && (
+                  {r.status === "active" && canEditDoc(canInBranch, "voucher", r.branch_id ?? branchId) && (
                     <Button variant="ghost" size="icon" className="h-8 w-8" title="تعديل السند" onClick={() => setEditVoucher({ v: r, focus: false })}>
                       <Pencil className="w-4 h-4" />
                     </Button>
@@ -1480,7 +1480,7 @@ export default function Invoices() {
 
       {/* Voucher view dialog */}
       <VoucherViewDialog voucher={viewVoucher} open={!!viewVoucher} onOpenChange={(o) => !o && setViewVoucher(null)}
-        onEdit={isAdmin ? (v, focus) => { setViewVoucher(null); setEditVoucher({ v, focus: !!focus }); } : undefined} />
+        onEdit={(v, focus) => { setViewVoucher(null); setEditVoucher({ v, focus: !!focus }); }} />
       {editVoucher && (
         <VoucherDialog open onOpenChange={(o) => !o && setEditVoucher(null)} branchId={editVoucher.v.branch_id}
           type={editVoucher.v.type} editingVoucher={editVoucher.v} focusDate={editVoucher.focus} onSuccess={() => load()} />

@@ -15,7 +15,7 @@ export type DocEntity = "invoice" | "shipment" | "sale_return" | "purchase_retur
 export type DocEditRpc =
   | "edit_invoice" | "edit_shipment" | "edit_sale_return" | "edit_purchase_return" | "edit_voucher"
   | "update_invoice_date_sovereign" | "update_shipment_date" | "restore_invoice" | "restore_voucher"
-  | "restore_sale_return" | "restore_purchase_return" | "restore_shipment";
+  | "restore_sale_return" | "restore_purchase_return" | "restore_shipment" | "change_voucher_category";
 
 export type DocEditStep = { rpc: DocEditRpc; args: Record<string, unknown> };
 export type ReturnAction = "cancel" | "keep";

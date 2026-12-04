@@ -18,7 +18,7 @@ import {
   SUBSECTION_PARENT,
 } from "@/lib/roles";
 
-export type PermAction = "view" | "create" | "update" | "delete" | "request";
+export type PermAction = "view" | "create" | "update" | "delete" | "request" | "direct";
 export type SectionId = "general" | "ops" | "money" | "admin" | "personal";
 
 export interface PagePart {
@@ -51,7 +51,7 @@ export interface CatalogSection {
   pages: CatalogPage[];
 }
 
-export const ACTION_LABELS: Record<PermAction, string> = { view: "يرى", create: "يضيف", update: "يعدل", delete: "يلغي", request: "يطلب موافقة" };
+export const ACTION_LABELS: Record<PermAction, string> = { view: "يرى", create: "يضيف", update: "يعدل", delete: "يلغي", request: "يطلب موافقة", direct: "مباشرة" };
 /** the chip word of one action of one page */
 export const actionLabel = (p: Pick<CatalogPage, "actionLabels">, a: PermAction) => p.actionLabels?.[a] ?? ACTION_LABELS[a];
 
@@ -218,7 +218,7 @@ const SECTION_OF: Record<string, SectionId> = {
   treasury: "money", treasury_balances: "money", money_transfers: "money", vessel_transfers: "money", vessel_counts: "money", receipt_vouchers: "money", payment_vouchers: "money", reports: "money",
   admin_main_treasury: "money", admin_finance: "money", admin_financial_position: "money",
   admin_reports_hub: "money", admin_monthly_profit: "money", admin_historical_analytics: "money", net_profit: "money",
-  doc_edit_sales: "ops", sell_below_cost: "ops", contact_opening: "ops", doc_edit_purchases: "ops", doc_edit_returns: "ops", doc_edit_vouchers: "money",
+  doc_edit_sales: "ops", sell_below_cost: "ops", contact_opening: "ops", doc_edit_purchases: "ops", doc_edit_returns: "ops", doc_edit_vouchers: "money", voucher_category: "money",
   admin_system_health: "admin", admin_approvals: "admin", admin_settings: "admin",
 };
 
