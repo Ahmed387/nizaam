@@ -27,6 +27,7 @@ import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { VesselsCard } from "@/components/treasury/VesselsCard";
 import { VesselTransferButton, VesselTransfersTable } from "@/components/treasury/VesselTransfers";
+import { ContactTransferButton } from "@/components/treasury/ContactTransfer";
 import { VesselCountButton, VesselCountsTable, useVesselCountBoard } from "@/components/treasury/VesselCounts";
 import { MONEY_TRANSFER_STATE_LABEL, moneyTransferState, needsOwnerApproval, receiveSplit, receiverCanAct, sameAccountTransfer, senderCanChange } from "@/lib/treasuryTransfer";
 import { CancelMoneyTransferDialog, EditMoneyTransferDialog, useTransferLimits } from "@/components/treasury/MoneyTransferDialogs";
@@ -782,6 +783,7 @@ export default function Treasury() {
             {branchId && (
               <VesselCountButton branchId={branchId} board={vesselBoard} onDone={() => window.dispatchEvent(new Event("treasury:refresh"))} />
             )}
+            {branchId && <ContactTransferButton branchId={branchId} onDone={() => window.dispatchEvent(new Event("treasury:refresh"))} />}
             {!!branchId && otherBranches.length > 0 && (
               <PermGate perm="money_transfers.create" branch={branchId} bare><PermPart page="treasury" part="transfer_button"><Button className="btn-gradient" onClick={() => setOpenTransfer(true)}>
                 <ArrowLeftRight className="w-4 h-4 ml-1" /> تحويل لفرع

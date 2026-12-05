@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { defaultSide, sidesOf, transferEffect, transferProblem } from "./contactTransfer";
+
+const ok = { fromId: "a", toId: "b", amount: "1000", date: "2026-12-05", time: "" };
+
+describe("contact transfer", () => {
+  it("offers both sides only to an account that is customer and supplier", () => {
+    expect(sidesOf("customer")).toEqual(["customer"]);
+    expect(sidesOf("supplier")).toEqual(["supplier"]);
+    expect(sidesOf("both")).toEqual(["customer", "supplier"]);
+  });
+
+  it("defaults to «a customer paid a supplier»", () => {
+    expect(defaultSide("both", "from")).toBe("customer");
+    expect(defaultSide("both", "to")).toBe("supplier");
+    expect(defaultSide("supplier", "from")).toBe("supplier");
+    expect(defaultSide("customer", "to")).toBe("customer");
+  });
+
+  it("refuses a missing account, the same account twice, no amount and a future moment", () => {
+    expect(transferProblem({ ...ok, fromId: null }, "2026-12-05", "15:00")).toMatch("المُحوِّل");
+    expect(transferProblem({ ...ok, toId: "a" }, "2026-12-05", "15:00")).toMatch("مختلفين");
+    expect(transferProblem({ ...ok, amount: "0" }, "2026-12-05", "15:00")).toMatch("المبلغ");
+    expect(transferProblem({ ...ok, date: "2026-12-06" }, "2026-12-05", "15:00")).toMatch("لم يأتِ");
+    expect(transferProblem({ ...ok, time: "16:00" }, "2026-12-05", "15:00")).toMatch("الساعة");
+    expect(transferProblem({ ...ok, date: "2025-12-31" }, "2026-12-05", "15:00")).toMatch("2026");
+  });
+
+  it("accepts Arabic digits and a past hour", () => {
+    expect(transferProblem({ ...ok, amount: "١٬٠٠٠".replace("٬", ""), time: "14:30" }, "2026-12-05", "15:00")).toBeNull();
+  });
+
+  it("customer who owes 5,000 pays a supplier we owe 20,000: both drop by the amount", () => {
+    // screen net: − = مدين (he owes us), + = دائن (we owe him)
+    const e = transferEffect(-5000, 20000, 3000);
+    expect(e.fromAfter).toBe(-2000); // he now owes 2,000
+    expect(e.toAfter).toBe(17000);   // we now owe 17,000
+  });
+});
