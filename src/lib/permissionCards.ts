@@ -35,6 +35,8 @@ const LAYOUT: { id: string; label: string; tab: CardTab; keys: string[] }[] = [
   { id: "c_reports", label: "التقارير", tab: "company", keys: ["admin_reports_hub", "admin_monthly_profit", "admin_historical_analytics"] },
   { id: "c_settings", label: "الإعدادات وفحص النظام", tab: "company", keys: ["admin_settings", "admin_system_health"] },
   { id: "o_owner", label: "تعديل بموافقة المالك", tab: "owner", keys: ["doc_edit_sales", "doc_edit_purchases", "doc_edit_returns", "doc_edit_vouchers", "voucher_category", "sell_below_cost", "contact_opening"] },
+  // 0330 (owner 2026-12-05 «التاريخ والوقت وما يخصهما في الصلاحيات افعلها للموظفين»)
+  { id: "o_datetime", label: "التاريخ والوقت", tab: "owner", keys: ["doc_backdate", "doc_time", "move_time", "count_backdate"] },
 ];
 
 /** a page's words inside its card: the card's own page is «الصفحة»; «المبيعات» stays «المبيعات» */

@@ -7,6 +7,7 @@ const hiddenParts = new Set<string>();
 const auth = {
   isAdmin: false, isOwner: false, tenantId: "t1", branches: [] as any[], user: { id: "u1" }, roleLabel: (r: string) => r,
   hasRole: () => false,
+  canInBranch: () => false,
   can: (k: string) => ![...hiddenParts].some((p) => k.endsWith(`.${p}.view`)),
 };
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth }));

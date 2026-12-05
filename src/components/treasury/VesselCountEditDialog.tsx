@@ -58,11 +58,17 @@ export function VesselCountEditDialog({ count, branchId, vessels, onClose, onDon
         .finally(() => { if (live) setLoading(false); });
     }, 250);
     return () => { live = false; clearTimeout(t); };
+    // `ready`: the form is filled (method + day) — the first preview must run even when nothing moved (moveKey stays "null")
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count?.id, moveKey]);
+  }, [count?.id, moveKey, !!method && !!day]);
 
   const label = (m: string) => vessels.find((v) => v.method === m)?.label ?? (m === count?.method ? count?.label : m) ?? m;
   const diff = preview && actual.trim() !== "" && Number(actual) >= 0 ? countDifference(preview.system_now, Number(actual)) : null;
+  // the old way of booking stays while it still fits the new difference (a shortage cannot be «زيادة» and the other way round)
+  useEffect(() => {
+    if (diff === null) return;
+    if ((diff > 0 && (treatment === "loss" || treatment === "employee")) || (diff < 0 && treatment === "gain")) setTreatment("");
+  }, [diff, treatment]);
   const futureTime = day === cairoTodayDay() && !!time && time > new Date().toLocaleTimeString("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hour12: false });
   const lines = count && preview && diff !== null ? [
     ...moveDiffLines({ label: count.label, at: count.at, date: count.date }, { label: label(method), day, time }, formatDate),
@@ -126,7 +132,7 @@ export function VesselCountEditDialog({ count, branchId, vessels, onClose, onDon
               </div>
               <div>
                 <Label>الأموال الفعلية *</Label>
-                <Input type="number" min={0} step="0.01" inputMode="decimal" value={actual} onChange={(e) => { setActual(e.target.value); setTreatment(""); }}
+                <Input type="number" min={0} step="0.01" inputMode="decimal" value={actual} onChange={(e) => setActual(e.target.value)}
                   className="mt-1" data-testid="vc-edit-actual" />
               </div>
             </div>

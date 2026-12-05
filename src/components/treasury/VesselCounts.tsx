@@ -117,7 +117,10 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const isOwner = !!board?.is_owner;
-  const backdated = isOwner && (date !== cairoTodayDay() || !!time);
+  // 0330: an earlier day / a typed hour — the owner, or «تسوية وعاء بتاريخ أو ساعة قديمة» opened by him in this branch
+  const { canInBranch } = useAuth();
+  const canBackCount = isOwner || canInBranch("count_backdate.create", branchId);
+  const backdated = canBackCount && (date !== cairoTodayDay() || !!time);
   useEffect(() => {
     setAtBalance(null);
     if (!open || !method || !backdated) return;
@@ -138,7 +141,7 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
     setSaving(true);
     try {
       const r = await submitVesselCount({
-        branchId, method, actual: Number(actual), note, date: isOwner && date !== cairoTodayDay() ? date : null, time: isOwner && time ? time : null,
+        branchId, method, actual: Number(actual), note, date: canBackCount && date !== cairoTodayDay() ? date : null, time: canBackCount && time ? time : null,
         treatment: isOwner && treatment ? treatment : null, employeeId: treatment === "employee" ? employeeId : null, reason,
       });
       toast.success(r.status === "pending"
@@ -198,7 +201,7 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
             {!isOwner && diff !== null && Math.abs(diff) >= 0.01 && (
               <p className="text-xs text-muted-foreground">ستُرسل التسوية إلى المالك، وهو الذي يحدد كيف يُسجَّل الفرق. ولن يتغير الوعاء إلا بعد موافقته.</p>
             )}
-            {isOwner && (
+            {canBackCount && (
               <div className="grid grid-cols-2 gap-3">
                 <div><Label>التاريخ</Label><Input type="date" value={date} max={cairoTodayDay()} min="2026-01-01" onChange={(e) => setDate(e.target.value)} className="mt-1.5" data-testid="vc-date" /></div>
                 <div><Label>الساعة</Label><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="mt-1.5" data-testid="vc-time" />

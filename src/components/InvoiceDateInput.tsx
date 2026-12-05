@@ -2,6 +2,7 @@ import { Calendar as CalendarIcon, Lock } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
+import { useParams } from "react-router-dom";
 
 interface Props {
   /** ISO string or `YYYY-MM-DDTHH:mm` — accepts both. */
@@ -35,8 +36,10 @@ const normalize = (v: string): string => {
  * blocks backdating after creation).
  */
 export function InvoiceDateInput({ value, onChange, label = "تاريخ ووقت الفاتورة" }: Props) {
-  const { isAdmin } = useAuth();
-  const canBackdate = isAdmin;
+  const { isAdmin, canInBranch } = useAuth();
+  const { id: branchId } = useParams<{ id: string }>();
+  // 0330: the owner / manager, or an employee the owner opened «تسجيل مستند بتاريخ قديم» for in this branch
+  const canBackdate = isAdmin || canInBranch("doc_backdate.create", branchId);
   const nowLocal = toLocalInput(new Date());
   const current = normalize(value);
 
@@ -55,7 +58,7 @@ export function InvoiceDateInput({ value, onChange, label = "تاريخ ووقت
         onChange={(e) => onChange(e.target.value)}
         disabled={!canBackdate}
         className="h-10"
-        title={canBackdate ? "اختر تاريخ ووقت الفاتورة" : "تعديل التاريخ متاح لصاحب الشركة فقط"}
+        title={canBackdate ? "اختر تاريخ ووقت الفاتورة" : "التاريخ بتاريخ قديم يحتاج صلاحية «التاريخ والوقت» من صاحب الشركة"}
       />
     </div>
   );

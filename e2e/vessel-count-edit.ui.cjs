@@ -188,12 +188,25 @@ const menuOf = async (page, num) => {
   await t(page, "vc-edit-actual").fill("60000"); await page.waitForTimeout(200);
   const d2 = await page.getByRole("dialog").innerText();
   check("8. الفرق الجديد عجز 27,324.2 و«قبل ← بعد»", /عجز 27,324/.test(d2) && await t(page, "vc-edit-diff").count() === 1, d2.replace(/\s+/g, " ").slice(0, 300));
-  await t(page, "vc-edit-go").click(); await page.waitForTimeout(500);
+  await t(page, "vc-edit-go").click({ timeout: 4000 }).catch(() => {}); await page.waitForTimeout(500);
   check("9. من غير سبب: ما اتبعتش", !db.edited);
   await page.getByRole("dialog").locator("textarea").first().fill("عدّ غلط"); await page.waitForTimeout(100);
   await t(page, "vc-edit-go").click(); await page.waitForTimeout(800);
   check("10. اتبعت edit_vessel_count بالفعلي والمعالجة والسبب", db.edited?.p_id === "c1" && db.edited?.p_actual === 60000 && db.edited?.p_treatment === "prior_years" && db.edited?.p_reason === "عدّ غلط", JSON.stringify(db.edited ?? {}));
   await page.screenshot({ path: `${OUT}/vce2-applied.png` });
+  // 0328 «(ب)»: move the count to another day and hour — «في النظام» is read again there and the edit carries them
+  db.edited = null;
+  const YDAY = new Date(Date.parse(TODAY + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
+  await rowAct(page, "VC00006", "تعديل");
+  await t(page, "vc-edit-day").fill(YDAY); await t(page, "vc-edit-time").fill("16:00"); await page.waitForTimeout(700);
+  const pv = db.calls.filter((c) => c.rpc === "vessel_count_edit_preview").pop();
+  check("10b. نقل يوم وساعة: المعاينة اتطلبت باليوم والساعة الجداد", pv?.body?.p_date === YDAY && pv?.body?.p_time === "16:00", JSON.stringify(pv?.body ?? {}));
+  await t(page, "vc-edit-actual").fill("55165"); await page.waitForTimeout(200);
+  await page.getByRole("dialog").locator("textarea").first().fill("العدّ الفعلي كان 4 العصر");
+  const d5 = (await page.getByRole("dialog").innerText()).replace(/\s+/g, " ");
+  check("10c. «قبل ← بعد» فيها وقت العدّ الجديد", /16:00/.test(d5), d5.slice(0, 260));
+  await t(page, "vc-edit-go").click(); await page.waitForTimeout(800);
+  check("10d. التعديل اتبعت باليوم والساعة", db.edited?.p_date === YDAY && db.edited?.p_time === "16:00" && db.edited?.p_actual === 55165, JSON.stringify(db.edited ?? {}));
   db.edited = null;
   await rowAct(page, "VC00007", "تعديل");
   const d3 = await page.getByRole("dialog").innerText().catch(() => "");
@@ -215,4 +228,4 @@ const menuOf = async (page, num) => {
   await ctx.close(); await browser.close();
   console.log(results.join("\n"));
   process.exit(results.some((r) => r.startsWith("❌")) ? 1 : 0);
-})().catch((e) => { console.error("FATAL", e); process.exit(1); });
+})().catch((e) => { console.log(results.join("\n")); console.error("FATAL", String(e).slice(0, 300)); process.exit(1); });

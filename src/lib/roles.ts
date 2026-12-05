@@ -257,6 +257,11 @@ export const PERM_HELP: Record<string, string> = {
   net_profit: "رؤية أرقام صافي الربح في الكروت والتقارير. لو مغلقة الموظف سيرى «غير مصرح» مكان الرقم.",
 
   // تعديل المستندات (0257): صاحب الشركة بس اللي يفتحها، وكل تعديل بيروح له طلب موافقة
+  // 0330 (owner 2026-12-05 «التاريخ والوقت … افعلها للموظفين»): صاحب الشركة فقط من يفتحها، لموظف بعينه في فرع أو كل الفروع
+  doc_backdate: "يسجّل فاتورة بيع أو مرتجع شراء أو تحويل بضاعة أو تحويل أموال (بين الفروع أو بين الأوعية) بتاريخ يوم سابق. التاريخ لا يكون في المستقبل. المالك والمدير مسموح لهم دائماً.",
+  doc_time: "يكتب ساعة السند أو التحويل وهو يسجله (مثلاً سند بتاريخ أمس الساعة 10 صباحاً). الساعة لا تكون في المستقبل.",
+  move_time: "زر «تعديل الساعة» في جدول الخزينة: ينقل حركة لساعة أخرى في نفس يومها — المبلغ والتاريخ والقيود لا تتغير.",
+  count_backdate: "يسجّل «تسوية الوعاء» بتاريخ يوم سابق أو بساعة محددة. التسوية نفسها تحتاج صلاحية «تسوية الوعاء».",
   contact_opening: "يحط أو يعدّل الرصيد الافتتاحي لحساب عميل / مورد من نموذج الحساب (بتاريخ 1/1/2026) — يتم تسجيل الفرق فقط. صاحب الشركة فقط من يفتحها، لموظف بعينه.",
   sell_below_cost: "بيع صنف بسعر (بعد خصم السطر) أقل من سعر شرائه — في فاتورة جديدة أو تعديل. ثلاثة اختيارات: غير مسموح (يرفض النظام الفاتورة)، أو يبيع مباشرة وتصلك رسالة بكل فاتورة، أو يرسل لك طلباً وينتظر موافقتك. لا يحددها إلا صاحب الشركة، لموظف بعينه.",
   doc_edit_sales: "تعديل فاتورة بيع (أصنافها أو تاريخها) أو استرجاعها من الملغاة. ثلاثة اختيارات: غير مسموح، أو يعدل مباشرة وتصلك رسالة بكل تعديل، أو يرسل لك طلباً وينتظر موافقتك. لا يحددها إلا صاحب الشركة، لموظف بعينه.",
@@ -279,10 +284,15 @@ export const SENSITIVE_PERMISSION_GROUPS: PermGroup[] = [
   { key: "sell_below_cost", label: "البيع بأقل من سعر الشراء (المالك يفتحها)", actions: ["create", "request"] },
   // 0307 (owner 2026-11-30 «(ب)»): owner-granted; the server refuses anybody else
   { key: "contact_opening", label: "تعديل الرصيد الافتتاحي (المالك يفتحها)", actions: ["update"] },
+  // 0330 (owner 2026-12-05): card «التاريخ والوقت» — owner-granted, one employee at a time, per branch or every branch
+  { key: "doc_backdate", label: "تسجيل مستند بتاريخ قديم", actions: ["create"] },
+  { key: "doc_time", label: "تحديد ساعة السند أو التحويل", actions: ["create"] },
+  { key: "move_time", label: "تعديل ساعة حركة في الخزينة", actions: ["update"] },
+  { key: "count_backdate", label: "تسوية وعاء بتاريخ أو ساعة قديمة", actions: ["create"] },
 ];
 
 /** 0257 / 0303 / 0307 / 0323: keys only the company owner grants, one employee at a time — no role, template, manager or default gives them. */
-export const isOwnerOnlyKey = (key: string) => /^(doc_edit_[a-z]+\.(update|direct)|voucher_category\.(update|direct)|sell_below_cost\.(create|request)|contact_opening\.update)$/.test(key);
+export const isOwnerOnlyKey = (key: string) => /^(doc_edit_[a-z]+\.(update|direct)|voucher_category\.(update|direct)|sell_below_cost\.(create|request)|contact_opening\.update|doc_backdate\.create|doc_time\.create|move_time\.update|count_backdate\.create)$/.test(key);
 
 
 /** Full permission catalog used by the admin Role Permissions panel. */

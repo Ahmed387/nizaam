@@ -38,8 +38,10 @@ type FeeMode = "none" | "fixed" | "percent";
  * Server: `transfer_between_vessels` / `cancel_vessel_transfer` (cancel = both rows and the fee reversed on its own day).
  */
 export function VesselTransferButton({ branchId, onDone }: { branchId: string; onDone?: () => void }) {
-  const { isAdmin, hasRole, user } = useAuth();
-  const canBackdate = isAdmin || hasRole("owner");
+  const { isAdmin, hasRole, user, canInBranch } = useAuth();
+  // 0330: an earlier day / a typed hour — owner / manager, or the «التاريخ والوقت» keys the owner opened in this branch
+  const canBackdate = isAdmin || hasRole("owner") || canInBranch("doc_backdate.create", branchId);
+  const canTime = isAdmin || hasRole("owner") || canInBranch("doc_time.create", branchId);
   const [open, setOpen] = useState(false);
   const [methods, setMethods] = useState<PaymentMethodOption[]>([]);
   const [from, setFrom] = useState("vodafone");
@@ -70,7 +72,7 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
     if (fromHasAcc && !fromAcc) return toast.error("اختر الحساب الذي سيتم تحويله منه");
     if (toHasAcc && !toAcc) return toast.error("اختر الحساب الذي سيتم تحويله عليه");
     if (sameSide) return toast.error("اختر وعاءين مختلفين أو حسابين مختلفين في نفس الوعاء");
-    const tm = canBackdate ? time : "";
+    const tm = canTime ? time : "";
     const tp = moveTimeProblem(date || cairoTodayDay(), tm, cairoTodayDay(), cairoNowTime());
     if (tp) return toast.error(tp);
     setSaving(true);
@@ -133,10 +135,10 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
                   placeholder={feeMode === "percent" ? "النسبة %" : "المبلغ بالجنيه"} />
               )}
             </div>
-            {canBackdate && (
+            {(canBackdate || canTime) && (
               <div className="grid grid-cols-2 gap-2">
-                <div><Label>التاريخ</Label><Input type="date" value={date} max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} className="mt-1.5" /></div>
-                <div><Label>الساعة</Label><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="mt-1.5" data-testid="vessel-transfer-time" /></div>
+                {canBackdate && <div><Label>التاريخ</Label><Input type="date" value={date} max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} className="mt-1.5" /></div>}
+                {canTime && <div><Label>الساعة</Label><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="mt-1.5" data-testid="vessel-transfer-time" /></div>}
               </div>
             )}
             <div><Label>ملاحظات</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" /></div>

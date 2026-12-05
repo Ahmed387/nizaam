@@ -78,6 +78,8 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
   const [cancelTarget, setCancelTarget] = useState<{ kind: "row" | "group"; id: string; label: string } | null>(null);
   const canSend = !!branchId && canInBranch("transfers.create", branchId);
   const canReceive = !!branchId && canInBranch("transfers.update", branchId);
+  // 0330: an earlier day — owner / manager, or «تسجيل مستند بتاريخ قديم» opened by the owner in this branch
+  const canTransferDate = isAdmin || (!!branchId && canInBranch("doc_backdate.create", branchId));
   const [selfBranchName, setSelfBranchName] = useState<string>("");
   const [allBranches, setAllBranches] = useState<any[]>([]);
   // فلاتر تبويب "ما تم استلامه بالفعل"
@@ -834,9 +836,9 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
             <div className="min-w-0"><Label>السبب</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5 w-full" /></div>
             <div className="min-w-0"><Label>المستلم</Label><LockedRecipientInput value={recipientName} className="mt-1.5 w-full" /></div>
             <div className="min-w-0"><Label>الملاحظات</Label><Textarea rows={2} value={transferNotes} onChange={(e) => setTransferNotes(e.target.value)} className="mt-1.5 w-full" /></div>
-            {isAdmin && (
+            {canTransferDate && (
               <div className="min-w-0">
-                <Label>تاريخ التحويل (للإدارة)</Label>
+                <Label>تاريخ التحويل</Label>
                 <Input type="date" value={transferDate} max={cairoToday()} onChange={(e) => setTransferDate(e.target.value)} className="mt-1.5 w-44" />
               </div>
             )}

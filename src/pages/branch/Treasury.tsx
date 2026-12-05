@@ -189,6 +189,10 @@ export default function Treasury() {
   const [tPayment, setTPayment] = useState<PaymentMethodValue>(emptyPaymentValue("cash"));
   const limits = useTransferLimits();
   const isOwnerUser = !!isOwner;
+  // 0330: «التاريخ والوقت» — owner / manager, or what the owner opened for this employee in this branch
+  const canTransferDate = isAdmin || isOwnerUser || (!!branchId && canInBranch("doc_backdate.create", branchId));
+  const canTransferTime = isAdmin || isOwnerUser || (!!branchId && canInBranch("doc_time.create", branchId));
+  const canMoveTime = isOwnerUser || (!!branchId && canInBranch("move_time.update", branchId));
   const [editTransfer, setEditTransfer] = useState<any | null>(null);
   const [cancelTransfer, setCancelTransfer] = useState<any | null>(null);
   // 0285: the vessel / number the money really arrived on
@@ -468,7 +472,7 @@ export default function Treasury() {
       return toast.error(`رصيد وعاء ${PAYMENT_METHOD_LABELS[tPayment.method]} غير كافٍ — المتاح: ${formatEGP(available)}`);
     }
 
-    const tTime = isAdmin ? tForm.time : "";
+    const tTime = canTransferTime ? tForm.time : "";
     const tp = moveTimeProblem(tForm.date || cairoTodayDay(), tTime, cairoTodayDay(), cairoNowTime());
     if (tp) return toast.error(tp);
     const { data: newTransferId, error } = await supabase.rpc((tTime ? "transfer_treasury_atomic_at" : "transfer_treasury_atomic") as any, {
@@ -485,7 +489,7 @@ export default function Treasury() {
       p_transfer_to_account: tPayment.transfer_to_account || null,
       ...(tPayment.transfer_from_account ? { p_transfer_from_account: tPayment.transfer_from_account } : {}),
       p_fee_actually_charged: true,
-      p_date: isAdmin && tForm.date ? tForm.date : null,
+      p_date: canTransferDate && tForm.date ? tForm.date : null,
     } as any);
     if (error) return toast.error(error.message);
 
@@ -953,7 +957,7 @@ export default function Treasury() {
                       onClick={async () => { const v = await fetchVoucher(r.__voucher.id); if (v) va.openEdit(v); }}><Pencil className="w-4 h-4" /></Button>
                   )}
                   {/* 0328: the owner moves the row to another hour of its own day */}
-                  {!reversalView && isOwner && r.category !== "إلغاء سند" && (
+                  {!reversalView && canMoveTime && r.category !== "إلغاء سند" && (
                     <MovementTimeButton row={{ id: r.id, transaction_date: r.transaction_date, moved_at: r.moved_at, number: r.voucher_number ?? r.reference_number }} onDone={() => load()} />
                   )}
                   {!reversalView && r.__voucher && va.canCategory(r.__voucher) && (
@@ -1105,10 +1109,10 @@ export default function Treasury() {
               </select>
             </div>
             <div><Label>المبلغ *</Label><Input type="number" value={tForm.amount} onChange={(e) => setTForm({...tForm, amount: e.target.value})} className="mt-1.5" /></div>
-            {isAdmin && (
+            {(canTransferDate || canTransferTime) && (
               <div className="grid grid-cols-2 gap-2">
-                <div><Label>تاريخ التحويل</Label><Input type="date" value={tForm.date} max={cairoTodayDay()} onChange={(e) => setTForm({ ...tForm, date: e.target.value })} className="mt-1.5" /></div>
-                <div><Label>الساعة</Label><Input type="time" value={tForm.time} onChange={(e) => setTForm({ ...tForm, time: e.target.value })} className="mt-1.5" data-testid="transfer-time" /></div>
+                {canTransferDate && <div><Label>تاريخ التحويل</Label><Input type="date" value={tForm.date} max={cairoTodayDay()} onChange={(e) => setTForm({ ...tForm, date: e.target.value })} className="mt-1.5" /></div>}
+                {canTransferTime && <div><Label>الساعة</Label><Input type="time" value={tForm.time} onChange={(e) => setTForm({ ...tForm, time: e.target.value })} className="mt-1.5" data-testid="transfer-time" /></div>}
               </div>
             )}
             <div><Label>السبب</Label><Textarea value={tForm.reason} onChange={(e) => setTForm({...tForm, reason: e.target.value})} className="mt-1.5" rows={2} /></div>

@@ -59,10 +59,11 @@ const FIELD_LABELS_AR: Record<string, string> = {
 interface PartyOption { id: string; name: string; branch?: string | null; }
 
 export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, editingVoucher, initialParty, focusDate }: Props) {
-  const { user, branches, isOwner, isAdmin } = useAuth();
+  const { user, branches, isOwner, isAdmin, canInBranch } = useAuth();
   // 0328: the hour of a new voucher (owner / manager) — empty: today = the moment of saving, an old day = its end
   const [voucherTime, setVoucherTime] = useState("");
-  const canTime = isOwner || isAdmin;
+  // 0330: the hour — owner / manager, or «تحديد ساعة السند أو التحويل» opened by the owner in this branch
+  const canTime = isOwner || isAdmin || canInBranch("doc_time.create", branchId);
   const isEdit = !!editingVoucher;
   const [cats, setCats] = useState<VoucherCategory[]>([]);
   const [busy, setBusy] = useState(false);
