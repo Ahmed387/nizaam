@@ -1,3 +1,4 @@
+import { RecordMoment } from "@/components/RecordMoment";
 import { CurrentBalance, useAccountNet } from "@/components/contact/CurrentBalance";
 import { netAfter } from "@/lib/netBalance";
 import { FeeField } from "@/components/payments/FeeField";
@@ -407,6 +408,7 @@ export function MultiMethodPaymentDialog({
           )}
         </div>
 
+        <RecordMoment className="px-1" label="تاريخ ووقت الدفع" />
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>إلغاء</Button>
           <Button onClick={submit} disabled={busy} className="gap-2 btn-gradient">

@@ -116,8 +116,16 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
 
   useEffect(() => {
     if (!open) return;
-    fetchVoucherCategories(type, true).then(setCats).catch((e) => toast.error(e.message));
     const ev = editRef.current;
+    // owner 2026-12-05 «اي خانة اتكتب فيها حاجة تكون زي ما اتعملت»: the saved category shows even when it was stopped since
+    fetchVoucherCategories(type, true).then(async (list) => {
+      const own = ev?.category_id;
+      if (own && !list.some((c) => c.id === own)) {
+        const { data } = await supabase.from("voucher_categories" as any).select("*").eq("id", own).maybeSingle();
+        if (data) list = [...list, data as any];
+      }
+      setCats(list);
+    }).catch((e) => toast.error(e.message));
     const ip = initialPartyRefStable.current;
     if (ev) {
       // owner 2026-12-03: «تعديل» opened with «أخرى» and an empty name — the party-type effect cleared the loaded party
@@ -139,6 +147,20 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
       initPm.fee_amount = Number(ev.fee_amount ?? 0);
       if (initPm.fee_amount > 0) { initPm.fee_mode = "fixed"; initPm.fee_value = String(initPm.fee_amount); }
       setPm(initPm);
+      setVoucherTime("");
+      // the till row keeps the hour and the account numbers the voucher was saved with
+      if ((ev as any).treasury_id) {
+        supabase.from("treasury").select("transaction_time, transfer_to_account, transfer_from_account, reference_number")
+          .eq("id", (ev as any).treasury_id).maybeSingle().then(({ data }) => {
+            const t = data as any;
+            if (!t) return;
+            if (t.transaction_time) setVoucherTime(String(t.transaction_time).slice(0, 5));
+            setPm((p) => ({ ...p,
+              transfer_to_account: p.transfer_to_account || t.transfer_to_account || undefined,
+              transfer_from_account: p.transfer_from_account || t.transfer_from_account || undefined,
+              reference_number: p.reference_number || t.reference_number || undefined }));
+          });
+      }
     } else {
       pendingPartyRef.current = ip ? { id: ip.id, name: ip.name, type: ip.type } : null;
       setForm({
@@ -163,10 +185,10 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
 
   // Reserved categories (sales / returns / branch transfers) are hidden from the manual dialog
   const grouped = useMemo(() => {
-    const visible = cats.filter(isManualVoucherCategory);
+    const visible = cats.filter((c) => isManualVoucherCategory(c) || c.id === form.category_id);
     const roots = visible.filter((c) => !c.parent_id);
     return roots.map((r) => ({ root: r, children: visible.filter((c) => c.parent_id === r.id) }));
-  }, [cats]);
+  }, [cats, form.category_id]);
 
   // 0293: the category decides who the voucher is for (customer / supplier / active employee) — the type is locked
   const partyRule = useMemo(() => categoryPartyRule(form.category_id, cats), [form.category_id, cats]);
@@ -452,10 +474,10 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                       {children.length > 0 ? (
                         <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">{root.name}</div>
                       ) : (
-                        <SelectItem value={root.id}>{root.name}</SelectItem>
+                        <SelectItem value={root.id}>{root.name}{(root as any).is_active === false ? " (موقوف)" : ""}</SelectItem>
                       )}
                       {children.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>— {c.name}</SelectItem>
+                        <SelectItem key={c.id} value={c.id}>— {c.name}{(c as any).is_active === false ? " (موقوف)" : ""}</SelectItem>
                       ))}
                     </div>
                   ))}
@@ -477,8 +499,8 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                 <div className="mt-1.5 flex gap-2">
                   <Input type="date" autoFocus={focusDate} value={form.voucher_date}
                     onChange={(e) => setForm({ ...form, voucher_date: e.target.value })} className="h-11 flex-1" />
-                  {!isEdit && canTime && (
-                    <Input type="time" value={voucherTime} onChange={(e) => setVoucherTime(e.target.value)} className="h-11 w-32"
+                  {((!isEdit && canTime) || (isEdit && !!voucherTime)) && (
+                    <Input type="time" value={voucherTime} onChange={(e) => setVoucherTime(e.target.value)} className="h-11 w-32" disabled={isEdit}
                       aria-label="الساعة" title={voucherTime ? "ساعة السند" : form.voucher_date === cairoTodayDay() ? "فارغة = وقت الحفظ" : "فارغة = آخر اليوم"} data-testid="voucher-time" />
                   )}
                 </div>

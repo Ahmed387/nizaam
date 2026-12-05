@@ -4,6 +4,8 @@ import { BranchLayout } from "@/components/layout/Layouts";
 import { VoucherViewDialog } from "@/components/VoucherViewDialog";
 import { VoucherDialog } from "@/components/VoucherDialog";
 import { supabase } from "@/integrations/supabase/client";
+import { voucherEditRoute } from "@/lib/voucherEditRoute";
+import { toast } from "sonner";
 
 /** A voucher on its own address, so «فتح الكل» can open receipt / payment vouchers as tabs. */
 export default function VoucherView() {
@@ -29,7 +31,11 @@ export default function VoucherView() {
       {!v && !missing && <div className="p-8 text-center text-muted-foreground">جاري التحميل...</div>}
       {v && !edit && (
         <VoucherViewDialog voucher={v} open onOpenChange={(o) => { if (!o) back(); }} categoryName={v.voucher_categories?.name}
-          onEdit={(x, focus) => setEdit({ v: x, focus: !!focus })} /* 0323: the dialog shows it by «تعديل السندات» */ />
+          onEdit={(x, focus) => voucherEditRoute(x as any).then((r) => {
+            if (r.kind === "manual") setEdit({ v: x, focus: !!focus });
+            else if (r.kind === "source") { toast.info(r.message); nav(r.path); }
+            else toast.error(r.message);
+          })} /* 0323: the dialog shows it by «تعديل السندات»; 2026-12-05: a document's voucher opens the document */ />
       )}
       {edit && (
         <VoucherDialog open onOpenChange={(o) => { if (!o) setEdit(null); }} branchId={edit.v.branch_id}

@@ -1,3 +1,4 @@
+import { RecordMoment } from "@/components/RecordMoment";
 import { VesselAccountSelect } from "@/components/payments/VesselAccountSelect";
 import { vesselAccountError } from "@/lib/vesselAccounts";
 import { ContactLookup } from "@/components/ContactLookup";
@@ -281,6 +282,8 @@ export function PreOrderDialog({
               )}
             </div>
           </div>
+
+          <RecordMoment label="تاريخ ووقت الحجز" />
 
           {/* Notes */}
           <div className="space-y-2">

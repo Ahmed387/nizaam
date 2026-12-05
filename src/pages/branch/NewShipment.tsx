@@ -1,3 +1,4 @@
+import { validateTransferPayment } from "@/lib/paymentMethods";
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
 import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
@@ -631,6 +632,13 @@ export default function NewShipment() {
 
     if (plan.splits.reduce((t, x) => t + (Number(x.amount) || 0), 0) > grandTotal + 0.01)
       return toast.error("المدفوع أكبر من إجمالي الفاتورة — راجع مبالغ الدفع");
+    // owner 2026-12-05: a non-cash payment is never saved without the accounts it moved between (like the voucher)
+    for (let i = 0; i < plan.splits.length; i++) {
+      const sp = plan.splits[i] as any;
+      if (!(Number(sp.amount) > 0)) continue;
+      const err = validateTransferPayment({ method: sp.method, reference_number: sp.reference_number, transfer_from_account: sp.transfer_from_account, transfer_to_account: sp.transfer_to_account });
+      if (err) return toast.error(`دفعة #${i + 1}: ${err}`);
+    }
     // 🚫 امنع الدفع لو الخزنة مفيهاش رصيد كافي — متاح الآجل فقط
     if (plannedPaidNow > 0) {
       const bal = await fetchTreasuryBalance();

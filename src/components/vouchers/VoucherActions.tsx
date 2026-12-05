@@ -16,6 +16,7 @@ import { choiceMode } from "@/lib/ownerChoice";
 import { submitDocumentEdit, submitMessage } from "@/lib/documentEdit";
 import { VesselCountEditByNumber } from "@/components/treasury/VesselCountEditDialog";
 import { countNumberOfVoucher } from "@/lib/vesselCount";
+import { voucherEditRoute } from "@/lib/voucherEditRoute";
 
 /**
  * The voucher actions «تعديل / تغيير التصنيف / إلغاء» with their dialogs — ONE place for the receipt / payment tabs and
@@ -61,7 +62,7 @@ export function useVoucherActions(onDone: () => void) {
   const canEdit = (v: V) => v.status === "active" && canEditDoc(canInBranch, "voucher", v.branch_id);
   const categoryMode = (v: V) => choiceMode("voucher_category", (k) => canInBranch(k, v.branch_id));
   const canCategory = (v: V) => v.status === "active" && v.source === "manual" && !v.party_id && (isOwner || categoryMode(v) !== "off");
-  const canCancel = (v: V) => v.status === "active" && (isAdmin || (canInBranch(`${v.type === "receipt" ? "receipt_vouchers" : "payment_vouchers"}.delete`, v.branch_id) && v.source === "manual"));
+  const canCancel = (v: V) => v.status === "active" && (v as any).payment_method !== "hawala" && (isAdmin || (canInBranch(`${v.type === "receipt" ? "receipt_vouchers" : "payment_vouchers"}.delete`, v.branch_id) && v.source === "manual"));
 
   const doChangeCategory = async () => {
     if (!catTarget || !catNew) return;
@@ -189,7 +190,13 @@ export function useVoucherActions(onDone: () => void) {
         setCountEdit({ branchId: v.branch_id, number: vc });
         return;
       }
-      setEditFocusDate(focusDate); setEditTarget(v);
+      // owner 2026-12-05: «تعديل السند» opens what made the voucher (src/lib/voucherEditRoute.ts)
+      voucherEditRoute(v as any).then((r) => {
+        if (r.kind === "manual") { setEditFocusDate(focusDate); setEditTarget(v); return; }
+        if (r.kind === "source") { toast.info(r.message); window.location.assign(r.path); return; }
+        toast.error(r.message);
+      });
+      return;
     },
     openCategory: (v: V) => setCatTarget(v),
     openCancel: (v: V) => { setCancelReason(""); setCancelTarget(v); },

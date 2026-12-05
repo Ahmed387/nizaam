@@ -1,3 +1,4 @@
+import { RecordMoment } from "@/components/RecordMoment";
 import { useEffect, useState } from "react";
 import { PermGate } from "@/components/ProtectedRoute";
 import { toast } from "sonner";
@@ -139,6 +140,7 @@ export function BranchRequestDialog({ open, onOpenChange, kind, toBranchId, onDo
           </div>
           <p className="text-xs text-muted-foreground">الطلب لا يحرّك بضاعة ولا أموالًا — الفرع الآخر يرسل ما يريده أو يرفض مع السبب.</p>
         </div>
+        <RecordMoment className="mt-2" label="تاريخ ووقت الطلب" />
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>إلغاء</Button>
           <Button onClick={submit} disabled={busy} data-testid="br-submit">إرسال الطلب</Button>

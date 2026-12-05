@@ -1,3 +1,4 @@
+import { RecordMoment } from "@/components/RecordMoment";
 import { vesselAccountError } from "@/lib/vesselAccounts";
 import { useEffect, useState, useCallback } from "react";
 import { PermTable } from "@/components/PermTable";
@@ -535,6 +536,7 @@ function AddInvoicePaymentDialog({
               className="h-10 text-lg font-bold text-center tabular-nums"
             />
           </div>
+          <RecordMoment label="تاريخ ووقت الدفعة" />
           <div>
             <Label className="text-xs mb-1 block">رقم مرجعي (اختياري)</Label>
             <Input

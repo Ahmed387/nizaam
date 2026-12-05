@@ -174,16 +174,34 @@ BEGIN
   END IF;
   IF r.status <> 'active' THEN RAISE EXCEPTION 'الحوالة ملغاة بالفعل'; END IF;
   IF v_why IS NULL THEN RAISE EXCEPTION 'اكتب سبب الإلغاء'; END IF;
+  PERFORM set_config('app.contact_transfer_op', '1', true);
   FOR tr IN SELECT v.treasury_id FROM public.vouchers v WHERE v.id IN (r.from_voucher_id, r.to_voucher_id) AND v.status::text = 'active' LOOP
     PERFORM public.till_cancel_on_original_date(tr, 'إلغاء الحوالة ' || r.transfer_number || ': ' || v_why);
   END LOOP;
   UPDATE public.contact_transfers SET status = 'cancelled', cancelled_by = v_uid, cancelled_at = now(), cancel_reason = v_why WHERE id = r.id;
+  PERFORM set_config('app.contact_transfer_op', '', true);
   PERFORM public.ledger_refresh_contact(r.from_contact_id);
   PERFORM public.ledger_refresh_contact(r.to_contact_id);
   PERFORM public.ledger_gl_sync(r.tenant_id, r.from_contact_id, NULL);
   PERFORM public.ledger_gl_sync(r.tenant_id, r.to_contact_id, NULL);
   RETURN jsonb_build_object('id', r.id, 'status', 'cancelled');
 END $function$;
+
+-- 7) the two vouchers of a transfer move only together: no single cancel / edit (the transfer is cancelled as a whole)
+CREATE OR REPLACE FUNCTION public.guard_contact_transfer_voucher()
+RETURNS trigger LANGUAGE plpgsql SET search_path TO 'public' AS $function$
+BEGIN
+  IF coalesce(current_setting('app.contact_transfer_op', true), '') = '1' OR public.sahl_import_mode() THEN RETURN NEW; END IF;
+  IF OLD.payment_method = 'hawala' AND EXISTS (SELECT 1 FROM public.contact_transfers ct WHERE ct.status = 'active'
+       AND (ct.from_voucher_id = OLD.id OR ct.to_voucher_id = OLD.id))
+     AND (NEW.status IS DISTINCT FROM OLD.status OR NEW.amount IS DISTINCT FROM OLD.amount OR NEW.voucher_date IS DISTINCT FROM OLD.voucher_date
+          OR NEW.party_id IS DISTINCT FROM OLD.party_id OR NEW.category_id IS DISTINCT FROM OLD.category_id) THEN
+    RAISE EXCEPTION 'هذا السند جزء من حوالة بين حسابين — تُلغى الحوالة نفسها (السندان معاً) ثم تُسجَّل من جديد';
+  END IF;
+  RETURN NEW;
+END $function$;
+DROP TRIGGER IF EXISTS a0_guard_contact_transfer_voucher ON public.vouchers;
+CREATE TRIGGER a0_guard_contact_transfer_voucher BEFORE UPDATE ON public.vouchers FOR EACH ROW EXECUTE FUNCTION public.guard_contact_transfer_voucher();
 
 REVOKE ALL ON FUNCTION public.create_contact_transfer(uuid, uuid, text, uuid, text, numeric, date, time, text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.cancel_contact_transfer(uuid, text) FROM PUBLIC, anon;

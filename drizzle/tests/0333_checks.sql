@@ -61,6 +61,13 @@ BEGIN
   EXCEPTION WHEN others THEN ok := false; msg := SQLERRM; END;
   EXECUTE 'RESET ROLE';
   out := out || ' after grant=' || ok::text || coalesce(' «' || left(msg, 90) || '»', '');
+  -- 3b one voucher of a transfer cannot be cancelled alone (even by the owner)
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', OWNER, 'role', 'authenticated')::text, true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  BEGIN PERFORM cancel_voucher((res->>'from_voucher_id')::uuid, 'تجربة'); ok := true; msg := NULL;
+  EXCEPTION WHEN others THEN ok := false; msg := SQLERRM; END;
+  EXECUTE 'RESET ROLE';
+  out := out || ' | 3b single voucher cancel refused=' || (NOT ok)::text || ' «' || left(coalesce(msg, ''), 50) || '»';
   -- 4 owner cancels the first one → balances back by 1,000
   PERFORM set_config('request.jwt.claims', json_build_object('sub', OWNER, 'role', 'authenticated')::text, true);
   c1 := public._contact_side_net(CU, B, 'customer'); s1 := public._contact_side_net(SU, B, 'supplier');

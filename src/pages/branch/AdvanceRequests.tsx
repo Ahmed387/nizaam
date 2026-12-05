@@ -1,3 +1,4 @@
+import { RecordMoment } from "@/components/RecordMoment";
 import { useEffect, useMemo, useState } from "react";
 import { PermCard } from "@/contexts/PermCustomize";
 import { useParams } from "react-router-dom";
@@ -364,6 +365,7 @@ export default function AdvanceRequests({ embedded = false }: { embedded?: boole
             <div><Label>المبلغ *</Label><Input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="mt-1.5" /></div>
             <div><Label>الخصم الشهري *</Label><Input type="number" value={form.monthly_deduct} onChange={(e) => setForm({ ...form, monthly_deduct: e.target.value })} className="mt-1.5" /></div>
             <div><Label>السبب</Label><Textarea rows={2} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className="mt-1.5" /></div>
+            <RecordMoment label="تاريخ ووقت الطلب" />
             <div className="text-xs text-muted-foreground bg-surface-2 rounded-lg p-3">
               💡 الطلب سيتم إرساله للمدير العام مباشرة للموافقة. عند الموافقة سيتم خصم المبلغ من الخزينة وتسجيل السلفة على الموظف تلقائياً.
             </div>
