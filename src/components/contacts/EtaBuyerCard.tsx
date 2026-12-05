@@ -4,6 +4,7 @@
  * in the issuing settings; F = a foreigner. Saved through eta_buyer_save (eta_issue.update).
  */
 import { useEffect, useState } from "react";
+import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,6 +32,8 @@ export function EtaBuyerCard({ contactId, canEdit }: { contactId: string; canEdi
   });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [contactId]);
+  // owner 2026-12-05: leaving while editing with changes not saved asks first
+  useFormGuard(f, edit);
   if (row === undefined) return null;
   const set = (k: string, v: string) => setF((x: any) => ({ ...x, [k]: v }));
   const save = async () => {

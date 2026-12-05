@@ -1,4 +1,6 @@
 import { RecordMoment } from "@/components/RecordMoment";
+import { feeQuestionCheck, recordTillFee, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
+import { FeeField } from "@/components/payments/FeeField";
 import { VesselAccountSelect } from "@/components/payments/VesselAccountSelect";
 import { vesselAccountError } from "@/lib/vesselAccounts";
 import { ContactLookup } from "@/components/ContactLookup";
@@ -44,6 +46,8 @@ export function PreOrderDialog({
   const [price, setPrice] = useState(0);
   const [deposit, setDeposit] = useState(0);
   const [payment, setPayment] = useState("cash");
+  // owner 2026-12-05: a deposit by transfer asks «العمولة علينا ولا على العميل؟» (0337)
+  const [fee, setFee] = useState<FeeAnswer>(NO_FEE_ANSWER);
   const [refNum, setRefNum] = useState("");
   const [proofs, setProofs] = useState<File[]>([]);
   const [transferAccount, setTransferAccount] = useState("");
@@ -54,7 +58,7 @@ export function PreOrderDialog({
   useEffect(() => {
     if (!open) return;
     setCustomerId(""); setName(""); setPhone("");
-    setQty(1); setDeposit(0); setNotes(""); setPayment("cash");
+    setQty(1); setDeposit(0); setNotes(""); setPayment("cash"); setFee(NO_FEE_ANSWER);
     setRefNum(""); setTransferAccount(""); setReceivedBy(""); setProofs([]);
     setPrice(Number(catalogItem?.display_price ?? 0));
   }, [open, catalogItem, branchId]);
@@ -76,6 +80,7 @@ export function PreOrderDialog({
     // 0244: رقم العملية optional; our account required when the vessel has accounts
     if (deposit > 0 && payment !== "cash" && vesselAccountError({ method: payment, transfer_to_account: transferAccount }))
       return toast.error("اختر حسابنا الذي العربون تم تحويله عليه");
+    if (deposit > 0) { const fq = feeQuestionCheck([{ method: payment, mode: fee.mode }]); if (fq) return toast.error(fq); }
 
     setBusy(true);
     try {
@@ -99,6 +104,7 @@ export function PreOrderDialog({
       });
       if (error) throw error;
       if (deposit > 0 && payment !== "cash") await attachPaymentProofs([{ files: proofs, method: payment, amount: deposit, branchId }], proofSince);
+      if (deposit > 0) await recordTillFee({ branchId, method: payment, amount: deposit, type: "income", fee });
       toast.success("تم الحجز بنجاح");
       onCreated?.(data as string);
       printReceipt({
@@ -214,7 +220,7 @@ export function PreOrderDialog({
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium text-muted-foreground">طريقة الدفع</Label>
                 <div className="relative">
-                  <select className={`${softInputCls} pr-9 h-10 appearance-none`} value={payment} onChange={(e) => setPayment(e.target.value)}>
+                  <select className={`${softInputCls} pr-9 h-10 appearance-none`} value={payment} onChange={(e) => { setPayment(e.target.value); setFee(NO_FEE_ANSWER); }}>
                     <option value="cash">نقدي</option>
                     <option value="visa">فيزا</option>
                     <option value="vodafone_cash">فودافون كاش</option>
@@ -254,6 +260,10 @@ export function PreOrderDialog({
                   </div>
                   <div className="col-span-2">
                     <PaymentProofInput compact files={proofs} onChange={setProofs} />
+                  </div>
+                  <div className="col-span-2">
+                    <FeeField compact method={payment} amount={deposit} mode={fee.mode} value={fee.value} direction="in" otherSide="العميل"
+                      vesselLabel={payment} onChange={(m, v) => setFee({ mode: m, value: v })} />
                   </div>
                 </>
               )}

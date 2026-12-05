@@ -3,7 +3,7 @@ import { PermCard } from "@/contexts/PermCustomize";
 import { Percent, Info } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRows } from "@/lib/fetchAll";
-import { loadAllPaymentMethods, type PaymentMethodOption } from "@/lib/paymentMethods";
+import { loadAllPaymentMethods, visibleVessel, type PaymentMethodOption } from "@/lib/paymentMethods";
 import { formatEGP } from "@/lib/format";
 
 type FeeRow = { payment_method: string | null; amount: number; type: string };
@@ -19,7 +19,7 @@ export function TransferFeeCards({ branchId, from, to }: { branchId?: string | n
   const [methods, setMethods] = useState<PaymentMethodOption[]>([]);
   const [rows, setRows] = useState<FeeRow[] | null>(null);
 
-  useEffect(() => { loadAllPaymentMethods().then((m) => setMethods(m.filter((x) => x.value !== "cash" && (x.access ?? "use") !== "hidden"))); }, []);
+  useEffect(() => { loadAllPaymentMethods().then((m) => setMethods(m.filter((x) => x.value !== "cash" && visibleVessel(x)))); }, []);
 
   useEffect(() => {
     let off = false;

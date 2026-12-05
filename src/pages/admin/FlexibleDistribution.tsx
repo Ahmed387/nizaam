@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
+import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { AdminLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,6 +53,8 @@ export default function FlexibleDistribution({ embedded, onDone }: { embedded?: 
   const [toDate, setToDate] = useState(today());
   const [customAmount, setCustomAmount] = useState<string>("");
   const [notes, setNotes] = useState("");
+  // owner 2026-12-05: leaving with an amount / notes typed and not distributed asks first
+  const distGuard = useFormGuard({ customAmount, notes }, true);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [loading, setLoading] = useState(false);
   const [distributing, setDistributing] = useState(false);
@@ -136,6 +139,7 @@ export default function FlexibleDistribution({ embedded, onDone }: { embedded?: 
       return;
     }
     toast.success("تم التوزيع — وسُجّلت القيود في دفتر الأستاذ");
+    distGuard.markSaved();
     // owner 2026-11-14 «ب»: after the distribution the system ASKS to lock those days (0218 — a lock, no closing entry)
     if (isOwner && toDate < cairoTodayDay()) {
       const lock = await confirmAlert({

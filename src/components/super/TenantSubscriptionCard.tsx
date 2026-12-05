@@ -5,6 +5,7 @@
  * the last one can be cancelled (with a reason). «غير محدود (داخلي)», grace days and notes stay a plain setting.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,6 +44,8 @@ export function TenantSubscriptionCard({ tenantId }: { tenantId: string }) {
   const [busy, setBusy] = useState<"" | "pay" | "cfg" | "cancel">("");
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [why, setWhy] = useState("");
+  // owner 2026-12-05: leaving with a payment typed and not saved asks first
+  const payGuard = useFormGuard({ amount: a.amount, toAccount: a.toAccount, reference: a.reference, note: a.note }, true);
 
   const load = useCallback(async () => {
     const [r, p, pay] = await Promise.all([
@@ -83,6 +86,7 @@ export function TenantSubscriptionCard({ tenantId }: { tenantId: string }) {
     if (error) return toast.error(rpcErrorText(error));
     toast.success(`تم تفعيل الاشتراك ${(data as any)?.payment_number ?? ""} — من ${(data as any)?.starts_on} حتى ${(data as any)?.ends_on}`);
     setA((x) => ({ ...x, toAccount: "", reference: "", note: "", paidDay: today(), paidTime: cairoNowTime() }));
+    setTimeout(() => payGuard.markSaved(), 0);
     load();
   };
   const cancelPayment = async (p: Payment) => {

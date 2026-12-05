@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { Dialog, DialogContent, DialogTitle, DialogClose } from "./dialog";
-import { ConfirmDialogHost } from "@/components/ConfirmDialog";
+import { ConfirmDialogHost, confirmAlert } from "@/components/ConfirmDialog";
 import { isDirtyingClick, isDirtyingInput } from "@/lib/dialogCloseGuard";
 
 function Harness({ guard = true }: { guard?: boolean }) {
@@ -18,6 +18,7 @@ function Harness({ guard = true }: { guard?: boolean }) {
           <input data-testid="search" placeholder="ابحث باسم الصنف" />
           <DialogClose data-testid="close-btn">رجوع</DialogClose>
           <button data-testid="cancel" onClick={() => setOpen(false)}>إلغاء</button>
+          <button data-testid="ask" onClick={async () => { (window as any).__answer = await confirmAlert({ title: "متأكد؟", confirmLabel: "نعم", cancelLabel: "لا" }); }}>اسأل</button>
         </DialogContent>
       </Dialog>
     </>
@@ -78,6 +79,17 @@ describe("dialog close guard", () => {
     fireEvent.click(screen.getByTestId("close-btn"));
     expect(screen.getByTestId("state").textContent).toBe("open");
     expect(screen.getByTestId("confirm-dialog")).toBeTruthy();
+  });
+
+  it("a confirmation raised from inside a dirty dialog answers normally (its click is not «outside»)", async () => {
+    render(<Harness />);
+    typeInto(screen.getByTestId("notes"), "x");
+    await act(async () => { fireEvent.click(screen.getByTestId("ask")); });
+    expect(screen.getByText("متأكد؟")).toBeTruthy();
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); fireEvent.pointerDown(screen.getByText("نعم")); fireEvent.click(screen.getByText("نعم")); });
+    expect((window as any).__answer).toBe(true);
+    expect(screen.queryByText("هل تريد إغلاق النافذة؟")).toBeNull();
+    expect(screen.getByTestId("state").textContent).toBe("open");
   });
 
   it("an explicit «إلغاء» (code closing it) never asks", () => {

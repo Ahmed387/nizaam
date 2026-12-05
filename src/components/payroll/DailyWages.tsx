@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { feeQuestionCheck } from "@/lib/feeQuestion";
+import { feeQuestionCheck, recordTillFee } from "@/lib/feeQuestion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -127,6 +127,9 @@ export function PayDailyDialog({ employeeId, name, day, branchId, onClose, onDon
     setSaving(false);
     if (error) return toast.error(error.message);
     if (net > 0) await attachPaymentProofs([{ files: pm.proof_files, method: pm.method, amount: net }], since);
+    // pay_daily_wage has no fee of its own: the fee WE carry is added to its till row (0337)
+    if (net > 0) await recordTillFee({ branchId: branchId ?? null, method: pm.method, amount: net, type: "expense",
+      fee: { mode: pm.fee_mode, value: pm.fee_value ?? "" } });
     try {
       const { logAudit } = await import("@/lib/roles");
       await logAudit({ userId: user!.id, userName: profile?.name ?? "", branchId: branchId ?? null, action: "CREATE", entity: "daily_wage",

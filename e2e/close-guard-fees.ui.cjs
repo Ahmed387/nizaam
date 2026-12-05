@@ -252,6 +252,26 @@ async function openReceipt(page) {
       void body;
       await ctx.close();
     }
+    // 9 a page form (company settings): typing then leaving by a link asks «هل تريد مغادرة الصفحة؟»
+    {
+      const db = base();
+      db.settings = [{ scope: T, key: "company", value: { name: "A & N", address: "", phone: "", tax_number: "", logo_url: "" } }];
+      const { ctx, page } = await open(browser, db, OWNER);
+      await page.goto(`${BASE}/admin/settings`); await settle(page);
+      const name = page.locator("input").filter({ hasNot: page.locator("[type=search]") });
+      const field = page.locator('input[value="A & N"]').first();
+      const has = await vis(field);
+      if (has) {
+        await field.click(); await field.press("End"); await field.type(" 2"); await page.waitForTimeout(400);
+        const link = page.locator("aside a[href], nav a[href]").filter({ hasNotText: /الإعدادات/ }).first();
+        await link.click(); await page.waitForTimeout(700);
+        const asked = await confirmShown(page) && /هل تريد مغادرة الصفحة/.test(await page.getByTestId("confirm-dialog").innerText());
+        check("9 صفحة الإعدادات: بعد الكتابة، الخروج من لينك يسأل «هل تريد مغادرة الصفحة؟»", asked && /\/admin\/settings/.test(page.url()), page.url());
+        if (asked) { await page.getByRole("button", { name: /البقاء/ }).click(); await page.waitForTimeout(300); }
+      } else check("9 صفحة الإعدادات اتفتحت بخانة اسم الشركة", false, (await page.locator("body").innerText()).slice(0, 200));
+      void name;
+      await ctx.close();
+    }
   } catch (e) { results.push("❌ crash " + String(e).slice(0, 300)); }
   await browser.close();
   console.log(results.join("\n"));

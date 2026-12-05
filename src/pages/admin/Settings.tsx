@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { VesselAccessEditor } from "@/components/settings/VesselAccessEditor";
 import { TransferApprovalLimits } from "@/components/settings/TransferApprovalLimits";
 import { useSearchParams } from "react-router-dom";
@@ -78,6 +79,16 @@ export default function Settings() {
   // === Return-window policy (owner-only) ===
   const [returnWindowDays, setReturnWindowDays] = useState<number>(20);
   const [savingReturnPolicy, setSavingReturnPolicy] = useState(false);
+  // owner 2026-12-05: leaving with a section typed and not saved asks first (each section's «حفظ» clears only its own)
+  const guardReady = !loading;
+  const gCompany = useFormGuard(company, guardReady);
+  const gVat = useFormGuard(vat, guardReady);
+  const gInventory = useFormGuard(inventory, guardReady);
+  const gDiscount = useFormGuard({ discMode, discGlobalPct, minPriceFloor, discBranchPct }, guardReady);
+  const gReturn = useFormGuard(returnWindowDays, guardReady);
+  const gThresholds = useFormGuard(branchThresholds, guardReady);
+  const gTargets = useFormGuard({ branchTargets, profitTargets }, guardReady);
+  useFormGuard(pwd, guardReady);
 
 
   useEffect(() => {
@@ -139,6 +150,7 @@ export default function Settings() {
       }
       await logAudit({ userId: user!.id, userName: profile?.name ?? "", action: "UPDATE", entity: "discount_policy", details: { mode: discMode, global: discGlobalPct, branches: discBranchPct } });
       toast.success("تم حفظ إعدادات الخصم");
+      gDiscount.markSaved();
     } catch (e: any) { toast.error(e.message ?? "خطأ"); }
     finally { setSavingDiscount(false); }
   };
@@ -152,6 +164,7 @@ export default function Settings() {
       await logAudit({ userId: user!.id, userName: profile?.name ?? "", action: "UPDATE", entity: "return_policy", details: { days: n } });
       setReturnWindowDays(n);
       toast.success("تم حفظ سياسة الإرجاع");
+      setTimeout(() => gReturn.markSaved(), 0);
     } catch (e: any) { toast.error(e.message ?? "خطأ"); }
     finally { setSavingReturnPolicy(false); }
   };
@@ -169,6 +182,7 @@ export default function Settings() {
       if (err?.error) throw err.error;
       await logAudit({ userId: user!.id, userName: profile?.name ?? "", action: "UPDATE", entity: "branches_thresholds", details: branchThresholds });
       toast.success("تم حفظ حدود التنبيه");
+      gThresholds.markSaved();
     } catch (e: any) {
       toast.error(e.message ?? "خطأ في الحفظ");
     } finally {
@@ -191,6 +205,7 @@ export default function Settings() {
       if (err?.error) throw err.error;
       await logAudit({ userId: user!.id, userName: profile?.name ?? "", action: "UPDATE", entity: "branches_targets", details: { sales: branchTargets, net_profit: profitTargets } });
       toast.success("تم حفظ أهداف المبيعات وصافي الربح");
+      gTargets.markSaved();
     } catch (e: any) {
       toast.error(e.message ?? "خطأ في الحفظ");
     } finally {
@@ -207,6 +222,7 @@ export default function Settings() {
       // نفضّي كاش إعدادات الطباعة عشان ملاحظة التذييل واللوجو يظهروا فورًا
       invalidateReceiptSettings();
       toast.success("تم الحفظ");
+      ({ company: gCompany, vat: gVat, inventory: gInventory } as Record<string, { markSaved: () => void }>)[key]?.markSaved();
     }
     setSaving(false);
   };

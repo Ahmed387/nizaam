@@ -1,4 +1,7 @@
+import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
 import { useEffect, useMemo, useState } from "react";
+import { feeQuestionCheck, recordTillFee, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
+import { FeeField } from "@/components/payments/FeeField";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -32,6 +35,8 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
   const [preview, setPreview] = useState<CancelPreview | null>(null);
   const [choice, setChoice] = useState<MoneyChoice | null>(null);
   const [method, setMethod] = useState("cash");
+  // owner 2026-12-05: money given back by a transfer asks «العمولة علينا ولا على العميل؟» (0337)
+  const [fee, setFee] = useState<FeeAnswer>(NO_FEE_ANSWER);
   const [proofs, setProofs] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [customerName, setCustomerName] = useState<string>("");
@@ -39,7 +44,7 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
 
   useEffect(() => {
     if (!open || !invoice?.id) return;
-    setReason(""); setChoice(null); setMethod("cash"); setPreview(null); setProofs([]);
+    setReason(""); setChoice(null); setMethod("cash"); setPreview(null); setProofs([]); setFee(NO_FEE_ANSWER);
     (async () => {
       const { data: pp } = await supabase
         .from("payment_plans").select("id")
@@ -84,6 +89,7 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
   const confirmDisabled = !reason.trim() || busy || (needsChoice && !choice);
 
   const confirm = async () => {
+    if (choice === "refund") { const fq = feeQuestionCheck([{ method, mode: fee.mode }]); if (fq) return toast.error(fq); }
     setBusy(true);
     const proofSince = proofClock();
     const refund = !needsChoice ? "none" : choice === "refund" ? "cash" : choice === "void" ? "void" : "credit";
@@ -98,6 +104,8 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
     const r = data as any;
     if (r?.refund_method === "cash" && method !== "cash" && Number(r.refunded) > 0)
       await attachPaymentProofs([{ files: proofs, method, amount: Number(r.refunded), branchId: invoice.branch_id ?? null }], proofSince);
+    if (r?.refund_method === "cash" && method !== "cash" && Number(r.refunded) > 0)
+      await recordTillFee({ branchId: invoice.branch_id ?? null, method, amount: null, type: "expense", fee });
     if (r?.refund_method === "credit") toast.success(`تم الإلغاء — ${formatEGP(r.total_paid)} بقوا تحت حسابه`);
     else if (r?.refund_method === "cash") toast.success(`تم الإلغاء — تم رد له ${formatEGP(r.refunded)}${Number(r.to_account) > 0 ? ` و${formatEGP(r.to_account)} رجعوا تحت حسابه` : ""}`);
     else if (r?.refund_method === "void") toast.success(`تم الإلغاء — أُلغيت ${r.voided_payments} دفعة على يومها`);
@@ -152,10 +160,14 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
               value={choice}
               method={method}
               onChange={setChoice}
-              onMethod={setMethod}
+              onMethod={(m) => { setMethod(m); setFee(NO_FEE_ANSWER); }}
               proofs={proofs}
               onProofs={setProofs}
             />
+          )}
+          {needsChoice && choice === "refund" && (
+            <FeeField compact method={method} amount={direct} mode={fee.mode} value={fee.value} direction="out" otherSide="العميل"
+              vesselLabel={(PAYMENT_METHOD_LABELS as Record<string, string>)[method] ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
           )}
         </div>
 

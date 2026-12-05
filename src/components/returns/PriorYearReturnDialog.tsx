@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { feeQuestionCheck, recordTillFee, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
+import { FeeField } from "@/components/payments/FeeField";
 import { History, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -43,6 +45,8 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
   const [q, setQ] = useState<Record<number, string>>({});
   const [mode, setMode] = useState<"refund" | "account" | null>(null);
   const [method, setMethod] = useState("cash");
+  // owner 2026-12-05: money given back by a transfer asks «العمولة علينا ولا على العميل؟» (0337)
+  const [fee, setFee] = useState<FeeAnswer>(NO_FEE_ANSWER);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -59,6 +63,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
   const save = async () => {
     const problem = pyrProblem(lines, mode, contactId, date);
     if (problem) return toast.error(problem);
+    if (mode === "refund") { const fq = feeQuestionCheck([{ method, mode: fee.mode }]); if (fq) return toast.error(fq); }
     setBusy(true);
     const { data, error } = await (supabase.rpc as any)("record_prior_year_return", {
       p_branch: branchId, p_contact: contactId, p_date: date,
@@ -67,6 +72,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
     });
     setBusy(false);
     if (error) return toast.error(error.message);
+    if (mode === "refund") await recordTillFee({ branchId, method, amount: t.price, type: "expense", fee });
     toast.success(`تم تسجيل ${data?.return_number ?? ""}: ${t.lines} صنف عاد للمخزن، و ${formatEGP(t.price)} ${mode === "refund" ? "تم رد للعميل" : "وُضعت تحت حسابه"}`);
     onDone?.();
     onClose();
@@ -136,7 +142,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
           </div>
           <div className="max-w-xs">
             <Label className="text-xs">من / في أنهي وعاء</Label>
-            <Select value={method} onValueChange={setMethod}>
+            <Select value={method} onValueChange={(v) => { setMethod(v); setFee(NO_FEE_ANSWER); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {(methods.length ? methods : [{ value: "cash", label: "نقدي", is_builtin: true, is_enabled: true }]).map((m) => (
@@ -145,6 +151,10 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
               </SelectContent>
             </Select>
           </div>
+          {mode === "refund" && (
+            <FeeField compact method={method} amount={t.price} mode={fee.mode} value={fee.value} direction="out" otherSide="العميل"
+              vesselLabel={methods.find((m) => m.value === method)?.label ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
+          )}
           <div className="text-xs text-muted-foreground">
             للمخزن بتكلفة {formatEGP(t.cost)} • الفرق {formatEGP(t.priorYears)} على أرباح السنين التي فاتت
           </div>

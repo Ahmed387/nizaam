@@ -4,6 +4,7 @@
  * الفروع — نقاط البيع — أكواد الأصناف — التوقيع (USB agent / online HSM). Settings are the company owner's; deciding
  * (ارفع / لا ترفع) needs eta_issue.update. Every write goes through the 0326 RPCs; secrets go to Vault and never come back.
  */
+import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AdminLayout } from "@/components/layout/Layouts";
@@ -218,10 +219,12 @@ function SettingsTab({ info, reload }: { info: Info; reload: () => void }) {
   }));
   const set = (k: string, v: unknown) => setF((x: any) => ({ ...x, [k]: v }));
   const owner = info.is_owner;
+  const guard = useFormGuard(f, true); // owner 2026-12-05: leaving with settings typed and not saved asks first
   const save = async () => {
     const { error } = await rpc("eta_issue_save_settings", { p: f });
     if (error) { toast.error(rpcErrorText(error)); return; }
     toast.success("حُفظت إعدادات الإصدار");
+    guard.markSaved();
     reload();
   };
   const ModePick = ({ field }: { field: "receipt_mode" | "invoice_mode" }) => (
@@ -302,10 +305,11 @@ function BranchCard({ b, owner, reload }: { b: any; owner: boolean; reload: () =
     region_city: b.region_city ?? "", street: b.street ?? "", building_number: b.building_number ?? "", postal_code: b.postal_code ?? "",
     floor: b.floor ?? "", landmark: b.landmark ?? "", activity_code: b.activity_code ?? "" }));
   const set = (k: string, v: unknown) => setF((x: any) => ({ ...x, [k]: v }));
+  const guard = useFormGuard(f, true);
   const save = async () => {
     const { error } = await rpc("eta_branch_save", { p_branch: b.id, p: f });
     if (error) { toast.error(rpcErrorText(error)); return; }
-    toast.success(`حُفظ فرع ${b.name}`); reload();
+    toast.success(`حُفظ فرع ${b.name}`); guard.markSaved(); reload();
   };
   const F = (k: string, label: string) => <div><Label>{label}</Label><Input disabled={!owner} value={f[k]} onChange={(e) => set(k, e.target.value)} /></div>;
   return (

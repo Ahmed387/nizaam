@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { feeQuestionCheck, recordTillFee, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
+import { FeeField } from "@/components/payments/FeeField";
 import { toast } from "sonner";
 import { Ban, HandCoins, Landmark, Settings2, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -150,17 +152,21 @@ function RepayCashDialog({ cards, onClose, onDone }: { cards: PartnerCards; onCl
   const hasAccounts = useHasVesselAccounts(method);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  // owner 2026-12-05: a transfer asks «العمولة علينا ولا على الشريك؟» (0337)
+  const [fee, setFee] = useState<FeeAnswer>(NO_FEE_ANSWER);
   useEffect(() => {
     fetchMoneyBranches().then(setBranches).catch(() => setBranches([]));
     loadAllPaymentMethods().then((m) => setMethods(m.filter(choosable))).catch(() => setMethods([]));
   }, []);
   const amt = Number(amount || 0);
   const problem = !(amt > 0) ? "اكتب المبلغ" : amt > open + 0.005 ? `عليه ${formatEGP(open)} فقط` : !day || day > today ? "اختر اليوم"
-    : !branchId ? "اختر الخزينة" : hasAccounts && !account ? "اختر الحساب الذي الأموال وصلت عليه" : null;
+    : !branchId ? "اختر الخزينة" : hasAccounts && !account ? "اختر الحساب الذي الأموال وصلت عليه"
+    : feeQuestionCheck([{ method, mode: fee.mode }]);
   const save = async () => {
     setBusy(true);
     try {
       const r = await repayAdvanceCash({ partnerId: cards.partner.id, amount: amt, branchId, method, date: day, notes, account: hasAccounts ? account : null });
+      await recordTillFee({ branchId, method, amount: amt, type: "income", fee });
       toast.success(`تم تسجيل رد سلفة ${formatEGP(r.paid)} — يتبقى عليه ${formatEGP(r.left)}`);
       onDone(); onClose();
     } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
@@ -180,13 +186,15 @@ function RepayCashDialog({ cards, onClose, onDone }: { cards: PartnerCards; onCl
         </div>
         <div>
           <Label className="text-sm font-semibold">الوعاء</Label>
-          <Select value={method} onValueChange={(v) => { setMethod(v); setAccount(""); }}>
+          <Select value={method} onValueChange={(v) => { setMethod(v); setAccount(""); setFee(NO_FEE_ANSWER); }}>
             <SelectTrigger className="h-11 mt-1.5"><SelectValue /></SelectTrigger>
             <SelectContent>{(methods.length ? methods : [{ value: "cash", label: "نقدي" } as PaymentMethodOption]).map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
           </Select>
           {hasAccounts && <VesselAccountSelect sending={false} method={method} value={account} onChange={setAccount} className="mt-2" />}
         </div>
       </div>
+      <FeeField compact method={method} amount={amt} mode={fee.mode} value={fee.value} direction="in" otherSide="الشريك"
+        vesselLabel={methods.find((m) => m.value === method)?.label ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
       <div><Label htmlFor="adv-notes" className="text-sm font-semibold">ملاحظات</Label><Textarea id="adv-notes" rows={2} className="mt-1.5" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
       {amt > 0 && !problem && <div className="rounded-lg bg-muted/50 p-3 text-xs" data-testid="adv-cash-effect">الخزينة +{formatEGP(amt)} — السلف {formatEGP(open)} ← {formatEGP(open - amt)}</div>}
     </Shell>

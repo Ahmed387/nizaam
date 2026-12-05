@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { useSearchParams } from "react-router-dom";
 import { AdminLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
@@ -51,6 +52,8 @@ export default function OpeningBalances() {
   const [contactBranch, setContactBranch] = useState<Record<string, string>>({});
   const [inv, setInv] = useState<Record<string, { quantity: string; cost_price: string }>>({});
   const [postedAt, setPostedAt] = useState<string | null>(null);
+  // owner 2026-12-05: leaving with typed balances not posted asks first (the reload after posting is the new baseline)
+  useFormGuard({ openingDate, cash, contactBal, contactBranch, inv }, !loading, "أرصدة افتتاحية لم تُرحَّل — إذا غادرت الصفحة ستضيع.");
   const [invLocked, setInvLocked] = useState(false);
   const [mainTreasury, setMainTreasury] = useState<{ id: string; name: string } | null>(null);
 

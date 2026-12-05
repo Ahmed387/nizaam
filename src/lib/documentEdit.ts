@@ -19,7 +19,9 @@ export type DocEditRpc =
 
 export type DocEditStep = { rpc: DocEditRpc; args: Record<string, unknown> };
 export type ReturnAction = "cancel" | "keep";
-export type ExcessChoice = { action: "keep" | "refund"; amount: number; method?: string; reference?: string };
+export type ExcessChoice = { action: "keep" | "refund"; amount: number; method?: string; reference?: string;
+  /** 0337: the fee WE carry on the transfer back (none / «على العميل» = absent) */
+  fee_mode?: "fixed" | "percent"; fee_value?: number };
 
 export type DocEditPayload = DocEditStep & {
   /** «قبل ← بعد» lines shown on the request */

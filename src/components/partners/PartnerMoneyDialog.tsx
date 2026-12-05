@@ -1,4 +1,6 @@
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
+import { feeQuestionCheck, recordTillFee, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
+import { FeeField } from "@/components/payments/FeeField";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ArrowDownCircle, ArrowUpCircle } from "lucide-react";
@@ -43,6 +45,8 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
   const [methods, setMethods] = useState<PaymentMethodOption[]>([]);
   const [branchId, setBranchId] = useState<string | null>(null);
   const [method, setMethod] = useState("cash");
+  // owner 2026-12-05: a transfer asks «العمولة علينا ولا على الشريك؟» (0337)
+  const [fee, setFee] = useState<FeeAnswer>(NO_FEE_ANSWER);
   const [account, setAccount] = useState("");
   const hasAccounts = useHasVesselAccounts(method);
   const [amount, setAmount] = useState("");
@@ -82,6 +86,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
   const problem = (makesAdvance ? advanceLimitProblem(cards.partner.max_advance, advNow, split.advance) : null)
     ?? partnerMoneyProblem({ kind, amount: amt, branchId, date, today, source, capitalPart: Number(capitalPart || 0), cards })
     ?? (makesAdvance ? repayProblem(repayMode, Number(monthly || 0), split.advance, isEmployee) : null)
+    ?? feeQuestionCheck([{ method, mode: fee.mode }])
     ?? (!month ? "اختر يُحتسب من بداية أنهي شهر" : hasAccounts && !account ? (isIn ? "اختر الحساب الذي الأموال وصلت عليه" : "اختر الحساب الذي الأموال تم تحويلها منه") : null);
 
   const save = async () => {
@@ -90,6 +95,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
     try {
       const r = await partnerMoney({ partnerId: cards.partner.id, kind, amount: amt, source, capitalPart: Number(capitalPart || 0),
         branchId: branchId!, method, date, notes, account: hasAccounts ? account : null, countsFrom: month });
+      await recordTillFee({ branchId: branchId!, method, amount: amt, type: isIn ? "income" : "expense", fee });
       let failed = 0;
       if (makesAdvance && repayMode !== "profit" && r.advance_id) {
         try { await setPartnerAdvanceRepay(r.advance_id, repayMode, Number(monthly || 0)); }
@@ -196,7 +202,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
             </div>
             <div>
               <Label className="text-sm font-semibold">الوعاء</Label>
-              <Select value={method} onValueChange={(v) => { setMethod(v); setAccount(""); }}>
+              <Select value={method} onValueChange={(v) => { setMethod(v); setAccount(""); setFee(NO_FEE_ANSWER); }}>
                 <SelectTrigger className="h-11 mt-1.5" data-testid="pm-method"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {(methods.length ? methods : [{ value: "cash", label: "نقدي" } as PaymentMethodOption]).map((m) => (
@@ -210,6 +216,10 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
                   <VesselAccountSelect sending={!isIn} method={method} value={account} onChange={setAccount} className="mt-1" />
                 </div>
               )}
+              <div className="mt-2">
+                <FeeField compact method={method} amount={amt} mode={fee.mode} value={fee.value} direction={isIn ? "in" : "out"} otherSide="الشريك"
+                  vesselLabel={methods.find((m) => m.value === method)?.label ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
+              </div>
             </div>
           </section>
 

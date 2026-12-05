@@ -1,4 +1,6 @@
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
+import { feeQuestionCheck, recordTillFee, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
+import { FeeField } from "@/components/payments/FeeField";
 import { useEffect, useMemo, useState } from "react";
 import { AdminLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
@@ -83,6 +85,9 @@ export default function FixedAssets() {
   const [sellAcc, setSellAcc] = useState("");
   const buyHasAcc = useHasVesselAccounts(form.method);
   const sellHasAcc = useHasVesselAccounts(disposal.method);
+  // owner 2026-12-05: buying / selling by a transfer asks «العمولة علينا ولا على البائع / المشتري؟» (0337)
+  const [buyFee, setBuyFee] = useState<FeeAnswer>(NO_FEE_ANSWER);
+  const [sellFee, setSellFee] = useState<FeeAnswer>(NO_FEE_ANSWER);
 
   const load = async () => {
     if (!tenantId) return;
@@ -153,6 +158,7 @@ export default function FixedAssets() {
       return;
     }
     if (form.funding === "paid" && buyHasAcc && !buyAcc) { toast.error("اختر الحساب الذي الأموال تم تحويلها منه"); return; }
+    if (!editing && form.funding === "paid") { const fq = feeQuestionCheck([{ method: form.method, mode: buyFee.mode }]); if (fq) { toast.error(fq); return; } }
     if (editing) {
       if (moneyChanged && !editReason.trim()) { toast.error("اكتب سبب التعديل"); return; }
       setSaving(true);
@@ -195,6 +201,8 @@ export default function FixedAssets() {
     } as any);
     setSaving(false);
     if (error) { toast.error(rpcErrorText(error)); return; }
+    if (form.funding === "paid") await recordTillFee({ branchId: form.branch_id, method: form.method, amount: Number(form.cost), type: "expense", fee: buyFee });
+    setBuyFee(NO_FEE_ANSWER);
     const d = (data as any)?.depreciation;
     toast.success(`تمت إضافة الأصل ${(data as any)?.code ?? ""}` + (d?.entries ? ` — واحتُسب إهلاك ${d.entries} شهر (${fmt(d.amount)})` : ""));
     setOpen(false);
@@ -219,6 +227,7 @@ export default function FixedAssets() {
   const dispose = async () => {
     if (!disposeOpen) return;
     if (Number(disposal.disposal_amount) > 0 && sellHasAcc && !sellAcc) { toast.error("اختر الحساب الذي الأموال وصلت عليه"); return; }
+    if (Number(disposal.disposal_amount) > 0) { const fq = feeQuestionCheck([{ method: disposal.method, mode: sellFee.mode }]); if (fq) { toast.error(fq); return; } }
     const { error } = await supabase.rpc("dispose_fixed_asset" as any, {
       _asset_id: disposeOpen.id,
       _disposal_date: disposal.disposal_date,
@@ -227,6 +236,8 @@ export default function FixedAssets() {
       ...(Number(disposal.disposal_amount) > 0 && sellHasAcc && sellAcc ? { _account: sellAcc } : {}),
     } as any);
     if (error) { toast.error(rpcErrorText(error)); return; }
+    if (Number(disposal.disposal_amount) > 0) await recordTillFee({ branchId: disposeOpen.branch_id ?? null, method: disposal.method, amount: Number(disposal.disposal_amount), type: "income", fee: sellFee });
+    setSellFee(NO_FEE_ANSWER);
     toast.success("تم التخلص من الأصل");
     setDisposeOpen(null);
     setDisposal({ disposal_date: cairoTodayDay(), disposal_amount: "0", method: "cash" });
@@ -311,11 +322,13 @@ export default function FixedAssets() {
                     </div>
                     {form.funding === "paid" && (
                       <div className="col-span-2"><Label>تم دفع من *</Label>
-                        <Select value={form.method} onValueChange={v => { setForm({ ...form, method: v }); setBuyAcc(""); }}>
+                        <Select value={form.method} onValueChange={v => { setForm({ ...form, method: v }); setBuyAcc(""); setBuyFee(NO_FEE_ANSWER); }}>
                           <SelectTrigger><SelectValue /></SelectTrigger>
                           <SelectContent>{methods.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
                         </Select>
                         {buyHasAcc && <div className="mt-2"><Label>الحساب الذي تم تحويله منه *</Label><VesselAccountSelect sending method={form.method} value={buyAcc} onChange={setBuyAcc} /></div>}
+                        {!editing && <div className="mt-2"><FeeField compact method={form.method} amount={Number(form.cost) || 0} mode={buyFee.mode} value={buyFee.value} direction="out" otherSide="البائع"
+                          vesselLabel={methodLabel(form.method)} onChange={(m, v) => setBuyFee({ mode: m, value: v })} /></div>}
                       </div>
                     )}
                     <div className="col-span-2"><Label>ملاحظات</Label><Input value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
@@ -456,11 +469,13 @@ export default function FixedAssets() {
               <div><Label>سعر البيع / التحصيل</Label><Input type="number" value={disposal.disposal_amount} onChange={e => setDisposal({ ...disposal, disposal_amount: e.target.value })} /></div>
               {Number(disposal.disposal_amount) > 0 && (
                 <div><Label>الأموال دخلت في</Label>
-                  <Select value={disposal.method} onValueChange={v => { setDisposal({ ...disposal, method: v }); setSellAcc(""); }}>
+                  <Select value={disposal.method} onValueChange={v => { setDisposal({ ...disposal, method: v }); setSellAcc(""); setSellFee(NO_FEE_ANSWER); }}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>{methods.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
                   </Select>
                   {sellHasAcc && <div className="mt-2"><Label>الحساب الذي وصلت عليه *</Label><VesselAccountSelect method={disposal.method} value={sellAcc} onChange={setSellAcc} /></div>}
+                  {Number(disposal.disposal_amount) > 0 && <div className="mt-2"><FeeField compact method={disposal.method} amount={Number(disposal.disposal_amount) || 0} mode={sellFee.mode} value={sellFee.value} direction="in" otherSide="المشتري"
+                    vesselLabel={methodLabel(disposal.method)} onChange={(m, v) => setSellFee({ mode: m, value: v })} /></div>}
                 </div>
               )}
               {disposeOpen && (() => {

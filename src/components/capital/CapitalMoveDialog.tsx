@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { recordTillFee, type FeeAnswer } from "@/lib/feeQuestion";
+import { FeeField } from "@/components/payments/FeeField";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +33,8 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [method, setMethod] = useState("cash");
+  // owner 2026-12-05: a transfer between our own places has no other side — the fee is ours: none / fixed / percent (0337)
+  const [fee, setFee] = useState<FeeAnswer>({ mode: "none", value: "" });
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(cairoTodayDay());
   const [notes, setNotes] = useState("");
@@ -46,7 +50,7 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
   useEffect(() => {
     if (!open) return;
     setFrom(mode === "allocate" ? partnerId ?? "" : ""); setTo(mode === "out" ? partnerId ?? "" : "");
-    setMethod("cash"); setAmount(""); setDate(cairoTodayDay()); setNotes(""); setFromAcc(""); setToAcc("");
+    setMethod("cash"); setAmount(""); setDate(cairoTodayDay()); setNotes(""); setFromAcc(""); setToAcc(""); setFee({ mode: "none", value: "" });
   }, [open, mode, partnerId]);
 
   const src = from;
@@ -80,6 +84,7 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
           p_from: from, p_to: to === partnerId ? null : to, p_amount: amt, p_date: date, p_method: method, p_notes: notes || null, ...acc });
     setSaving(false);
     if (error) return toast.error(rpcErrorText(error, "رأس المال"));
+    await recordTillFee({ branchId: from || null, method, amount: amt, type: "expense", fee });
     toast.success(`تم نقل ${formatEGP(amt)} من «${nameOf(from)}» لـ «${nameOf(to)}»`);
     onDone(); onClose();
   };
@@ -113,12 +118,14 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
           </div>
           <div>
             <Label>الوعاء (نفس الوعاء في الناحيتين) *</Label>
-            <Select value={method} onValueChange={(v) => { setMethod(v); setFromAcc(""); setToAcc(""); }}>
+            <Select value={method} onValueChange={(v) => { setMethod(v); setFromAcc(""); setToAcc(""); setFee({ mode: "none", value: "" }); }}>
               <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
               <SelectContent>{methods.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
             </Select>
             {from && <div className="mt-1 text-xs text-muted-foreground">المتاح في «{nameOf(from)}» على هذا الوعاء: <b>{balance === null ? "..." : formatEGP(balance)}</b></div>}
           </div>
+          <FeeField compact method={method} amount={amt} mode={fee.mode} value={fee.value} direction="both"
+            vesselLabel={methods.find((m) => m.value === method)?.label ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
           {needsAccounts && (
             <div className="grid sm:grid-cols-2 gap-2">
               <div>

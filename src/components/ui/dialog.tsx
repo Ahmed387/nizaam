@@ -101,6 +101,8 @@ const DialogContent = React.forwardRef<
         onInteractOutside?.(e);
         if (e.defaultPrevented || !isDirty()) return;
         e.preventDefault();
+        // a click on a confirmation raised from inside this dialog («متأكد؟») is not a click outside it
+        if ((e.target as Element | null)?.closest?.("[data-confirm-host]")) return;
         if (asking.current) return;
         if ((e.detail?.originalEvent as Event | undefined)?.type === "pointerdown") requestClose();
       }}

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
+import { feeAfterApproval } from "@/lib/feeQuestion";
 import { AdminLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
@@ -86,6 +87,7 @@ export default function ApprovalRequests({ embedded, branchId }: { embedded?: bo
     }).eq("id", decision.req.id);
     setBusy(false);
     if (error) return toast.error(error.message);
+    if (decision.type === "approve") await feeAfterApproval(decision.req as any);
     toast.success(decision.type === "approve" ? "تمت الموافقة وتنفيذ الإجراء" : "تم رفض الطلب");
     setDecision(null);
     setNote("");

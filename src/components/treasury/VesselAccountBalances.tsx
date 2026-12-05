@@ -3,6 +3,7 @@ import { ChevronDown, FileDown, Users } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { loadAllPaymentMethods } from "@/lib/paymentMethods";
+import { disabledVesselKeys } from "@/lib/disabledVessels";
 import { formatEGP } from "@/lib/format";
 import { allowedNow, loadAccountUsage, usedPct, type AccountUsage } from "@/lib/vesselAccounts";
 import { printVesselAccounts } from "@/lib/vesselAccountPdf";
@@ -52,8 +53,9 @@ export function VesselAccountBalances({ branchId, onPickAccount }: {
 
   useEffect(() => {
     let off = false;
-    (supabase.rpc as any)("vessel_account_balances", { p_branch: branchId ?? null })
-      .then(({ data }: any) => { if (!off) setRows((data ?? []) as Row[]); });
+    // owner 2026-12-05: a vessel switched off is not listed (reports keep it)
+    Promise.all([(supabase.rpc as any)("vessel_account_balances", { p_branch: branchId ?? null }), loadAllPaymentMethods().catch(() => [])])
+      .then(([{ data }, m]: any) => { if (off) return; const offKeys = new Set(disabledVesselKeys(m)); setRows(((data ?? []) as Row[]).filter((r) => !offKeys.has(r.payment_method))); });
     loadAccountUsage().then((u) => { if (!off) setUsage(u); });
     loadAllPaymentMethods().then((m) => { if (!off) setLabels(Object.fromEntries(m.map((x) => [x.value, x.label]))); });
     return () => { off = true; };

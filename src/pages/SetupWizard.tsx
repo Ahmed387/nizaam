@@ -1,4 +1,5 @@
 import { edgeErrorMessage } from "@/lib/edgeError";
+import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -42,6 +43,8 @@ export default function SetupWizard() {
   ]);
   // admin
   const [admin, setAdmin] = useState({ name: "", email: "", password: "" });
+  // owner 2026-12-05: leaving the wizard half-filled asks first
+  const wizardGuard = useFormGuard({ company, branches, partners, admin }, true);
 
   const totalCap = partners.reduce((s, p) => s + Number(p.capital_share || 0), 0);
   const totalOp = partners.reduce((s, p) => s + Number(p.operating_share || 0), 0);
@@ -104,6 +107,7 @@ export default function SetupWizard() {
       if (wErr) throw new Error(wErr);
       setResult(data);
       toast.success("تم إنشاء الشركة بنجاح 🎉");
+      wizardGuard.markSaved();
     } catch (e: any) {
       toast.error(e.message ?? "فشل التنفيذ");
     } finally {

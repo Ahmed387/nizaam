@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -52,6 +53,8 @@ export function ShiftSchedulesTab() {
     if (!draft.branch_id && branches.length) setDraft((d) => ({ ...d, branch_id: branches[0].id }));
   }, [branches.length]);
 
+  // owner 2026-12-05: leaving with a shift name typed and not added asks first
+  useFormGuard({ name: draft.shift_name }, true);
   const add = async () => {
     if (!draft.branch_id) return toast.error("اختر الفرع");
     if (!draft.shift_name.trim()) return toast.error("اكتب اسم الوردية");

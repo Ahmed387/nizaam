@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { CLOSE_TITLE, CLOSE_MESSAGE, CLOSE_GO, CLOSE_STAY } from "@/lib/dialogCloseGuard";
+import { confirmAlert } from "@/components/ConfirmDialog";
 import { createPortal } from "react-dom";
 import { Ban, Loader2, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -100,7 +102,12 @@ export function CancelReturnDialog({ target, onClose, onDone }: { target: Cancel
   };
 
   return createPortal(
-    <div dir="rtl" role="alertdialog" aria-modal="true" className="fixed inset-0 z-[200] flex items-center justify-center bg-background/70 backdrop-blur-sm p-4" onClick={() => !busy && onClose()}>
+    <div dir="rtl" role="alertdialog" aria-modal="true" className="fixed inset-0 z-[200] flex items-center justify-center bg-background/70 backdrop-blur-sm p-4" onClick={async () => {
+      if (busy) return;
+      // owner 2026-12-05: a reason typed is not lost by a click outside without asking
+      if (reason.trim() && !(await confirmAlert({ title: CLOSE_TITLE, description: CLOSE_MESSAGE, confirmLabel: CLOSE_GO, cancelLabel: CLOSE_STAY, tone: "warning" }))) return;
+      onClose();
+    }}>
       <div onClick={(e) => e.stopPropagation()} className="w-[min(94vw,32rem)] max-h-[90vh] overflow-y-auto rounded-2xl border-2 border-destructive/50 bg-card shadow-2xl">
             <div className="p-5 flex items-start gap-4">
               <div className="shrink-0 w-14 h-14 rounded-2xl flex items-center justify-center bg-destructive/15 text-destructive">

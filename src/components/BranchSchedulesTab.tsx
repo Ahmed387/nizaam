@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -22,6 +23,9 @@ export function BranchSchedulesTab() {
     branch_id: "", start_date: "", end_date: "", reason: "",
   });
 
+  // owner 2026-12-05: leaving with schedule changes / a closure typed and not saved asks first
+  const schedGuard = useFormGuard(map, !loading);
+  const closureGuard = useFormGuard(newC, true);
   const load = async () => {
     const [sc, cl] = await Promise.all([fetchSchedules(), fetchClosures()]);
     const merged: Record<string, BranchSchedule> = {};
@@ -57,7 +61,8 @@ export function BranchSchedulesTab() {
       );
       if (error) throw error;
       toast.success("تم حفظ مواعيد الفرع");
-      load();
+      await load();
+      setTimeout(() => schedGuard.markSaved(), 0);
     } catch (e: any) {
       toast.error(e.message ?? "فشل الحفظ");
     } finally {
@@ -80,6 +85,7 @@ export function BranchSchedulesTab() {
     if (error) { toast.error(error.message); return; }
     toast.success("تمت إضافة الإغلاق");
     setNewC({ branch_id: "", start_date: "", end_date: "", reason: "" });
+    setTimeout(() => closureGuard.markSaved(), 0);
     load();
   };
 

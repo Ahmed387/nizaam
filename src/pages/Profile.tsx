@@ -1,4 +1,5 @@
 import { edgeErrorMessage } from "@/lib/edgeError";
+import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,6 +32,9 @@ export default function Profile() {
 
   const [newEmail, setNewEmail] = useState("");
   const [savingEmail, setSavingEmail] = useState(false);
+
+  // owner 2026-12-05: leaving with unsaved typing asks first
+  const { markSaved } = useFormGuard({ form, pwd, newEmail }, !loadingEmp);
 
   const changeEmail = async () => {
     const e = newEmail.trim().toLowerCase();
@@ -102,6 +106,7 @@ export default function Profile() {
       }
 
       toast.success("تم حفظ بياناتك");
+      markSaved();
       await refresh();
     } catch (e: any) {
       toast.error(e.message ?? "خطأ في الحفظ");

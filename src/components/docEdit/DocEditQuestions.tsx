@@ -7,6 +7,9 @@ import { AlertTriangle, Undo2 } from "lucide-react";
 import { formatEGP } from "@/lib/format";
 import { calculateFee, choosable, loadAllPaymentMethods, loadTransferFees, type PaymentMethodOption, type TransferFee } from "@/lib/paymentMethods";
 import type { ExcessChoice, ReturnAction } from "@/lib/documentEdit";
+import { feeQuestionCheck, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
+import { FeeField } from "@/components/payments/FeeField";
+import { toast } from "sonner";
 
 /**
  * The two questions before a document edit is sent (0141):
@@ -28,6 +31,8 @@ export function useDocEditQuestions() {
   const [method, setMethod] = useState("cash");
   const [methods, setMethods] = useState<PaymentMethodOption[]>([]);
   const [fees, setFees] = useState<TransferFee[]>([]);
+  // owner 2026-12-05: money given back by a transfer asks «العمولة علينا ولا على العميل؟» (0337: the server takes it)
+  const [fee, setFee] = useState<FeeAnswer>(NO_FEE_ANSWER);
 
   useEffect(() => {
     if (step !== "excess") return;
@@ -45,13 +50,14 @@ export function useDocEditQuestions() {
     answers.current = {};
     setOpts(o);
     setMethod(o.excess?.defaultMethod || "cash");
+    setFee(NO_FEE_ANSWER);
     const first = o.returns && o.returns.numbers.length > 0 ? "returns" : o.excess && o.excess.amount > 0 ? "excess" : null;
     if (!first) return Promise.resolve({});
     setStep(first);
     return new Promise((res) => { resolver.current = res; });
   }, []);
 
-  const fee = opts.excess ? calculateFee(method, opts.excess.amount, fees) : 0;
+  void calculateFee; void fees; // 0337: the fee is typed, not read from the settings
   const word = opts.excess?.partyWord ?? "العميل";
 
   const dialog = (
@@ -91,7 +97,7 @@ export function useDocEditQuestions() {
           </DialogHeader>
           <div className="space-y-2">
             <Label>لو سيعيد له الآن: من أنهي وعاء</Label>
-            <Select value={method} onValueChange={setMethod}>
+            <Select value={method} onValueChange={(v) => { setMethod(v); setFee(NO_FEE_ANSWER); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {(methods.length ? methods : [{ value: "cash", label: "نقدي", is_builtin: true, is_enabled: true }]).map((m) => (
@@ -99,13 +105,20 @@ export function useDocEditQuestions() {
                 ))}
               </SelectContent>
             </Select>
-            {fee > 0 && <p className="text-xs text-muted-foreground">عمولة هذا الوعاء: {formatEGP(fee)}</p>}
+            <FeeField compact method={method} amount={opts.excess?.amount ?? 0} mode={fee.mode} value={fee.value} direction="out" otherSide={word}
+              vesselLabel={methods.find((m) => m.value === method)?.label ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
           </div>
           <DialogFooter className="flex-wrap gap-2 sm:justify-start">
             <Button variant="secondary" onClick={() => { answers.current.excess = { action: "keep", amount: opts.excess!.amount }; finish(answers.current); }}>
               يبقى على حسابه
             </Button>
-            <Button onClick={() => { answers.current.excess = { action: "refund", amount: opts.excess!.amount, method }; finish(answers.current); }}>
+            <Button onClick={() => {
+              const fq = feeQuestionCheck([{ method, mode: fee.mode }]);
+              if (fq) { toast.error(fq); return; }
+              answers.current.excess = { action: "refund", amount: opts.excess!.amount, method,
+                ...(fee.mode === "fixed" || fee.mode === "percent" ? { fee_mode: fee.mode, fee_value: Number(fee.value) || 0 } : {}) };
+              finish(answers.current);
+            }}>
               يُردّ إليه {formatEGP(opts.excess?.amount ?? 0)} الآن
             </Button>
             <Button variant="ghost" onClick={() => finish(null)}>رجوع</Button>

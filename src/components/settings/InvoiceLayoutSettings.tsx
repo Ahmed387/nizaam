@@ -3,6 +3,7 @@
 // one switch per part for each paper (A4 / ورق الكاشير 80 مم), the footer texts, the font and its size, and a live
 // preview of the paper that changes before anything is saved. Saved as the company setting `invoice_layout`.
 import { useEffect, useMemo, useState } from "react";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { toast } from "sonner";
 import { Loader2, RotateCcw, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,8 @@ export function InvoiceLayoutSettings() {
   useEffect(() => { if (ready && !draft) setDraft(saved); }, [ready, saved, draft]);
   const L = draft ?? saved;
   const changed = useMemo(() => JSON.stringify(layoutToSave(L)) !== JSON.stringify(layoutToSave(saved)), [L, saved]);
+  // owner 2026-12-05: leaving with the layout changed and not saved asks first
+  useUnsavedChanges(changed && !!draft, "شكل الفاتورة اتغيّر ولم يُحفظ — إذا غادرت الصفحة سيضيع.");
 
   const setShow = (key: (typeof PARTS)[number]["key"], v: boolean) =>
     setDraft({ ...L, [paper]: { ...L[paper], show: { ...L[paper].show, [key]: v } } });

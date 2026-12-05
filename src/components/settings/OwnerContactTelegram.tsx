@@ -8,6 +8,7 @@
  * (`tg_link_status` every 3 s).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import QRCode from "qrcode";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,9 @@ const when = (iso: string | null) =>
 export default function OwnerContactTelegram() {
   const [data, setData] = useState<OwnerContact | null>(null);
   const [form, setForm] = useState({ name: "", phone: "", email: "" });
+  const [formReady, setFormReady] = useState(false);
+  // owner 2026-12-05: leaving with the owner's details typed and not saved asks first
+  const formGuard = useFormGuard(form, formReady);
   const [busy, setBusy] = useState<"" | "save" | "link" | "unlink" | "test">("");
   const poll = useRef<number | null>(null);
   const [invite, setInvite] = useState<Invite | null>(null);
@@ -69,7 +73,7 @@ export default function OwnerContactTelegram() {
 
   const stopPoll = () => { if (poll.current) window.clearInterval(poll.current); poll.current = null; };
   useEffect(() => {
-    load().then((d) => d && setForm({ name: d.owner_name ?? "", phone: d.owner_phone ?? "", email: d.owner_email ?? "" }));
+    load().then((d) => { if (d) setForm({ name: d.owner_name ?? "", phone: d.owner_phone ?? "", email: d.owner_email ?? "" }); setFormReady(true); });
     return stopPoll;
   }, [load]);
 
@@ -80,6 +84,7 @@ export default function OwnerContactTelegram() {
     if (error) return toast.error(rpcErrorText(error));
     setData(d as OwnerContact);
     toast.success("تم حفظ بيانات صاحب الشركة");
+    formGuard.markSaved();
   };
 
   const link = async (purpose: Purpose) => {

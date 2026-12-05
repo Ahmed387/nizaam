@@ -91,6 +91,7 @@ export function ConfirmDialogHost() {
     <div
       dir="rtl"
       className="fixed inset-0 z-[200] flex items-start justify-center bg-background/70 backdrop-blur-sm px-4 pt-6 sm:pt-10 animate-fade-in pointer-events-auto"
+      data-confirm-host=""
       style={{ pointerEvents: "auto" }}
       onClick={() => done(false)}
     >

@@ -1,4 +1,5 @@
 import { applyCairoRange, cairoTodayDay, addDaysDay, monthStartDay } from "@/lib/cairoDate";
+import { useDisabledVessels } from "@/hooks/useDisabledVessels";
 import { shownTillTotal } from "@/lib/shownTill";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { useDocUsersMany, docUserOptions } from "@/lib/docUsers";
@@ -73,6 +74,8 @@ const moveCols = (branchName: (id: string) => string): ListColumn<TxRow>[] => [
 ];
 
 export default function MainTreasury() {
+  // owner 2026-12-05: a vessel switched off is gone from this page (reports keep it)
+  const offVessels = useDisabledVessels();
   const { tenantId } = useAuth();
   const [branches, setBranches] = useState<BranchRow[]>([]);
   const [rows, setRows] = useState<TxRow[]>([]);
@@ -163,7 +166,8 @@ export default function MainTreasury() {
       supabase
         .from("treasury")
         .select("id,branch_id,type,category,amount,description,payment_method,created_at,transaction_date")
-        .in("branch_id", branchList.map(b => b.id)),
+        .in("branch_id", branchList.map(b => b.id))
+        .or(offVessels.notIn ?? "payment_method.is.null,payment_method.neq.__none__"),
       "transaction_date", from, to, true,
     ).order("transaction_date", { ascending: false }).order("id");
     const [{ data: tr }, wallets, pos, ob] = await Promise.all([
@@ -185,7 +189,7 @@ export default function MainTreasury() {
     setPosition(pos);
     setOpening(ob);
     setLoading(false);
-  }, [tenantId, from, to]);
+  }, [tenantId, from, to, offVessels.notIn]);
 
   /** the voucher / invoice number of each till row (in pieces of 200 ids) */
   const enrichMoves = async (movements: TxRow[], signal?: AbortSignal): Promise<TxRow[]> => {
@@ -228,6 +232,7 @@ export default function MainTreasury() {
     if (!whole && typeF !== "all") q = q.eq("type", typeF);
     q = revF === "reversals" ? q.in("category", REVERSAL_CATEGORIES) : q.not("category", "in", `(${REVERSAL_CATEGORIES.map((c) => `"${c}"`).join(",")})`);
     if (!whole && methodF !== "all") q = q.eq("payment_method", methodF);
+    if (offVessels.notIn) q = q.or(offVessels.notIn);
     const s = safeLike(dq.search);
     if (s) q = q.or(`reference_number.ilike.%${s}%,description.ilike.%${s}%,category.ilike.%${s}%`);
     const n = safeLike(dq.notes);
@@ -247,7 +252,7 @@ export default function MainTreasury() {
     setPageRows(await enrichMoves((data ?? []) as unknown as TxRow[]));
     setTotalCount(count ?? 0);
     setTableLoading(false);
-  }, [tenantId, branches, branchFilter, from, to, typeF, revF, methodF, dq, recordedBy, page]);
+  }, [tenantId, branches, branchFilter, from, to, typeF, revF, methodF, dq, recordedBy, page, offVessels.notIn]);
 
   // ===== Excel filters on every movement the bar's filters leave (owner 2026-10-26) =====
   // The period and ONE branch / type / wallet run in the database for the page; any other column filter or a sort reads
@@ -271,7 +276,8 @@ export default function MainTreasury() {
   const refreshAll = useCallback(() => { load(); if (!wholeMode) loadTable(); whole.refresh(); }, [load, loadTable, wholeMode, whole.refresh]);
   useRealtimeRefresh(["treasury", "branches", "vouchers", "invoice_payments", "customer_credit_log", "supplier_payments", "payment_transactions"], refreshAll);
 
-  const methods = useMemo(() => Array.from(new Set(["cash", "vodafone", "instapay", "bank", ...rows.map(r => r.payment_method).filter(Boolean)])), [rows]);
+  const methods = useMemo(() => Array.from(new Set(["cash", "vodafone", "instapay", "bank", ...rows.map(r => r.payment_method).filter(Boolean)]))
+    .filter((m) => !offVessels.keys.includes(m)), [rows, offVessels.keys]);
   const shownCount = wholeMode ? (listRes ? listRes.rows.length : 0) : totalCount;
   const tableRows = wholeMode ? (listRes ? listRes.rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) : []) : pageRows;
   const tableAdapter = useMemo(() => ({ ...listAdapter, shown: listAdapter.shown ?? totalCount }), [listAdapter, totalCount]);
