@@ -16,21 +16,22 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatEGP, formatDateTime } from "@/lib/format";
 import { fetchDocumentStatus, type DocumentStatus } from "@/lib/ledger";
-import { CurrentBalance, useAccountNet } from "@/components/contact/CurrentBalance";
+import { useAccountNet } from "@/components/contact/CurrentBalance";
 import { netBefore } from "@/lib/netBalance";
-import { Printer, X, FileDown, Pencil, Wallet, CheckCircle2, Clock, CircleDashed } from "lucide-react";
+import { Printer, X, FileDown, Pencil, Wallet, CheckCircle2, Clock, CircleDashed, Receipt } from "lucide-react";
 import { EditInvoiceDialog } from "@/components/EditInvoiceDialog";
 import { RestoreCancelledButton } from "@/components/docEdit/RestoreCancelledButton";
 import { MultiMethodPaymentDialog } from "@/components/MultiMethodPaymentDialog";
 import { CancelInvoiceDialog } from "@/components/CancelInvoiceDialog";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
-import { ThermalReceiptPrint, printThermalInvoice } from "@/components/ThermalReceiptPrint";
+import { ThermalReceiptPrint, printThermalInvoice, useInvoiceLayout } from "@/components/ThermalReceiptPrint";
+import { InvoicePaperA4, printA4 } from "@/components/invoice/InvoicePrintA4";
+import { exportElementToPdf } from "@/lib/inventoryPdf";
+import { BUILTIN_LABELS, loadTransferFees, type TransferFee } from "@/lib/paymentMethods";
 import { useEtaQr } from "@/hooks/useEtaQr";
 import { RecordAttachments } from "@/components/RecordAttachments";
-import { EditableInvoiceDate } from "@/components/EditableInvoiceDate";
-import { ColorChip } from "@/components/ColorPicker";
-import { computePayState, PaymentStatusBadge } from "@/components/PaymentStatusBadge";
-import { VariantLine } from "@/components/VariantChips";
+import { computePayState } from "@/components/PaymentStatusBadge";
+import { variantParts } from "@/lib/productVariant";
 import { DocumentMoneyMovements } from "@/components/payments/DocumentMoneyMovements";
 import { saleMessage } from "@/lib/whatsappShare";
 import { WhatsAppSendButton } from "@/components/WhatsAppSendButton";
@@ -39,6 +40,13 @@ import { MessageCircle } from "lucide-react";
 export default function InvoiceView() {
   const { id, invoiceId } = useParams<{ id: string; invoiceId: string }>();
   const etaQr = useEtaQr("invoices", invoiceId);
+  const { layout, company: layoutCompany } = useInvoiceLayout();
+  const [fees, setFees] = useState<TransferFee[]>([]);
+  useEffect(() => { loadTransferFees().then(setFees, () => setFees([])); }, []);
+  // printed names of the vessels — the company's own label first, never the emoji labels of the pickers
+  const methodName = (m: string) => (({ cash: "نقدي", instapay: "انستاباي", bank: "تحويل بنكي", bank_transfer: "تحويل بنكي", visa: "فيزا", vodafone_cash: "فودافون كاش" } as Record<string, string>)[m])
+    ?? fees.find((f) => f.payment_method === m)?.label
+    ?? ((BUILTIN_LABELS as Record<string, string>)[m] ?? m).replace(/^[^\p{L}]+/u, "");
   const nav = useNavigate();
   const { hasRole, isAdmin, tenant, tenantId, canInBranch } = useAuth();
   const [inv, setInv] = useState<any>(null);
@@ -155,7 +163,7 @@ export default function InvoiceView() {
     return () => clearTimeout(t);
   }, [params, inv, items.length, setParams]);
   // «PDF» from the sale screen (owner design 2026-12-04): /sales/:id?pdf=1 downloads the A4 invoice
-  usePdfParam(!!inv && items.length > 0, `فاتورة ${inv?.invoice_number ?? ""}.pdf`);
+  usePdfParam(!!inv && items.length > 0, `فاتورة ${inv?.invoice_number ?? ""}.pdf`, "invoice-a4");
   // came back from the customer's page with a mobile saved (owner 2026-11-19): point at the WhatsApp button
   const loc = useLocation();
   const [waHi, setWaHi] = useState(false);
@@ -193,13 +201,21 @@ export default function InvoiceView() {
     });
   };
 
+  const downloadPdf = async () => {
+    const el = document.getElementById("invoice-a4");
+    if (!el) return;
+    try { await exportElementToPdf(el, { filename: `فاتورة ${inv.invoice_number}.pdf`, sessionId: "" }); }
+    catch (e: any) { toast.error(e?.message ?? "تعذر إنشاء ملف PDF"); }
+  };
+
   return (
     <BranchLayout>
       <PageHeader title={`فاتورة ${inv.invoice_number}`}
         actions={
           <div className="flex gap-2 no-print flex-wrap items-center">
             {canEdit && <Button variant="outline" onClick={() => nav(`/branch/${id}/sales/${invoiceId}/edit`)} className="border-primary text-primary hover:bg-primary/10"><Pencil className="w-4 h-4 ml-1" /> التعديل على الفاتورة</Button>}
-            <Button className="btn-gradient" onClick={printThermalInvoice}><Printer className="w-4 h-4 ml-1" /> طباعة الفاتورة</Button>
+            <Button className="btn-gradient" onClick={() => printA4()} data-testid="print-a4"><Printer className="w-4 h-4 ml-1" /> طباعة A4</Button>
+            <Button variant="outline" onClick={printThermalInvoice} data-testid="print-receipt"><Receipt className="w-4 h-4 ml-1" /> طباعة إيصال 80 مم</Button>
             {inv.status === "active" && (
               <WhatsAppSendButton phone={inv.contacts?.phone} contactId={inv.contact_id} canSavePhone={canInBranch("customers.update", inv.branch_id)} buildText={whatsappText}
                 highlight={waHi} pdf={{ tenantId, kind: "sale", docId: inv.id, element: () => document.getElementById("invoice-print-area") }}
@@ -214,315 +230,98 @@ export default function InvoiceView() {
                 <X className="w-4 h-4 ml-1" /> إلغاء الفاتورة
               </Button></PermGate>
             )}
-            <Button variant="ghost" size="icon" onClick={printThermalInvoice} title="تحميل PDF"><FileDown className="w-4 h-4" /></Button>
+            <Button variant="ghost" size="icon" onClick={downloadPdf} title="تحميل PDF" aria-label="تحميل PDF"><FileDown className="w-4 h-4" /></Button>
           </div>
         }
       />
 
-      <div className="print-area max-w-3xl mx-auto card-elevated p-8 bg-card relative overflow-hidden">
-        {/* Payment status ribbon — real-time */}
-        {inv.status === "active" && (() => {
-          const total = Number(inv.total ?? 0);
-          const paidFromInvoicePayments = payments.reduce((s, p) => s + Number(p.amount ?? 0), 0);
-          const paidFromPlan = plan ? Number(plan.paid_amount ?? 0) : 0;
-          const paidNow = Math.max(paidFromInvoicePayments, paidFromPlan);
-          const state = computePayState(total, paidNow);
-          const barColor =
-            state === "paid" ? "bg-success" : state === "partial" ? "bg-warning" : "bg-muted-foreground/30";
-          const remaining = Math.max(total - paidNow, 0);
-          const stateStyles =
-            state === "paid"
-              ? "bg-success/10 border-success/40 text-success"
-              : state === "partial"
-              ? "bg-warning/10 border-warning/40 text-warning"
-              : "bg-muted border-border text-muted-foreground";
-          const StateIcon = state === "paid" ? CheckCircle2 : state === "partial" ? Clock : CircleDashed;
-          const stateLabel = state === "paid" ? "مدفوعة بالكامل" : state === "partial" ? "دفع جزئي" : "غير مدفوعة";
-          return (
-            <>
-              <div className={`absolute top-0 right-0 bottom-0 w-2 ${barColor} no-print`} aria-hidden />
-              <div className={`no-print mb-5 rounded-2xl border-2 ${stateStyles} px-4 py-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-2`}>
-                <div className="flex items-center gap-2">
-                  <StateIcon className="w-5 h-5" />
-                  <span className="text-base font-extrabold">{stateLabel}</span>
+      {(() => {
+        // «شكل الفاتورة والطباعة» (owner 2026-12-05): the invoice on the screen IS the A4 paper (printed / PDF the same);
+        // what only the screen needs — the paid / remaining strip, paying the rest, the cancelled banner — sits around it
+        const total = Number(inv.total ?? 0);
+        const ownPaid = payments.reduce((s, p) => s + Number(p.amount ?? 0), 0);
+        const useLedger = !!ledger && ledger.state !== "before_ledger" && ledger.state !== "cancelled";
+        const paidNow = useLedger ? ledger!.paid : Math.max(ownPaid, plan ? Number(plan.paid_amount ?? 0) : 0);
+        const remaining = useLedger ? Math.max(ledger!.remaining, 0) : Math.max(total - paidNow, 0);
+        const state = computePayState(total, paidNow);
+        const cancelled = inv.status === "cancelled";
+        const status = cancelled ? { text: "ملغاة", tone: "bad" as const }
+          : state === "paid" ? { text: "مدفوعة بالكامل", tone: "ok" as const }
+          : state === "partial" ? { text: "دفع جزئي", tone: "warn" as const } : { text: "آجل", tone: "muted" as const };
+        const StateIcon = state === "paid" ? CheckCircle2 : state === "partial" ? Clock : CircleDashed;
+        const stripTone = state === "paid" ? "bg-success/10 border-success/40 text-success"
+          : state === "partial" ? "bg-warning/10 border-warning/40 text-warning" : "bg-muted border-border text-muted-foreground";
+        return (
+          <>
+            {!cancelled && total > 0 && (
+              <div className={`no-print max-w-[210mm] mx-auto mb-3 rounded-xl border ${stripTone} px-4 py-2.5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2`} data-testid="invoice-pay-strip">
+                <div className="flex items-center gap-2"><StateIcon className="w-5 h-5" /><span className="font-extrabold">{status.text}</span></div>
+                <span className="text-sm text-muted-foreground">المدفوع: <b className="text-success tabular-nums" dir="ltr">{formatEGP(paidNow)}</b></span>
+                {remaining > 0.01 && <span className="text-sm text-muted-foreground">المتبقي: <b className="text-warning tabular-nums" dir="ltr">{formatEGP(remaining)}</b></span>}
+                {inv.contact_id && <a href={`/branch/${id}/customers/${inv.contact_id}`} className="text-sm text-primary hover:underline">ملف العميل</a>}
+                <span className="text-xs text-muted-foreground">تاريخ الإدخال: {formatDateTime(inv.created_at)}</span>
+                {remaining > 0.01 && (inv.contact_id || plan?.id) && (
+                  <Button size="sm" onClick={() => setPayOpen(true)} className="btn-gradient"><Wallet className="w-4 h-4 ml-1" /> سداد المتبقي</Button>
+                )}
+              </div>
+            )}
+            {cancelled && (
+              <div className="no-print max-w-[210mm] mx-auto mb-3 p-3 bg-destructive/15 border border-destructive/30 rounded-lg text-destructive">
+                <div className="font-bold text-center">❌ فاتورة ملغاة — السبب: {inv.cancel_reason}</div>
+                <div className="mt-2 flex justify-center print:hidden">
+                  <RestoreCancelledButton kind="invoice" onDone={() => window.location.reload()}
+                    doc={{ id: inv.id, number: inv.invoice_number, refund_method: inv.refund_method, refund_amount: Number(inv.refund_amount ?? 0),
+                           total_paid_before_cancel: Number(inv.total_paid_before_cancel ?? 0), contact_id: inv.contact_id }} />
                 </div>
-                {state !== "unpaid" && total > 0 && (
-                  <div className="flex items-center gap-4 text-sm">
-                    <span className="text-muted-foreground">
-                      المدفوع: <span className="text-success font-extrabold tabular-nums" dir="ltr">{formatEGP(paidNow)}</span>
-                    </span>
-                    {state !== "paid" && (
-                      <span className="text-muted-foreground">
-                        المتبقي: <span className="text-warning font-extrabold tabular-nums" dir="ltr">{formatEGP(remaining)}</span>
-                      </span>
-                    )}
-                    <span className="text-muted-foreground">
-                      الإجمالي: <span className="text-foreground font-extrabold tabular-nums" dir="ltr">{formatEGP(total)}</span>
-                    </span>
+                {(inv.refund_amount > 0) && (
+                  <div className="text-xs text-center mt-1">
+                    تم رد {formatEGP(inv.refund_amount)} عن طريق {inv.refund_method === "cash" ? "النقد" : "رصيد العميل"}
+                    {inv.cancelled_at ? ` — ${formatDateTime(inv.cancelled_at)}` : ""}
                   </div>
                 )}
               </div>
-            </>
-          );
-        })()}
-        {/* Header: Seller info */}
-        <div className="flex items-start justify-between mb-6 pb-4 border-b-2 border-border">
-          <div className="text-right">
-            <div className="text-xs text-muted-foreground mb-1">الجهة البائعة</div>
-            <h2 className="text-2xl font-extrabold gradient-text">🏢 {tenant?.name ?? branch?.name}</h2>
-            <p className="text-sm font-semibold mt-1">📍 فرع: {branch?.name}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{branch?.address ?? ""} {branch?.phone && `| ☎ ${branch.phone}`}</p>
-          </div>
-          <div className="text-left bg-primary/10 border border-primary/30 rounded-lg p-3">
-            <div className="text-xs text-muted-foreground">رقم الفاتورة</div>
-            <div className="font-mono font-extrabold text-primary text-lg">{inv.invoice_number}</div>
-            <div className="text-xs text-muted-foreground mt-2">تاريخ الفاتورة</div>
-            <div className="text-sm font-bold"><EditableInvoiceDate table="invoices" recordId={inv.id} value={inv.invoice_date} fallback={inv.created_at} readOnly onSaved={(d) => setInv({ ...inv, invoice_date: d })} /></div>
-            <div className="text-[10px] text-muted-foreground mt-1.5">تاريخ الإدخال: {formatDateTime(inv.created_at)}</div>
-          </div>
-        </div>
-
-        {/* Buyer + Cashier */}
-        <div className="grid grid-cols-2 gap-4 mb-6">
-          <div className="bg-surface-2 rounded-lg p-3 border border-border">
-            <div className="text-xs text-muted-foreground mb-1">👤 الجهة المشترية (العميل)</div>
-            {inv.contact_id ? (
-              <a href={`/branch/${id}/customers/${inv.contact_id}`} className="font-bold text-primary hover:underline">
-                {inv.contacts?.name ?? "عميل"}
-              </a>
-            ) : (
-              <div className="font-bold">عميل نقدي</div>
             )}
-            {inv.contacts?.phone && <div className="text-xs text-muted-foreground">☎ {inv.contacts.phone}</div>}
-            {inv.contacts?.address && <div className="text-xs text-muted-foreground">📍 {inv.contacts.address}</div>}
-          </div>
-          <div className="bg-surface-2 rounded-lg p-3 border border-border">
-            <div className="text-xs text-muted-foreground mb-1">🧾 أمين الصندوق المسؤول</div>
-            <div className="font-bold">{cashierName ?? "—"}</div>
-            <div className="text-xs text-muted-foreground mt-1">طريقة الدفع: {inv.payment_method === "cash" ? "نقدي" : inv.payment_method}</div>
-          </div>
-        </div>
-
-        {/* Items */}
-        <PermTable className="w-full text-sm mb-6 border border-border">
-          <colgroup>
-            <col className="w-10" />
-            <col />
-            <col className="w-20" />
-            <col className="w-28" />
-            <col className="w-24" />
-            <col className="w-28" />
-          </colgroup>
-          <thead>
-            <tr className="bg-surface-2 border-b-2 border-border">
-              <th className="text-right p-2">#</th>
-              <th className="text-right p-2">المنتج</th>
-              <th className="text-center p-2">الكمية</th>
-              <th className="text-center p-2">سعر الوحدة</th>
-              <th className="text-center p-2">خصم</th>
-              <th className="text-left p-2">الإجمالي</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((it, idx) => (
-              <tr key={it.id} className="border-b border-border">
-                <td className="p-2 text-muted-foreground">{idx + 1}</td>
-                <td className="p-2 font-medium align-middle">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span
-                      dir="auto"
-                      className="leading-relaxed whitespace-normal [overflow-wrap:normal] [word-break:normal] [unicode-bidi:plaintext]"
-                    >
-                      {it.product_name}
-                    </span>
-                    {it.color && <ColorChip name={it.color} />}
-                  </div>
-                  <VariantLine attrs={{ ...(it as any), color: null }} className="block mt-0.5" />
-                  {(it as any)._sku && <div className="text-[11px] text-muted-foreground mt-0.5">كود: <span className="font-mono">{(it as any)._sku}</span></div>}
-                </td>
-
-                <td className="text-center p-2">{it.quantity}{(it as any)._pack && <div className="text-[11px] text-muted-foreground whitespace-nowrap">{(it as any)._pack}</div>}</td>
-                <td className="text-center p-2">{formatEGP(it.selling_price)}</td>
-                <td className="text-center p-2 text-destructive">{Number(it.line_discount) > 0 ? `- ${formatEGP(it.line_discount)}` : "—"}</td>
-                <td className="text-left p-2 font-bold">{formatEGP(it.total)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </PermTable>
-
-        {/* Totals */}
-        <div className="space-y-2 text-sm border-t-2 border-border pt-3">
-          <div className="flex justify-between"><span>الإجمالي قبل الخصم:</span><span className="font-bold">{formatEGP(inv.subtotal)}</span></div>
-          {Number(inv.discount_amount) > 0 && (
-            <>
-              <div className="flex justify-between text-destructive">
-                <span>خصم ({inv.discount_percent}%):</span>
-                <span className="font-bold">- {formatEGP(inv.discount_amount)}</span>
-              </div>
-              {inv.discount_reason && (
-                <div className="text-xs text-muted-foreground">سبب الخصم: {inv.discount_reason}</div>
-              )}
-            </>
-          )}
-          {Number((inv as any).vat_amount) > 0 && (
-            <div className="flex justify-between">
-              <span>ضريبة القيمة المضافة ({Number((inv as any).vat_rate)}%):</span>
-              <span className="font-bold">+ {formatEGP(Number((inv as any).vat_amount))}</span>
+            <div className="max-w-[210mm] mx-auto border border-border rounded-md shadow-sm mb-4 overflow-x-auto">
+              <InvoicePaperA4 id="invoice-a4" layout={layout} company={{ ...layoutCompany, name: layoutCompany.name || tenant?.name }}
+                title="فاتورة بيع" number={inv.invoice_number} day={inv.invoice_date} at={inv.created_at}
+                branchName={branch?.name} branchPhone={branch?.phone} branchAddress={branch?.address}
+                cashier={cashierName} partyName={inv.contacts?.name ?? null} partyPhone={inv.contacts?.phone ?? null}
+                status={status} notes={inv.notes}
+                items={items.map((it: any) => ({ name: it.product_name, variant: variantParts(it).map((x) => x.value).join(" • ") || null, code: it._sku ?? null, pack: it._pack || null, qty: Number(it.quantity),
+                  unit_price: Number(it.selling_price ?? 0), discount: Number(it.line_discount ?? 0), total: Number(it.total ?? 0) }))}
+                subtotal={Number(inv.subtotal ?? 0)} discount={Number(inv.discount_amount ?? 0)}
+                vatAmount={Number((inv as any).vat_amount ?? 0)} vatRate={Number((inv as any).vat_rate ?? 0)}
+                total={total} paid={cancelled ? null : paidNow} remaining={cancelled ? null : remaining}
+                payments={payments.map((p) => ({ label: methodName(p.payment_method), amount: Number(p.amount ?? 0) }))}
+                previousBalance={liveBal ? liveBal.prev : null} currentBalance={liveBal ? liveBal.curr : null}
+                qr={etaQr} />
             </div>
-          )}
-          <div className="flex justify-between text-lg pt-2 border-t border-border">
-            <span className="font-bold">الإجمالي النهائي المستحق:</span>
-            <span className="text-primary font-extrabold">{formatEGP(inv.total)}</span>
-          </div>
-        </div>
-
-        {/* the account's ONE balance before / after this invoice (owner PDF 2.3) */}
-        {inv.contact_id && liveBal && (
-          <div className="mt-4 p-3 rounded-lg border border-border bg-surface-2/40">
-            <div className="font-bold text-sm mb-2">📒 حساب العميل</div>
-            <CurrentBalance net={liveBal.curr} before={liveBal.prev} scope={accountNet?.scope} testId="doc-balance" />
-          </div>
-        )}
-
-
-        {/* Payments breakdown */}
-        {payments.length > 0 && (
-          <div className="mt-4 p-3 rounded-lg bg-surface-2 border border-border">
-            <div className="font-bold mb-2">تفاصيل الدفع:</div>
-            <div className="space-y-1 text-sm">
-              {payments.map((p) => {
-                const label = ({ cash: "نقدي", visa: "فيزا", vodafone_cash: "فودافون كاش", instapay: "انستاباي", bank_transfer: "تحويل بنكي" } as any)[p.payment_method] ?? p.payment_method;
-                return (
-                  <div key={p.id} className="flex justify-between flex-wrap gap-2 pb-1 border-b border-dashed border-border/50">
-                    <div>
-                      <span className="font-semibold">{label}:</span> {formatEGP(p.amount)}
-                      {p.received_by_name && <span className="text-xs text-muted-foreground"> — استلمها: {p.received_by_name}</span>}
-                    </div>
-                    {(p.reference_number || p.transfer_to_account) && (
-                      <div className="text-xs text-muted-foreground" dir="ltr">
-                        {p.transfer_to_account && `إلى: ${p.transfer_to_account} `}
-                        {p.reference_number && `مرجع: #${p.reference_number}`}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Payment summary: total / paid / remaining + installments schedule */}
-        {(() => {
-          const totalDue = Number(inv.total ?? 0);
-          // المدفوع والمتبقي من الدفتر الموحد: دفعات الفاتورة + التحصيلات العامة والإيداعات (الأقدم أولاً،
-          // من أي فرع) + رصيد المرتجعات. لو الفاتورة قبل 2026 (أرشيف) أو الدفتر مش متاح: دفعات الفاتورة نفسها.
-          const ownPaid = payments.reduce((s, p) => s + Number(p.amount ?? 0), 0);
-          const useLedger = !!ledger && ledger.state !== "before_ledger" && ledger.state !== "cancelled";
-          const paidNow = useLedger ? ledger!.paid : Math.max(ownPaid, plan ? Number(plan.paid_amount ?? 0) : 0);
-          const remaining = useLedger ? Math.max(ledger!.remaining, 0) : Math.max(totalDue - paidNow, 0);
-          if (totalDue <= 0) return null;
-          return (
-            <div className="mt-4 p-4 rounded-lg border-2 border-primary/30 bg-primary/5">
-              <div className="font-bold mb-3 text-primary">💳 ملخص الدفع</div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center text-sm mb-3">
-                <div className="bg-card rounded p-2 border border-border">
-                  <div className="text-xs text-muted-foreground">إجمالي الفاتورة</div>
-                  <div className="font-extrabold text-lg">{formatEGP(totalDue)}</div>
-                </div>
-                <div className="bg-card rounded p-2 border border-success/40">
-                  <div className="text-xs text-muted-foreground">المدفوع الآن</div>
-                  <div className="font-extrabold text-lg text-success">{formatEGP(paidNow)}</div>
-                </div>
-                <div className="bg-card rounded p-2 border border-warning/40">
-                  <div className="text-xs text-muted-foreground">المتبقي (آجل)</div>
-                  <div className="font-extrabold text-lg text-warning">{formatEGP(remaining)}</div>
-                </div>
-              </div>
-              {remaining > 0.01 && inv.status !== "cancelled" && (
-                <div className="no-print mb-3">
-                  <Button onClick={() => setPayOpen(true)} className="btn-gradient w-full">
-                    <Wallet className="w-4 h-4 ml-2" /> سداد المتبقي على هذه الفاتورة ({formatEGP(remaining)})
-                  </Button>
-                </div>
-              )}
-              {installments.length > 0 && (
-                <div>
-                  <div className="text-sm font-bold mb-2">
-                    📅 جدول الأقساط — {installments.length} قسط على مدار{" "}
-                    {(() => {
-                      const first = new Date(installments[0].due_date);
-                      const last = new Date(installments[installments.length - 1].due_date);
-                      const months = Math.max(1, Math.round((last.getTime() - first.getTime()) / (1000 * 60 * 60 * 24 * 30)) + 1);
-                      return `${months} شهر`;
-                    })()}
-                  </div>
-                  <PermTable className="w-full text-xs border border-border">
-                    <thead>
-                      <tr className="bg-surface-2">
-                        <th className="p-2 text-right">#</th>
-                        <th className="p-2 text-right">تاريخ الاستحقاق</th>
-                        <th className="p-2 text-center">المبلغ</th>
-                        <th className="p-2 text-center">المسدد</th>
-                        <th className="p-2 text-left">الحالة</th>
+            {installments.length > 0 && (
+              <div className="no-print max-w-[210mm] mx-auto card-elevated p-4 mb-4">
+                <div className="text-sm font-bold mb-2">📅 جدول الأقساط — {installments.length} قسط</div>
+                <PermTable className="w-full text-xs border border-border">
+                  <thead>
+                    <tr className="bg-surface-2">
+                      <th className="p-2">#</th><th className="p-2">تاريخ الاستحقاق</th><th className="p-2">المبلغ</th><th className="p-2">المسدد</th><th className="p-2">الحالة</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {installments.map((ins) => (
+                      <tr key={ins.id} className="border-t border-border">
+                        <td className="p-2 font-mono">{ins.installment_number}</td>
+                        <td className="p-2">{formatDateTime(ins.due_date).split(" ")[0]}</td>
+                        <td className="p-2 font-bold">{formatEGP(ins.amount)}</td>
+                        <td className="p-2">{formatEGP(ins.paid_amount ?? 0)}</td>
+                        <td className="p-2">{ins.status === "paid" ? "مدفوع" : ins.status === "partial" ? "جزئي" : ins.status === "cancelled" ? "ملغي" : "مستحق"}</td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {installments.map((ins) => {
-                        const st = ins.status === "paid" ? { label: "مدفوع", cls: "text-success" }
-                          : ins.status === "partial" ? { label: "جزئي", cls: "text-warning" }
-                          : ins.status === "cancelled" ? { label: "ملغي", cls: "text-muted-foreground line-through" }
-                          : { label: "مستحق", cls: "text-muted-foreground" };
-                        return (
-                          <tr key={ins.id} className="border-t border-border">
-                            <td className="p-2 font-mono">{ins.installment_number}</td>
-                            <td className="p-2">{formatDateTime(ins.due_date).split(" ")[0]}</td>
-                            <td className="p-2 text-center font-bold">{formatEGP(ins.amount)}</td>
-                            <td className="p-2 text-center">{formatEGP(ins.paid_amount ?? 0)}</td>
-                            <td className={`p-2 text-left font-semibold ${st.cls}`}>{st.label}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </PermTable>
-                </div>
-              )}
-              {installments.length === 0 && remaining > 0 && (
-                <div className="text-xs text-muted-foreground text-center">
-                  المبلغ المتبقي مسجل كآجل بدون جدول أقساط محدد.
-                </div>
-              )}
-            </div>
-          );
-        })()}
-
-
-
-        {inv.status === "cancelled" && (
-          <div className="mt-4 p-3 bg-destructive/15 border border-destructive/30 rounded-lg text-destructive">
-            <div className="font-bold text-center">❌ فاتورة ملغاة — السبب: {inv.cancel_reason}</div>
-            <div className="mt-2 flex justify-center print:hidden">
-              <RestoreCancelledButton kind="invoice" onDone={() => window.location.reload()}
-                doc={{ id: inv.id, number: inv.invoice_number, refund_method: inv.refund_method, refund_amount: Number(inv.refund_amount ?? 0),
-                       total_paid_before_cancel: Number(inv.total_paid_before_cancel ?? 0), contact_id: inv.contact_id }} />
-            </div>
-            {(inv.refund_amount > 0) && (
-              <div className="text-xs text-center mt-1">
-                تم رد {formatEGP(inv.refund_amount)} عن طريق {inv.refund_method === "cash" ? "النقد" : "رصيد العميل"}
-                {inv.cancelled_at ? ` — ${formatDateTime(inv.cancelled_at)}` : ""}
+                    ))}
+                  </tbody>
+                </PermTable>
               </div>
             )}
-          </div>
-        )}
-
-        <div className="mt-8 pt-4 border-t border-dashed border-border text-xs text-muted-foreground text-center">
-          <div>تم إصدار هذه الفاتورة إلكترونياً بواسطة:</div>
-          <div className="mt-1 font-bold text-foreground text-sm">✍️ {cashierName ?? "—"}</div>
-          <div className="mt-1">بتاريخ {formatDateTime(inv.invoice_date ?? inv.created_at)}</div>
-          
-        </div>
-
-        <div className="text-center mt-6 text-sm text-muted-foreground">شكراً لتعاملكم معنا 🙏</div>
-      </div>
+          </>
+        );
+      })()}
 
       <div className="card-elevated p-4 print:hidden">
         <DocumentMoneyMovements docId={inv.id} docRecordType="invoice" canEdit={inv.status !== "cancelled"} onChanged={() => window.location.reload()} />
@@ -543,6 +342,7 @@ export default function InvoiceView() {
         dueDate={inv.due_date}
         cashier={cashierName}
         partyName={inv.contacts?.name ?? (inv.contact_id ? null : "عميل نقدي")}
+        partyPhone={inv.contacts?.phone ?? null}
         notes={inv.notes}
         items={items.map((it: any) => ({
           name: it.product_name,
@@ -560,7 +360,7 @@ export default function InvoiceView() {
         paid={ledger && ledger.state !== "before_ledger" && ledger.state !== "cancelled" ? ledger.paid : Math.max(payments.reduce((s: number, p: any) => s + Number(p.amount ?? 0), 0), Number(plan?.paid_amount ?? 0))}
         previousBalance={liveBal ? liveBal.prev : null}
         currentBalance={liveBal ? liveBal.curr : null}
-        paymentMethodLabel={inv.payment_method}
+        paymentMethodLabel={payments.length ? payments.map((p) => methodName(p.payment_method)).filter((v, i, a) => a.indexOf(v) === i).join(" + ") : methodName(inv.payment_method)}
       />
 
       <CancelInvoiceDialog

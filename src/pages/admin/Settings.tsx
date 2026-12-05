@@ -38,6 +38,7 @@ import { CompanyDevices } from "@/components/settings/CompanyDevices";
 import { BranchSchedulesTab } from "@/components/BranchSchedulesTab";
 import { ShiftSchedulesTab } from "@/components/ShiftSchedulesTab";
 import { invalidateReceiptSettings } from "@/components/ThermalReceiptPrint";
+import { InvoiceLayoutSettings } from "@/components/settings/InvoiceLayoutSettings";
 
 interface CompanySettings { name: string; address: string; phone: string; tax_number: string; logo_url: string }
 interface InvoiceSettings { footer_note: string; show_logo: boolean }
@@ -484,24 +485,10 @@ export default function Settings() {
           </div>
         </TabsContent>
 
-        <TabsContent value="invoice" className="mt-4">
+        <TabsContent value="invoice" className="mt-4 space-y-4">
+          <InvoiceLayoutSettings />
           <div className="card-elevated p-6 space-y-4 max-w-2xl mx-auto">
-            <div>
-              <Label>ملاحظة في تذييل الفاتورة</Label>
-              <Textarea rows={3} value={invoice.footer_note} onChange={(e) => setInvoice({ ...invoice, footer_note: e.target.value })} className="mt-1.5" placeholder="شكراً لتعاملكم معنا" />
-            </div>
-            <div className="text-xs text-muted-foreground p-3 rounded-lg bg-surface-2 border border-border">
-              💡 شعار الشركة يظهر تلقائياً في الفاتورة طالما يوجد رابط للشعار في تبويب «بيانات الشركة».
-            إذا كان الرابط فارغاً فيظهر اسم الشركة فقط.
-            </div>
-
-
-            <Button onClick={() => saveKey("invoice", invoice)} disabled={saving} className="gap-2">
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              حفظ
-            </Button>
-
-            <div className="pt-6 mt-2 border-t border-border space-y-3">
+            <div className="space-y-3">
               <div>
                 <h3 className="font-bold">ضريبة القيمة المضافة</h3>
                 <p className="text-xs text-muted-foreground">عند تفعيلها ستظهر كأوبشن في شاشة إصدار الفاتورة، وتقدر تعدّل النسبة من هنا.</p>

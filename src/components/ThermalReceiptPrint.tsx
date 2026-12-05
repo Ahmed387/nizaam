@@ -1,6 +1,7 @@
 import { netKind, netLabel } from "@/lib/netBalance";
 import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { footerLines, fontCss, layoutOf, shows, sizeScale, type InvoiceLayout, type PartKey } from "@/lib/invoiceLayout";
 
 export interface ThermalReceiptItem {
   /** the product's reference code (what staff search by) and its quantity in packs («2 كرتونة + 1 قطعة») — printed under the name */
@@ -53,6 +54,10 @@ export interface ThermalReceiptProps {
   itemsMode?: "default" | "transfer";
   /** 0326: the tax-system QR (data URL) once the receipt reached the system */
   etaQr?: string | null;
+  /** the customer's mobile — printed when «موبايل العميل» is on (شكل الفاتورة والطباعة) */
+  partyPhone?: string | null;
+  /** the settings screen's live preview passes its unsaved layout */
+  layout?: InvoiceLayout;
 }
 
 interface CompanyInfo {
@@ -73,7 +78,7 @@ interface VatSettings {
   rate?: number;
 }
 
-let cache: { company?: CompanyInfo; invoice?: InvoiceSettingsRow; vat?: VatSettings } | null = null;
+let cache: { company?: CompanyInfo; invoice?: InvoiceSettingsRow; vat?: VatSettings; layout?: unknown } | null = null;
 
 /** يمسح الكاش عشان أي تعديل في الإعدادات يظهر في الطباعة فورًا */
 export function invalidateReceiptSettings() {
@@ -87,13 +92,14 @@ export function useReceiptSettings() {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const { data: rows } = await supabase.from("settings").select("key, value").in("key", ["company", "invoice", "vat"]);
+      const { data: rows } = await supabase.from("settings").select("key, value").in("key", ["company", "invoice", "vat", "invoice_layout"]);
       if (!rows) return;
       const next: any = {};
       for (const r of rows) {
         if (r.key === "company") next.company = r.value;
         if (r.key === "invoice") next.invoice = r.value;
         if (r.key === "vat") next.vat = r.value;
+        if (r.key === "invoice_layout") next.layout = r.value;
       }
       cache = next;
       if (alive) setData(next);
@@ -101,6 +107,12 @@ export function useReceiptSettings() {
     return () => { alive = false; };
   }, []);
   return data ?? {};
+}
+
+/** «شكل الفاتورة والطباعة»: the saved layout (both papers) + the company data, for every printed / shown document */
+export function useInvoiceLayout() {
+  const s = useReceiptSettings();
+  return { layout: layoutOf(s.layout, s.invoice), company: (s.company ?? {}) as CompanyInfo, ready: !!s.company || !!s.invoice || !!s.layout };
 }
 
 
@@ -143,7 +155,10 @@ export function ThermalReceiptPrint(props: ThermalReceiptProps) {
   const companyName = props.companyName || settingsCompanyName;
   const phone = company.phone || "";
   const address = company.address || "";
-  const footerNote = invoiceSettings.footer_note || "";
+  // «شكل الفاتورة والطباعة» (owner 2026-12-05): every part of the 80 mm receipt follows the saved layout
+  const L = props.layout ?? layoutOf(settings.layout, invoiceSettings);
+  const on = (part: PartKey, value?: unknown) => shows(L, "receipt", part, value);
+  const tax = company.tax_number || company.tax_id || "";
   const discount = Number(props.discount ?? 0);
   const remaining = Number(props.remaining ?? Math.max(props.total - (props.paid ?? 0), 0));
 
@@ -176,14 +191,15 @@ export function ThermalReceiptPrint(props: ThermalReceiptProps) {
     ...(typeof props.paid === "number" ? [{ label: "المدفوع", value: fmt2(props.paid) }] : []),
     ...(remaining > 0 && props.paymentType !== "credit" ? [{ label: "الباقى", value: fmt2(remaining) }] : []),
     ...(remaining > 0 && props.paymentType === "credit" ? [{ label: "الآجل", value: fmt2(remaining) }] : []),
-    ...(typeof props.previousBalance === "number" ? [{ label: "الرصيد السابق", value: netFmt(props.previousBalance), balance: true }] : []),
-    ...(typeof props.currentBalance === "number" ? [{ label: "الرصيد الحالى", value: netFmt(props.currentBalance), balance: true }] : []),
+    ...(on("balances") && typeof props.previousBalance === "number" ? [{ label: "الرصيد السابق", value: netFmt(props.previousBalance), balance: true }] : []),
+    ...(on("balances") && typeof props.currentBalance === "number" ? [{ label: "الرصيد الحالى", value: netFmt(props.currentBalance), balance: true }] : []),
   ];
 
   return (
-    <div id="invoice-print-area" className="thermal-print" dir="rtl" data-no-resize>
+    <div id="invoice-print-area" className="thermal-print" dir="rtl" data-no-resize
+      style={{ ["--rcpt-font" as any]: fontCss(L.receipt.font), ["--rs" as any]: sizeScale(L.receipt.size) }}>
       <div className="tr-header">
-        {company.logo_url && invoiceSettings.show_logo !== false ? (
+        {on("logo", company.logo_url) ? (
           <img
             src={company.logo_url}
             alt=""
@@ -192,7 +208,7 @@ export function ThermalReceiptPrint(props: ThermalReceiptProps) {
             onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
           />
         ) : null}
-        {companyName && (() => {
+        {on("company_name", companyName) && (() => {
           const n = splitCompanyName(companyName);
           return (
             <div className="tr-company-bar">
@@ -202,9 +218,7 @@ export function ThermalReceiptPrint(props: ThermalReceiptProps) {
           );
         })()}
         <div className="tr-title">{title}</div>
-        {(company.tax_number || company.tax_id) && (
-          <div className="tr-tax">رقم ضريبى {company.tax_number || company.tax_id}</div>
-        )}
+        {on("tax_number", tax) && <div className="tr-tax">رقم ضريبى {tax}</div>}
       </div>
 
       <table className="tr-meta-grid" dir="ltr">
@@ -222,8 +236,8 @@ export function ThermalReceiptPrint(props: ThermalReceiptProps) {
             }</th>
           </tr>
           <tr>
-            <td className="tr-meta-value">{fmtTime(props.createdAt)}</td>
-            <th>الوقت</th>
+            <td className="tr-meta-value">{on("time") ? fmtTime(props.createdAt) : ""}</td>
+            <th>{on("time") ? "الوقت" : ""}</th>
             <td className="tr-meta-gap" />
             <td className="tr-meta-value">{
               props.kind === "quote" || isTransfer ? "—" : paymentLabel(props.paymentType)
@@ -240,8 +254,8 @@ export function ThermalReceiptPrint(props: ThermalReceiptProps) {
               <td className="tr-meta-value">{props.dueDate ? fmtDate(props.dueDate) : fmtDate(props.createdAt)}</td>
               <th>{props.kind === "quote" ? "صالح حتى" : "تستحق"}</th>
               <td className="tr-meta-gap" />
-              <td className="tr-meta-value">{props.cashier || "—"}</td>
-              <th>{cashierLabel}</th>
+              <td className="tr-meta-value">{on("cashier") ? props.cashier || "—" : ""}</td>
+              <th>{on("cashier") ? cashierLabel : ""}</th>
             </tr>
           )}
           {isTransfer && (
@@ -271,16 +285,16 @@ export function ThermalReceiptPrint(props: ThermalReceiptProps) {
               <th>{props.originalRefLabel ?? "المرجع"}</th>
             </tr>
           )}
-          {props.partyName && !isTransfer && (
+          {props.partyName && !isTransfer && on("customer") && (
             <tr>
-              <td />
-              <th />
+              <td className="tr-meta-value" dir="ltr">{on("customer_phone", props.partyPhone) ? props.partyPhone : ""}</td>
+              <th>{on("customer_phone", props.partyPhone) ? "موبايل" : ""}</th>
               <td className="tr-meta-gap" />
               <td className="tr-meta-value">{props.partyName}</td>
               <th>{partyLabel}</th>
             </tr>
           )}
-          {(props.notes || props.reason) && (
+          {((props.notes && on("notes")) || props.reason) && (
             <tr className="tr-notes-row">
               <td colSpan={4} className="tr-notes-value">{props.notes || props.reason}</td>
               <th>{props.reason && !props.notes ? "السبب" : "ملاحظات"}</th>
@@ -308,7 +322,7 @@ export function ThermalReceiptPrint(props: ThermalReceiptProps) {
               <tr key={i}>
                 <td className="tr-num">{it.received ?? "—"}</td>
                 <td className="tr-num">{it.qty}</td>
-                <td className="tr-name">{it.name}{(it.code || it.pack) && <div style={{ fontSize: "0.85em", opacity: 0.85 }}>{[it.code ? `كود: ${it.code}` : "", it.pack || ""].filter(Boolean).join(" — ")}</div>}</td>
+                <td className="tr-name">{it.name}{((on("item_code") && it.code) || (on("item_pack") && it.pack)) && <div style={{ fontSize: "0.85em", opacity: 0.85 }}>{[on("item_code") && it.code ? `كود: ${it.code}` : "", on("item_pack") && it.pack ? it.pack : ""].filter(Boolean).join(" — ")}</div>}</td>
               </tr>
             ))}
           </tbody>
@@ -335,7 +349,7 @@ export function ThermalReceiptPrint(props: ThermalReceiptProps) {
                 <td className="tr-num">{fmt2(it.total)}</td>
                 <td className="tr-num">{fmt2(it.unit_price)}</td>
                 <td className="tr-num">{it.qty}</td>
-                <td className="tr-name">{it.name}{(it.code || it.pack) && <div style={{ fontSize: "0.85em", opacity: 0.85 }}>{[it.code ? `كود: ${it.code}` : "", it.pack || ""].filter(Boolean).join(" — ")}</div>}</td>
+                <td className="tr-name">{it.name}{((on("item_code") && it.code) || (on("item_pack") && it.pack)) && <div style={{ fontSize: "0.85em", opacity: 0.85 }}>{[on("item_code") && it.code ? `كود: ${it.code}` : "", on("item_pack") && it.pack ? it.pack : ""].filter(Boolean).join(" — ")}</div>}</td>
               </tr>
             ))}
           </tbody>
@@ -353,21 +367,20 @@ export function ThermalReceiptPrint(props: ThermalReceiptProps) {
         </tbody>
       </table>
 
-      {props.paymentMethodLabel && (
+      {props.paymentMethodLabel && on("payments") && (
         <div className="tr-pay-method">طريقة الدفع: {props.paymentMethodLabel}</div>
       )}
 
-      {props.etaQr && (
+      {on("qr", props.etaQr) && (
         <div className="tr-eta-qr" style={{ textAlign: "center", margin: "4px 0" }}>
           <img src={props.etaQr} alt="رمز الإيصال الإلكتروني" style={{ width: "28mm", height: "28mm", display: "inline-block" }} />
           <div style={{ fontSize: "8pt" }}>إيصال إلكتروني — منظومة الضرائب المصرية</div>
         </div>
       )}
       <div className="tr-footer">
-        <div className="tr-thanks">شكراً لزيارتكم</div>
-        {phone && <div className="tr-phone">ت: {phone}</div>}
-        {address && <div>{address}</div>}
-        {footerNote && <div>{footerNote}</div>}
+        {footerLines(L, "receipt").map((f, i) => <div key={f.key} className={i === 0 && f.key === "thanks" ? "tr-thanks" : undefined}>{f.text}</div>)}
+        {on("phone", phone) && <div className="tr-phone">ت: {phone}</div>}
+        {on("address", address) && <div>{address}</div>}
       </div>
     </div>
   );
@@ -393,13 +406,13 @@ export function splitCompanyName(name: string): { main: string; latin: string | 
 }
 
 /** The 80mm receipt's print rules — the same for the printer (iframe below) and the WhatsApp PDF (src/lib/docPdfLink.ts). */
-export const THERMAL_RECEIPT_CSS = `
+const THERMAL_RECEIPT_CSS_BASE = `
   #invoice-print-area {
     display: block !important; position: static !important;
     width: 72.1mm !important; max-width: 72.1mm !important; min-width: 72.1mm !important;
     margin: 0 auto !important; padding: 0 !important;
     box-sizing: border-box !important;
-    font-family: "Vazir","Vazirmatn",Arial,Tahoma,sans-serif !important;
+    font-family: var(--rcpt-font, "Vazir","Vazirmatn",Arial,Tahoma,sans-serif) !important;
     direction: rtl !important;
     font-size: 11pt !important; line-height: 1.35 !important;
     color: #000 !important; background: #fff !important;
@@ -431,6 +444,9 @@ export const THERMAL_RECEIPT_CSS = `
   /* Make sure nothing inherits visibility:hidden from the host @media print rules */
   #invoice-print-area, #invoice-print-area * { visibility: visible !important; }
 `;
+
+/** every font size of the receipt grows / shrinks with «حجم الخط» (--rs, شكل الفاتورة والطباعة) */
+export const THERMAL_RECEIPT_CSS = THERMAL_RECEIPT_CSS_BASE.replace(/font-size: ([0-9.]+)pt/g, "font-size: calc($1pt * var(--rs, 1))");
 
 export function printThermalInvoice() {
   const source = document.getElementById("invoice-print-area");
