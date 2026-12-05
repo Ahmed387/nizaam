@@ -69,6 +69,8 @@ import { openDocs, OPEN_DOCS_MAX } from "@/lib/openDocs";
 import { printDocuments } from "@/lib/bulkPrint";
 import { exportToExcel } from "@/lib/export";
 import { Eye, Layers, Printer, Pencil, Tags, ExternalLink, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { MovementTimeButton } from "@/components/treasury/MovementTimeButton";
+import { cairoNowTime, moveTimeProblem, moveTimeText } from "@/lib/movementTime";
 import { VoucherDialog } from "@/components/VoucherDialog";
 import { BranchRequestButton } from "@/components/branchRequests/BranchRequestDialog";
 import type { BranchRequest } from "@/lib/branchRequests";
@@ -179,7 +181,7 @@ export default function Treasury() {
   const [openTransfer, setOpenTransfer] = useState(false);
   const [openReject, setOpenReject] = useState<any | null>(null);
   const [rejectReason, setRejectReason] = useState("");
-  const [tForm, setTForm] = useState({ to: "", amount: "", reason: "", date: cairoTodayDay() });
+  const [tForm, setTForm] = useState({ to: "", amount: "", reason: "", date: cairoTodayDay(), time: "" });
   // 0140: receive part / all of a money transfer (the rest goes back to the sender)
   const [receiveRow, setReceiveRow] = useState<any | null>(null);
   const [receiveAmount, setReceiveAmount] = useState("");
@@ -385,7 +387,7 @@ export default function Treasury() {
     const tq = applyFilters(supabase.from("treasury").select("*", { count: "exact" }), true);
     const offset = (page - 1) * PAGE_SIZE;
     const [tr, tt, wb, br] = await Promise.all([
-      tq.order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + PAGE_SIZE - 1),
+      tq.order("moved_at", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + PAGE_SIZE - 1),
       fetchAllRows<any>(() => supabase.from("treasury_transfers").select("*, from_branch:branches!from_branch_id(name), to_branch:branches!to_branch_id(name)").or(`from_branch_id.eq.${branchId},to_branch_id.eq.${branchId}`).order("created_at", { ascending: false }).order("id")).then((data) => ({ data, error: null })),
       supabase.rpc("get_branch_wallet_balances", { p_branch_id: branchId! }),
       supabase.from("branches").select("low_balance_threshold, tenant_id, name").eq("id", branchId!).maybeSingle(),
@@ -431,7 +433,7 @@ export default function Treasury() {
   const wholeSig = `${branchId}|${reversalView}|${fromDate}|${toDate}|${search}|${notesSearch}|${minAmount}|${maxAmount}|${tab}|${methodFilter}|${createdBy}|${categoryFilter}|${accSig}`;
   const whole = useWholeList<any>(wholeSig, async (signal) => {
     const all = await readAll<any>(() => applyFilters(supabase.from("treasury").select("*"), true, false)
-      .order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false }), signal);
+      .order("moved_at", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false }), signal);
     return enrichMovements(all, signal);
   }, { auto: needsWholeTill(colState) });
   const { result: listRes, adapter: listAdapter, state: colEff } = useListFilter({
@@ -466,7 +468,11 @@ export default function Treasury() {
       return toast.error(`رصيد وعاء ${PAYMENT_METHOD_LABELS[tPayment.method]} غير كافٍ — المتاح: ${formatEGP(available)}`);
     }
 
-    const { data: newTransferId, error } = await supabase.rpc("transfer_treasury_atomic", {
+    const tTime = isAdmin ? tForm.time : "";
+    const tp = moveTimeProblem(tForm.date || cairoTodayDay(), tTime, cairoTodayDay(), cairoNowTime());
+    if (tp) return toast.error(tp);
+    const { data: newTransferId, error } = await supabase.rpc((tTime ? "transfer_treasury_atomic_at" : "transfer_treasury_atomic") as any, {
+      ...(tTime ? { p_time: tTime } : {}),
       p_from_branch: branchId!,
       p_to_branch: tForm.to,
       p_amount: amt,
@@ -510,7 +516,7 @@ export default function Treasury() {
       ? `تم إرساله لصاحب الشركة يوافق — لا توجد أموال تم تحريكها حتى يوافق`
       : `تم تحويل ${formatEGP(amt)} لـ ${toBr?.name ?? "الفرع"}`);
     setOpenTransfer(false);
-    setTForm({ to: "", amount: "", reason: "", date: cairoTodayDay() });
+    setTForm({ to: "", amount: "", reason: "", date: cairoTodayDay(), time: "" });
     setTPayment(emptyPaymentValue("cash"));
     load();
   };
@@ -562,7 +568,7 @@ export default function Treasury() {
       if (req.from_branch_id !== branchId) return toast.error("هذا الطلب على فرع آخر");
       if (req.status !== "pending") return toast.info(`تم الرد على الطلب ${req.request_number} من قبل`);
       setFulfillReq(req);
-      setTForm({ to: req.to_branch_id, amount: String(Number(req.amount)), reason: `تنفيذ طلب ${req.request_number}${req.reason ? ` — ${req.reason}` : ""}`, date: cairoTodayDay() });
+      setTForm({ to: req.to_branch_id, amount: String(Number(req.amount)), reason: `تنفيذ طلب ${req.request_number}${req.reason ? ` — ${req.reason}` : ""}`, date: cairoTodayDay(), time: "" });
       setOpenTransfer(true);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -907,7 +913,12 @@ export default function Treasury() {
                 <span>{treasuryCategoryLabel(r.category)}{r.is_fee ? <span className="ml-1 text-warning text-xs">(عمولة)</span> : null}</span>
               )},
               { key: "payment_method", header: "طريقة الدفع", align: "center", width: "7rem", render: (r: any) => vesselWordOf(r.payment_method) },
-              { key: "transaction_date", header: "التاريخ", align: "center", width: "8rem", render: (r: any) => formatDate(r.transaction_date) },
+              { key: "transaction_date", header: "التاريخ", align: "center", width: "8rem", render: (r: any) => (
+                <div className="leading-tight whitespace-nowrap">
+                  <div>{formatDate(r.transaction_date)}</div>
+                  {r.moved_at && <div className="text-[11px] text-muted-foreground" data-testid="till-time">{moveTimeText(r.moved_at)}</div>}
+                </div>
+              )},
               { key: "status", header: "الحالة", align: "center", width: "6rem", render: (r: any) => r.voucher_status === "cancelled"
                 ? <span className="font-semibold text-destructive">سند ملغي</span> : <span>نشط</span> },
               { key: "source", header: "المصدر", align: "center", width: "10rem", render: (r: any) => (
@@ -940,6 +951,10 @@ export default function Treasury() {
                   {!reversalView && r.__voucher && va.canEdit(r.__voucher) && (
                     <Button variant="ghost" size="icon" className="h-8 w-8" title="تعديل السند"
                       onClick={async () => { const v = await fetchVoucher(r.__voucher.id); if (v) va.openEdit(v); }}><Pencil className="w-4 h-4" /></Button>
+                  )}
+                  {/* 0328: the owner moves the row to another hour of its own day */}
+                  {!reversalView && isOwner && r.category !== "إلغاء سند" && (
+                    <MovementTimeButton row={{ id: r.id, transaction_date: r.transaction_date, moved_at: r.moved_at, number: r.voucher_number ?? r.reference_number }} onDone={() => load()} />
                   )}
                   {!reversalView && r.__voucher && va.canCategory(r.__voucher) && (
                     <Button variant="ghost" size="icon" className="h-8 w-8" title="تغيير التصنيف" onClick={() => va.openCategory(r.__voucher)}><Tags className="w-4 h-4" /></Button>
@@ -1090,7 +1105,12 @@ export default function Treasury() {
               </select>
             </div>
             <div><Label>المبلغ *</Label><Input type="number" value={tForm.amount} onChange={(e) => setTForm({...tForm, amount: e.target.value})} className="mt-1.5" /></div>
-            {isAdmin && <div><Label>تاريخ التحويل</Label><Input type="date" value={tForm.date} max={cairoTodayDay()} onChange={(e) => setTForm({ ...tForm, date: e.target.value })} className="mt-1.5" /></div>}
+            {isAdmin && (
+              <div className="grid grid-cols-2 gap-2">
+                <div><Label>تاريخ التحويل</Label><Input type="date" value={tForm.date} max={cairoTodayDay()} onChange={(e) => setTForm({ ...tForm, date: e.target.value })} className="mt-1.5" /></div>
+                <div><Label>الساعة</Label><Input type="time" value={tForm.time} onChange={(e) => setTForm({ ...tForm, time: e.target.value })} className="mt-1.5" data-testid="transfer-time" /></div>
+              </div>
+            )}
             <div><Label>السبب</Label><Textarea value={tForm.reason} onChange={(e) => setTForm({...tForm, reason: e.target.value})} className="mt-1.5" rows={2} /></div>
             <PaymentMethodPicker amount={Number(tForm.amount) || 0} value={tPayment} onChange={setTPayment} label="طريقة التنفيذ" direction="both" />
             {tPayment.method !== "cash" && sameAccountTransfer(tPayment.transfer_from_account, tPayment.transfer_to_account) && (

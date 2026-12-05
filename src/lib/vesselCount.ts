@@ -16,6 +16,8 @@ export interface VesselCountRow {
   counted_by: string | null; counted_at: string; decided_by: string | null; voucher: string | null;
   /** 0327: «بدل VC…» / «عُدّلت إلى VC…» */
   replaces?: string | null; replaced_by?: string | null;
+  /** 0328: the counting moment (date + time) and what moved in the vessel before it since (≠ 0 → «راجع التسوية») */
+  at?: string | null; drift?: number | null;
 }
 export interface VesselCountBoard { mode: VesselCountMode; is_owner: boolean; can_count: boolean; vessels: BoardVessel[]; counts: VesselCountRow[] }
 
@@ -76,11 +78,12 @@ export async function fetchVesselCountBoard(branchId: string): Promise<VesselCou
   return data as VesselCountBoard;
 }
 export async function submitVesselCount(a: {
-  branchId: string; method: string; actual: number; note?: string; date?: string | null; treatment?: Treatment | null; employeeId?: string | null; reason?: string;
+  branchId: string; method: string; actual: number; note?: string; date?: string | null; time?: string | null; treatment?: Treatment | null; employeeId?: string | null; reason?: string;
 }) {
   const { data, error } = await rpc("submit_vessel_count", {
     p_branch: a.branchId, p_method: a.method, p_actual: a.actual, p_note: a.note?.trim() || null, p_date: a.date || null,
     p_treatment: a.treatment || null, p_employee: a.employeeId || null, p_reason: a.reason?.trim() || null,
+    ...(a.time ? { p_time: a.time } : {}),
   });
   if (error) throw error;
   return data as { id: string; number: string; status: VesselCountStatus; difference: number; voucher?: string };
@@ -92,18 +95,23 @@ export async function decideVesselCount(a: { id: string; approve: boolean; treat
   if (error) throw error;
   return data as { number: string; status: VesselCountStatus; voucher?: string };
 }
-/** 0327: what an edit compares with — the count's own «في النظام» (read when it was counted) */
-export interface VesselCountEditPreview { system_now: number; system_before: number; actual: number; difference: number; status: VesselCountStatus; from_allocation: boolean }
-export async function vesselCountEditPreview(id: string): Promise<VesselCountEditPreview> {
-  const { data, error } = await rpc("vessel_count_edit_preview", { p_id: id });
+/** 0327/0328: what an edit compares with — the same vessel and moment → the count's own «في النظام»; another vessel / day /
+ *  time → the vessel at that moment without the old count's own voucher */
+export interface VesselCountEditPreview { system_now: number; system_before: number; actual: number; difference: number; status: VesselCountStatus;
+  from_allocation: boolean; at?: string | null; new_at?: string | null; method?: string; label?: string; new_method?: string; new_label?: string }
+export interface CountMove { date?: string | null; time?: string | null; method?: string | null }
+export async function vesselCountEditPreview(id: string, move: CountMove = {}): Promise<VesselCountEditPreview> {
+  const { data, error } = await rpc("vessel_count_edit_preview", { p_id: id,
+    ...(move.date ? { p_date: move.date } : {}), ...(move.time ? { p_time: move.time } : {}), ...(move.method ? { p_method: move.method } : {}) });
   if (error) throw error;
   return { ...(data as any), system_now: Number((data as any).system_now), system_before: Number((data as any).system_before),
     actual: Number((data as any).actual), difference: Number((data as any).difference) };
 }
-/** 0327: edit — waiting: in place; applied: the old one cancelled on its day and a new one on the same day */
-export async function editVesselCount(a: { id: string; actual: number; reason: string; treatment?: Treatment | null; employeeId?: string | null; note?: string }) {
+/** 0327/0328: edit — waiting: in place; applied: the old one cancelled on its day and a new one (same or another vessel / day / time) */
+export async function editVesselCount(a: { id: string; actual: number; reason: string; treatment?: Treatment | null; employeeId?: string | null; note?: string } & CountMove) {
   const { data, error } = await rpc("edit_vessel_count", {
     p_id: a.id, p_actual: a.actual, p_reason: a.reason.trim(), p_treatment: a.treatment || null, p_employee: a.employeeId || null, p_note: a.note?.trim() || null,
+    ...(a.date ? { p_date: a.date } : {}), ...(a.time ? { p_time: a.time } : {}), ...(a.method ? { p_method: a.method } : {}),
   });
   if (error) throw error;
   return data as { number: string; status: VesselCountStatus; difference: number; voucher?: string; replaces?: string };
@@ -148,4 +156,50 @@ export async function fetchVesselCountMode(tenantId: string): Promise<VesselCoun
 export async function setVesselCountMode(mode: VesselCountMode) {
   const { error } = await rpc("set_vessel_count_mode", { p_mode: mode });
   if (error) throw error;
+}
+
+/** 0328: a vessel at a moment (the count / edit forms) */
+export async function vesselBalancePreview(branchId: string, method: string, date?: string | null, time?: string | null): Promise<number> {
+  const { data, error } = await rpc("vessel_balance_preview", { p_branch: branchId, p_method: method, p_date: date || null, p_time: time || null });
+  if (error) throw error;
+  return Number((data as any)?.balance ?? 0);
+}
+
+/** 0328: a moment as the Cairo day (YYYY-MM-DD) and time (HH:MM) */
+export function cairoDayTime(iso: string | null | undefined): { day: string; time: string } {
+  if (!iso) return { day: "", time: "" };
+  const d = new Date(iso);
+  const day = d.toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+  const time = d.toLocaleTimeString("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hour12: false });
+  return { day, time };
+}
+
+/** 0328: what the edit form changes in the count's place (null = nothing — the old «في النظام» stays) */
+export function countMoveOf(old: { method: string; at?: string | null; date: string }, next: { method: string; day: string; time: string }): CountMove | null {
+  const o = cairoDayTime(old.at);
+  const oldDay = o.day || old.date;
+  const sameMethod = next.method === old.method;
+  const sameDay = next.day === oldDay;
+  const sameTime = !next.time || next.time === o.time;
+  if (sameMethod && sameDay && sameTime) return null;
+  return { method: sameMethod ? null : next.method, date: next.day || null, time: next.time || null };
+}
+
+/** 0328: «قبل ← بعد» lines of the place (vessel / day / time) */
+export function moveDiffLines(old: { label: string; at?: string | null; date: string }, next: { label: string; day: string; time: string },
+  fmtDay: (d: string) => string): { label: string; before: string; after: string }[] {
+  const o = cairoDayTime(old.at);
+  const when = (day: string, time: string) => `${fmtDay(day)}${time ? ` — ${time}` : ""}`;
+  return [
+    { label: "الوعاء", before: old.label, after: next.label },
+    { label: "وقت العدّ", before: when(o.day || old.date, o.time), after: when(next.day, next.time || o.time) },
+  ].filter((l) => l.before !== l.after);
+}
+
+/** 0328: the count number of a vessel-count voucher (its reference is VC#####, its party «تسوية الوعاء»), else null */
+export function countNumberOfVoucher(v: { reference_number?: string | null; party_name?: string | null; transferred_to?: string | null; transferred_from?: string | null } | null | undefined): string | null {
+  const ref = (v?.reference_number ?? "").trim();
+  if (!/^VC\d{5,}$/.test(ref)) return null;
+  const marks = [v?.party_name, v?.transferred_to, v?.transferred_from].map((x) => (x ?? "").trim());
+  return marks.includes("تسوية الوعاء") ? ref : null;
 }

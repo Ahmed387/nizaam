@@ -14,6 +14,8 @@ import { cancelEffectLines, type CancelPreview } from "@/lib/voucherCancel";
 import { canEditDoc } from "@/lib/docEditAccess";
 import { choiceMode } from "@/lib/ownerChoice";
 import { submitDocumentEdit, submitMessage } from "@/lib/documentEdit";
+import { VesselCountEditByNumber } from "@/components/treasury/VesselCountEditDialog";
+import { countNumberOfVoucher } from "@/lib/vesselCount";
 
 /**
  * The voucher actions «تعديل / تغيير التصنيف / إلغاء» with their dialogs — ONE place for the receipt / payment tabs and
@@ -30,6 +32,8 @@ export function useVoucherActions(onDone: () => void) {
   const { isAdmin, isOwner, canInBranch } = useAuth();
   const [editTarget, setEditTarget] = useState<Voucher | null>(null);
   const [editFocusDate, setEditFocusDate] = useState(false);
+  // 0328 (owner 2026-12-05): a count's voucher is edited through its count, in the count's own form
+  const [countEdit, setCountEdit] = useState<{ branchId: string; number: string } | null>(null);
   const [catTarget, setCatTarget] = useState<V | null>(null);
   const [catNew, setCatNew] = useState("");
   const [catReason, setCatReason] = useState("");
@@ -94,6 +98,7 @@ export function useVoucherActions(onDone: () => void) {
 
   const dialogs = (
     <>
+      {countEdit && <VesselCountEditByNumber branchId={countEdit.branchId} number={countEdit.number} onClose={() => setCountEdit(null)} onDone={onDone} />}
       {editTarget && (
         <VoucherDialog
           open={!!editTarget}
@@ -177,7 +182,15 @@ export function useVoucherActions(onDone: () => void) {
 
   return {
     canEdit, canCategory, canCancel,
-    openEdit: (v: Voucher, focusDate = false) => { setEditFocusDate(focusDate); setEditTarget(v); },
+    openEdit: (v: Voucher, focusDate = false) => {
+      const vc = countNumberOfVoucher(v as any);
+      if (vc) {
+        if (!isOwner) return toast.error("سند تسوية الوعاء يتعدّل من التسوية نفسها — لصاحب الشركة فقط");
+        setCountEdit({ branchId: v.branch_id, number: vc });
+        return;
+      }
+      setEditFocusDate(focusDate); setEditTarget(v);
+    },
     openCategory: (v: V) => setCatTarget(v),
     openCancel: (v: V) => { setCancelReason(""); setCancelTarget(v); },
     dialogs,

@@ -21,6 +21,7 @@ type Pending = ConfirmOptions & { resolve: (v: boolean) => void };
 let emit: ((p: Pending | null) => void) | null = null;
 
 /**
+ * Every confirmation drops from the TOP of the screen, centred (owner 2026-12-05, like Zoho «Leave this page?»).
  * بديل window.confirm — ديالوج ملوّن وواضح بالعامية.
  * const ok = await confirmAlert({ title: "...", description: "..." });
  */
@@ -89,7 +90,7 @@ export function ConfirmDialogHost() {
   return createPortal(
     <div
       dir="rtl"
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-background/70 backdrop-blur-sm p-4 animate-fade-in pointer-events-auto"
+      className="fixed inset-0 z-[200] flex items-start justify-center bg-background/70 backdrop-blur-sm px-4 pt-6 sm:pt-10 animate-fade-in pointer-events-auto"
       style={{ pointerEvents: "auto" }}
       onClick={() => done(false)}
     >
@@ -100,7 +101,8 @@ export function ConfirmDialogHost() {
         aria-label={pending.title}
         onClick={(e) => e.stopPropagation()}
         style={{ pointerEvents: "auto" }}
-        className={`w-[min(94vw,30rem)] rounded-2xl border-2 ${t.ring} bg-card shadow-2xl overflow-hidden animate-scale-in pointer-events-auto`}
+        data-testid="confirm-dialog"
+        className={`w-[min(94vw,30rem)] rounded-2xl border-2 ${t.ring} bg-card shadow-2xl overflow-hidden animate-in fade-in-0 slide-in-from-top-6 duration-200 pointer-events-auto`}
       >
         <div className="p-5 flex items-start gap-4">
           <div className={`shrink-0 w-14 h-14 rounded-2xl flex items-center justify-center ${t.icon}`}>

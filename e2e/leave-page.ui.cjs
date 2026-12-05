@@ -176,6 +176,8 @@ const sideLink = async (page) => {
   check("3. فيه بيانات: لينك القائمة يسأل «هل تريد مغادرة الصفحة؟»", await dlgOpen(page));
   const dtext = await leaveDlg(page).innerText().catch(() => "");
   check("4. الرسالة بالعربي والزرارين «البقاء في الصفحة» / «المغادرة دون حفظ»", /البقاء في الصفحة/.test(dtext) && /المغادرة دون حفظ/.test(dtext) && /جرد غير محفوظ/.test(dtext), dtext.replace(/\s+/g, " "));
+  const box = await page.getByTestId("confirm-dialog").boundingBox();
+  check("4b. الرسالة نازلة من فوق في النص (زي Zoho)", !!box && box.y < 90 && Math.abs(box.x + box.width / 2 - 720) < 40, JSON.stringify(box));
   await page.screenshot({ path: `${OUT}/leave1-dialog.png` });
   await stay(page);
   check("5. «البقاء»: فضل في الشاشة والبيانات زي ما هي", pathOf(page) === ADJ && (await notes(page).inputValue()) === "ملاحظة تجربة");

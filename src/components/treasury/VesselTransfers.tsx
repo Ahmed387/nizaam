@@ -1,4 +1,5 @@
 import { SlipActions } from "@/components/treasury/SlipActions";
+import { cairoNowTime, moveTimeProblem } from "@/lib/movementTime";
 import { AttachmentsDialogButton } from "@/components/AttachmentsDialogButton";
 import { useAttachmentCounts } from "@/hooks/useAttachmentCounts";
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
@@ -47,6 +48,7 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
   const [feeMode, setFeeMode] = useState<FeeMode>("none");
   const [feeValue, setFeeValue] = useState("");
   const [date, setDate] = useState(cairoTodayDay());
+  const [time, setTime] = useState("");   // 0328: the hour (owner / manager)
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   // owner 2026-12-03: the transfer receipt(s), uploaded on the transfer once it is saved
@@ -68,8 +70,12 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
     if (fromHasAcc && !fromAcc) return toast.error("اختر الحساب الذي سيتم تحويله منه");
     if (toHasAcc && !toAcc) return toast.error("اختر الحساب الذي سيتم تحويله عليه");
     if (sameSide) return toast.error("اختر وعاءين مختلفين أو حسابين مختلفين في نفس الوعاء");
+    const tm = canBackdate ? time : "";
+    const tp = moveTimeProblem(date || cairoTodayDay(), tm, cairoTodayDay(), cairoNowTime());
+    if (tp) return toast.error(tp);
     setSaving(true);
-    const { data: made, error } = await supabase.rpc("transfer_between_vessels" as any, {
+    const { data: made, error } = await supabase.rpc((tm ? "transfer_between_vessels_at" : "transfer_between_vessels") as any, {
+      ...(tm ? { p_time: tm } : {}),
       p_branch: branchId, p_from: from, p_to: to, p_amount: a, p_fee_mode: feeMode, p_fee_value: Number(feeValue) || 0,
       p_date: date || null, p_notes: notes.trim() || null,
       p_from_account: fromHasAcc ? fromAcc : null, p_to_account: toHasAcc ? toAcc : null,
@@ -83,7 +89,7 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
       if (bad) toast.error(`تم التحويل لكن لم يُرفع ${bad} من المرفقات — أضفها من زر 📎 في الجدول`);
     }
     toast.success(`تم تحويل ${formatEGP(a)} من ${label(from)} إلى ${label(to)}${fee > 0 ? ` — العمولة ${formatEGP(fee)} مصروف` : ""}`);
-    setOpen(false); setAmount(""); setFromAcc(""); setToAcc(""); setFeeMode("none"); setFeeValue(""); setNotes(""); setProofs([]); setDate(cairoTodayDay());
+    setOpen(false); setAmount(""); setFromAcc(""); setToAcc(""); setFeeMode("none"); setFeeValue(""); setNotes(""); setProofs([]); setDate(cairoTodayDay()); setTime("");
     onDone?.();
   };
 
@@ -127,7 +133,12 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
                   placeholder={feeMode === "percent" ? "النسبة %" : "المبلغ بالجنيه"} />
               )}
             </div>
-            {canBackdate && <div><Label>التاريخ</Label><Input type="date" value={date} max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} className="mt-1.5" /></div>}
+            {canBackdate && (
+              <div className="grid grid-cols-2 gap-2">
+                <div><Label>التاريخ</Label><Input type="date" value={date} max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} className="mt-1.5" /></div>
+                <div><Label>الساعة</Label><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="mt-1.5" data-testid="vessel-transfer-time" /></div>
+              </div>
+            )}
             <div><Label>ملاحظات</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" /></div>
             <div><Label>إيصال التحويل (اختياري)</Label><div className="mt-1.5"><PaymentProofInput files={proofs} onChange={setProofs} disabled={saving} /></div></div>
             {Number(amount) > 0 && !sameSide && (

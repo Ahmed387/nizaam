@@ -1,4 +1,5 @@
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
+import { cairoNowTime, moveTimeProblem } from "@/lib/movementTime";
 import { saveDocAnnotations } from "@/lib/docAnnotations";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -58,7 +59,10 @@ const FIELD_LABELS_AR: Record<string, string> = {
 interface PartyOption { id: string; name: string; branch?: string | null; }
 
 export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, editingVoucher, initialParty, focusDate }: Props) {
-  const { user, branches } = useAuth();
+  const { user, branches, isOwner, isAdmin } = useAuth();
+  // 0328: the hour of a new voucher (owner / manager) — empty: today = the moment of saving, an old day = its end
+  const [voucherTime, setVoucherTime] = useState("");
+  const canTime = isOwner || isAdmin;
   const isEdit = !!editingVoucher;
   const [cats, setCats] = useState<VoucherCategory[]>([]);
   const [busy, setBusy] = useState(false);
@@ -145,6 +149,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
         description: "",
         voucher_date: cairoTodayDay(),
       });
+      setVoucherTime("");
       setPm(emptyPaymentValue());
     }
     setPartyOptions([]);
@@ -321,7 +326,10 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
           { description: lines.join("\n"), duration: 8000 }
         );
       } else {
-        const { data: newId, error } = await supabase.rpc("create_manual_voucher" as any, {
+        const tp = moveTimeProblem(form.voucher_date, canTime ? voucherTime : "", cairoTodayDay(), cairoNowTime());
+        if (tp) throw new Error(tp);
+        const { data: newId, error } = await supabase.rpc((canTime && voucherTime ? "create_manual_voucher_at" : "create_manual_voucher") as any, {
+          ...(canTime && voucherTime ? { p_time: voucherTime } : {}),
           p_branch_id: branchId,
           p_type: type,
           p_category_id: form.category_id,
@@ -465,8 +473,14 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
               </div>
               <div>
                 <Label className="text-xs font-medium flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" /> تاريخ السند</Label>
-                <Input type="date" autoFocus={focusDate} value={form.voucher_date}
-                  onChange={(e) => setForm({ ...form, voucher_date: e.target.value })} className="mt-1.5 h-11" />
+                <div className="mt-1.5 flex gap-2">
+                  <Input type="date" autoFocus={focusDate} value={form.voucher_date}
+                    onChange={(e) => setForm({ ...form, voucher_date: e.target.value })} className="h-11 flex-1" />
+                  {!isEdit && canTime && (
+                    <Input type="time" value={voucherTime} onChange={(e) => setVoucherTime(e.target.value)} className="h-11 w-32"
+                      aria-label="الساعة" title={voucherTime ? "ساعة السند" : form.voucher_date === cairoTodayDay() ? "فارغة = وقت الحفظ" : "فارغة = آخر اليوم"} data-testid="voucher-time" />
+                  )}
+                </div>
               </div>
             </div>
           </section>

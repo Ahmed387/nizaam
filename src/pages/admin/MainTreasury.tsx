@@ -234,7 +234,7 @@ export default function MainTreasury() {
     if (dq.minAmt !== "" && !isNaN(Number(dq.minAmt))) q = q.gte("amount", Number(dq.minAmt));
     if (dq.maxAmt !== "" && !isNaN(Number(dq.maxAmt))) q = q.lte("amount", Number(dq.maxAmt));
     if (recordedBy) q = q.eq("created_by", recordedBy);
-    return q.order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).order("id");
+    return q.order("moved_at", { ascending: false }).order("created_at", { ascending: false }).order("id");   // 0328: the moment (date + time)
   };
 
   // Paginated movements table — all filters server-side, combined with branch tab
