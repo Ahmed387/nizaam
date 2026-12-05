@@ -1,4 +1,7 @@
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
+import { feeQuestionCheck } from "@/lib/feeQuestion";
+import { FeeField } from "@/components/payments/FeeField";
+import type { FeeMode } from "@/lib/paymentFee";
 import { vesselAccountError } from "@/lib/vesselAccounts";
 import { fetchContactBalance } from "@/lib/contactBalances";
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
@@ -116,6 +119,8 @@ export default function NewSaleReturn() {
   const [methodOptions, setMethodOptions] = useState<PaymentMethodOption[]>([]);
   const [refundMode, setRefundMode] = useState<RefundMode>("cash");
   const [transferMethod, setTransferMethod] = useState<string>("vodafone");
+  // owner 2026-12-05: «العمولة علينا ولا على العميل؟» on the money paid back by a transfer (0336 record_return_fee)
+  const [refundFee, setRefundFee] = useState<{ mode?: FeeMode; value: string }>({ value: "" });
   const [refundRef, setRefundRef] = useState("");
   const [refundProofs, setRefundProofs] = useState<File[]>([]);
   const [refundAccount, setRefundAccount] = useState("");
@@ -335,6 +340,7 @@ export default function NewSaleReturn() {
   const refundState = { mode: refundMode, cash: cashPart, transfer: transferPart, balance: balancePart, method: transferMethod };
   const applyRefund = (method: string | null, amount: number) => {
     const r = refundFor(method, amount, total, transferMethod);
+    if (r.method !== transferMethod) setRefundFee({ value: "" });
     setTransferMethod(r.method); setCashPart(r.cash); setTransferPart(r.transfer); setBalancePart(r.balance); setRefundMode(r.mode);
   };
 
@@ -369,6 +375,10 @@ export default function NewSaleReturn() {
       if (refundMode === "balance" && !customer) return toast.error("لا يمكن الإضافة لحساب العميل (الفاتورة نقدي)");
       if (refundMode === "mixed" && balancePart > 0 && !customer) return toast.error("لا يمكن الإضافة لحساب العميل (الفاتورة نقدي)");
       if (refundMode === "mixed" && cashPart > 0 && transferPart > 0) return toast.error("الأموال التي ستعود بطريقة واحدة (نقداً أو تحويلاً) — والباقي ينزل من حسابه");
+      if (!editId && transferPart > 0) {
+        const feeQ = feeQuestionCheck([{ method: transferMethod, mode: refundFee.mode }]);
+        if (feeQ) return toast.error(feeQ);
+      }
 
       // Return-window policy (skipped when this call is already an approved owner override, and for an edit:
       // the return already exists and only the owner edits)
@@ -469,6 +479,13 @@ export default function NewSaleReturn() {
         });
         if (dErr) console.warn("invoice_date update blocked:", dErr.message);
       }
+      // the fee WE carry on the transfer back (after the date, so it sits on the return's day)
+      if (transferPart > 0 && (rr as any).id && (refundFee.mode === "fixed" || refundFee.mode === "percent")) {
+        const { error: fErr } = await supabase.rpc("record_return_fee" as any, {
+          p_kind: "sale_return", p_return_id: (rr as any).id, p_fee_mode: refundFee.mode, p_fee_value: Number(refundFee.value) || 0,
+        });
+        if (fErr) toast.error(`تم حفظ المرتجع لكن العمولة لم تُسجَّل: ${fErr.message}`);
+      }
 
       // Stock, treasury, invoice returned quantities and customer balance are updated atomically in the database.
       // Redistribute installments if this invoice has a payment plan
@@ -541,7 +558,7 @@ export default function NewSaleReturn() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const resetForNew = () => {
     setInvoice(null); setCustomer(null); setLines([]); setNotes(""); setReasonPick(COMMON_REASONS[0]); setReasonOther("");
-    setRefundMode("cash"); setRefundRef(""); setRefundAccount(""); setRefundProofs([]); setSelLine(null);
+    setRefundMode("cash"); setRefundRef(""); setRefundAccount(""); setRefundProofs([]); setSelLine(null); setRefundFee({ value: "" });
     setInvoiceDate(cairoTodayDay()); formDraft.clear(); markClean();
   };
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -790,6 +807,14 @@ export default function NewSaleReturn() {
                   <div className="col-span-2"><FieldLabel>رقم العملية</FieldLabel>
                     <Input value={refundRef} onChange={(e) => setRefundRef(e.target.value)} className="h-8" placeholder="اختياري" /></div>
                   <div className="col-span-2"><PaymentProofInput compact files={refundProofs} onChange={setRefundProofs} /></div>
+                  {!editId && (
+                    <div className="col-span-2">
+                      <FeeField compact method={transferMethod} amount={transferPart} mode={refundFee.mode} value={refundFee.value}
+                        direction="out" otherSide="العميل" party="العميل"
+                        vesselLabel={refundOptions.find((o) => o.value === transferMethod)?.label ?? transferMethod}
+                        onChange={(m, v) => setRefundFee({ mode: m, value: v })} />
+                    </div>
+                  )}
                 </div>
               );
             }} />

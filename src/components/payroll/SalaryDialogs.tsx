@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -85,7 +86,7 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
     if (adv > n(pv.advance_remaining) + 0.009) return toast.error("خصم السلف أكبر من رصيد السلف");
     if (adv > gross + 0.009) return toast.error("خصم السلف أكبر من المرتب");
     const { validateTransferPayment } = await import("@/lib/paymentMethods");
-    const pErr = net > 0 ? validateTransferPayment(pm) : null;
+    const pErr = net > 0 ? validateTransferPayment(pm) ?? feeQuestionCheck([{ method: pm.method, mode: pm.fee_mode }]) : null;
     if (pErr) return toast.error(pErr);
     setSaving(true);
     const since = proofClock();
@@ -200,7 +201,7 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
               {pv.expense_date && pv.expense_date < cairoTodayDay() && <div className="text-[11px] text-muted-foreground" data-testid="salary-expense-date">
                 مصروف المرتب سيتم تسجيله في الحسابات يوم {pv.expense_date} (آخر يوم في شهره) — والفلوس ستظهر من الخزينة اليوم.
               </div>}
-              {net > 0 && <PaymentMethodPicker amount={net} value={pm} onChange={setPm} direction="out" />}
+              {net > 0 && <PaymentMethodPicker amount={net} value={pm} onChange={setPm} direction="out" otherSide="الموظف" />}
             </>
           )}
         </div>

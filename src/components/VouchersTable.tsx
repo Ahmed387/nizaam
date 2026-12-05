@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useDisabledVessels } from "@/hooks/useDisabledVessels";
 import { FilterPortal } from "@/components/documents/FilterPortal";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { useDocUsers, docUserOptions } from "@/lib/docUsers";
@@ -127,6 +128,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
     || (k === "category" && f.kind === "values" && f.values.length > 0 && f.values.every((v) => cats.some((c) => c.name === v)))));
 
   // the owner decides in «الأدوار والصلاحيات»: سندات القبض / سندات الصرف → يضيف / يلغي
+  const offVessels = useDisabledVessels();
   const permKey = type === "receipt" ? "receipt_vouchers" : type === "payment" ? "payment_vouchers" : null;
   const canAdd = !!branchId && !!permKey && can(`${permKey}.create`);
   /** a box of the page the owner can hide per person (only on the one-type pages, where the page key is known) */
@@ -183,6 +185,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
    */
   const applyFilters = (q: any, deductibleIds: string[] | null, whole = false) => {
     if (branchId) q = q.eq("branch_id", branchId);
+    if (offVessels.notIn) q = q.or(offVessels.notIn); // a vessel switched off is not listed
     if (tenantId) q = q.eq("tenant_id", tenantId);
     if (type) q = q.eq("type", type);
     if (!whole && filters.type) q = q.eq("type", filters.type);
@@ -291,7 +294,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
   const colSig = JSON.stringify(colEff);
   useEffect(() => { setPage(1); }, [branchId, type, tenantId, filters, searchText, onlyDeductedFromProfit, showCancelled, colSig]);
   useEffect(() => { setSelected(new Map()); }, [colSig]);
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [branchId, type, tenantId, filters, searchText, onlyDeductedFromProfit, showCancelled, wholeMode ? 0 : page]);
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [branchId, type, tenantId, filters, searchText, onlyDeductedFromProfit, showCancelled, wholeMode ? 0 : page, offVessels.notIn]);
   useRealtimeRefresh(["vouchers", "voucher_categories"], () => { load(); whole.refresh(); });
   /** the rows shown: a page of the filtered whole list, or the database page */
   const pageRows = wholeMode ? (listRes ? listRes.rows.slice((page - 1) * PAGE, page * PAGE) : []) : rows;

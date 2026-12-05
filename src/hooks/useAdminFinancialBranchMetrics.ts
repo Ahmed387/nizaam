@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { shownTillTotal } from "@/lib/shownTill";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
@@ -71,7 +72,7 @@ export function useAdminFinancialBranchMetrics() {
           payables: pos.credit,
           customerAdvances: 0,
           supplierAdvances: 0,
-          cash: Number((wallet as any)?.total_balance ?? 0),
+          cash: branch.is_system ? Number((wallet as any)?.total_balance ?? 0) : await shownTillTotal(branch.id, Number((wallet as any)?.total_balance ?? 0)),
         } as BranchFinancialSnapshot;
       }));
 

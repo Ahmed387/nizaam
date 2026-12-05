@@ -1,4 +1,5 @@
 import { applyCairoRange, cairoTodayDay, addDaysDay, monthStartDay } from "@/lib/cairoDate";
+import { shownTillTotal } from "@/lib/shownTill";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { useDocUsersMany, docUserOptions } from "@/lib/docUsers";
 import { PermCard } from "@/contexts/PermCustomize";
@@ -172,7 +173,7 @@ export default function MainTreasury() {
       Promise.all(branchList.map(async (b) => {
         const { data } = await supabase.rpc("get_branch_wallet_balances", { p_branch_id: b.id });
         const row = Array.isArray(data) ? (data as any[])[0] : (data as any);
-        return { branch_id: b.id, current_balance: Number(row?.total_balance ?? 0) } as ViewBal;
+        return { branch_id: b.id, current_balance: await shownTillTotal(b.id, Number(row?.total_balance ?? 0)) } as ViewBal;
       })),
       fetchNetTotals(null).catch(() => null),
       fetchOpeningSummary().catch(() => null),

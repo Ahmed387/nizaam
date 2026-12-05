@@ -1,4 +1,5 @@
 import { validateTransferPayment } from "@/lib/paymentMethods";
+import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
 import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
@@ -637,7 +638,8 @@ export default function NewShipment() {
     for (let i = 0; i < plan.splits.length; i++) {
       const sp = plan.splits[i] as any;
       if (!(Number(sp.amount) > 0)) continue;
-      const err = validateTransferPayment({ method: sp.method, reference_number: sp.reference_number, transfer_from_account: sp.transfer_from_account, transfer_to_account: sp.transfer_to_account });
+      const err = validateTransferPayment({ method: sp.method, reference_number: sp.reference_number, transfer_from_account: sp.transfer_from_account, transfer_to_account: sp.transfer_to_account })
+        ?? feeQuestionCheck([{ method: sp.method, mode: sp.fee_mode }]);
       if (err) return toast.error(`دفعة #${i + 1}: ${err}`);
     }
     // 🚫 امنع الدفع لو الخزنة مفيهاش رصيد كافي — متاح الآجل فقط

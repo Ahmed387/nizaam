@@ -1,4 +1,5 @@
 import { ActionsMenu } from "@/components/table/ActionsMenu";
+import { disabledVesselKeys, notInList, totalWithoutDisabled } from "@/lib/disabledVessels";
 import { PermGate } from "@/components/ProtectedRoute";
 import { CANCEL_CATEGORY, dropCancelledPairs } from "@/lib/voucherCancel";
 import { cairoTodayDay, addDaysDay, monthStartDay } from "@/lib/cairoDate";
@@ -174,6 +175,9 @@ export default function Treasury() {
     for (const o of m) if (o.label) VESSEL_NAMES[o.value] = o.label;
     setAllVessels(m);
   }).catch(() => {}); }, []);
+  // owner 2026-12-05: a vessel switched off is gone from this page (list, balance, table, movements) — reports keep it
+  const disabledVessels = useMemo(() => disabledVesselKeys(allVessels), [allVessels]);
+  const disabledIn = notInList(disabledVessels);
   const methodFilter: "all" | PaymentMethod = methodOfWordOf(singleValueOf(colState, "payment_method")) ?? "all";
   const setMethodFilter = (m: "all" | PaymentMethod) => setColState(withSingleValue(colState, "payment_method", m === "all" ? "" : vesselWordOf(m)));
   // 0287: one number of a vessel (from «حسابات الأوعية»), and the banner of what a card click shows
@@ -233,6 +237,13 @@ export default function Treasury() {
     if (!branchId) return;
     (supabase.rpc as any)("vessel_account_balances", { p_branch: branchId }).then(({ data }: any) => setVesselAccountRows((data ?? []) as any[]));
   }, [branchId, walletBalances.total_balance]);
+  // one vessel's balance now (its numbers' balances when it has some), and the till's total without the vessels switched off
+  const vesselBalanceNow = (m: string): number => {
+    if (m === "cash") return Number(walletBalances.cash_balance) || 0;
+    const accs = vesselAccountRows.filter((a) => a.payment_method === m);
+    return accs.length ? accs.reduce((t, a) => t + Number(a.balance || 0), 0) : Number((walletBalances as any)[`${m}_balance`]) || 0;
+  };
+  const shownTotal = totalWithoutDisabled(Number(walletBalances.total_balance), disabledVessels, vesselBalanceNow);
   const [categoryFilter, setCategoryFilter] = useState("");
   const [categoryOptions, setCategoryOptions] = useState<{ value: string; label: string }[]>([]);
   useEffect(() => {
@@ -296,6 +307,7 @@ export default function Treasury() {
       if (categoryFilter) tq = tq.eq("category", categoryFilter);
     }
     if (withMethod && methodFilter !== "all") tq = tq.eq("payment_method", methodFilter);
+    if (disabledIn) tq = tq.or(disabledIn);
     const s = safeLike(search);
     // 0287: a number typed in the search finds the rows sent from / to it too
       if (s) {
@@ -333,12 +345,13 @@ export default function Treasury() {
     try {
       let oq: any = supabase.from("treasury").select("id,type,amount").eq("branch_id", branchId!);
       if (fromDate) oq = oq.gte("transaction_date", fromDate);
+      if (disabledIn) oq = oq.or(disabledIn);
       const after = await fetchAllRows<PeriodTransaction>(() => oq.order("id"));
       const net = after.reduce((t, r) => t + (r.type === "income" ? 1 : -1) * (Number(r.amount) || 0), 0);
-      setOpeningBalance(Math.round((Number(walletBalances.total_balance) - net) * 100) / 100);
+      setOpeningBalance(Math.round((shownTotal - net) * 100) / 100);
     } catch { setOpeningBalance(null); }
   };
-  useEffect(() => { if (branchId) loadPeriod(); }, [branchId, ownFilter, fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, createdBy, categoryFilter, accSig, walletBalances.total_balance]);
+  useEffect(() => { if (branchId) loadPeriod(); }, [branchId, ownFilter, fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, createdBy, categoryFilter, accSig, walletBalances.total_balance, disabledIn, shownTotal]);
 
   /** what the table shows beyond the till row: its voucher / invoice, the till after it (0097) and its account / source (0099) */
   const enrichMovements = async (movements: any[], signal?: AbortSignal): Promise<any[]> => {
@@ -622,8 +635,8 @@ export default function Treasury() {
       { method: "instapay", label: "حركة انستاباي", icon: CreditCard, color: "text-primary", meaning: vesselMeaning("instapay", "انستاباي") },
       { method: "bank", label: "حركة الحساب البنكي", icon: Landmark, color: "text-primary", meaning: vesselMeaning("bank", "بنكي") },
       ...custom.map((m) => ({ method: m, label: vesselWordOf(m), icon: Wallet, color: "text-warning", meaning: vesselMeaning(m, vesselWordOf(m), kindOf(m)) })),
-    ].filter((c) => shownVessel(c.method));
-  }, [periodRows, vesselRules, allVessels]);
+    ].filter((c) => shownVessel(c.method) && !disabledVessels.includes(c.method));
+  }, [periodRows, vesselRules, allVessels, disabledVessels]);
 
   /** 0287: a card / account row → «حركات الخزنة» filtered to it, scrolled to, with a banner + «اعرض الكل» */
   const [pendingDetail, setPendingDetail] = useState<TreasuryDetail | null>(null);
@@ -751,7 +764,7 @@ export default function Treasury() {
       paymentOptions={[
         ...(["cash", "vodafone", "instapay", "bank"] as PaymentMethod[]).map((m) => ({ value: m, label: PAYMENT_METHOD_LABELS[m] })),
         // 0287: the vessels made in the settings too (PayMob / الخزينة …)
-        ...allVessels.filter((o) => !isBuiltinVessel(o.value) && shownVessel(o.value)).map((o) => ({ value: o.value, label: o.label })),
+        ...allVessels.filter((o) => !isBuiltinVessel(o.value) && shownVessel(o.value) && !disabledVessels.includes(o.value)).map((o) => ({ value: o.value, label: o.label })),
       ]}
       recipientOptions={recordedByOptions}
       recipientLabel="من سجّل الحركة"
@@ -795,8 +808,8 @@ export default function Treasury() {
 
       {showBalances ? (
         <PermNeed perm="treasury_balances.view"><TreasuryMetricsGrid
-          cumulativeBalance={Number(walletBalances.total_balance)}
-          vesselBalances={channels.map((c) => ({ value: c.method, label: c.label, balance: (() => { if (c.method === "cash") return Number(walletBalances.cash_balance) || 0; const accs = vesselAccountRows.filter((a) => a.payment_method === c.method); return accs.length ? accs.reduce((t, a) => t + Number(a.balance || 0), 0) : Number((walletBalances as any)[`${c.method}_balance`]) || 0; })() }))}
+          cumulativeBalance={shownTotal}
+          vesselBalances={channels.map((c) => ({ value: c.method, label: c.label, balance: vesselBalanceNow(c.method) }))}
           periodRows={periodRows}
           openingBalance={openingBalance}
           channels={channels}
@@ -804,7 +817,7 @@ export default function Treasury() {
           onPick={showDetails}
           afterBalance={<PermNeed>{filterBox}</PermNeed>}
           showChannels={false}
-          lowThresholdAlert={lowThreshold > 0 && walletBalances.total_balance < lowThreshold ? (
+          lowThresholdAlert={lowThreshold > 0 && shownTotal < lowThreshold ? (
             <div className="mt-4 flex items-center justify-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive border border-destructive/30">
               <AlertTriangle className="w-5 h-5" />
               <span className="font-semibold">تنبيه: الرصيد أقل من الحد المسموح ({formatEGP(lowThreshold)})</span>

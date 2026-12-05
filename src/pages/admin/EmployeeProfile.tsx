@@ -1,4 +1,5 @@
 import { ActionsMenu } from "@/components/table/ActionsMenu";
+import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { deleteEmployee } from "@/lib/employeeDelete";
 import { useEffect, useState } from "react";
 import { PermCard } from "@/contexts/PermCustomize";
@@ -251,7 +252,7 @@ export default function EmployeeProfile() {
     if (!amt || amt <= 0) return toast.error("أدخل المبلغ");
     if (!md || md <= 0) return toast.error("أدخل قيمة الخصم الشهري");
     const { validateTransferPayment } = await import("@/lib/paymentMethods");
-    const aErr = validateTransferPayment(advPm);
+    const aErr = validateTransferPayment(advPm) ?? feeQuestionCheck([{ method: advPm.method, mode: advPm.fee_mode }]);
     if (aErr) return toast.error(aErr);
     const since = proofClock();
     const { data: res, error } = await supabase.rpc("disburse_employee_advance", {
@@ -784,7 +785,7 @@ export default function EmployeeProfile() {
             <div><Label>المبلغ *</Label><Input type="number" value={advForm.amount} onChange={(e) => setAdvForm({ ...advForm, amount: e.target.value })} className="mt-1.5" /></div>
             <div><Label>الخصم الشهري *</Label><Input type="number" value={advForm.monthly_deduct} onChange={(e) => setAdvForm({ ...advForm, monthly_deduct: e.target.value })} className="mt-1.5" /></div>
             <div><Label>السبب</Label><Textarea rows={2} value={advForm.reason} onChange={(e) => setAdvForm({ ...advForm, reason: e.target.value })} className="mt-1.5" /></div>
-            <PaymentMethodPicker amount={Number(advForm.amount) || 0} value={advPm} onChange={setAdvPm} direction="out" />
+            <PaymentMethodPicker amount={Number(advForm.amount) || 0} value={advPm} onChange={setAdvPm} direction="out" otherSide="الموظف" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAdvOpen(false)}>إلغاء</Button>

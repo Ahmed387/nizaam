@@ -1,4 +1,5 @@
 import { vesselAccountError } from "@/lib/vesselAccounts";
+import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -766,7 +767,9 @@ function PaymentFormDialog({
       setMethod({
         method: initial.payment_method || "cash",
         fee_amount: Number(initial.fee_amount || 0),
-        ...(Number(initial.fee_amount || 0) > 0 ? { fee_mode: "fixed" as const, fee_value: String(Number(initial.fee_amount)) } : {}),
+        ...(Number(initial.fee_amount || 0) > 0
+          ? (initial.fee_on_customer ? { fee_mode: "other" as const, fee_value: "" } : { fee_mode: "fixed" as const, fee_value: String(Number(initial.fee_amount)) })
+          : {}),
         total_with_fee: Number(initial.amount || 0) + Number(initial.fee_amount || 0),
         transfer_to_account: initial.transfer_to_account ?? undefined,
         transfer_from_account: initial.transfer_from_account ?? undefined,
@@ -774,7 +777,7 @@ function PaymentFormDialog({
       setAmount(String(initial.amount ?? ""));
       setReference(initial.reference_number ?? "");
       setReceivedBy(initial.received_by_name ?? "");
-      setFeeOnCustomer(!!initial.fee_on_customer);
+      setFeeOnCustomer(false); // owner 2026-12-05: a fee «على العميل» is no longer recorded as our income
     } else {
       setMethod({ method: "cash", fee_amount: 0, total_with_fee: 0 });
       setAmount("");
@@ -789,6 +792,8 @@ function PaymentFormDialog({
     const amt = Number(amount);
     { const accErr = vesselAccountError({ method: method.method, transfer_to_account: method.transfer_to_account, transfer_from_account: method.transfer_from_account });
       if (accErr) { toast.error(accErr); return; } }
+    { const feeQ = feeQuestionCheck([{ method: method.method, mode: method.fee_mode, amount: amt }]);
+      if (feeQ) { toast.error(feeQ); return; } }
     if (!amt || amt <= 0) {
       toast.error("ادخل مبلغ صحيح");
       return;
@@ -835,9 +840,6 @@ function PaymentFormDialog({
               value={method}
               onChange={setMethod}
               showReceivedBy
-              showFeeBearerToggle
-              feeOnCustomer={feeOnCustomer}
-              onFeeBearerChange={setFeeOnCustomer}
               direction={initial?.direction === "out" ? "out" : "in"}
             />
           </div>

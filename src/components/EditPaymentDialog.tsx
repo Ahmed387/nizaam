@@ -1,4 +1,5 @@
 import { vesselAccountError } from "@/lib/vesselAccounts";
+import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,8 @@ export function EditPaymentDialog({ open, onOpenChange, target, maxAllowed, invo
     const amt = Number(amount);
     { const accErr = vesselAccountError({ method: method.method, transfer_to_account: method.transfer_to_account, transfer_from_account: method.transfer_from_account });
       if (accErr) { toast.error(accErr); return; } }
+    { const feeQ = feeQuestionCheck([{ method: method.method, mode: method.fee_mode, amount: amt }]);
+      if (feeQ) { toast.error(feeQ); return; } }
     if (!amt || amt <= 0) {
       toast.error("ادخل مبلغ صحيح");
       return;

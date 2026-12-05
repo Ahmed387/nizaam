@@ -1,4 +1,5 @@
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
+import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { cairoNowTime, moveTimeProblem } from "@/lib/movementTime";
 import { saveDocAnnotations } from "@/lib/docAnnotations";
 import { useEffect, useState, useMemo, useRef } from "react";
@@ -298,6 +299,8 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     }
 
     if (vErr) return toast.error(vErr);
+    const feeQ = feeQuestionCheck([{ method: pm.method, mode: pm.fee_mode, amount: amt }]);
+    if (feeQ) return toast.error(feeQ);
     const ruleErr = partyRuleProblem(partyRule, categoryName, form.party_type, form.party_id);
     if (ruleErr) return toast.error(ruleErr);
     if (type === "receipt" && form.party_type === "supplier" && partyRule !== "supplier") {

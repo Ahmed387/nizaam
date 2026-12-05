@@ -53,6 +53,8 @@ interface Props {
   /** label override */
   label?: string;
   disabled?: boolean;
+  /** the other side's word in «العمولة علينا ولا على …؟» (default: in → العميل, out → المورد) */
+  otherSide?: string;
   /** 0244: which side is the company's account — "in" (money received → «المستلم») / "out" (paid → «المرسل»);
    *  "both" = both sides are company accounts (money between two branches, 0245); "none" = both free text. */
   direction?: "in" | "out" | "none" | "both";
@@ -70,6 +72,7 @@ export function PaymentMethodPicker({
   label = "طريقة الدفع",
   disabled = false,
   direction = "in",
+  otherSide,
 }: Props) {
   const [fees, setFees] = useState<TransferFee[]>([]);
   // 0139: every enabled vessel of the company (built-ins + PayMob, «خصومات / عروض الشركات», …), not only the four built-ins
@@ -88,18 +91,21 @@ export function PaymentMethodPicker({
 
   const requiresRef = methodRequiresReference(value.method, fees);
   // 0286 (owner 2026-11-25): the fee comes from what the person types, not from the settings
-  const mode: FeeMode = requiresRef ? (value.fee_mode ?? "none") : "none";
+  // owner 2026-12-05: a payment with another side asks «علينا ولا عليه؟» first — undefined stays undefined (unanswered)
+  const asks = direction === "in" || direction === "out";
+  const mode: FeeMode | undefined = requiresRef ? (value.fee_mode ?? (asks ? undefined : "none")) : "none";
+  void feeOnCustomer; void showFeeBearerToggle; void onFeeBearerChange; // «على العميل» is no longer our income
   useEffect(() => {
     const fee = feeOf(value.method, amount, mode, value.fee_value);
-    if (fee === value.fee_amount && value.total_with_fee === amount + (feeOnCustomer ? fee : 0)) return;
+    if (fee === value.fee_amount && value.total_with_fee === amount) return;
     onChange({
       ...value,
       fee_amount: fee,
       fee_type: mode === "percent" ? "percentage" : mode === "fixed" ? "fixed" : undefined,
-      total_with_fee: amount + (feeOnCustomer ? fee : 0),
+      total_with_fee: amount,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value.method, amount, mode, value.fee_value, feeOnCustomer]);
+  }, [value.method, amount, mode, value.fee_value]);
   const vesselName = enabledOptions.find((o) => o.value === value.method)?.label ?? value.method;
 
   return (
@@ -109,7 +115,7 @@ export function PaymentMethodPicker({
         <Select
           value={value.method}
           disabled={disabled}
-          onValueChange={(v) => onChange({ ...value, method: v as PaymentMethod })}
+          onValueChange={(v) => onChange({ ...value, method: v as PaymentMethod, ...(v !== value.method ? { fee_mode: undefined, fee_value: "" } : {}) })}
         >
           <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -176,9 +182,8 @@ export function PaymentMethodPicker({
                              onChange={(f) => onChange({ ...value, proof_files: f })} />
 
           <FeeField method={value.method} amount={amount} mode={mode} value={value.fee_value} disabled={disabled}
-            direction={direction} vesselLabel={vesselName}
-            onChange={(m, v) => onChange({ ...value, fee_mode: m, fee_value: v })}
-            {...(showFeeBearerToggle ? { onCustomer: feeOnCustomer, onCustomerChange: (v: boolean) => onFeeBearerChange?.(v) } : {})} />
+            direction={direction} vesselLabel={vesselName} otherSide={otherSide}
+            onChange={(m, v) => onChange({ ...value, fee_mode: m, fee_value: v })} />
         </>
       )}
 

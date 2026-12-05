@@ -1,4 +1,5 @@
 import { RecordMoment } from "@/components/RecordMoment";
+import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { CurrentBalance, useAccountNet } from "@/components/contact/CurrentBalance";
 import { netAfter } from "@/lib/netBalance";
 import { FeeField } from "@/components/payments/FeeField";
@@ -176,7 +177,7 @@ export function MultiMethodPaymentDialog({
     }
     for (const l of lines) {
       if (Number(l.amount) <= 0) return toast.error("كل سطر يجب أن يكون مبلغه > 0");
-      const err = validateTransferPayment(l);
+      const err = validateTransferPayment(l) ?? feeQuestionCheck([{ method: l.method, mode: l.fee_mode }]);
       if (err) return toast.error(`سطر ${lines.indexOf(l) + 1}: ${err}`);
     }
 
@@ -309,7 +310,7 @@ export function MultiMethodPaymentDialog({
                   </div>
                   <div>
                     <Label className="text-xs">الطريقة</Label>
-                    <Select value={l.method} onValueChange={(v) => updateLine(l.id, { method: v })}>
+                    <Select value={l.method} onValueChange={(v) => updateLine(l.id, { method: v, ...(v !== l.method ? { fee_mode: undefined, fee_value: "" } : {}) })}>
                       <SelectTrigger className="mt-1 h-9"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {enabledOpts.map((o) => (
@@ -373,8 +374,7 @@ export function MultiMethodPaymentDialog({
                 {l.method !== "cash" && (
                   <FeeField compact method={l.method} amount={Number(l.amount) || 0} mode={l.fee_mode} value={l.fee_value}
                     direction={direction} vesselLabel={PAYMENT_METHOD_OPTIONS.find((o) => o.value === l.method)?.label ?? l.method} party={direction === "in" ? "العميل" : "المورد"}
-                    onChange={(m, v) => updateLine(l.id, { fee_mode: m, fee_value: v })}
-                    {...(direction === "in" ? { onCustomer: l.fee_on_customer, onCustomerChange: (v: boolean) => updateLine(l.id, { fee_on_customer: v }) } : {})} />
+                    onChange={(m, v) => updateLine(l.id, { fee_mode: m, fee_value: v, fee_on_customer: false })} />
                 )}
               </div>
             );

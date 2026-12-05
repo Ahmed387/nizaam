@@ -1,4 +1,5 @@
 import { CurrentBalance, useAccountNet } from "@/components/contact/CurrentBalance";
+import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { canSeeCost } from "@/lib/costVisibility";
 import { FeeField } from "@/components/payments/FeeField";
 import { payMethodLabel } from "@/lib/treasuryLinks";
@@ -1130,6 +1131,8 @@ export default function NewSale() {
         return toast.error(`دفعة #${i + 1}: أدخل رقم الحساب المحوَّل منه`);
       if (!p.transfer_to_account?.trim())
         return toast.error(`دفعة #${i + 1}: أدخل رقم الحساب المحوَّل إليه`);
+      const feeQ = Number(p.amount) > 0 ? feeQuestionCheck([{ method: p.payment_method, mode: p.fee_mode }]) : null;
+      if (feeQ) return toast.error(`دفعة #${i + 1}: ${feeQ}`);
     }
 
 
@@ -1217,7 +1220,7 @@ export default function NewSale() {
         p_total: total,
         p_payment_method: primaryMethod,
         p_items: items as any,
-        p_payments: payments.map(({ proof_files: _pf, follow: _fo, ...p }) => ({ ...p, received_by_name: profile?.name ?? p.received_by_name })), // دائمًا قائمة (قد تكون فارغة) — لا افتراض للدفع النقدي؛ المستلم = الحساب الذي داخل (السيرفر بيكتبه أيضاً)
+        p_payments: payments.map(({ proof_files: _pf, follow: _fo, ...p }) => ({ ...p, fee_on_customer: false, received_by_name: profile?.name ?? p.received_by_name })), // دائمًا قائمة (قد تكون فارغة) — لا افتراض للدفع النقدي؛ المستلم = الحساب الذي داخل (السيرفر بيكتبه أيضاً)
         p_vat_rate: vatEnabled ? Number(vatRate) || 0 : 0,
         p_vat_amount: vatAmount,
         p_invoice_date: invoiceDate || null,
@@ -1811,8 +1814,7 @@ export default function NewSale() {
                   <div className="col-span-2">
                     <FeeField compact method={p.payment_method} amount={Number(p.amount) || 0} mode={p.fee_mode} value={p.fee_value}
                       direction="in" vesselLabel={methodOptions.find((o) => o.value === p.payment_method)?.label ?? payMethodLabel(p.payment_method)}
-                      onChange={(m, v) => updatePayment(idx, { fee_mode: m, fee_value: v })}
-                      onCustomer={p.fee_on_customer} onCustomerChange={(v) => updatePayment(idx, { fee_on_customer: v })} />
+                      onChange={(m, v) => updatePayment(idx, { fee_mode: m, fee_value: v, fee_on_customer: false })} />
                   </div>
                 </div>
               );

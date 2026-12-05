@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { shownTillTotal } from "@/lib/shownTill";
 import { useTableViews } from "@/hooks/useListFilter";
 import { useNavigate, useParams } from "react-router-dom";
 import { AdminLayout } from "@/components/layout/Layouts";
@@ -92,7 +93,7 @@ export default function BranchProfile() {
       fetchNetTotals(branchId!).catch(() => null),
     ]);
     const wr = Array.isArray(w.data) ? (w.data as any[])[0] : (w.data as any);
-    setTill(Number(wr?.total_balance ?? 0));
+    setTill(await shownTillTotal(branchId!, Number(wr?.total_balance ?? 0)));
     setPosition(pos);
     // stock value = quantity on hand × the branch moving average cost (migration 0071)
     setBatchValue(Math.round((prods ?? []).reduce((s: number, p: any) => s + Math.max(0, Number(p.quantity || 0)) * Number(p.avg_cost ?? p.cost_price ?? 0), 0) * 100) / 100);

@@ -1,4 +1,7 @@
 import { useAccountNet } from "@/components/contact/CurrentBalance";
+import { feeQuestionCheck } from "@/lib/feeQuestion";
+import { FeeField } from "@/components/payments/FeeField";
+import type { FeeMode } from "@/lib/paymentFee";
 import { netText, netTone } from "@/lib/netBalance";
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
 import { vesselAccountError } from "@/lib/vesselAccounts";
@@ -106,6 +109,8 @@ export default function NewPurchaseReturn() {
   const [methodOptions, setMethodOptions] = useState<PaymentMethodOption[]>([]);
   const [refundMode, setRefundMode] = useState<RefundMode>("cash");
   const [transferMethod, setTransferMethod] = useState<string>("vodafone");
+  // owner 2026-12-05: «العمولة علينا ولا على المورد؟» on the money he sends back by a transfer (0336 record_return_fee)
+  const [refundFee, setRefundFee] = useState<{ mode?: FeeMode; value: string }>({ value: "" });
   const [refundRef, setRefundRef] = useState("");
   const [refundProofs, setRefundProofs] = useState<File[]>([]);
   const [refundAccount, setRefundAccount] = useState("");
@@ -318,6 +323,7 @@ export default function NewPurchaseReturn() {
   const refundState = { mode: refundMode, cash: cashPart, transfer: transferPart, balance: balancePart, method: transferMethod };
   const applyRefund = (method: string | null, amount: number) => {
     const r = refundFor(method, amount, total, transferMethod);
+    if (r.method !== transferMethod) setRefundFee({ value: "" });
     setTransferMethod(r.method); setCashPart(r.cash); setTransferPart(r.transfer); setBalancePart(r.balance); setRefundMode(r.mode);
   };
 
@@ -348,6 +354,10 @@ export default function NewPurchaseReturn() {
       if (needsRef && methodRequiresReference(transferMethod)
           && vesselAccountError({ method: transferMethod, transfer_to_account: refundAccount, transfer_from_account: refundAccount }))
         return toast.error("اختر حسابنا الذي الأموال تم تحويلها عليه" );
+      if (!editId && refundMode === "transfer" && transferPart > 0) {
+        const feeQ = feeQuestionCheck([{ method: transferMethod, mode: refundFee.mode }]);
+        if (feeQ) return toast.error(feeQ);
+      }
     }
 
     // 0274: the split is saved as chosen; on account beyond what we owe him makes him owe us — ask first
@@ -420,6 +430,13 @@ export default function NewPurchaseReturn() {
       if (error || !pr) throw error ?? new Error("فشل الحفظ");
       if (transferPart > 0) await attachPaymentProofs([{ files: refundProofs, method: transferMethod, amount: transferPart, alt: Number((pr as any).refund_transfer_amount ?? 0), branchId }], proofSince);
       const number = (pr as any).return_number as string;
+      // the fee WE carry on the transfer he sent back
+      if (refundMode === "transfer" && transferPart > 0 && (pr as any).id && (refundFee.mode === "fixed" || refundFee.mode === "percent")) {
+        const { error: fErr } = await supabase.rpc("record_return_fee" as any, {
+          p_kind: "purchase_return", p_return_id: (pr as any).id, p_fee_mode: refundFee.mode, p_fee_value: Number(refundFee.value) || 0,
+        });
+        if (fErr) toast.error(`تم حفظ المرتجع لكن العمولة لم تُسجَّل: ${fErr.message}`);
+      }
       // The DB rewrites the settlement split (supplier debt first, surplus back as cash).
       const appliedToDebt = Number((pr as any).refund_balance_amount ?? 0);
       const cashBack = Number((pr as any).refund_cash_amount ?? 0) + Number((pr as any).refund_transfer_amount ?? 0);
@@ -458,7 +475,7 @@ export default function NewPurchaseReturn() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const resetForNew = () => {
     setShipment(null); setSupplier(null); setLines([]); setNotes(""); setReasonPick(COMMON_REASONS[0]); setReasonOther("");
-    setRefundMode("cash"); setRefundRef(""); setRefundAccount(""); setRefundProofs([]); setSelLine(null);
+    setRefundMode("cash"); setRefundRef(""); setRefundAccount(""); setRefundProofs([]); setSelLine(null); setRefundFee({ value: "" });
     setInvoiceDate(cairoTodayDay()); formDraft.clear(); markClean();
   };
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -696,6 +713,14 @@ export default function NewPurchaseReturn() {
                   <div className="col-span-2"><FieldLabel>رقم العملية</FieldLabel>
                     <Input value={refundRef} onChange={(e) => setRefundRef(e.target.value)} className="h-8" placeholder="اختياري" /></div>
                   <div className="col-span-2"><PaymentProofInput compact files={refundProofs} onChange={setRefundProofs} /></div>
+                  {!editId && refundMode === "transfer" && (
+                    <div className="col-span-2">
+                      <FeeField compact method={transferMethod} amount={transferPart} mode={refundFee.mode} value={refundFee.value}
+                        direction="in" otherSide="المورد" party="المورد"
+                        vesselLabel={refundOptions.find((o) => o.value === transferMethod)?.label ?? transferMethod}
+                        onChange={(m, v) => setRefundFee({ mode: m, value: v })} />
+                    </div>
+                  )}
                 </div>
               );
             }} />

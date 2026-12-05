@@ -1,4 +1,5 @@
 import { addDaysDay, applyCairoRange, cairoStart, cairoTodayDay, monthStartDay } from "@/lib/cairoDate";
+import { shownTillTotal } from "@/lib/shownTill";
 import { useCallback, useEffect, useState } from "react";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { Link, useParams, useNavigate } from "react-router-dom";
@@ -125,7 +126,7 @@ export default function BranchDashboard() {
     setSalesMonth(r2(salesOf(invMonth.data ?? [], mStart, td)));
     setSalesLastMonth(r2(salesOf(invLastMonth.data ?? [], lmStart, lmEnd)));
     const w = Array.isArray(wallet.data) ? (wallet.data as any[])[0] : (wallet.data as any);
-    setTreasury(Number(w?.total_balance ?? 0));
+    setTreasury(await shownTillTotal(id!, Number(w?.total_balance ?? 0)));
     setLowStock((prods.data ?? []).filter((p: any) => Number(p.low_stock_alert || 0) > 0 && Number(p.quantity || 0) <= Number(p.low_stock_alert)));
     setNewCust(custs.count ?? 0);
     setRecent(recentDocs as RecentDoc[]);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -113,7 +114,7 @@ export function PayDailyDialog({ employeeId, name, day, branchId, onClose, onDon
     if (n(adv) > n(pv.advance_remaining) + 0.009) return toast.error("خصم السلف أكبر من رصيد السلف");
     if (n(adv) > gross) return toast.error("خصم السلف أكبر من اليومية");
     const { validateTransferPayment } = await import("@/lib/paymentMethods");
-    const pErr = net > 0 ? validateTransferPayment(pm) : null;
+    const pErr = net > 0 ? validateTransferPayment(pm) ?? feeQuestionCheck([{ method: pm.method, mode: pm.fee_mode }]) : null;
     if (pErr) return toast.error(pErr);
     setSaving(true);
     const since = proofClock();
@@ -156,7 +157,7 @@ export function PayDailyDialog({ employeeId, name, day, branchId, onClose, onDon
             </div>
             <div><Label>ملاحظات (اختياري)</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1" /></div>
             <div className="rounded-lg bg-primary/10 p-3 flex justify-between text-base"><span className="font-bold">الصافي من الخزينة</span><b className="tabular-nums text-primary" data-testid="daily-net">{formatEGP(net)}</b></div>
-            {net > 0 && <PaymentMethodPicker amount={net} value={pm} onChange={setPm} direction="out" />}
+            {net > 0 && <PaymentMethodPicker amount={net} value={pm} onChange={setPm} direction="out" otherSide="الموظف" />}
           </div>
         )}
         <DialogFooter>

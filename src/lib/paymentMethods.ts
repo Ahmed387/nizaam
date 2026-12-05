@@ -60,7 +60,8 @@ export async function loadTransferFees(force = false): Promise<TransferFee[]> {
 export const choosable = (o: PaymentMethodOption) =>
   (o.access ?? "use") === "use" && (o.value === "cash" || (o.is_enabled !== false && o.in_payments !== false));
 /** 0281: shown in lists / balances / filters for the signed-in user (only «مخفي خالص» is left out). */
-export const visibleVessel = (o: PaymentMethodOption) => (o.access ?? "use") !== "hidden";
+export const visibleVessel = (o: PaymentMethodOption) =>
+  (o.access ?? "use") !== "hidden" && (o.value === "cash" || o.is_enabled !== false); // owner 2026-12-05: a vessel off is gone
 /** Same for a fee row of a built-in (screens that list PAYMENT_METHOD_OPTIONS). */
 export const feeChoosable = (f: TransferFee | undefined) => (f ? f.is_enabled !== false && f.show_in_payments !== false : true);
 

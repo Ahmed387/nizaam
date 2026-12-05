@@ -1,4 +1,5 @@
 import { RecordMoment } from "@/components/RecordMoment";
+import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { vesselAccountError } from "@/lib/vesselAccounts";
 import { useEffect, useState, useCallback } from "react";
 import { PermTable } from "@/components/PermTable";
@@ -484,6 +485,8 @@ function AddInvoicePaymentDialog({
     const amt = Number(amount);
     { const accErr = vesselAccountError({ method: method.method, transfer_to_account: method.transfer_to_account, transfer_from_account: method.transfer_from_account });
       if (accErr) { toast.error(accErr); return; } }
+    { const feeQ = feeQuestionCheck([{ method: method.method, mode: method.fee_mode, amount: amt }]);
+      if (feeQ) { toast.error(feeQ); return; } }
     if (!amt || amt <= 0) {
       toast.error("ادخل مبلغ صحيح");
       return;

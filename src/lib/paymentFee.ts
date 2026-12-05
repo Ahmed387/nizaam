@@ -1,7 +1,28 @@
 // The fee of one payment (owner 2026-11-25 «اللي بيعمل العملية بيحدد العمولة نسبة او رقم ثابت … ماعدا الكاش»):
 // the person doing the operation types it — none / a fixed amount / a percent of the operation — and a hint says exactly
 // where it goes before he saves. Cash never has a fee. The settings no longer hold a fee per vessel.
-export type FeeMode = "none" | "fixed" | "percent";
+// «other» (owner 2026-12-05 «العمولة علينا ولا على العميل/المورد؟»): the other side carries the fee — nothing is recorded
+// for us. Left undefined = the question was not answered yet (a payment with a customer / supplier / employee must answer).
+export type FeeMode = "none" | "fixed" | "percent" | "other";
+
+export type FeeBearer = "us" | "other";
+/** who carries the fee, from the stored mode (undefined = not answered yet) */
+export const bearerOf = (mode: FeeMode | undefined): FeeBearer | undefined =>
+  mode === undefined ? undefined : mode === "other" ? "other" : "us";
+
+/** a transfer with a customer / supplier / employee must say who carries the fee before it is saved */
+export function feeQuestionMissing(method: string | null | undefined, mode: FeeMode | undefined,
+                                   isVirtual: (m: string) => boolean = () => false): boolean {
+  return !!method && method !== "cash" && !isVirtual(method) && mode === undefined;
+}
+export const FEE_QUESTION_MISSING = "حدّد من يتحمّل العمولة (علينا أم على الطرف الآخر) لكل دفعة بتحويل.";
+
+/** the first unanswered line of a list (null = all answered) */
+export function feeQuestionProblem(lines: { method?: string | null; mode?: FeeMode; amount?: number }[],
+                                   isVirtual: (m: string) => boolean = () => false): string | null {
+  return lines.some((l) => (l.amount === undefined || Number(l.amount) > 0) && feeQuestionMissing(l.method, l.mode, isVirtual))
+    ? FEE_QUESTION_MISSING : null;
+}
 
 const r2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 

@@ -1,4 +1,5 @@
 import { vesselAccountError } from "@/lib/vesselAccounts";
+import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -104,7 +105,9 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
   const save = async () => {
     if (!canSave) return;
     if (target === "cash" && totals.newAmount > 0) { const accErr = vesselAccountError({ method: pay.method, transfer_to_account: pay.transfer_to_account, transfer_from_account: pay.transfer_from_account });
-      if (accErr) { toast.error(accErr); return; } }
+      if (accErr) { toast.error(accErr); return; }
+      const feeQ = feeQuestionCheck([{ method: pay.method, mode: pay.fee_mode }]);
+      if (feeQ) { toast.error(feeQ); return; } }
     setSaving(true);
     const { data, error } = await supabase.rpc("document_class_convert" as any, {
       p_doc_type: docType, p_ids: ok.map((r) => r.doc_id), p_target: target,

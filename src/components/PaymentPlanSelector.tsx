@@ -221,7 +221,7 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
                       </div>
                       <div>
                         <Label className="text-xs">الطريقة</Label>
-                        <Select value={sp.method} onValueChange={(v) => updateSplit(sp.id, { method: v as PaymentMethod })}>
+                        <Select value={sp.method} onValueChange={(v) => updateSplit(sp.id, { method: v as PaymentMethod, ...(v !== sp.method ? { fee_mode: undefined, fee_value: "" } : {}) })}>
                           <SelectTrigger className="mt-1 h-9"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             {enabledOpts.map((o) => (
