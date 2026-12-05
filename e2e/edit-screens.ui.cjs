@@ -133,7 +133,7 @@ function baseDb() {
 
 async function saleInvoice(browser) {
   const db = baseDb();
-  db.invoices = [{ id: "i1", invoice_number: "IN09001", branch_id: B1, contact_id: "c1", subtotal: 3000, discount_amount: 50, discount_percent: 0, total: 3249,
+  db.invoices = [{ id: "i1", invoice_number: "IN09001", branch_id: B1, contact_id: "c1", subtotal: 12500, discount_amount: 50, discount_percent: 0, total: 14079,
     payment_method: "cash", status: "completed", tenant_id: T, vat_rate: 14, vat_amount: 399, notes: "ملاحظة الفاتورة", invoice_date: "2026-11-20T09:30:00+00:00",
     created_at: "2026-11-20T09:30:00+00:00", recipient_name: "محمود المستلم" }];
   db.invoice_items = [
@@ -155,7 +155,26 @@ async function saleInvoice(browser) {
   check(`${L}: خصم الفاتورة`, has(s, "50"));
   check(`${L}: الضريبة 14%`, has(s, "14") || /14\s*%/.test(s.text));
   check(`${L}: الدفعة المسجلة`, /1,000|1000/.test(s.text));
+  // Owner 2026-12-05: same look as «فاتورة بيع جديدة» — banner, work on the right, summary on the left, «قبل ← بعد»
+  const vis = async (id) => page.getByTestId(id).first().isVisible().catch(() => false);
+  check(`${L}: شريط وضع التعديل`, await vis("edit-banner") && /IN09001/.test(await page.getByTestId("edit-banner").innerText()));
+  check(`${L}: ملخص جانبي بالإجمالي`, await vis("sale-total"));
+  check(`${L}: «لا توجد تغييرات بعد» قبل أي تعديل`, await vis("edit-no-changes") && !(await vis("edit-delta")));
+  const lay = await page.evaluate(() => {
+    const m = document.querySelector('[data-testid="sale-lines"]')?.getBoundingClientRect();
+    const a = document.querySelector('[data-testid="sale-total"]')?.getBoundingClientRect();
+    return m && a ? { mainRight: m.right, asideRight: a.right } : null;
+  });
+  check(`${L}: البنود يمين والملخص يسار`, !!lay && lay.mainRight > lay.asideRight, JSON.stringify(lay));
   await page.screenshot({ path: `${OUT}/edit-sale.png`, fullPage: true });
+  const qty = page.locator('[data-testid="sale-lines"] input').filter({ hasNot: page.locator("[disabled]") });
+  const qIdx = await qty.evaluateAll((els) => els.findIndex((e) => e.value === "2"));
+  if (qIdx >= 0) { await qty.nth(qIdx).fill("3"); await page.waitForTimeout(600); }
+  check(`${L}: تغيير الكمية يظهر في «قبل ← بعد»`, await vis("edit-changes") && /غسالة تجربة/.test(await page.getByTestId("edit-changes").innerText().catch(() => "")),
+    await page.getByTestId("edit-changes").innerText().catch(() => "no list"));
+  check(`${L}: فرق الإجمالي عن المحفوظ`, await vis("edit-delta") && /زيادة/.test(await page.getByTestId("edit-delta").innerText()));
+  check(`${L}: زر «حفظ التعديلات» يفتح التأكيد`, await (async () => { await page.getByTestId("save-invoice").first().click(); await page.waitForTimeout(500); return page.getByRole("alertdialog").isVisible().catch(() => false); })());
+  await page.screenshot({ path: `${OUT}/edit-sale-changed.png`, fullPage: true });
   await ctx.close();
 }
 

@@ -3,13 +3,13 @@ import { confirmLeave } from "@/lib/leaveGuard";
 import { useUnsavedChanges, useDirtySnapshot } from "@/hooks/useUnsavedChanges";
 import { getContactsByIds } from "@/lib/contactLookup";
 import { VariantLine } from "@/components/VariantChips";
-import { focusSection } from "@/lib/sectionFocus";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { DraftRestoreBar } from "@/components/DraftRestoreBar";
+import { FieldLabel, InvoiceLayout, MobileTotalBar, Panel, SumRow, SumSection, TotalBand } from "@/components/invoice/InvoiceScreen";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +18,7 @@ import { fetchAllRows } from "@/lib/fetchAll";
 import { toast } from "sonner";
 import { formatEGP } from "@/lib/format";
 import { belowCostLines, netUnit } from "@/lib/sellBelowCost";
-import { Trash2, Plus, ArrowRight, Loader2, AlertTriangle, CreditCard, CalendarClock, User, Package, Calculator } from "lucide-react";
+import { Trash2, Plus, Loader2, AlertTriangle, CreditCard, CalendarClock } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,7 +30,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { StagedPaymentsPanel } from "@/components/StagedPaymentsPanel";
-import { CollapsibleSection } from "@/components/CollapsibleSection";
 import { InvoiceDateInput } from "@/components/InvoiceDateInput";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatDateTime } from "@/lib/format";
@@ -89,7 +88,6 @@ export default function EditSaleInvoice() {
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   const [discountType, setDiscountType] = useState<"amount" | "percent">("amount");
   const [discountPercent, setDiscountPercent] = useState<number>(0);
-  const [openSections, setOpenSections] = useState({ customer: true, items: true, payments: true, summary: true });
   const [invoiceDate, setInvoiceDate] = useState<string>("");
 
   // ===== Local autosave (crash / accidental reload safety net) =====
@@ -118,12 +116,11 @@ export default function EditSaleInvoice() {
     setDraftDismissed(true);
     formDraft.dismiss();
   };
-  const { isAdmin, isOwner, canInBranch } = useAuth();
+  const { isOwner, canInBranch } = useAuth();
   // 0323: «يعدل مباشرة» answers the questions himself, like the owner
   const editDirect = isOwner || docEditMode(canInBranch, "invoice", branchId) === "direct";
   // 0141: the questions before the edit is sent (returns on the invoice / money paid above the new total)
   const { ask, dialog: questionsDialog } = useDocEditQuestions();
-  const toggleSection = (k: keyof typeof openSections) => setOpenSections((s) => focusSection(s, k));
 
   const initialSnapshotRef = useRef<Snapshot | null>(null);
   const initialTotalRef = useRef<number>(0);
@@ -649,19 +646,32 @@ export default function EditSaleInvoice() {
     );
   }
 
+  // «قبل ← بعد» while editing (owner 2026-12-05: the edit screen looks like «فاتورة بيع جديدة» — the work on the right, the
+  // summary on the left — with the edit banner and the changes listed before saving)
+  const liveDiff = buildDiff();
+  const originalTotal = Number(invoice?.total ?? 0);
+  const totalDelta = total - originalTotal;
+  const goBack = async () => { if (await confirmLeave()) nav(`/branch/${branchId}/sales/${invoiceId}`); };
+
   return (
     <BranchLayout>
       {questionsDialog}
-      <div dir="rtl" className="text-right space-y-4">
+      <div dir="rtl" className="text-right">
         <PageHeader
-          title={`تعديل الفاتورة ${invoice.invoice_number ?? ""}`}
-          subtitle="عدّل البيانات كأنك تنشئ الفاتورة من جديد — البيانات المحفوظة معبّاة سلفاً"
-          actions={
-            <Button variant="outline" onClick={async () => { if (await confirmLeave()) nav(`/branch/${branchId}/sales/${invoiceId}`); }} className="gap-1">
-              <ArrowRight className="w-4 h-4" /> رجوع
-            </Button>
-          }
+          title={`تعديل فاتورة بيع ${invoice.invoice_number ?? ""}`}
+          subtitle="عدّل الفاتورة كأنك تنشئها من جديد — البيانات المحفوظة معبّأة مسبقاً"
         />
+
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border-2 border-warning/40 bg-warning/10 px-4 py-2.5 text-sm" data-testid="edit-banner">
+          <span className="font-extrabold text-warning">✎ وضع التعديل</span>
+          <span>فاتورة <b dir="ltr">{invoice.invoice_number}</b></span>
+          <span className="text-muted-foreground">بتاريخ {formatDateTime(invoice.invoice_date ?? invoice.created_at)}</span>
+          <span className="text-muted-foreground">الإجمالي المحفوظ <b className="tabular-nums text-foreground" dir="ltr">{formatEGP(originalTotal)}</b></span>
+          <span className="flex basis-full items-start gap-1.5 text-xs text-muted-foreground">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
+            يُرجع التعديل البضاعة القديمة إلى المخزن ويخصم الجديدة تلقائياً. المدفوعات لا تتغير — لو قلّ الإجمالي يظهر فائض، ولو زاد يصبح هناك متبقٍ.
+          </span>
+        </div>
 
         {formDraft.draft && !draftDismissed && (
           <DraftRestoreBar
@@ -672,38 +682,28 @@ export default function EditSaleInvoice() {
           />
         )}
 
-        {/* Customer section */}
-        <CollapsibleSection
-          title="1. العميل"
-          icon={<User className="w-5 h-5" />}
-          open={openSections.customer}
-          onToggle={() => toggleSection("customer")}
-        >
-          <div className="p-4 space-y-3">
-            <ContactLookup
-              branchId={branchId}
-              kind="customer"
-              value={customerId}
-              onChange={(id, c) => { setCustomerId(id || null); if (c) setCustomers((prev) => [...prev.filter((x) => x.id !== c.id), { id: c.id, name: c.name }]); }}
-              placeholder="عميل نقدي"
-              emptyLabel="عميل نقدي"
-              triggerClassName="h-11 border-2 font-semibold"
-            />
-            <InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} />
-            {!isAdmin && (
-              <p className="text-[11px] text-muted-foreground">تعديل تاريخ ووقت الفاتورة متاح لصاحب الشركة فقط.</p>
-            )}
-          </div>
-        </CollapsibleSection>
+        <InvoiceLayout
+          main={<>
+            <Panel testId="edit-party">
+              <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]">
+                <div>
+                  <FieldLabel>العميل</FieldLabel>
+                  <ContactLookup
+                    branchId={branchId}
+                    kind="customer"
+                    value={customerId}
+                    onChange={(id, c) => { setCustomerId(id || null); if (c) setCustomers((prev) => [...prev.filter((x) => x.id !== c.id), { id: c.id, name: c.name }]); }}
+                    placeholder="عميل نقدي"
+                    emptyLabel="عميل نقدي"
+                    triggerClassName="h-11 border-2 font-semibold"
+                  />
+                </div>
+                <div><InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} /></div>
+              </div>
+            </Panel>
 
-        {/* Items section */}
-        <CollapsibleSection
-          title="2. بنود الفاتورة"
-          icon={<Package className="w-5 h-5" />}
-          open={openSections.items}
-          onToggle={() => toggleSection("items")}
-        >
-        <div className="p-4 space-y-3">
+            <Panel testId="sale-lines">
+              <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="text-sm font-bold text-muted-foreground">{items.length} بند</div>
             <Button size="sm" variant="outline" onClick={addBlankItem} className="gap-1 border-primary/40 text-primary hover:bg-primary/10 font-bold">
@@ -819,17 +819,12 @@ export default function EditSaleInvoice() {
               </tbody>
             </table>
           </div>
-        </div>
-        </CollapsibleSection>
+              </div>
+            </Panel>
 
-        {/* Payment methods — READ ONLY */}
-        <CollapsibleSection
-          title="3. طرق الدفع والأقساط"
-          icon={<CreditCard className="w-5 h-5" />}
-          open={openSections.payments}
-          onToggle={() => toggleSection("payments")}
-        >
-        <div className="p-4 space-y-4">
+            <Panel testId="edit-payments">
+              <div className="mb-2 flex items-center gap-1.5 text-sm font-bold"><CreditCard className="h-4 w-4 text-primary" /> طرق الدفع</div>
+              <div className="space-y-4">
           <StagedPaymentsPanel
             invoiceId={invoiceId!}
             invoiceNumber={invoice?.invoice_number}
@@ -884,30 +879,14 @@ export default function EditSaleInvoice() {
               </div>
             </div>
           )}
-        </div>
-        </CollapsibleSection>
-
-        {/* Summary section */}
-        <CollapsibleSection
-          title="4. الملخص والإجمالي"
-          icon={<Calculator className="w-5 h-5" />}
-          open={openSections.summary}
-          onToggle={() => toggleSection("summary")}
-        >
-        <div className="p-4 space-y-2">
-          <div className="flex justify-between text-sm">
-            <span className="font-semibold">الإجمالي قبل الخصم:</span>
-            <span className="font-bold tabular-nums" dir="ltr">
-              {formatEGP(subtotal)}
-            </span>
-          </div>
-          <div className="flex justify-between text-sm text-destructive">
-            <span className="font-semibold">خصم البنود:</span>
-            <span className="font-bold tabular-nums" dir="ltr">
-              - {formatEGP(lineDiscounts)}
-            </span>
-          </div>
-
+              </div>
+            </Panel>
+          </>}
+          aside={<>
+            <SumSection n={1} title="الإجمالي">
+              <SumRow label="قبل الخصم" value={formatEGP(subtotal)} />
+              {lineDiscounts > 0 && <SumRow label="خصم البنود" value={`- ${formatEGP(lineDiscounts)}`} valueClass="text-destructive" />}
+              <div className="space-y-2">
           {/* Invoice-level discount editor */}
           <div className="pt-2 mt-2 border-t border-primary/20 space-y-2">
             <div className="flex items-center justify-between flex-wrap gap-2">
@@ -1011,36 +990,17 @@ export default function EditSaleInvoice() {
             )}
           </div>
 
-          {(() => {
-            const originalTotal = Number(invoice?.total ?? 0);
-            const diff = total - originalTotal;
-            const changed = Math.abs(diff) > 0.01;
-            return (
-              <div className="pt-2 mt-2 border-t-2 border-primary/30 space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="font-bold text-muted-foreground">الإجمالي المحفوظ حالياً:</span>
-                  <span className="font-bold tabular-nums text-muted-foreground" dir="ltr">
-                    {formatEGP(originalTotal)}
-                  </span>
-                </div>
-                <div className="flex justify-between text-xl items-center">
-                  <span className="font-extrabold">الإجمالي بعد التعديل:</span>
-                  <span className="text-primary font-extrabold tabular-nums" dir="ltr">
-                    {formatEGP(total)}
-                  </span>
-                </div>
-                {changed && (
-                  <div className={`flex justify-between text-sm rounded-md px-2 py-1.5 ${diff > 0 ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}>
-                    <span className="font-bold">{diff > 0 ? "زيادة" : "نقص"} عن المحفوظ:</span>
-                    <span className="font-extrabold tabular-nums" dir="ltr">
-                      {diff > 0 ? "+ " : "- "}{formatEGP(Math.abs(diff))}
-                    </span>
-                  </div>
-                )}
               </div>
-            );
-          })()}
-
+            </SumSection>
+            <TotalBand tone="green" label="الإجمالي بعد التعديل" value={total} testId="sale-total" />
+            {Math.abs(totalDelta) > 0.01 && (
+              <div className={`flex justify-between rounded-md px-3 py-1.5 text-sm ${totalDelta > 0 ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`} data-testid="edit-delta">
+                <span className="font-bold">{totalDelta > 0 ? "زيادة" : "نقص"} عن المحفوظ ({formatEGP(originalTotal)})</span>
+                <span className="font-extrabold tabular-nums" dir="ltr">{totalDelta > 0 ? "+ " : "- "}{formatEGP(Math.abs(totalDelta))}</span>
+              </div>
+            )}
+            <SumSection n={3} title="الدفع">
+              <div className="space-y-1">
           {/* Live paid & remaining — يتحدثوا real-time مع أي تعديل في الدفعات */}
           <div className="grid grid-cols-2 gap-2 pt-2">
             <div className="bg-success/10 border border-success/30 rounded-lg p-2.5 text-center">
@@ -1066,35 +1026,28 @@ export default function EditSaleInvoice() {
               />
             </div>
           )}
-        </div>
-        </CollapsibleSection>
-
-        <div className="text-xs text-foreground bg-warning/10 border-2 border-warning/40 rounded-lg p-3 flex gap-2 font-semibold leading-relaxed">
-          <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
-          <div>
-            يُرجع التعديل البضاعة القديمة إلى المخزن ويخصم البضاعة الجديدة تلقائياً. وستُحدَّث الخزينة على الإجمالي الجديد. المدفوعات
-            والأقساط لا يتم تغييره — لو الإجمالي قلّ سيظهر فائض، ولو زاد سيصبح هناك متبقي إضافي.
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-2 pt-2">
-          <Button
-            variant="outline"
-            onClick={async () => { if (await confirmLeave()) nav(`/branch/${branchId}/sales/${invoiceId}`); }}
-            disabled={saving}
-          >
-            إلغاء
-          </Button>
-          <Button onClick={() => setConfirmOpen(true)} disabled={saving} className="font-bold min-w-[160px]">
-            {saving ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin ml-1" /> جاري الحفظ...
-              </>
-            ) : (
-              "حفظ التعديلات"
-            )}
-          </Button>
-        </div>
+              </div>
+            </SumSection>
+            <SumSection n={4} title="قبل ← بعد">
+              {liveDiff.length === 0 && stagedOps.length === 0 ? (
+                <div className="text-xs text-muted-foreground" data-testid="edit-no-changes">لا توجد تغييرات بعد.</div>
+              ) : (
+                <div className="max-h-56 space-y-1 overflow-y-auto" data-testid="edit-changes">
+                  {[...liveDiff, ...stagedOps.map((op) => stagedOpLabel(op))].map((line, i) => (
+                    <div key={i} className="rounded border-r-4 border-primary/50 bg-muted/40 px-2 py-1 text-xs font-semibold leading-relaxed">{line}</div>
+                  ))}
+                </div>
+              )}
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Button variant="outline" onClick={goBack} disabled={saving} className="h-11">إلغاء</Button>
+                <Button onClick={() => setConfirmOpen(true)} disabled={saving} className="h-11 font-bold" data-testid="save-invoice">
+                  {saving ? <><Loader2 className="ml-1 h-4 w-4 animate-spin" /> جاري الحفظ...</> : "حفظ التعديلات"}
+                </Button>
+              </div>
+            </SumSection>
+          </>}
+        />
+        <MobileTotalBar total={total} label="الإجمالي بعد التعديل" onSave={() => setConfirmOpen(true)} busy={saving} />
       </div>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
