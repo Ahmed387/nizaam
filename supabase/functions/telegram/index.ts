@@ -9,6 +9,8 @@
 //                    (Valid, `tg_eta_pending`) → summary + the ETA PDF, then `tg_eta_mark`.
 //  * mode 'docs'   — cron «telegram-send» (0268): new / cancelled documents of the company (`tg_docs_pending`) → one PDF
 //                    per document in the GROUP (its own vouchers inside it), «اتلغى» as a message, then `tg_doc_mark`.
+//  * mode 'text'   — cron «telegram-send» (0334): plain messages of `tg_text_queue` (subscription reminders to the company owner and
+//                   to the platform owner); a company with no linked chat is marked 'skipped'
 //  * mode 'daily'  — cron «telegram-daily-report»: `daily_activity_report(tenant, day)` → A4 PDF → the owner's chat
 //                    (`tg_daily_mark`; no activity → nothing is sent). Nothing is stored.
 // The bot token never leaves the server (Vault → `tg_bot_token`, service role).
@@ -280,6 +282,28 @@ Deno.serve(async (req) => {
         await sleep(1100);   // a group takes about 20 messages a minute
       } catch (e) {
         await admin.rpc("tg_doc_mark", { p_id: it.id, p_state: "failed", p_error: errText(e) });
+        failed++;
+      }
+    }
+    return json({ ok: true, sent, failed, skipped });
+  }
+
+  // ------------------------------------------------------------ plain messages (cron, 0334: subscription reminders)
+  if (mode === "text") {
+    if (!viaCron) return json({ error: "cron only" }, 403);
+    const { data: items, error } = await admin.rpc("tg_text_pending", { p_limit: 20 });
+    if (error) return json({ ok: false, error: error.message });
+    let sent = 0, failed = 0, skipped = 0;
+    for (const it of (items ?? []) as { id: number; tenant_id: string; chat: number | null; text: string; what: string | null }[]) {
+      if (!it.chat) { await admin.rpc("tg_text_mark", { p_id: it.id, p_ok: false, p_error: "no chat" }); skipped++; continue; }
+      try {
+        await tg("sendMessage", { chat_id: it.chat, text: it.text, disable_web_page_preview: true });
+        await admin.rpc("tg_text_mark", { p_id: it.id, p_ok: true, p_error: null });
+        await admin.rpc("tg_record_send", { p_tenant: it.tenant_id, p_ok: true, p_error: null, p_what: it.what ?? "رسالة" });
+        sent++;
+        await sleep(400);
+      } catch (e) {
+        await admin.rpc("tg_text_mark", { p_id: it.id, p_ok: false, p_error: errText(e) });
         failed++;
       }
     }

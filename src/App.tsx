@@ -221,6 +221,7 @@ const SuperUsers = lazy(() => import("./pages/super/AllUsers"));
 const SuperTenantDetail = lazy(() => import("./pages/super/TenantDetail"));
 const SuperBranchRequests = lazy(() => import("./pages/super/BranchRequests"));
 const SuperPlans = lazy(() => import("./pages/super/Plans"));
+const SuperSubscriptions = lazy(() => import("./pages/super/Subscriptions"));
 const AttachmentsHub = lazy(() => import("./pages/AttachmentsHub"));
 const FinancialPosition = lazy(() => import("./pages/admin/FinancialPosition"));
 const AdminPartnerProfile = lazy(() => import("./pages/admin/PartnerProfile"));
@@ -314,6 +315,7 @@ const App = () => (
             <Route path="/super/tenants/:id" element={<ProtectedRoute superAdminOnly><SuperTenantDetail /></ProtectedRoute>} />
             <Route path="/super/branch-requests" element={<ProtectedRoute superAdminOnly><SuperBranchRequests /></ProtectedRoute>} />
             <Route path="/super/plans" element={<ProtectedRoute superAdminOnly><SuperPlans /></ProtectedRoute>} />
+            <Route path="/super/subscriptions" element={<ProtectedRoute superAdminOnly><SuperSubscriptions /></ProtectedRoute>} />
 
             {/* Admin */}
             <Route path="/admin/dashboard" element={<ProtectedRoute perm="admin_home.view" adminOnly><AdminDashboard /></ProtectedRoute>} />
