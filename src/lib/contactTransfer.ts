@@ -26,6 +26,8 @@ export interface TransferDraft {
   amount: string;
   date: string;
   time: string;
+  /** how the payer paid the receiver (owner 2026-12-05): required; numbers / operation are optional */
+  method?: string;
 }
 
 /** What blocks saving (null = fine). `today` / `now` are Cairo's «YYYY-MM-DD» / «HH:MM». */
@@ -35,6 +37,7 @@ export function transferProblem(d: TransferDraft, today: string, now: string): s
   if (d.fromId === d.toId) return "اختر حسابين مختلفين";
   const a = Number(String(d.amount).replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/,/g, ""));
   if (!(a > 0)) return "اكتب المبلغ";
+  if (d.method !== undefined && !d.method) return "اختر طريقة الدفع التي دفع بها";
   if (!d.date) return "اختر التاريخ";
   if (d.date < "2026-01-01") return "يجب أن يكون التاريخ في 2026";
   if (d.date > today) return "هذا التاريخ لم يأتِ بعد";

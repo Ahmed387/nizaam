@@ -37,3 +37,13 @@ describe("contact transfer", () => {
     expect(e.toAfter).toBe(17000);   // we now owe 17,000
   });
 });
+
+describe("payment method of the transfer (owner 2026-12-05)", () => {
+  it("the method is required; the numbers are optional", () => {
+    const d = { fromId: "a", toId: "b", amount: "100", date: "2026-12-05", time: "" };
+    expect(transferProblem({ ...d, method: "" }, "2026-12-05", "17:00")).toMatch("طريقة الدفع");
+    expect(transferProblem({ ...d, method: "vodafone" }, "2026-12-05", "17:00")).toBeNull();
+    expect(transferProblem({ ...d, method: "cash" }, "2026-12-05", "17:00")).toBeNull();
+  });
+});
+

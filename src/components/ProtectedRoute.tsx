@@ -12,6 +12,7 @@ export function ProtectedRoute({
   superAdminOnly,
   ownerOnly,
   perm,
+  orPerms,
 }: {
   children: ReactNode;
   roles?: AppRole[];
@@ -20,6 +21,9 @@ export function ProtectedRoute({
   ownerOnly?: boolean;
   /** Optional permission key (e.g. "sales.view"). When provided, takes precedence over `roles`. */
   perm?: string;
+  /** Any of these keys also opens the page (OR-ed with `perm`): an edit page opens for whoever the owner gave the edit
+   *  («تعديل بموافقة المالك» — doc_edit_*.update / .direct) even without the create key (owner 2026-12-05). */
+  orPerms?: string[];
 }) {
   const { user, loading, ctxReady, isAdmin, isSuperAdmin, isOwner, isViewer, hasRole, tenant, signOut, can, branches } = useAuth();
   const loc = useLocation();
@@ -82,7 +86,7 @@ export function ProtectedRoute({
   if (superAdminOnly) gates.push(isSuperAdmin);
   if (adminOnly) gates.push(isAdmin || viewerRead);
   if (roles) gates.push(isAdmin || viewerRead || roles.some((r) => hasRole(r)));
-  if (perm) gates.push(can(perm) || viewerRead);
+  if (perm) gates.push(can(perm) || viewerRead || (orPerms ?? []).some((k) => can(k)));
   if (gates.length > 0 && !gates.some(Boolean)) return <Navigate to="/" replace />;
   // A page the owner closed for a manager / viewer / partner (migration 0114) stays closed even though their
   // role would normally open it. Only «.view» keys: write keys keep the old read-only rules for viewers.

@@ -1,6 +1,6 @@
 import { usePdfParam } from "@/hooks/usePdfParam";
 import { useEffect, useState } from "react";
-import { canEditDoc } from "@/lib/docEditAccess";
+import { canEditDoc, docEditMode } from "@/lib/docEditAccess";
 import { RestoreCancelledButton } from "@/components/docEdit/RestoreCancelledButton";
 import { PermTable } from "@/components/PermTable";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -49,7 +49,10 @@ export default function ShipmentView() {
   }, [loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
   const isManager = hasRole("branch_manager");
   const canCancelDoc = canInBranch("shipments.delete", branchId);
-  const canEdit = isAdmin || isManager;
+  // owner 2026-12-05: who edits a purchase invoice follows «تعديل بموافقة المالك» only (never the job title) — a storekeeper
+  // the owner gave «يعدل مباشرة» edits it; the payments / attachments of the invoice follow the same choice
+  const editMode = (b?: string | null) => (isAdmin ? "direct" : docEditMode(canInBranch, "shipment", b ?? branchId));
+  const canEdit = isAdmin || isManager || editMode() === "direct";
   const [ship, setShip] = useState<any>(null);
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -191,9 +194,9 @@ export default function ShipmentView() {
                   remaining: docStatus && docStatus.state !== "before_ledger" ? Math.max(docStatus.remaining, 0) : Number(ship.total_cost ?? 0),
                 })} />
             )}
-            {canEdit && canEditDoc(canInBranch, "shipment", ship.branch_id ?? branchId) && !isCancelled && (
+            {canEditDoc(canInBranch, "shipment", ship.branch_id ?? branchId) && !isCancelled && (
               <Button variant="outline" size="sm" className="gap-2" onClick={() => nav(`/branch/${branchId}/shipments/${ship.id}/edit`)}>
-                <Pencil className="w-4 h-4" /> {isAdmin ? "التعديل على الفاتورة" : "طلب تعديل على الفاتورة"}
+                <Pencil className="w-4 h-4" /> {editMode(ship.branch_id) === "direct" ? "التعديل على الفاتورة" : "طلب تعديل على الفاتورة"}
               </Button>
             )}
             {canCancelDoc && !isCancelled && (

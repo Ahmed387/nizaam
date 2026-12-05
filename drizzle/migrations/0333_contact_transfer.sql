@@ -11,6 +11,9 @@
 -- Permission `contact_transfer.create` is OWNER-GRANTED (like 0330): the owner always, anybody else only when the owner opens it for
 -- him (per branch or every branch). The same key cancels (on the original day, both vouchers together).
 -- Rows in `contact_transfers` (HW#####), read-only for the browser, cancel-only.
+-- How the payer really paid the receiver (owner 2026-12-05 «تضيف طريقة الدفع والمرفق … ارقام المحول والعملية تكون اختياري»):
+-- `pay_method` (required: cash or any vessel of the company), the number paid from / to and the operation number (optional) —
+-- information only, written on the transfer and its two vouchers; the receipt is attached to both vouchers by the screen.
 
 -- 1) the book vessel, per company
 INSERT INTO public.transfer_fees (tenant_id, payment_method, fee_type, fee_value, is_enabled, label, kind, show_in_payments)
@@ -27,6 +30,10 @@ CREATE TABLE IF NOT EXISTS public.contact_transfers (
   transfer_number text NOT NULL,
   transfer_date date NOT NULL,
   transfer_time time,
+  pay_method text NOT NULL DEFAULT 'cash',
+  pay_from_account text,
+  pay_to_account text,
+  pay_reference text,
   from_contact_id uuid NOT NULL REFERENCES public.contacts(id),
   from_side text NOT NULL CHECK (from_side IN ('customer', 'supplier')),
   to_contact_id uuid NOT NULL REFERENCES public.contacts(id),
@@ -110,11 +117,15 @@ REVOKE ALL ON FUNCTION public._contact_transfer_category(uuid, text, text) FROM 
 
 -- 5) make one
 CREATE OR REPLACE FUNCTION public.create_contact_transfer(p_branch uuid, p_from uuid, p_from_side text, p_to uuid, p_to_side text,
-  p_amount numeric, p_date date DEFAULT NULL, p_time time DEFAULT NULL, p_notes text DEFAULT NULL)
+  p_amount numeric, p_date date DEFAULT NULL, p_time time DEFAULT NULL, p_notes text DEFAULT NULL,
+  p_method text DEFAULT NULL, p_from_account text DEFAULT NULL, p_to_account text DEFAULT NULL, p_reference text DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
 DECLARE v_t uuid := public.current_tenant_id(); v_uid uuid := auth.uid(); f public.contacts%ROWTYPE; t public.contacts%ROWTYPE;
   v_amt numeric := round(p_amount, 2); v_day date := coalesce(p_date, public.cairo_today()); v_cat_from uuid; v_cat_to uuid;
   v_num text; v_desc text; v_fv uuid; v_tv uuid; v_id uuid; v_note text := nullif(btrim(coalesce(p_notes, '')), '');
+  v_m text := nullif(btrim(coalesce(p_method, '')), ''); v_mlabel text;
+  v_fa text := nullif(btrim(coalesce(p_from_account, '')), ''); v_ta text := nullif(btrim(coalesce(p_to_account, '')), '');
+  v_ref text := nullif(btrim(coalesce(p_reference, '')), '');
 BEGIN
   IF v_uid IS NULL THEN RAISE EXCEPTION 'يجب تسجيل الدخول أولاً' USING ERRCODE = '42501'; END IF;
   PERFORM public.assert_access(p_branch, NULL);
@@ -124,6 +135,9 @@ BEGIN
   IF p_from_side NOT IN ('customer', 'supplier') OR p_to_side NOT IN ('customer', 'supplier') THEN RAISE EXCEPTION 'اختر نوع الحساب: عميل أم مورد'; END IF;
   IF v_amt IS NULL OR v_amt <= 0 THEN RAISE EXCEPTION 'يجب أن يكون المبلغ أكبر من صفر'; END IF;
   IF v_day < DATE '2026-01-01' OR v_day > public.cairo_today() THEN RAISE EXCEPTION 'يجب أن يكون التاريخ في 2026 وألا يكون في المستقبل'; END IF;
+  IF v_m IS NULL OR v_m = 'hawala' OR NOT public.vessel_is_known(v_t, v_m) THEN RAISE EXCEPTION 'اختر طريقة الدفع التي دفع بها'; END IF;
+  v_mlabel := CASE v_m WHEN 'cash' THEN 'نقدي' WHEN 'vodafone' THEN 'فودافون كاش' WHEN 'instapay' THEN 'إنستاباي' WHEN 'bank' THEN 'تحويل بنكي' END;
+  v_mlabel := coalesce((SELECT nullif(label, '') FROM public.transfer_fees WHERE tenant_id = v_t AND payment_method = v_m LIMIT 1), v_mlabel, v_m);
   SELECT * INTO f FROM public.contacts WHERE id = p_from AND tenant_id = v_t AND NOT coalesce(is_archived, false);
   IF NOT FOUND THEN RAISE EXCEPTION 'الحساب المحوِّل غير موجود'; END IF;
   SELECT * INTO t FROM public.contacts WHERE id = p_to AND tenant_id = v_t AND NOT coalesce(is_archived, false);
@@ -140,18 +154,20 @@ BEGIN
   END IF;
 
   v_num := 'HW' || lpad(nextval('public.contact_transfer_seq')::text, 5, '0');
-  v_desc := 'حوالة ' || v_num || ': «' || f.name || '» حوّل لـ«' || t.name || '» ' || v_amt || coalesce(' — ' || v_note, '');
+  v_desc := 'حوالة ' || v_num || ': «' || f.name || '» حوّل لـ«' || t.name || '» ' || v_amt || ' — ' || v_mlabel
+            || coalesce(' من ' || v_fa, '') || coalesce(' إلى ' || v_ta, '') || coalesce(' — عملية ' || v_ref, '') || coalesce(' — ' || v_note, '');
   PERFORM set_config('app.contact_transfer_op', '1', true);
-  v_fv := public.create_manual_voucher_at(p_branch, 'receipt', v_cat_from, v_amt, 'hawala', v_num, 'حوالة', 0,
-            p_from_side::voucher_party_type, f.id, f.name, v_desc, v_day, 'حوالة', p_time);
-  v_tv := public.create_manual_voucher_at(p_branch, 'payment', v_cat_to, v_amt, 'hawala', v_num, 'حوالة', 0,
-            p_to_side::voucher_party_type, t.id, t.name, v_desc, v_day, 'حوالة', p_time);
+  v_fv := public.create_manual_voucher_at(p_branch, 'receipt', v_cat_from, v_amt, 'hawala', coalesce(v_ref, v_num), coalesce(v_ta, 'حوالة'), 0,
+            p_from_side::voucher_party_type, f.id, f.name, v_desc, v_day, coalesce(v_fa, 'حوالة'), p_time);
+  v_tv := public.create_manual_voucher_at(p_branch, 'payment', v_cat_to, v_amt, 'hawala', coalesce(v_ref, v_num), coalesce(v_ta, 'حوالة'), 0,
+            p_to_side::voucher_party_type, t.id, t.name, v_desc, v_day, coalesce(v_fa, 'حوالة'), p_time);
   PERFORM set_config('app.contact_transfer_op', '', true);
   UPDATE public.vouchers SET flow_class = 'internal' WHERE id IN (v_fv, v_tv);
 
   INSERT INTO public.contact_transfers (tenant_id, branch_id, transfer_number, transfer_date, transfer_time, from_contact_id, from_side,
-                                        to_contact_id, to_side, amount, notes, from_voucher_id, to_voucher_id, created_by)
-  VALUES (v_t, p_branch, v_num, v_day, p_time, f.id, p_from_side, t.id, p_to_side, v_amt, v_note, v_fv, v_tv, v_uid)
+                                        to_contact_id, to_side, amount, notes, from_voucher_id, to_voucher_id, created_by,
+                                        pay_method, pay_from_account, pay_to_account, pay_reference)
+  VALUES (v_t, p_branch, v_num, v_day, p_time, f.id, p_from_side, t.id, p_to_side, v_amt, v_note, v_fv, v_tv, v_uid, v_m, v_fa, v_ta, v_ref)
   RETURNING id INTO v_id;
 
   PERFORM public.ledger_refresh_contact(f.id);
@@ -203,9 +219,9 @@ END $function$;
 DROP TRIGGER IF EXISTS a0_guard_contact_transfer_voucher ON public.vouchers;
 CREATE TRIGGER a0_guard_contact_transfer_voucher BEFORE UPDATE ON public.vouchers FOR EACH ROW EXECUTE FUNCTION public.guard_contact_transfer_voucher();
 
-REVOKE ALL ON FUNCTION public.create_contact_transfer(uuid, uuid, text, uuid, text, numeric, date, time, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.create_contact_transfer(uuid, uuid, text, uuid, text, numeric, date, time, text, text, text, text, text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.cancel_contact_transfer(uuid, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_contact_transfer(uuid, uuid, text, uuid, text, numeric, date, time, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.create_contact_transfer(uuid, uuid, text, uuid, text, numeric, date, time, text, text, text, text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.cancel_contact_transfer(uuid, text) TO authenticated;
 INSERT INTO public.security_rpc_allowlist (function_name, added_in, note) VALUES
   ('create_contact_transfer', '0333', 'owner / whoever the owner opened «حوالة بين حسابين» for in that branch: two book vouchers, no till / limit'),

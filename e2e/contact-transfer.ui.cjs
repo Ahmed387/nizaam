@@ -102,7 +102,7 @@ async function open(browser, db, me) {
         return json(rows);
       }
       if (name === "contact_side_balances") return json((body.p_contact_ids || []).map((id) => db.balances[id]).filter(Boolean));
-      if (name === "create_contact_transfer") { db.created = body; return json({ id: "ct-new", transfer_number: "HW00002" }); }
+      if (name === "create_contact_transfer") { db.created = body; return json({ id: "ct-new", transfer_number: "HW00002", from_voucher_id: "v-from", to_voucher_id: "v-to" }); }
       if (name === "cancel_contact_transfer") { db.cancelled = body; return json({ id: body.p_id, status: "cancelled" }); }
       if (name === "get_open_shift") return json({ id: "sh-1", branch_id: B1, cashier_id: me, status: "open" });
       if (name === "vessel_count_board") return json({ can_count: true, is_owner: me === OWNER, mode: "owner", vessels: [{ method: "cash", label: "النقد", balance: 1000 }], counts: db.counts });
@@ -215,6 +215,13 @@ async function pick(page, box, text) {
       await pick(page, "ct-from", "زبون التجربة");
       await pick(page, "ct-to", "مورد التجربة");
       await page.getByTestId("ct-amount").fill("3000"); await page.waitForTimeout(400);
+      // the method is required (owner 2026-12-05): no call without it
+      db.created = null; await page.getByTestId("ct-save").click(); await page.waitForTimeout(600);
+      check("3a من غير طريقة الدفع: مرفوض من غير ما يكلم السيرفر", db.created === null);
+      await page.getByTestId("ct-method").selectOption("vodafone");
+      await page.getByTestId("ct-from-acc").fill("01011111111"); await page.getByTestId("ct-ref").fill("OP-77");
+      await page.getByTestId("ct-proof").locator("input[type=file]").setInputFiles({ name: "receipt.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
+      await page.waitForTimeout(300);
       const fa = await page.getByTestId("ct-from-after").innerText().catch(() => "");
       const ta = await page.getByTestId("ct-to-after").innerText().catch(() => "");
       await page.screenshot({ path: `${OUT}/contact-transfer-dialog.png` });
@@ -222,12 +229,16 @@ async function pick(page, box, text) {
       await page.getByTestId("ct-save").click(); await page.waitForTimeout(900);
       const c = db.created || {};
       check("3 الحفظ: create_contact_transfer بالعميل كـ«عميل» والمورد كـ«مورد» و3000 والتاريخ", c.p_from === C1 && c.p_to === S1 && c.p_from_side === "customer" && c.p_to_side === "supplier" && c.p_amount === 3000 && /^\d{4}-\d{2}-\d{2}$/.test(c.p_date || ""), JSON.stringify(c));
+      check("3b طريقة الدفع إجباري والأرقام اختياري: فودافون، من 01011111111، إلى فاضي، عملية OP-77", c.p_method === "vodafone" && c.p_from_account === "01011111111" && c.p_to_account === null && c.p_reference === "OP-77", JSON.stringify(c));
+      const att = db.calls.filter((x) => x.table === "attachments" && x.method === "POST");
+      check("3c الإيصال اترفع على سندَي الحوالة", att.length >= 2, String(att.length));
       // 4 a «عميل ومورد» as the receiver picks his side
       await pick(page, "ct-from", "زبون التجربة");
       await pick(page, "ct-to", "عميل ومورد التجربة");
       const sides = await vis(page.getByTestId("ct-to-side"));
       check("4 «عميل ومورد»: يظهر اختيار حسابه كعميل / كمورد", sides);
       if (sides) { await page.getByTestId("ct-to-side").getByRole("button", { name: /كعميل/ }).click(); await page.waitForTimeout(200); }
+      await page.getByTestId("ct-method").selectOption("cash");
       await page.getByTestId("ct-amount").fill("50"); await page.getByTestId("ct-save").click(); await page.waitForTimeout(900);
       check("4 الحفظ على حسابه كعميل", (db.created || {}).p_to === BOTH && (db.created || {}).p_to_side === "customer", JSON.stringify(db.created));
       // 5 the same account twice is refused on the screen

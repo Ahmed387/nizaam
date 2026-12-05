@@ -93,7 +93,8 @@ export default function NewShipment() {
   const isEdit = !!shipmentId;
   const { user, profile, isAdmin, isOwner, hasRole, tenantId, canInBranch } = useAuth();
   const isManager = hasRole("branch_manager");
-  const canEditPayments = isAdmin || isOwner || isManager;
+  // payments of a purchase being edited: also whoever the owner gave «يعدل مباشرة» on purchases (not only by job title)
+  const canEditPayments = isAdmin || isOwner || isManager || docEditMode(canInBranch, "shipment", branchId) === "direct";
   // 0323: «يعدل مباشرة» = runs at once (answers the questions himself, like the owner); else a request
   const editDirect = isOwner || docEditMode(canInBranch, "shipment", branchId) === "direct";
   const nav = useNavigate();

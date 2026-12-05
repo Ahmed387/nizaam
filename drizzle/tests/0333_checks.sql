@@ -20,7 +20,7 @@ BEGIN
    WHERE e.branch_id = B AND e.status = 'posted';
   -- 1 owner: customer → supplier 1,000
   EXECUTE 'SET LOCAL ROLE authenticated';
-  res := create_contact_transfer(B, CU, 'customer', SU, 'supplier', 1000, cairo_today(), NULL, 'تجربة 0333');
+  res := create_contact_transfer(B, CU, 'customer', SU, 'supplier', 1000, cairo_today(), NULL, 'تجربة 0333', 'vodafone', '01011111111', NULL, 'OP-1');
   EXECUTE 'RESET ROLE';
   SET CONSTRAINTS ALL IMMEDIATE; SET CONSTRAINTS ALL DEFERRED;
   c1 := public._contact_side_net(CU, B, 'customer'); s1 := public._contact_side_net(SU, B, 'supplier');
@@ -36,9 +36,17 @@ BEGIN
     FROM vouchers v JOIN voucher_categories vc ON vc.id = v.category_id JOIN treasury t ON t.id = v.treasury_id
    WHERE v.id IN ((res->>'from_voucher_id')::uuid, (res->>'to_voucher_id')::uuid);
   out := out || ' [' || msg || ']';
+  SELECT ' saved: ' || pay_method || ' from=' || coalesce(pay_from_account, '-') || ' to=' || coalesce(pay_to_account, '-') || ' ref=' || coalesce(pay_reference, '-') INTO msg
+    FROM contact_transfers WHERE id = (res->>'id')::uuid;
+  out := out || msg;
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  BEGIN PERFORM create_contact_transfer(B, CU, 'customer', SU, 'supplier', 5, cairo_today(), NULL, NULL, NULL); ok := true;
+  EXCEPTION WHEN others THEN ok := false; msg := SQLERRM; END;
+  EXECUTE 'RESET ROLE';
+  out := out || ' | 1b no method refused=' || (NOT ok)::text || ' «' || left(coalesce(msg, ''), 40) || '»';
   -- 2 the other way: supplier → customer 400
   EXECUTE 'SET LOCAL ROLE authenticated';
-  BEGIN res2 := create_contact_transfer(B, SU, 'supplier', CU, 'customer', 400, cairo_today(), NULL, 'تجربة عكسية'); ok := true;
+  BEGIN res2 := create_contact_transfer(B, SU, 'supplier', CU, 'customer', 400, cairo_today(), NULL, 'تجربة عكسية', 'cash'); ok := true;
   EXCEPTION WHEN others THEN ok := false; msg := SQLERRM; END;
   EXECUTE 'RESET ROLE';
   SET CONSTRAINTS ALL IMMEDIATE; SET CONSTRAINTS ALL DEFERRED;
@@ -47,7 +55,7 @@ BEGIN
   -- 3 employee without the key → refused; owner grants it for شلبى → accepted
   PERFORM set_config('request.jwt.claims', json_build_object('sub', EMP, 'role', 'authenticated')::text, true);
   EXECUTE 'SET LOCAL ROLE authenticated';
-  BEGIN PERFORM create_contact_transfer(B, CU, 'customer', SU, 'supplier', 10, cairo_today(), NULL, NULL); ok := true;
+  BEGIN PERFORM create_contact_transfer(B, CU, 'customer', SU, 'supplier', 10, cairo_today(), NULL, NULL, 'cash'); ok := true;
   EXCEPTION WHEN others THEN ok := false; msg := SQLERRM; END;
   EXECUTE 'RESET ROLE';
   out := out || ' | 3 employee refused=' || (NOT ok)::text || ' «' || left(coalesce(msg, ''), 60) || '»';
@@ -57,7 +65,7 @@ BEGIN
   EXECUTE 'RESET ROLE';
   PERFORM set_config('request.jwt.claims', json_build_object('sub', EMP, 'role', 'authenticated')::text, true);
   EXECUTE 'SET LOCAL ROLE authenticated';
-  BEGIN PERFORM create_contact_transfer(B, CU, 'customer', SU, 'supplier', 10, cairo_today(), NULL, NULL); ok := true; msg := NULL;
+  BEGIN PERFORM create_contact_transfer(B, CU, 'customer', SU, 'supplier', 10, cairo_today(), NULL, NULL, 'cash'); ok := true; msg := NULL;
   EXCEPTION WHEN others THEN ok := false; msg := SQLERRM; END;
   EXECUTE 'RESET ROLE';
   out := out || ' after grant=' || ok::text || coalesce(' «' || left(msg, 90) || '»', '');

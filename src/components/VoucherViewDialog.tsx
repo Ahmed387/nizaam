@@ -109,7 +109,7 @@ export function VoucherViewDialog({
             <div className="flex items-center gap-2 text-sm font-bold mb-3">
               <Paperclip className="w-4 h-4" /> المرفقات
             </div>
-            <RecordAttachments recordType="voucher" recordId={voucher.id} canEdit={canEdit && voucher.status === "active"} />
+            <RecordAttachments recordType="voucher" recordId={voucher.id} canEdit={(canEdit || canEditVoucher) && voucher.status === "active"} />
           </div>
         </div>
 

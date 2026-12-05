@@ -46,7 +46,7 @@ export default function InvoiceView() {
   // printed names of the vessels — the company's own label first, never the emoji labels of the pickers
   const methodName = (m: string) => (({ cash: "نقدي", instapay: "انستاباي", bank: "تحويل بنكي", bank_transfer: "تحويل بنكي", visa: "فيزا", vodafone_cash: "فودافون كاش" } as Record<string, string>)[m])
     ?? fees.find((f) => f.payment_method === m)?.label
-    ?? ((BUILTIN_LABELS as Record<string, string>)[m] ?? m).replace(/^[^\p{L}]+/u, "");
+    ?? String((BUILTIN_LABELS as Record<string, string>)[m] ?? m ?? "").replace(/^[^\p{L}]+/u, "");
   const nav = useNavigate();
   const { hasRole, isAdmin, tenant, tenantId, canInBranch } = useAuth();
   const [inv, setInv] = useState<any>(null);

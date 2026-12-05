@@ -220,6 +220,10 @@ const SuperTenants = lazy(() => import("./pages/super/Tenants"));
 const SuperUsers = lazy(() => import("./pages/super/AllUsers"));
 const SuperTenantDetail = lazy(() => import("./pages/super/TenantDetail"));
 const SuperBranchRequests = lazy(() => import("./pages/super/BranchRequests"));
+// edit pages open for whoever the owner gave «تعديل بموافقة المالك» (either choice), not only the create key
+const EDIT_SALES = ["doc_edit_sales.update", "doc_edit_sales.direct"];
+const EDIT_PURCHASES = ["doc_edit_purchases.update", "doc_edit_purchases.direct"];
+const EDIT_RETURNS = ["doc_edit_returns.update", "doc_edit_returns.direct"];
 const SuperPlans = lazy(() => import("./pages/super/Plans"));
 const SuperSubscriptions = lazy(() => import("./pages/super/Subscriptions"));
 const AttachmentsHub = lazy(() => import("./pages/AttachmentsHub"));
@@ -420,8 +424,8 @@ const App = () => (
             <Route path="/branch/:id/sales" element={<RedirectReturnsToInvoices />} />
             <Route path="/branch/:id/sales-history" element={<ProtectedRoute perm="sales.view"><SalesHistory /></ProtectedRoute>} />
             <Route path="/branch/:id/invoices" element={<ProtectedRoute perm="invoices.view"><Invoices /></ProtectedRoute>} />
-            <Route path="/branch/:id/purchase-returns/new" element={<ProtectedRoute perm="shipments.create"><NewPurchaseReturn /></ProtectedRoute>} />
-            <Route path="/branch/:id/sale-returns/new" element={<ProtectedRoute perm="sales.create"><NewSaleReturn /></ProtectedRoute>} />
+            <Route path="/branch/:id/purchase-returns/new" element={<ProtectedRoute perm="shipments.create" orPerms={EDIT_RETURNS}><NewPurchaseReturn /></ProtectedRoute>} />
+            <Route path="/branch/:id/sale-returns/new" element={<ProtectedRoute perm="sales.create" orPerms={EDIT_RETURNS}><NewSaleReturn /></ProtectedRoute>} />
             <Route path="/branch/:id/quotes/new" element={<ProtectedRoute perm="sales.create"><NewQuote /></ProtectedRoute>} />
             <Route path="/branch/:id/quotes/:quoteId" element={<ProtectedRoute perm="sales.view"><QuoteView /></ProtectedRoute>} />
             <Route path="/branch/:id/adjustments/new" element={<ProtectedRoute perm="inventory.update"><NewStockAdjustment /></ProtectedRoute>} />
@@ -430,14 +434,14 @@ const App = () => (
             <Route path="/branch/:id/shifts/close" element={<ProtectedRoute><ShiftClose /></ProtectedRoute>} />
             <Route path="/branch/:id/sales/returns" element={<RedirectReturnsToInvoices />} />
             
-            <Route path="/branch/:id/sales/:invoiceId/edit" element={<ProtectedRoute perm="sales.create"><EditSaleInvoice /></ProtectedRoute>} />
+            <Route path="/branch/:id/sales/:invoiceId/edit" element={<ProtectedRoute perm="sales.create" orPerms={EDIT_SALES}><EditSaleInvoice /></ProtectedRoute>} />
             <Route path="/branch/:id/sales/:invoiceId" element={<ProtectedRoute perm="sales.view"><InvoiceView /></ProtectedRoute>} />
             {/* owner 2026-12-04: «طلبات الحجز» is a tab of «الفواتير والمستندات» — the old address opens it (focus kept) */}
             <Route path="/branch/:id/pre-orders" element={<ProtectedRoute perm="preorders.view"><RedirectToPreordersTab /></ProtectedRoute>} />
             <Route path="/branch/:id/shipments" element={<ProtectedRoute perm="shipments.view"><Shipments /></ProtectedRoute>} />
             <Route path="/branch/:id/shipments/new" element={<ProtectedRoute perm="shipments.create"><NewShipment /></ProtectedRoute>} />
             <Route path="/branch/:id/shipments/:shipmentId" element={<ProtectedRoute perm="shipments.view"><ShipmentView /></ProtectedRoute>} />
-            <Route path="/branch/:id/shipments/:shipmentId/edit" element={<ProtectedRoute perm="shipments.create"><NewShipment /></ProtectedRoute>} />
+            <Route path="/branch/:id/shipments/:shipmentId/edit" element={<ProtectedRoute perm="shipments.create" orPerms={EDIT_PURCHASES}><NewShipment /></ProtectedRoute>} />
             <Route path="/branch/:id/inventory" element={<ProtectedRoute perm="inventory.view"><Inventory /></ProtectedRoute>} />
             <Route path="/branch/:id/inventory/barcodes" element={<ProtectedRoute perm="inventory.update"><PrintBarcodes /></ProtectedRoute>} />
             <Route path="/branch/:id/inventory/:productId/movements" element={<ProtectedRoute perm="inventory.view"><StockMovements /></ProtectedRoute>} />

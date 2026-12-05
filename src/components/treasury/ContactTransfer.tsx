@@ -19,6 +19,9 @@ import { rpcErrorText } from "@/lib/rpcError";
 import { useAuth } from "@/contexts/AuthContext";
 import { confirmAlert } from "@/components/ConfirmDialog";
 import { ArrowLeftRight } from "lucide-react";
+import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
+import { loadAllPaymentMethods, choosable, type PaymentMethodOption } from "@/lib/paymentMethods";
+import { uploadRecordAttachment } from "@/lib/attachmentUpload";
 import { toast } from "sonner";
 
 interface Row {
@@ -57,6 +60,14 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   const [date, setDate] = useState(cairoTodayDay());
   const [time, setTime] = useState(cairoNowTime());
   const [notes, setNotes] = useState("");
+  // how the payer really paid the receiver (owner 2026-12-05): the method is required, the numbers / operation optional,
+  // the receipt goes on the transfer's two vouchers — information only, no till moves
+  const [method, setMethod] = useState("");
+  const [fromAcc, setFromAcc] = useState("");
+  const [toAcc, setToAcc] = useState("");
+  const [reference, setReference] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [methods, setMethods] = useState<PaymentMethodOption[]>([]);
   const [nets, setNets] = useState<{ from: number; to: number } | null>(null);
   const [saving, setSaving] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
@@ -65,6 +76,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
 
   const reset = () => {
     setFromId(null); setToId(null); setFrom(null); setTo(null); setAmount(""); setNotes(""); setNets(null);
+    setMethod(""); setFromAcc(""); setToAcc(""); setReference(""); setFiles([]);
     setDate(cairoTodayDay()); setTime(cairoNowTime());
   };
   const loadRows = async () => {
@@ -74,6 +86,10 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
     setRows((data ?? []) as unknown as Row[]);
   };
   useEffect(() => { if (open) loadRows(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!open) return;
+    loadAllPaymentMethods().then((m) => setMethods(m.filter((x) => choosable(x) && x.kind !== "virtual" && x.value !== "hawala"))).catch(() => setMethods([]));
+  }, [open]);
   useEffect(() => {
     if (!fromId && !toId) { setNets(null); return; }
     let live = true;
@@ -95,16 +111,27 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
 
   const save = async () => {
     const tm = canTime ? time : "";
-    const problem = transferProblem({ fromId, toId, amount, date, time: tm }, cairoTodayDay(), cairoNowTime());
+    const problem = transferProblem({ fromId, toId, amount, date, time: tm, method }, cairoTodayDay(), cairoNowTime());
     if (problem) return toast.error(problem);
     setSaving(true);
     const { data, error } = await supabase.rpc("create_contact_transfer" as any, {
       p_branch: branchId, p_from: fromId, p_from_side: fromSide, p_to: toId, p_to_side: toSide, p_amount: amt,
       p_date: date, p_time: tm && !(date === cairoTodayDay() && tm === cairoNowTime()) ? tm : null, p_notes: notes || null,
+      p_method: method, p_from_account: fromAcc.trim() || null, p_to_account: toAcc.trim() || null, p_reference: reference.trim() || null,
     });
-    setSaving(false);
-    if (error) return toast.error(rpcErrorText(error));
+    if (error) { setSaving(false); return toast.error(rpcErrorText(error)); }
     toast.success(`تم حفظ الحوالة ${(data as any)?.transfer_number ?? ""}`);
+    // the receipt on both vouchers of the transfer (each voucher shows its 📎)
+    const vids = [(data as any)?.from_voucher_id, (data as any)?.to_voucher_id].filter(Boolean) as string[];
+    if (files.length && vids.length) {
+      const { data: auth } = await supabase.auth.getUser();
+      let n = 0;
+      for (const vid of vids) for (const f of files) {
+        try { await uploadRecordAttachment("voucher", vid, f, auth.user?.id ?? null); n += 1; } catch (e: any) { toast.error(`${f.name}: ${e?.message ?? "فشل الرفع"}`); }
+      }
+      if (n) toast.success("تم رفع الإيصال على سندَي الحوالة");
+    }
+    setSaving(false);
     reset(); loadRows(); onDone?.();
   };
   const cancel = async (r: Row) => {
@@ -146,6 +173,19 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
             <div><Label>التاريخ</Label><Input type="date" value={date} max={cairoTodayDay()} disabled={!canBackdate} onChange={(e) => setDate(e.target.value)} className="mt-1.5" data-testid="ct-date" /></div>
             <div><Label>الساعة</Label><Input type="time" value={time} disabled={!canTime} onChange={(e) => setTime(e.target.value)} className="mt-1.5" data-testid="ct-time" /></div>
           </div>
+          <div className="grid gap-3 md:grid-cols-4" data-testid="ct-pay">
+            <div><Label>طريقة الدفع</Label>
+              <select value={method} onChange={(e) => setMethod(e.target.value)} className="mt-1.5 h-10 w-full rounded-md border bg-background px-2" data-testid="ct-method">
+                <option value="">اختر…</option>
+                {methods.map((m) => <option key={m.value} value={m.value}>{m.label.replace(/^[^\p{L}]+/u, "")}</option>)}
+              </select>
+            </div>
+            <div><Label>من رقم / حساب (اختياري)</Label><Input dir="ltr" className="mt-1.5 text-right" value={fromAcc} onChange={(e) => setFromAcc(e.target.value)} data-testid="ct-from-acc" /></div>
+            <div><Label>إلى رقم / حساب (اختياري)</Label><Input dir="ltr" className="mt-1.5 text-right" value={toAcc} onChange={(e) => setToAcc(e.target.value)} data-testid="ct-to-acc" /></div>
+            <div><Label>رقم العملية (اختياري)</Label><Input dir="ltr" className="mt-1.5 text-right" value={reference} onChange={(e) => setReference(e.target.value)} data-testid="ct-ref" /></div>
+          </div>
+          <div className="text-xs text-muted-foreground">بيانات للتسجيل فقط: الحوالة لا تحرّك أي خزينة ولا حدود الأرقام.</div>
+          <div data-testid="ct-proof"><Label>الإيصال (اختياري)</Label><PaymentProofInput files={files} onChange={setFiles} /></div>
           <div><Label>ملاحظات</Label><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" rows={2} /></div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>إغلاق</Button>
