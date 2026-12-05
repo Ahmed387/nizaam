@@ -30,6 +30,56 @@ export interface AccountUsage {
   balance_scope?: "branch" | "company";
   /** 0310 — undefined until the migration is on the server */
   sent_count_today?: number | null; last_sent_at?: string | null;
+  /** 0329: receiving limits and what was received today / this month; what each side used before the system this
+   *  month (counted inside sent_month / received_month) and the owner's reset of this month («تصفير») */
+  daily_receive_limit?: number | null; monthly_receive_limit?: number | null;
+  received_today?: number | null; received_month?: number | null;
+  sent_before?: number | null; received_before?: number | null;
+  send_reset_at?: string | null; receive_reset_at?: string | null;
+}
+
+/** 0329: what can still be received now (min of the two receiving limits); null = no limit. */
+export function receiveAllowedNow(u: Pick<AccountUsage, "daily_receive_limit" | "monthly_receive_limit" | "received_today" | "received_month">): number | null {
+  return allowedNow({ daily_limit: u.daily_receive_limit ?? null, monthly_limit: u.monthly_receive_limit ?? null,
+    sent_today: Number(u.received_today ?? 0), sent_month: Number(u.received_month ?? 0) });
+}
+
+/** 0329: the editable fields of one number on «حدود أرقام الأوعية» (text as typed; empty = no limit / 0) */
+export const LIMIT_FIELDS = ["daily_limit", "monthly_limit", "sent_before", "daily_receive_limit", "monthly_receive_limit", "received_before"] as const;
+export type LimitField = (typeof LIMIT_FIELDS)[number];
+export type LimitDraft = Partial<Record<LimitField, string>>;
+
+const isLimit = (f: LimitField) => !f.endsWith("_before");
+/** typed text → the value sent: a limit left empty = null (no limit); «used before» left empty = 0 */
+export function limitValue(f: LimitField, text: string | undefined): number | null | "bad" {
+  const t = (text ?? "").trim().replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/,/g, "");
+  if (t === "") return isLimit(f) ? null : 0;
+  const n = Number(t);
+  if (!Number.isFinite(n) || n < 0) return "bad";
+  return Math.round(n * 100) / 100;
+}
+
+/** the rows to save: only numbers whose typed values differ from what the server has; problems listed in Arabic */
+export function limitRowsToSave(usage: AccountUsage[], drafts: Record<string, LimitDraft>):
+  { rows: Record<string, unknown>[]; problems: string[] } {
+  const rows: Record<string, unknown>[] = []; const problems: string[] = [];
+  for (const u of usage) {
+    const d = drafts[u.id]; if (!d) continue;
+    const row: Record<string, unknown> = { id: u.id }; let changed = false;
+    for (const f of LIMIT_FIELDS) {
+      if (d[f] === undefined) continue;
+      const v = limitValue(f, d[f]);
+      if (v === "bad") { problems.push(`${u.holder_name} (${u.account_number}): قيمة غير صحيحة`); continue; }
+      const cur = (u as any)[f]; const now = cur == null ? (isLimit(f) ? null : 0) : Number(cur);
+      if (v !== now) { row[f] = v; changed = true; }
+    }
+    const dl = (row.daily_limit ?? u.daily_limit) as number | null, ml = (row.monthly_limit ?? u.monthly_limit) as number | null;
+    if (dl != null && ml != null && dl > ml) problems.push(`${u.holder_name} (${u.account_number}): حد الإرسال اليومي أكبر من الشهري`);
+    const rdl = (row.daily_receive_limit ?? u.daily_receive_limit ?? null) as number | null, rml = (row.monthly_receive_limit ?? u.monthly_receive_limit ?? null) as number | null;
+    if (rdl != null && rml != null && rdl > rml) problems.push(`${u.holder_name} (${u.account_number}): حد الاستلام اليومي أكبر من الشهري`);
+    if (changed) rows.push(row);
+  }
+  return { rows, problems };
 }
 
 /** What can still be sent now (min of the two limits); null = no limit. */

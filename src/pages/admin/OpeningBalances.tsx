@@ -19,6 +19,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Banknote, Boxes, Users, Save, Scale, Search, ShieldAlert, Smartphone } from "lucide-react";
 import { VesselNumbersSplit } from "@/components/treasury/VesselNumbersSplit";
+import { VesselLimitsEditor } from "@/components/treasury/VesselLimitsEditor";
 import { useBranchScope } from "@/lib/branchScope";
 import { FinancialAmount } from "@/components/FinancialAmount";
 
@@ -256,6 +257,7 @@ export default function OpeningBalances() {
         {isOwner && (
           <TabsContent value="vessels">
             <VesselNumbersSplit initialBranch={sp.get("branch")} initialMethod={sp.get("method")} />
+            <div className="mt-4"><VesselLimitsEditor /></div>
           </TabsContent>
         )}
 

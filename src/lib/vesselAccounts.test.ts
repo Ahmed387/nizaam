@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { accountKey, accountOfNumber, activeAccountsOf, allowedNow, usedPct, vesselAccountError, type VesselAccount } from "./vesselAccounts";
+import { accountKey, accountOfNumber, activeAccountsOf, allowedNow, usedPct, vesselAccountError, receiveAllowedNow, limitValue, limitRowsToSave, type VesselAccount } from "./vesselAccounts";
 
 const acc = (p: Partial<VesselAccount>): VesselAccount => ({
   id: p.id ?? "1", payment_method: p.payment_method ?? "vodafone", employee_id: null,
@@ -33,5 +33,38 @@ describe("vessel accounts", () => {
     expect(usedPct(30000, 60000)).toBe(50);
     expect(usedPct(90000, 60000)).toBe(100);
     expect(usedPct(5, null)).toBeNull();
+  });
+});
+
+describe("0329 receiving limits and the owner's editor", () => {
+  const u = (o: Record<string, unknown> = {}) => ({ id: "a1", payment_method: "vodafone", holder_name: "رقم الفرع", account_number: "010", is_active: true,
+    daily_limit: 60000, monthly_limit: 200000, sent_today: 0, sent_month: 0, balance: null,
+    daily_receive_limit: null, monthly_receive_limit: null, received_today: 0, received_month: 0, sent_before: 0, received_before: 0, ...o }) as any;
+
+  it("what can still be received: the smaller of the two limits, none = no limit", () => {
+    expect(receiveAllowedNow(u())).toBeNull();
+    expect(receiveAllowedNow(u({ daily_receive_limit: 10000, monthly_receive_limit: 50000, received_today: 2500, received_month: 45000 }))).toBe(5000);
+    expect(receiveAllowedNow(u({ monthly_receive_limit: 5000, received_month: 35602 }))).toBe(0);
+  });
+
+  it("typed values: empty limit = no limit, empty «before» = 0, Arabic digits and commas read, minus refused", () => {
+    expect(limitValue("daily_limit", "")).toBeNull();
+    expect(limitValue("sent_before", " ")).toBe(0);
+    expect(limitValue("monthly_receive_limit", "٢٠٠,٠٠٠")).toBe(200000);
+    expect(limitValue("received_before", "-5")).toBe("bad");
+    expect(limitValue("daily_limit", "abc")).toBe("bad");
+  });
+
+  it("only changed numbers are sent, with only the changed fields", () => {
+    const list = [u(), u({ id: "a2", holder_name: "رقم المالك" })];
+    const { rows, problems } = limitRowsToSave(list, { a1: { daily_limit: "60000", monthly_receive_limit: "300000", received_before: "4500" }, a2: { daily_limit: "60,000" } });
+    expect(problems).toEqual([]);
+    expect(rows).toEqual([{ id: "a1", monthly_receive_limit: 300000, received_before: 4500 }]);
+  });
+
+  it("a daily limit above the monthly one is a problem; clearing a limit sends null", () => {
+    const { rows, problems } = limitRowsToSave([u()], { a1: { daily_receive_limit: "9000", monthly_receive_limit: "5000", monthly_limit: "" } });
+    expect(problems.join()).toMatch(/حد الاستلام اليومي أكبر من الشهري/);
+    expect(rows[0]).toMatchObject({ monthly_limit: null });
   });
 });
