@@ -1,3 +1,4 @@
+import { OptionHint } from "@/components/ui/OptionHint";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatEGP } from "@/lib/format";
 import { AlertCircle, Ban, Banknote, Wallet } from "lucide-react";
@@ -53,6 +54,12 @@ export function CancelMoneyChoice({ side, direct, toAccount, preview, canCredit,
   const who = side === "customer" ? "العميل" : "المورد";
   const voidList = preview?.void_payments ?? [];
   const voidDisabled = onlyCredit || !preview || !preview.can_void;
+  // owner 2026-12-08 «علامة i»: what each answer does, with an example (shown when «شرح الاختيارات» is on)
+  const examples: Record<MoneyChoice, string> = {
+    credit: side === "customer" ? "دفع 3,000 على فاتورة 3,000 وأُلغيت → يبقى له 3,000 تحت حسابه، ويُخصم من أي فاتورة قادمة." : "دفعنا 3,000 للمورد وأُلغيت الفاتورة → تبقى لنا 3,000 عنده تُخصم من فاتورة شراء قادمة.",
+    refund: side === "customer" ? "دفع 3,000 وأُلغيت الفاتورة → سند صرف 3,000 اليوم من الوعاء الذي تختاره، وحسابه لا يتغير." : "المورد أعاد 3,000 → سند قبض 3,000 اليوم في الوعاء الذي تختاره.",
+    void: "الفاتورة سُجِّلت بالخطأ ولم تُدفع أموال فعلًا → تُلغى دفعتها في يومها وتنتقل إلى «الملغاة»، والخزينة كأن شيئًا لم يحدث.",
+  } as Record<MoneyChoice, string>;
   const options: { key: MoneyChoice; icon: any; title: string; hint: string; disabled?: boolean; why?: string | null }[] = [
     {
       key: "credit", icon: Wallet,
@@ -96,7 +103,7 @@ export function CancelMoneyChoice({ side, direct, toAccount, preview, canCredit,
               className={`rounded-lg border p-3 text-right transition disabled:cursor-not-allowed disabled:opacity-50 ${value === o.key ? "border-primary bg-primary/10" : "border-border hover:bg-surface-2"}`}
             >
               <Icon className="mb-1 h-5 w-5 text-primary" />
-              <div className="font-bold">{o.title}</div>
+              <div className="flex items-center gap-1 font-bold">{o.title} <OptionHint title={o.title} text={o.hint} example={examples[o.key]} testId={`hint-cancel-${o.key}`} /></div>
               <div className="text-xs text-muted-foreground">{o.disabled && o.why ? o.why : o.hint}</div>
             </button>
           );

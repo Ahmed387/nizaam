@@ -1,3 +1,4 @@
+import { OptionHint } from "@/components/ui/OptionHint";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ChevronDown, ChevronUp, Eye, EyeOff, Wallet } from "lucide-react";
@@ -78,7 +79,11 @@ export function VesselAccessEditor() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><Wallet className="w-5 h-5 text-primary" /> الأوعية لكل شخص</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Wallet className="w-5 h-5 text-primary" /> الأوعية لكل شخص
+          <OptionHint title="يرى ويستخدم / يرى فقط / مخفي" testId="hint-vessel-access"
+            text="«يرى ويستخدم»: يظهر له الوعاء ويقبض ويدفع به. «يرى فقط لا يدفع»: يرى رصيده وحركته لكن لا يستطيع القبض أو الدفع به. «مخفي تماماً»: لا يظهر له الوعاء ولا حركته."
+            example="أمين الصندوق محمد: النقدي «يرى ويستخدم»، وفودافون «يرى فقط»، والحساب البنكي «مخفي» → يبيع نقدًا، ويرى رصيد فودافون، ولا يرى البنك أصلًا." />
+        </CardTitle>
         <p className="text-xs text-muted-foreground">
           لكل شخص: كل وعاء «يرى ويستخدم» أو «يرى فقط لا يدفع» أو «مخفي تماماً» — والوعاء الذي فيه أكثر من رقم يمكنك أن تحدد كل رقم تلقائياً.
 بصفتك صاحب الشركة، ترى كل الأوعية دائماً.

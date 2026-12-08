@@ -11,6 +11,7 @@ import { Plus, Trash2, Users } from "lucide-react";
 import { formatEGP } from "@/lib/format";
 import { loadVesselAccounts, type VesselAccount } from "@/lib/vesselAccounts";
 import { rpcErrorText } from "@/lib/rpcError";
+import { OptionHint } from "@/components/ui/OptionHint";
 
 type Employee = { id: string; name: string; phone: string | null };
 type Bal = { vessel_account_id: string | null; balance: number; movements: number };
@@ -224,7 +225,11 @@ export function VesselAccountsEditor({ method }: { method: string }) {
           )}
           {who && (
             <div data-testid="scope-choice">
-              <Label className="text-xs">من يستخدم الرقم؟ <span className="text-destructive">*</span></Label>
+              <Label className="flex items-center gap-1 text-xs">من يستخدم الرقم؟ <span className="text-destructive">*</span>
+                <OptionHint title="مشترك أم مخصص لفرع؟" testId="hint-number-scope"
+                  text="«مشترك لكل الفروع»: رصيد واحد للرقم يراه كل فرع، وأي حركة من أي فرع تظهر عند الجميع باسم الفرع ومن قام بها. «مخصص لفرع»: يظهر ويُستخدم في هذا الفرع فقط."
+                  example="رقم فودافون رصيده 18,000 مستخدم في سكة وشلبى → «مشترك»: كل فرع يرى 18,000، ولو أرسل شلبى 10,000 تشاهد سكة فورًا 8,000." />
+              </Label>
               <div className="mt-1 grid gap-1.5">
                 <label className={`flex cursor-pointer items-start gap-2 rounded border p-2 text-sm ${scope === "shared" ? "border-primary bg-primary/5" : ""}`}>
                   <input type="radio" name={`scope-${method}`} checked={scope === "shared"} onChange={() => setScope("shared")} className="mt-1" data-testid="scope-shared" />

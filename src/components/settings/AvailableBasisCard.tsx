@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { saveCompanySetting } from "@/lib/companySettings";
 import { rpcErrorText } from "@/lib/rpcError";
+import { OptionHint } from "@/components/ui/OptionHint";
 import { AVAILABLE_BASIS_KEY, BASIS_OPTIONS, DEFAULT_BASIS, fetchBasis, type AvailableBasis } from "@/lib/vesselAvailable";
 
 /**
@@ -43,7 +44,7 @@ export function AvailableBasisCard() {
               data-testid={`basis-${o.value}`}
               className={`flex items-start gap-3 rounded-lg border p-3 text-start transition ${on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"}`}>
               {on ? <CircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" /> : <Circle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}
-              <span><span className="block font-semibold">{o.title}</span><span className="block text-sm text-muted-foreground">{o.hint}</span></span>
+              <span className="flex-1"><span className="flex items-center gap-1.5 font-semibold">{o.title} <OptionHint title={o.title} text={o.hint} example={o.example} testId={`hint-basis-${o.value}`} /></span><span className="block text-sm text-muted-foreground">{o.hint}</span></span>
             </button>
           );
         })}

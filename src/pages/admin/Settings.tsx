@@ -24,6 +24,7 @@ import { Loader2, Save, Building2, Receipt, Boxes, KeyRound, AlertTriangle, Wall
 import OwnerContactTelegram from "@/components/settings/OwnerContactTelegram";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { PaymentFeesTab } from "@/components/PaymentFeesTab";
+import { OptionHintsCard } from "@/components/settings/OptionHintsCard";
 import { BackupTab } from "@/components/BackupTab";
 import { EtaConnectionWizard } from "@/components/settings/EtaConnectionWizard";
 import { TwoFactorTab } from "@/components/TwoFactorTab";
@@ -437,6 +438,7 @@ export default function Settings() {
 
 
         <TabsContent value="company" className="mt-4">
+          <OptionHintsCard />
           <div className="card-elevated p-6 space-y-4 max-w-2xl mx-auto">
             <div>
               <Label>اسم الشركة *</Label>

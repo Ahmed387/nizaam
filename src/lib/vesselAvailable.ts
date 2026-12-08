@@ -13,10 +13,13 @@ export type AvailableBasis = "limit" | "company" | "branch";
 export const AVAILABLE_BASIS_KEY = "vessel_available_basis";
 export const DEFAULT_BASIS: AvailableBasis = "limit";
 
-export const BASIS_OPTIONS: { value: AvailableBasis; title: string; hint: string }[] = [
-  { value: "limit", title: "الحد فقط", hint: "المتاح = الباقي من الحد اليومي والشهري، دون النظر إلى رصيد الرقم" },
-  { value: "company", title: "رصيد الرقم كله (كل الفروع)", hint: "الأقل بين الحد ورصيد الرقم في كل الفروع" },
-  { value: "branch", title: "نصيب الفرع من الرقم", hint: "الأقل بين الحد ونصيب هذا الفرع من الرقم — بعد توزيع الأرصدة على الأرقام" },
+export const BASIS_OPTIONS: { value: AvailableBasis; title: string; hint: string; example: string }[] = [
+  { value: "limit", title: "الحد فقط", hint: "المتاح = الباقي من الحد اليومي والشهري، دون النظر إلى رصيد الرقم",
+    example: "الحد اليومي 60,000 وتم إرسال 20,000 اليوم → المتاح 40,000 حتى لو كان في الرقم 5,000 فقط." },
+  { value: "company", title: "رصيد الرقم كله (كل الفروع)", hint: "الأقل بين الحد ورصيد الرقم في كل الفروع",
+    example: "الباقي من الحد 40,000 ورصيد الرقم في كل الفروع 18,000 → المتاح 18,000." },
+  { value: "branch", title: "نصيب الفرع من الرقم", hint: "الأقل بين الحد ونصيب هذا الفرع من الرقم — بعد توزيع الأرصدة على الأرقام",
+    example: "الباقي من الحد 40,000 ونصيب شلبى من الرقم 7,000 → المتاح في شلبى 7,000. (الرقم المشترك يُحسب دائمًا على رصيده كله.)" },
 ];
 
 export function parseBasis(v: unknown): AvailableBasis {

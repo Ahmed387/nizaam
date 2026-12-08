@@ -1,3 +1,4 @@
+import { OptionHint } from "@/components/ui/OptionHint";
 import { Input } from "@/components/ui/input";
 import { formatEGP } from "@/lib/format";
 import { bearerOf, feeHint, feeOf, type FeeMode } from "@/lib/paymentFee";
@@ -47,6 +48,9 @@ export function FeeField({
       {asks && (
         <div className="flex flex-wrap items-center gap-2" data-testid="fee-bearer">
           <span className="font-bold">العمولة علينا ولا على {side}؟</span>
+          <OptionHint title="العمولة علينا ولا عليه؟" testId="hint-fee-bearer"
+            text={`«علينا»: الشركة تدفع عمولة التحويل وتُسجَّل مصروفًا (عمولات تحويل). «على ${side}»: ${side} يتحملها، فلا يُسجَّل شيء علينا.`}
+            example={`تحويل 10,000 بعمولة 1% → «علينا»: يُسجَّل مصروف 100 والوعاء ينقص 10,100. «على ${side}»: يُسجَّل 10,000 فقط.`} />
           <button type="button" disabled={disabled} aria-pressed={bearer === "us"} data-testid="fee-bearer-us"
             onClick={() => onChange(bearer === "us" ? m : "none", bearer === "us" ? value ?? "" : "")} className={chip(bearer === "us")}>
             علينا
