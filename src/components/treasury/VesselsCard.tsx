@@ -104,11 +104,13 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
     return o.fee_type === "percentage" ? `${o.fee_value}% من المبلغ` : `${formatEGP(o.fee_value)} ثابت للعملية`;
   };
   const lastShown = useRef<Set<string>>(new Set());
-  const { shown: allShown, hidden, total } = vesselLines({
+  const { shown: allShown, hidden, total, others: otherVessels } = vesselLines({
     channels, period: byChannel, accounts, cashBalance, walletBalances, fees: feeByMethod(fees ?? []), keep: new Set([...(narrowed ? lastShown.current : []), "cash"]),
+    showAll: allOpen,
   });
   if (!narrowed && !loading) lastShown.current = new Set(allShown.map((v) => v.method));
-  const others = allShown.filter((v) => v.method !== "cash").length;
+  // the button counts every other vessel of the company, also the empty ones (owner 2026-12-08: always there, next to Excel / PDF)
+  const others = otherVessels;
   const shown = allOpen ? allShown : allShown.filter((v) => v.method === "cash");
   // closed = the cash drawer only (or the first vessel when there is no cash row); «باقي الأوعية» shows every vessel.
   // (2026-12-03: a second switch `expanded` that nothing ever turned on kept the card on one row whatever the button said)
@@ -176,15 +178,15 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
         <Wallet className="w-5 h-5 text-primary" />
         <h3 className="font-extrabold">الأوعية</h3>
         <span className="text-xs text-muted-foreground">الرصيد الآن، وحركة وعمولات الفترة التي في الفلتر</span>
-        {others > 0 && (
-          <button type="button" aria-expanded={allOpen} data-testid="vessels-toggle-all" onClick={() => setAllOpen((v) => !v)}
-            title={allOpen ? "أغلق باقي الأوعية" : "افتح باقي الأوعية"}
-            className="ms-auto inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted">
-            {allOpen ? "إخفاء الباقي" : `باقي الأوعية (${others})`}
-            <ChevronDown className={`w-4 h-4 transition-transform ${allOpen ? "rotate-180" : ""}`} />
-          </button>
-        )}
-        <span className={`inline-flex items-center gap-2 ${others > 0 ? "" : "ms-auto"}`}>
+        <span className="ms-auto inline-flex flex-wrap items-center gap-2">
+          {others > 0 && (
+            <Button type="button" size="sm" variant="outline" aria-expanded={allOpen} data-testid="vessels-toggle-all" onClick={() => setAllOpen((v) => !v)}
+              title={allOpen ? "أغلق باقي الأوعية" : "اعرض كل الأوعية، ومنها الفارغة في هذا الفرع"}
+              className="h-9 gap-1.5 rounded-full px-4 border-primary/50 bg-primary/10 text-primary hover:bg-primary/20">
+              {allOpen ? "إخفاء الباقي" : `إظهار باقي الأوعية (${others})`}
+              <ChevronDown className={`w-4 h-4 transition-transform ${allOpen ? "rotate-180" : ""}`} />
+            </Button>
+          )}
           <Button type="button" size="sm" variant="outline" onClick={exportExcel} data-testid="vessels-export-excel"
             className="h-9 gap-1.5 rounded-full px-4 border-success/50 bg-success/10 text-success hover:bg-success/20"><FileSpreadsheet className="w-4 h-4" /> Excel</Button>
           <Button type="button" size="sm" variant="outline" onClick={exportPdf} data-testid="vessels-export-pdf"

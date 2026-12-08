@@ -27,6 +27,16 @@ describe("one «الأوعية» card", () => {
     const withFee = vesselLines({ ...base, fees: feeByMethod([{ payment_method: "bank", amount: 15, type: "expense" }]) });
     expect(withFee.shown.find((v) => v.method === "bank")).toMatchObject({ fee: 15, feeCount: 1 });
   });
+  it("«إظهار باقي الأوعية» shows every vessel, also the empty ones; the button counts every other vessel", () => {
+    const all = vesselLines({ ...base, showAll: true });
+    expect(all.shown.map((v) => v.method)).toEqual(["cash", "vodafone", "instapay", "bank", "paymob", "safe", "old_drawer"]);
+    expect(all.hidden).toBe(0);
+    expect(all.total).toEqual(vesselLines(base).total); // empty vessels add nothing
+    // a branch with only cash money still gets the button (6 other vessels)
+    const onlyCash = vesselLines({ ...base, period: new Map(), accounts: [], walletBalances: {} });
+    expect(onlyCash.shown.map((v) => v.method)).toEqual(["cash"]);
+    expect(onlyCash.others).toBe(6);
+  });
   it("totals add the shown rows; a fee reversal counts back", () => {
     expect(vesselLines(base).total).toEqual({ balance: 102054.75, income: 604304.06, expense: 552304.06, net: 52000, fee: 0 });
     expect(feeByMethod([{ payment_method: "vodafone", amount: 10, type: "expense" }, { payment_method: "vodafone", amount: 10, type: "income" }]).get("vodafone"))

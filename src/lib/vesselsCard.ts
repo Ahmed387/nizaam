@@ -33,6 +33,8 @@ export function vesselLines(i: {
   fees: Map<string, { total: number; count: number }>;
   /** while the page shows ONE vessel / account (a card was clicked), the rows shown before stay (they would read 0 now) */
   keep?: Set<string>;
+  /** owner 2026-12-08 «إظهار باقي الأوعية»: every vessel, also those with nothing in this branch (a shared number may hold money elsewhere) */
+  showAll?: boolean;
 }) {
   const all: VesselLine[] = i.channels.map((c) => {
     const t = i.period.get(c.method) ?? { income: 0, expense: 0, net: 0 };
@@ -43,8 +45,8 @@ export function vesselLines(i: {
     return { method: c.method, label: c.label, meaning: c.meaning, balance: r2(balance), income: r2(t.income), expense: r2(t.expense), net: r2(t.net), fee: r2(f.total), feeCount: f.count };
   });
   const has = (v: VesselLine) => v.balance !== 0 || v.income !== 0 || v.expense !== 0 || v.fee !== 0 || v.feeCount !== 0;
-  const shown = all.filter((v) => has(v) || !!i.keep?.has(v.method));
+  const shown = i.showAll ? all : all.filter((v) => has(v) || !!i.keep?.has(v.method));
   const total = shown.reduce((s, v) => ({ balance: s.balance + v.balance, income: s.income + v.income, expense: s.expense + v.expense, net: s.net + v.net, fee: s.fee + v.fee }),
     { balance: 0, income: 0, expense: 0, net: 0, fee: 0 });
-  return { shown, hidden: all.length - shown.length, total: { balance: r2(total.balance), income: r2(total.income), expense: r2(total.expense), net: r2(total.net), fee: r2(total.fee) } };
+  return { shown, hidden: all.length - shown.length, others: all.filter((v) => v.method !== "cash").length, total: { balance: r2(total.balance), income: r2(total.income), expense: r2(total.expense), net: r2(total.net), fee: r2(total.fee) } };
 }

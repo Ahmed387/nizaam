@@ -149,7 +149,14 @@ const txt = (loc) => loc.first().innerText().catch(() => "");
   const db = makeDb();
   const { page, ctx } = await open(browser, db, OWNER);
   await page.goto(`${BASE}/branch/${B1}/treasury`); await settle(page);
-  if (await page.getByTestId("vessels-toggle-all").isVisible().catch(() => false)) { await page.getByTestId("vessels-toggle-all").click(); await page.waitForTimeout(300); }
+  const tog = page.getByTestId("vessels-toggle-all");
+  check("«إظهار باقي الأوعية» sits next to Excel / PDF", await tog.isVisible().catch(() => false)
+    && (await tog.evaluate((b) => b.parentElement?.querySelector('[data-testid="vessels-export-excel"]') != null)), await txt(tog));
+  check("before: only the cash drawer, the empty vessels are not listed", !(await page.getByTestId("card-channel-company_offers").isVisible().catch(() => false)));
+  await tog.click(); await page.waitForTimeout(400);
+  check("after: every vessel, also an empty one (خصومات / عروض الشركات)", await page.getByTestId("card-channel-company_offers").isVisible().catch(() => false)
+    && await page.getByTestId("card-channel-vodafone").isVisible().catch(() => false));
+  check("the button now says «إخفاء الباقي»", (await txt(tog)).includes("إخفاء الباقي"));
   check("closed vessel shows no numbers table", !(await page.getByTestId("numbers-table").isVisible().catch(() => false)));
   await page.getByTestId("vessel-toggle-vodafone").click(); await page.waitForTimeout(500);
   const table = page.getByTestId("numbers-table");
