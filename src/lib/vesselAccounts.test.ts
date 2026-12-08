@@ -18,6 +18,12 @@ describe("vessel accounts", () => {
     expect(activeAccountsOf("vodafone", l).map((a) => a.id)).toEqual(["1"]);
     expect(accountOfNumber("vodafone", "٠١٠-١٢٣٤٥٦٧٨", l)?.id).toBe("1");
   });
+  it("0339: a branch never lists a number dedicated to another branch; shared numbers show everywhere", () => {
+    const l = [acc({ id: "shared" }), { ...acc({ id: "shalaby" }), branch_id: "B-shalaby" }, { ...acc({ id: "sekka" }), branch_id: "B-sekka" }];
+    expect(activeAccountsOf("vodafone", l, "B-shalaby").map((a) => a.id)).toEqual(["shared", "shalaby"]);
+    expect(activeAccountsOf("vodafone", l, "B-sekka").map((a) => a.id)).toEqual(["shared", "sekka"]);
+    expect(activeAccountsOf("vodafone", l).map((a) => a.id)).toEqual(["shared", "shalaby", "sekka"]); // no branch: every number
+  });
   it("requires one of the vessel's accounts when it has some", () => {
     const l = [acc({})];
     expect(vesselAccountError({ method: "vodafone", transfer_to_account: "01012345678" }, l)).toBeNull();

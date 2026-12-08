@@ -14,7 +14,9 @@ import { MetricHint } from "@/components/ui/MetricHint";
 import { PermCard } from "@/contexts/PermCustomize";
 import { PermTable } from "@/components/PermTable";
 import { VesselAccountsPdfDialog } from "./VesselAccountBalances";
-import { AccountLimitRow, AccountLimitTable, byAvailable, limitBind, vesselIcon, vesselTint, type AccountPeriod } from "./AccountLimits";
+import { AccountLimitRow, byAvailable, limitBind, vesselIcon, vesselTint, type AccountPeriod } from "./AccountLimits";
+import { isShared, loadNumberMoves, numberPeriod, numberUsage, type NumberMove } from "@/lib/sharedNumbers";
+import { NumbersTable, type NumberRow } from "./NumbersTable";
 import { usePeriodTotals, type PeriodTransaction, type TreasuryChannel, type TreasuryPick } from "./TreasuryMetricsGrid";
 
 /**
@@ -48,6 +50,10 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   const [fees, setFees] = useState<{ payment_method: string | null; amount: number; type: string; vessel_account_id?: string | null }[] | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [pdfOpen, setPdfOpen] = useState(false);
+  /** 0339: each number's scope (shared / dedicated), its last movement and its period in every branch — kept fresh */
+  const [moves, setMoves] = useState<NumberMove[]>([]);
+  const [openNum, setOpenNum] = useState<Set<string>>(new Set());
+  const [branchWord, setBranchWord] = useState("هذا الفرع");
   /** owner 2026-12-02: closed = only the cash drawer; the arrow opens the other vessels */
   const [allOpen, setAllOpen] = useState(false);
 
@@ -58,6 +64,27 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
     loadAllPaymentMethods().then((m) => { if (!off) setMethods(m); });
     return () => { off = true; };
   }, [branchId]);
+  useEffect(() => {
+    let off = false;
+    supabase.from("branches").select("name").eq("id", branchId).maybeSingle()
+      .then(({ data }: any) => { if (!off && data?.name) setBranchWord(String(data.name).trim()); });
+    return () => { off = true; };
+  }, [branchId]);
+  // «على الخط» (owner 2026-12-08): a movement of ANY branch on a shared number shows here within ≈ 20 s, without a reload.
+  // Till rows of other branches never reach this page by realtime (RLS), so the light readers are asked again instead.
+  useEffect(() => {
+    let off = false;
+    const pull = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      loadNumberMoves(from, to).then((m) => { if (!off) setMoves(m); });
+      loadAccountUsage().then((u) => { if (!off && u.length) setUsage(u); });
+    };
+    pull();
+    const t = setInterval(pull, 20_000);
+    const onShow = () => { if (document.visibilityState === "visible") pull(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => { off = true; clearInterval(t); document.removeEventListener("visibilitychange", onShow); };
+  }, [branchId, from, to]);
   useEffect(() => {
     let off = false;
     setFees(null);
@@ -87,6 +114,9 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   // (2026-12-03: a second switch `expanded` that nothing ever turned on kept the card on one row whatever the button said)
   const rows = allOpen ? shown : (shown.length ? [shown.find((v) => v.method === "cash") ?? allShown[0]].filter(Boolean) : allShown.slice(0, 1));
   const usageById = useMemo(() => new Map(usage.map((u) => [u.id, u])), [usage]);
+  const moveById = useMemo(() => new Map(moves.map((m) => [m.id, m])), [moves]);
+  /** a number dedicated to ANOTHER branch is not shown here (0339) */
+  const mine = (a: VesselAccountRow) => { const m = a.vessel_account_id ? moveById.get(a.vessel_account_id) : undefined; return !m?.scope_branch_id || m.scope_branch_id === branchId; };
   // each number's period (owner 2026-12-03): its own till rows in the filter, fees counted apart like the vessel row
   const periodByAccount = useMemo(() => {
     const out = new Map<string, AccountPeriod>();
@@ -115,12 +145,14 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
       "الوعاء": v.label.replace(/^حركة\s+/, ""), "الرصيد الآن": v.balance, "دخل الفترة": v.income, "خرج الفترة": v.expense, "صافي الفترة": v.net, "العمولة": v.fee, "عدد عمليات العمولة": v.feeCount,
     }));
     vessels.push({ "الوعاء": "مجموع كل الأوعية", "الرصيد الآن": total.balance, "دخل الفترة": total.income, "خرج الفترة": total.expense, "صافي الفترة": total.net, "العمولة": total.fee, "عدد عمليات العمولة": 0 });
-    const accs = allShown.flatMap((v) => accounts.filter((a) => a.payment_method === v.method && a.holder_name).map((r) => {
+    const accs = allShown.flatMap((v) => accounts.filter((a) => a.payment_method === v.method && a.holder_name && mine(a)).map((r) => {
       const u = r.vessel_account_id ? usageById.get(r.vessel_account_id) : undefined;
+      const mv = r.vessel_account_id ? moveById.get(r.vessel_account_id) : undefined;
       return {
-        "الوعاء": v.label.replace(/^حركة\s+/, ""), "صاحب الحساب": r.holder_name ?? "", "الرقم": r.account_number ?? "", "الرصيد في الفرع": Number(r.balance), "في كل الفروع": u ? Number(u.balance) : "",
+        "الوعاء": v.label.replace(/^حركة\s+/, ""), "صاحب الحساب": r.holder_name ?? "", "الرقم": r.account_number ?? "", "الحالة": isShared(mv) ? "مشترك" : `مخصص لـ ${mv?.scope_branch_name ?? ""}`.trim(),
+        "الرصيد في الفرع": Number(r.balance), "في كل الفروع": u ? Number(u.balance) : "",
         "الليميت اليومي": u?.daily_limit ?? "", "المُرسل اليوم": u ? Number(u.sent_today) : "", "الليميت الشهري": u?.monthly_limit ?? "", "المُرسل هذا الشهر": u ? Number(u.sent_month) : "",
-        "المتاح الآن": u ? (limitBind(usageFor(u, basis, Number(r.balance))!).left ?? "مفتوح") : "", "حالة الحساب": r.is_active ? "نشط" : "موقوف",
+        "المتاح الآن": u ? (limitBind(numberUsage(u, basis, Number(r.balance), isShared(mv))!).left ?? "مفتوح") : "", "حالة الحساب": r.is_active ? "نشط" : "موقوف",
       };
     }));
     return { vessels, accs };
@@ -179,7 +211,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
               <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">{loading ? "جاري التحميل…" : "لا يوجد وعاء عليه رصيد أو حركة"}</td></tr>
             )}
             {rows.map((v) => {
-              const list = accounts.filter((a) => a.payment_method === v.method && a.holder_name);
+              const list = accounts.filter((a) => a.payment_method === v.method && a.holder_name && mine(a));
               const isOpen = open.has(v.method);
               // 0311: money of this vessel that no number holds yet (e.g. every «سهل» row) — the owner splits it once
               const unassigned = Number(accounts.find((a) => a.payment_method === v.method && !a.vessel_account_id)?.balance ?? 0);
@@ -226,26 +258,33 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                       </div>
                     </td></tr>
                   )}
-                  {!isOpen && list.length > 0 && (
-                    <tr className="border-b border-border"><td colSpan={6} className="px-2 pb-2 pt-0 ps-9">
-                      <AccountLimitTable icon={vesselIcon(v.method, name)} rows={list.map((r) => ({ key: r.vessel_account_id ?? `${v.method}-none`, holder: r.holder_name ?? "من غير حساب", number: r.account_number, active: r.is_active, usage: r.vessel_account_id ? usageFor(usageById.get(r.vessel_account_id), basis, Number(r.balance)) : undefined, balance: Number(r.balance), period: (r.vessel_account_id && periodByAccount.get(r.vessel_account_id)) || emptyPeriod }))} />
-                    </td></tr>
-                  )}
-                  {isOpen && (
-                    <tr className="border-b border-border bg-muted/30">
-                      <td colSpan={6} className="px-4 py-3">
-                        <div className="grid gap-2">
-                          {byAvailable(list.map((r) => ({ ...r, active: r.is_active, usage: r.vessel_account_id ? usageFor(usageById.get(r.vessel_account_id), basis, Number(r.balance)) : undefined }))).map((r) => {
-                            const u = r.usage;
-                            const acc = `${r.holder_name ?? "من غير حساب"}${r.account_number ? ` ${r.account_number}` : ""}`;
-                            const key = r.vessel_account_id ?? `${v.method}-none`;
-                            return <AccountLimitRow key={key} holder={r.holder_name ?? "من غير حساب"} number={r.account_number} balance={Number(r.balance)} usage={u}
-                              companyBalance={r.vessel_account_id ? usageById.get(r.vessel_account_id)?.balance : null}
-                              icon={vesselIcon(v.method, name)} tint={vesselTint(v.method, name)} period={(r.vessel_account_id && periodByAccount.get(r.vessel_account_id)) || emptyPeriod}
-                              active={r.is_active} testId={`vessel-row-${key}`}
-                              onPick={onPickAccount ? () => onPickAccount({ method: v.method, methodLabel: labels[v.method] ?? name, accountId: r.vessel_account_id, accountName: acc }) : undefined} />;
-                          })}
-                        </div>
+                  {isOpen && list.length > 0 && (
+                    <tr className="border-b border-border bg-muted/20">
+                      <td colSpan={6} className="px-2 py-2">
+                        <NumbersTable icon={vesselIcon(v.method, name)} branchWord={branchWord} open={openNum}
+                          onToggle={(k) => setOpenNum((p) => { const n = new Set(p); if (n.has(k)) n.delete(k); else n.add(k); return n; })}
+                          rows={byAvailable(list.map((r): NumberRow & { usage?: any } => {
+                            const id = r.vessel_account_id;
+                            const mv = id ? moveById.get(id) : undefined;
+                            const shared = isShared(mv);
+                            const u = id ? usageById.get(id) : undefined;
+                            const whole = u && u.balance != null ? Number(u.balance) : Number(r.balance);
+                            return {
+                              key: id ?? `${v.method}-none`, holder: r.holder_name ?? "من غير حساب", number: r.account_number, active: r.is_active,
+                              shared, balance: shared ? whole : Number(r.balance), branchShare: Number(r.balance),
+                              period: numberPeriod(mv, shared, (id && periodByAccount.get(id)) || emptyPeriod),
+                              usage: numberUsage(u, basis, Number(r.balance), shared), move: mv,
+                            };
+                          }))}
+                          renderCard={(row) => {
+                            const acc = `${row.holder}${row.number ? ` ${row.number}` : ""}`;
+                            const id = row.key.endsWith("-none") ? null : row.key;
+                            return <AccountLimitRow holder={row.holder} number={row.number} balance={Number(row.branchShare ?? row.balance)} usage={row.usage}
+                              companyBalance={id ? usageById.get(id)?.balance : null} shared={row.shared} branchWord={branchWord}
+                              icon={vesselIcon(v.method, name)} tint={vesselTint(v.method, name)} period={row.period}
+                              active={row.active} testId={`vessel-row-${row.key}`}
+                              onPick={onPickAccount ? () => onPickAccount({ method: v.method, methodLabel: labels[v.method] ?? name, accountId: id, accountName: acc }) : undefined} />;
+                          }} />
                       </td>
                     </tr>
                   )}
@@ -269,7 +308,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
       </div>
       <p className="mt-2 text-[11px] text-muted-foreground" data-testid="vessels-hidden-note">
         {allOpen && hidden > 0 && `${hidden} ${hidden === 1 ? "وعاء غير ظاهر" : "أوعية غير ظاهرة"} لأنه لا يوجد فيها رصيد ولا حركة ولا عمولة — ستظهر تلقائيًا بمجرد أن يكون فيها رقم. `}
-        الرصيد هنا لهذا الفرع فقط، والحد على مستوى الشركة كلها لأن الحساب واحد. يكتب العمولةَ من يُجري العملية، والنقد ليس له عمولة.
+        رصيد الوعاء هنا لهذا الفرع فقط. الرقم «المشترك» يظهر برصيده وحركته في كل الفروع، و«المخصص» لفرع يظهر في فرعه فقط؛ والحد على مستوى الرقم كله. يكتب العمولةَ من يُجري العملية، والنقد ليس له عمولة.
       </p>
       <VesselAccountsPdfDialog open={pdfOpen} onOpenChange={setPdfOpen} usage={usage} labels={labels} />
     </div></PermCard>

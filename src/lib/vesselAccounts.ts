@@ -18,6 +18,8 @@ export interface VesselAccount {
   /** 0246: sending limits (null = no limit) */
   daily_limit?: number | null;
   monthly_limit?: number | null;
+  /** 0339: NULL = shared by every branch (one wallet), a branch id = dedicated to that branch only */
+  branch_id?: string | null;
 }
 
 /** 0246: one account's limits, what it sent today / this calendar month, and its balance. */
@@ -118,17 +120,20 @@ export const vesselAccountsCache = () => _cache;
 
 export async function loadVesselAccounts(force = false): Promise<VesselAccount[]> {
   if (!force && _cache && Date.now() - _at < 60_000) return _cache;
-  const { data, error } = await (supabase.from as any)("vessel_accounts")
-    .select("id,payment_method,employee_id,holder_name,account_number,is_active,notes,sort_order,daily_limit,monthly_limit")
-    .order("sort_order").order("holder_name");
+  const cols = "id,payment_method,employee_id,holder_name,account_number,is_active,notes,sort_order,daily_limit,monthly_limit";
+  const read = (c: string) => (supabase.from as any)("vessel_accounts").select(c).order("sort_order").order("holder_name");
+  // 0339 adds branch_id; a database without it still answers (every number then counts as shared)
+  let { data, error } = await read(`${cols},branch_id`);
+  if (error) ({ data, error } = await read(cols));
   if (error) return _cache ?? [];
   _cache = (data ?? []) as VesselAccount[];
   _at = Date.now();
   return _cache;
 }
 
-export function activeAccountsOf(method: string, list: VesselAccount[] | null = _cache): VesselAccount[] {
-  return (list ?? []).filter((a) => a.payment_method === method && a.is_active);
+/** the vessel's active numbers; with a branch, a number dedicated to ANOTHER branch is left out (0339) */
+export function activeAccountsOf(method: string, list: VesselAccount[] | null = _cache, branchId?: string | null): VesselAccount[] {
+  return (list ?? []).filter((a) => a.payment_method === method && a.is_active && (!branchId || !a.branch_id || a.branch_id === branchId));
 }
 
 /** The account a number belongs to (any of the vessel's accounts, active or not). */

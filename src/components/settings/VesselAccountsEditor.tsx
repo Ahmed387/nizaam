@@ -33,6 +33,9 @@ export function VesselAccountsEditor({ method }: { method: string }) {
   const [daily, setDaily] = useState("");
   const [monthly, setMonthly] = useState("");
   const [busy, setBusy] = useState(false);
+  /** 0339: «مشترك لكل الفروع» ("shared") or a branch id; required when adding (owner: «يتحدد من الإعدادات») */
+  const [scope, setScope] = useState<string>("");
+  const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [eDaily, setEDaily] = useState("");
   const [eMonthly, setEMonthly] = useState("");
@@ -47,6 +50,23 @@ export function VesselAccountsEditor({ method }: { method: string }) {
     setBal(m);
   };
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [method]);
+  useEffect(() => {
+    (supabase.from("branches") as any).select("id,name").eq("is_active", true).eq("is_system", false).order("name")
+      .then(({ data }: any) => setBranches(((data ?? []) as any[]).map((b) => ({ id: b.id, name: String(b.name).trim() }))));
+  }, []);
+  const branchName = (id?: string | null) => branches.find((b) => b.id === id)?.name ?? "فرع";
+  const setScopeOf = async (a: VesselAccount, v: string) => {
+    const to = v === "shared" ? null : v;
+    if ((a.branch_id ?? null) === to) return;
+    const msg = to
+      ? `تخصص «${a.holder_name} — ${a.account_number}» لفرع ${branchName(to)}؟ لن يظهر في الفروع الأخرى ولن تستطيع استخدامه، وتبقى حركاتها القديمة كما هي.`
+      : `تجعل «${a.holder_name} — ${a.account_number}» مشتركًا لكل الفروع؟ سيظهر رصيده وحركته في كل الفروع.`;
+    if (!window.confirm(msg)) return;
+    const { error } = await (supabase.from as any)("vessel_accounts").update({ branch_id: to, updated_at: new Date().toISOString() }).eq("id", a.id);
+    if (error) return toast.error(rpcErrorText(error, "الحساب"));
+    toast.success(to ? `الرقم أصبح مخصصًا لفرع ${branchName(to)}` : "الرقم أصبح مشتركًا لكل الفروع");
+    load();
+  };
   useEffect(() => {
     if (!adding || emps.length) return;
     (supabase.from("employees") as any).select("id,name,phone").eq("is_active", true).order("name")
@@ -65,11 +85,12 @@ export function VesselAccountsEditor({ method }: { method: string }) {
     if (!who) return toast.error("اختر صاحب الحساب");
     if (!name.trim()) return toast.error("اكتب اسم صاحب الحساب");
     if (!number.trim()) return toast.error("اكتب الرقم / رقم الحساب");
+    if (!scope) return toast.error("اختر من يستخدم الرقم: مشترك لكل الفروع أو مخصص لفرع");
     setBusy(true);
     const { error } = await (supabase.from as any)("vessel_accounts").insert({
       tenant_id: tenantId, payment_method: method, employee_id: who === "other" ? null : who,
       holder_name: name.trim(), account_number: number.trim(), sort_order: rows.length,
-      daily_limit: lim(daily), monthly_limit: lim(monthly),
+      daily_limit: lim(daily), monthly_limit: lim(monthly), branch_id: scope === "shared" ? null : scope,
     });
     setBusy(false);
     if (error) {
@@ -77,7 +98,7 @@ export function VesselAccountsEditor({ method }: { method: string }) {
       return toast.error(rpcErrorText(error, "الحساب"));
     }
     toast.success("الحساب تمت إضافته");
-    setAdding(false); setWho(""); setName(""); setNumber(""); setDaily(""); setMonthly("");
+    setAdding(false); setWho(""); setName(""); setNumber(""); setDaily(""); setMonthly(""); setScope("");
     load();
   };
 
@@ -125,7 +146,11 @@ export function VesselAccountsEditor({ method }: { method: string }) {
         return (
           <div key={a.id} className={`flex items-center gap-2 rounded border p-2 text-sm ${a.is_active ? "" : "opacity-60"}`}>
             <div className="flex-1 min-w-0">
-              <div className="font-semibold truncate">{a.holder_name}{!a.employee_id && <span className="text-xs text-muted-foreground"> (من خارج الشركة)</span>}</div>
+              <div className="font-semibold truncate">{a.holder_name}{!a.employee_id && <span className="text-xs text-muted-foreground"> (من خارج الشركة)</span>}
+                {a.branch_id
+                  ? <span className="ms-1.5 rounded bg-warning/15 px-1.5 py-0.5 text-[11px] font-normal text-warning" data-testid="scope-badge">مخصص لـ {branchName(a.branch_id)}</span>
+                  : <span className="ms-1.5 rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-normal text-primary" data-testid="scope-badge">مشترك لكل الفروع</span>}
+              </div>
               <div className="text-xs text-muted-foreground" dir="ltr" style={{ textAlign: "right" }}>{a.account_number}</div>
               <div className="text-[11px] text-muted-foreground">
                 ليميت الإرسال: يومي {a.daily_limit ? formatEGP(Number(a.daily_limit)) : "مفتوح"} — شهري {a.monthly_limit ? formatEGP(Number(a.monthly_limit)) : "مفتوح"}
@@ -146,6 +171,13 @@ export function VesselAccountsEditor({ method }: { method: string }) {
             </div>
             {canEdit && (
               <>
+                <Select value={a.branch_id ?? "shared"} onValueChange={(v) => setScopeOf(a, v)}>
+                  <SelectTrigger className="h-8 w-40 text-xs" aria-label="من يستخدم الرقم" data-testid={`scope-${a.id}`}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="shared">مشترك لكل الفروع</SelectItem>
+                    {branches.map((b) => <SelectItem key={b.id} value={b.id}>مخصص لـ {b.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
                 <Switch checked={a.is_active} onCheckedChange={(v) => setActive(a, v)} title={a.is_active ? "نشط" : "موقوف"} />
                 {!used && (
                   <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-destructive" onClick={() => remove(a)} title="مسح">
@@ -190,8 +222,30 @@ export function VesselAccountsEditor({ method }: { method: string }) {
               </div>
             </div>
           )}
+          {who && (
+            <div data-testid="scope-choice">
+              <Label className="text-xs">من يستخدم الرقم؟ <span className="text-destructive">*</span></Label>
+              <div className="mt-1 grid gap-1.5">
+                <label className={`flex cursor-pointer items-start gap-2 rounded border p-2 text-sm ${scope === "shared" ? "border-primary bg-primary/5" : ""}`}>
+                  <input type="radio" name={`scope-${method}`} checked={scope === "shared"} onChange={() => setScope("shared")} className="mt-1" data-testid="scope-shared" />
+                  <span><b>مشترك لكل الفروع</b><span className="block text-xs text-muted-foreground">رصيد واحد للرقم؛ أي فرع يحوّل منه أو يستقبل عليه تظهر حركته في كل الفروع باسم الفرع ومن قام بها.</span></span>
+                </label>
+                <label className={`flex cursor-pointer items-start gap-2 rounded border p-2 text-sm ${scope && scope !== "shared" ? "border-warning bg-warning/5" : ""}`}>
+                  <input type="radio" name={`scope-${method}`} checked={!!scope && scope !== "shared"} onChange={() => setScope(branches[0]?.id ?? "")} className="mt-1" data-testid="scope-branch" />
+                  <span className="flex-1"><b>مخصص لفرع</b><span className="block text-xs text-muted-foreground">يظهر ويُستخدم في هذا الفرع فقط.</span>
+                    {scope && scope !== "shared" && (
+                      <Select value={scope} onValueChange={setScope}>
+                        <SelectTrigger className="mt-1.5 h-8 w-56" data-testid="scope-branch-pick"><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
+                        <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
+                      </Select>
+                    )}
+                  </span>
+                </label>
+              </div>
+            </div>
+          )}
           <div className="flex gap-2 justify-end">
-            <Button size="sm" variant="ghost" onClick={() => { setAdding(false); setWho(""); }}>رجوع</Button>
+            <Button size="sm" variant="ghost" onClick={() => { setAdding(false); setWho(""); setScope(""); }}>رجوع</Button>
             <Button size="sm" onClick={add} disabled={busy}>{busy ? "..." : "حفظ الحساب"}</Button>
           </div>
         </div>

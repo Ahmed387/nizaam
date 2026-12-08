@@ -103,8 +103,10 @@ export function vesselTint(method: string, label = ""): string {
  *  3. the two limit bars side by side, each with when it starts again
  *  4. «المتاح للإرسال الآن» · the sends of today and the last one, and under them why «المتاح» is what it is
  */
-export function AccountLimitRow({ holder, number, balance, companyBalance, usage, active = true, onPick, testId, icon: Icon = Wallet, tint = "bg-primary/10 text-primary", period, now }: {
+export function AccountLimitRow({ holder, number, balance, companyBalance, usage, active = true, onPick, testId, icon: Icon = Wallet, tint = "bg-primary/10 text-primary", period, now, shared, branchWord }: {
   holder: string; number?: string | null; balance: number; usage?: AccountUsage; active?: boolean; onPick?: () => void; testId?: string;
+  /** 0339: a number shared by every branch — the big figure is the whole number, this branch's share under it */
+  shared?: boolean; branchWord?: string;
   /** the number's money in every branch (one wallet) — shown under this branch's share when it differs */
   companyBalance?: number | null;
   icon?: ComponentType<{ className?: string }>; tint?: string; period?: AccountPeriod; now?: Date;
@@ -119,6 +121,9 @@ export function AccountLimitRow({ holder, number, balance, companyBalance, usage
   const why = (() => {
     if (!b || !usage) return null;
     const byLimit = allowedNow(usage);
+    if (shared && companyBalance != null && Number(companyBalance) < 0) {
+      return "رصيد الرقم في كل الفروع بالسالب — توجد أموال دخلت الوعاء دون تحديد رقمها؛ وزّعها على الأرقام من «الأرصدة الافتتاحية»";
+    }
     if (b.by === "balance" && byLimit != null && left != null) {
       const w = usage.balance_scope === "company" ? "رصيد الرقم في كل الفروع" : "رصيد الرقم في هذا الفرع";
       return left === 0 ? `${w} صفر — لا يمكن الإرسال منه الآن` : `الحد يسمح بـ ${num(byLimit)}، لكن ${w} ${num(left)} فقط — فالمتاح الفعلي ${num(left)}`;
@@ -152,13 +157,21 @@ export function AccountLimitRow({ holder, number, balance, companyBalance, usage
             </div>
           ) : null}
         </div>
-        <div className="text-end">
-          <div className="text-xs text-muted-foreground">رصيد الرقم في الفرع</div>
-          <div className={`text-xl tabular-nums font-bold ${balance < 0 ? "text-destructive" : ""}`}>{formatEGP(balance)}</div>
-          {companyBalance != null && Math.abs(Number(companyBalance) - balance) >= 0.01 && (
-            <div className="text-xs text-muted-foreground tabular-nums" data-testid="company-balance">في كل الفروع: {formatEGP(Number(companyBalance))}</div>
-          )}
-        </div>
+        {shared && companyBalance != null ? (
+          <div className="text-end" data-testid="shared-balance">
+            <div className="text-xs text-muted-foreground">رصيد الرقم في كل الفروع</div>
+            <div className={`text-xl tabular-nums font-bold ${Number(companyBalance) < 0 ? "text-destructive" : ""}`}>{formatEGP(Number(companyBalance))}</div>
+            <div className="text-xs text-muted-foreground tabular-nums" data-testid="branch-share">منه {branchWord || "هذا الفرع"}: {formatEGP(balance)}</div>
+          </div>
+        ) : (
+          <div className="text-end">
+            <div className="text-xs text-muted-foreground">رصيد الرقم في الفرع</div>
+            <div className={`text-xl tabular-nums font-bold ${balance < 0 ? "text-destructive" : ""}`}>{formatEGP(balance)}</div>
+            {companyBalance != null && Math.abs(Number(companyBalance) - balance) >= 0.01 && (
+              <div className="text-xs text-muted-foreground tabular-nums" data-testid="company-balance">في كل الفروع: {formatEGP(Number(companyBalance))}</div>
+            )}
+          </div>
+        )}
       </div>
       {period && (
         <div className="mt-4 grid grid-cols-3 gap-3" data-testid="account-period">
