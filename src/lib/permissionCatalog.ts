@@ -113,7 +113,7 @@ export const PAGE_PARTS: Record<string, PagePart[]> = {
     { id: "transfer_fees", label: "كروت عمولات التحويل", kind: "بطاقة", sensitive: true },
     { id: "pending_incoming", label: "تنبيه تحويلات وارد مستنية تأكيد", kind: "تنبيه" },
     { id: "tab_movements", label: "تبويب حركات الخزينة", kind: "تبويب" },
-    { id: "tab_reversals", label: "تبويب الحركات العكسية والإلغاءات", kind: "تبويب" },
+    { id: "tab_reversals", label: "زر «الحركات الملغاة» (الحركات الملغاة والعكسية)", kind: "زر" },
     { id: "tab_receipts", label: "تبويب سندات القبض", kind: "تبويب" },
     { id: "tab_payments", label: "تبويب سندات الصرف", kind: "تبويب" },
     { id: "tab_transfers", label: "تبويب التحويلات بين الفروع", kind: "تبويب" },

@@ -35,6 +35,7 @@ import { CancelMoneyTransferDialog, EditMoneyTransferDialog, useTransferLimits }
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
 import { choosable, loadAllPaymentMethods, type PaymentMethodOption } from "@/lib/paymentMethods";
 import { REVERSAL_CATEGORIES } from "@/lib/treasuryReversals";
+import { applyTreasuryView, loadCancelledOriginals, transferInView, treasuryViewOf, type TreasuryView } from "@/lib/treasuryView";
 import { DataTable } from "@/components/DataTable";
 import { MetricHint } from "@/components/ui/MetricHint";
 import { VouchersTable } from "@/components/VouchersTable";
@@ -131,10 +132,32 @@ export default function Treasury() {
   const tabOn = usePartVisible("treasury");
   const [searchParams, setSearchParams] = useSearchParams();
   const TABS = ["movements", "receipts", "payments", "transfers", "reversals"] as const;
-  const askedTab = (searchParams.get("tab") as (typeof TABS)[number] | null) ?? "movements";
+  const rawTab = searchParams.get("tab");
+  // «الحركات النشطة / الملغاة» (owner 2026-12-09): the old reversals tab is «حركات الخزينة» in «الملغاة»
+  const askedTab = (rawTab === "reversals" ? "movements" : rawTab as (typeof TABS)[number] | null) ?? "movements";
   // a tab hidden for this person (permissions 0114) falls back to the first one he can see
   const initialTab = tabOn(`tab_${askedTab}`) ? askedTab : (TABS.find((t) => tabOn(`tab_${t}`)) ?? askedTab);
-  const reversalView = initialTab === "reversals";
+  const canSeeCancelled = tabOn("tab_reversals");
+  const view: TreasuryView = canSeeCancelled ? treasuryViewOf(searchParams.get("view"), rawTab) : "active";
+  const setView = (v: TreasuryView) => setSearchParams((p) => {
+    if (p.get("tab") === "reversals") p.set("tab", "movements");
+    if (v === "cancelled") p.set("view", "cancelled"); else p.delete("view");
+    return p;
+  }, { replace: true });
+  /** the movements table shows «الملغاة» (reversal rows + the rows they cancelled) */
+  const reversalView = view === "cancelled";
+  // rows a reversal cancelled (+ the reasons), per branch; null until read
+  const [cancelled, setCancelled] = useState<{ ids: string[]; reasons: Record<string, string> } | null>(null);
+  useEffect(() => {
+    if (!branchId) return;
+    let off = false;
+    const read = () => loadCancelledOriginals(branchId).then((r) => { if (!off) setCancelled(r); }).catch(() => { if (!off) setCancelled({ ids: [], reasons: {} }); });
+    read();
+    window.addEventListener("treasury:refresh", read);
+    return () => { off = true; window.removeEventListener("treasury:refresh", read); };
+  }, [branchId]);
+  const cancelledSet = useMemo(() => new Set(cancelled?.ids ?? []), [cancelled]);
+  const cancelledSig = cancelled ? cancelled.ids.length + ":" + cancelled.ids.slice(-3).join(",") : "…";
   /** the voucher tabs carry their own filter (the one filter of the tab): the movements filter would be a second box */
   const onVoucherTab = initialTab === "receipts" || initialTab === "payments";
   // tabs with a filter of their own: the movements filter is hidden there and the cards follow THAT filter's period
@@ -296,7 +319,7 @@ export default function Treasury() {
   const applyFilters = (q: any, forTable = false, withMethod = true) => {
     let tq = q.eq("branch_id", branchId!);
     // the movements table leaves reversal rows to their own tab; period totals keep every row (true money)
-    if (forTable) tq = reversalView ? tq.in("category", REVERSAL_CATEGORIES) : tq.not("category", "in", REVERSAL_IN);
+    if (forTable) tq = applyTreasuryView(tq, view, cancelled?.ids ?? [], REVERSAL_IN);
     if (fromDate) tq = tq.gte("transaction_date", fromDate);
     if (toDate) tq = tq.lte("transaction_date", toDate);
     // the page's shared fields (period, search, amount, payment, notes, who recorded) narrow the cards on EVERY tab;
@@ -448,7 +471,7 @@ export default function Treasury() {
   // like the page — and pages it here; otherwise the database pages it as before. The wallet stays out of that read
   // (applied in memory like any column filter) so its arrow still lists every wallet with its count, as in Excel; it
   // is in the signature only because the running balance is per wallet.
-  const wholeSig = `${branchId}|${reversalView}|${fromDate}|${toDate}|${search}|${notesSearch}|${minAmount}|${maxAmount}|${tab}|${methodFilter}|${createdBy}|${categoryFilter}|${accSig}`;
+  const wholeSig = `${branchId}|${reversalView}|${cancelledSig}|${fromDate}|${toDate}|${search}|${notesSearch}|${minAmount}|${maxAmount}|${tab}|${methodFilter}|${createdBy}|${categoryFilter}|${accSig}`;
   const whole = useWholeList<any>(wholeSig, async (signal) => {
     const all = await readAll<any>(() => applyFilters(supabase.from("treasury").select("*"), true, false)
       .order("moved_at", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false }), signal);
@@ -458,7 +481,7 @@ export default function Treasury() {
     rows: whole.rows, columns: MOVE_COLS, state: colState, onChange: setColState, ensureRows: whole.ensure,
   });
   const wholeMode = needsWholeTill(colEff);
-  useEffect(() => { load(); }, [branchId, fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, createdBy, categoryFilter, wholeMode ? 0 : page, reversalView, accSig]);
+  useEffect(() => { load(); }, [branchId, fromDate, toDate, search, notesSearch, minAmount, maxAmount, tab, methodFilter, createdBy, categoryFilter, wholeMode ? 0 : page, reversalView, cancelledSig, accSig]);
   useRealtimeRefresh(["vouchers", "treasury", "treasury_transfers"], () => { load(); loadPeriod(); whole.refresh(); });
 
   const filtered = wholeMode ? (listRes ? listRes.rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) : []) : rows;
@@ -611,10 +634,11 @@ export default function Treasury() {
   const transfersShown = useMemo(() => transfers.filter((r: any) =>
     searchHas([r.reference_number, r.reason, r.from_branch?.name, r.to_branch?.name, r.amount, r.fee_amount, PAYMENT_METHOD_LABELS[(r.payment_method ?? "cash") as PaymentMethod], MONEY_TRANSFER_STATE_LABEL[transferState(r) as keyof typeof MONEY_TRANSFER_STATE_LABEL], r.from_branch_id === branchId ? "صادر" : "وارد", formatDateTime(r.created_at)], tf.q) && dayIn(r.created_at, tf.from, tf.to)
     && amountIn(r.amount, tf.amountMin, tf.amountMax) && methodMatches(r.payment_method ?? "cash", tf.payment)
+    && transferInView(transferState(r), view)
     && (!tf.status || transferState(r) === tf.status) && (!tf.recipient || r.transferred_by === tf.recipient)
     && (!tf.toBranch || (r.from_branch_id === branchId ? r.to_branch_id : r.from_branch_id) === tf.toBranch)
     && (!tf.settleClass || (tf.settleClass === "fee") === (Number(r.fee_amount ?? 0) > 0))
-    && (!tf.fromBranch || (tf.fromBranch === "out" ? r.from_branch_id === branchId : r.to_branch_id === branchId))), [transfers, tf, branchId]);
+    && (!tf.fromBranch || (tf.fromBranch === "out" ? r.from_branch_id === branchId : r.to_branch_id === branchId))), [transfers, tf, branchId, view]);
   const transferAttCounts = useAttachmentCounts("treasury_transfer", useMemo(() => transfers.map((t: any) => t.id), [transfers]));
   // «إيصال التحويل» of each till movement lives on its voucher
   const movementAttCounts = useAttachmentCounts("voucher", useMemo(() => rows.map((r: any) => r.voucher_id).filter(Boolean), [rows]));
@@ -853,6 +877,20 @@ export default function Treasury() {
       )}
 
 
+      {canSeeCancelled && (initialTab as string) !== "vessel_counts" && (
+        <PermPart page="treasury" part="tab_reversals"><div className="flex flex-wrap items-center gap-2 mb-3" role="tablist" aria-label="عرض الحركات" data-testid="treasury-view">
+          {(["active", "cancelled"] as const).map((v) => (
+            <button key={v} type="button" role="tab" aria-selected={view === v} data-testid={`treasury-view-${v}`} onClick={() => setView(v)}
+              className={`px-4 py-1.5 rounded-full text-sm font-bold border transition-colors ${view === v
+                ? (v === "cancelled" ? "bg-destructive text-destructive-foreground border-destructive" : "bg-primary text-primary-foreground border-primary")
+                : "bg-background border-border text-muted-foreground hover:border-primary/50"}`}>
+              {v === "active" ? "الحركات النشطة" : "الحركات الملغاة"}
+            </button>
+          ))}
+          {view === "cancelled" && <span className="text-xs text-muted-foreground">حركات أُلغيت وحركات الإلغاء التي عكستها، مع السبب — للمراجعة فقط. أرصدة الخزينة والبطاقات أعلاه محسوبة على كل الحركات كالمعتاد.</span>}
+        </div></PermPart>
+      )}
+
       <Tabs value={initialTab} onValueChange={(v) => setSearchParams((p) => { p.set("tab", v); return p; }, { replace: true })}>
         <TabsList>
           <TabsTrigger value="movements">حركات الخزينة</TabsTrigger>
@@ -861,26 +899,19 @@ export default function Treasury() {
           <TabsTrigger value="transfers">تحويلات بين الفروع ({transfers.length})</TabsTrigger>
           <TabsTrigger value="vessel_transfers">تحويلات بين الأوعية</TabsTrigger>
           <TabsTrigger value="vessel_counts">تسويات الأوعية{vesselBoard?.counts.some((c) => c.status === "pending") ? ` (${vesselBoard.counts.filter((c) => c.status === "pending").length} مستنية)` : ""}</TabsTrigger>
-          <TabsTrigger value="reversals" data-testid="tab-reversals">الحركات العكسية والإلغاءات</TabsTrigger>
         </TabsList>
 
         <TabsContent value="receipts" className="mt-4">
-          <VouchersTable branchId={branchId} type="receipt" newInHeader filterSlot={filterSlot} shared={barValue} onShared={applyShared} />
+          <VouchersTable branchId={branchId} type="receipt" newInHeader view={view} filterSlot={filterSlot} shared={barValue} onShared={applyShared} />
         </TabsContent>
 
         <TabsContent value="payments" className="mt-4">
-          <VouchersTable branchId={branchId} type="payment" newInHeader filterSlot={filterSlot} shared={barValue} onShared={applyShared} />
+          <VouchersTable branchId={branchId} type="payment" newInHeader view={view} filterSlot={filterSlot} shared={barValue} onShared={applyShared} />
         </TabsContent>
 
 
 
-        <TabsContent value={reversalView ? "reversals" : "movements"} className="mt-4">
-          {reversalView && (
-            <div className="card-elevated p-3 mb-4 text-xs text-muted-foreground leading-6">
-              هنا الحركات التي تلغي حركة أخرى فقط: إلغاء سند، إلغاء مرتجع، رد أموال فاتورة ملغاة، إلغاء أو تعديل دفعة وعمولتها، وقيود التصحيح العكسية.
-              هي داخلة في رصيد الخزينة وفي البطاقات أعلاه بشكل طبيعي — وقد أُزيلت من جدول «حركات الخزينة» ليبقى نظيفاً.
-            </div>
-          )}
+        <TabsContent value="movements" className="mt-4">
           <div id="treasury-movements" className="scroll-mt-20" />
           {detailLabel && !reversalView && (
             <div data-testid="treasury-detail-banner" className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
@@ -938,8 +969,14 @@ export default function Treasury() {
                   {r.moved_at && <div className="text-[11px] text-muted-foreground" data-testid="till-time">{moveTimeText(r.moved_at)}</div>}
                 </div>
               )},
-              { key: "status", header: "الحالة", align: "center", width: "6rem", render: (r: any) => r.voucher_status === "cancelled"
-                ? <span className="font-semibold text-destructive">سند ملغي</span> : <span>نشط</span> },
+              { key: "status", header: "الحالة", align: "center", width: "6rem", render: (r: any) => REVERSAL_CATEGORIES.includes(r.category)
+                ? <span className="font-semibold text-warning">حركة إلغاء</span>
+                : r.voucher_status === "cancelled" || cancelledSet.has(r.id)
+                ? <span className="font-semibold text-destructive">{r.voucher_status === "cancelled" ? "سند ملغي" : "ملغاة"}</span> : <span>نشط</span> },
+              ...(reversalView ? [{ key: "cancel_reason", header: "سبب الإلغاء", align: "right" as const, className: "min-w-[160px] text-right", render: (r: any) => {
+                const why = cancelled?.reasons[r.id] ?? (r.reference_id ? cancelled?.reasons[r.reference_id] : undefined);
+                return why ? <span className="text-sm" data-testid="cancel-reason">{why}</span> : <span className="text-muted-foreground">—</span>;
+              } }] : []),
               { key: "source", header: "المصدر", align: "center", width: "10rem", render: (r: any) => (
                 <SourceCell link={r.__link} branchId={branchId!} source={r.voucher_source}
                             fallback={!r.voucher_id && !r.__link?.src_type ? treasuryCategoryLabel(r.category) : null} />
@@ -1083,7 +1120,7 @@ export default function Treasury() {
             ]} />
         </TabsContent>
         <TabsContent value="vessel_transfers" className="mt-4">
-          {branchId && <VesselTransfersTable filterSlot={filterSlot} branchId={branchId} canCancel={canInBranch("vessel_transfers.create", branchId)} shared={barValue} onShared={applyShared} />}
+          {branchId && <VesselTransfersTable filterSlot={filterSlot} branchId={branchId} view={view} canCancel={canInBranch("vessel_transfers.create", branchId)} shared={barValue} onShared={applyShared} />}
         </TabsContent>
 
         <TabsContent value="vessel_counts" className="mt-4">

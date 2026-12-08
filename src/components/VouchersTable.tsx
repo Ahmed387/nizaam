@@ -67,9 +67,11 @@ interface Props {
   onlyDeductedFromProfit?: boolean;
   /** the page header has «سند قبض / صرف جديد» (and its dialog): this table draws neither */
   newInHeader?: boolean;
+  /** the page's «النشطة / الملغاة» switch (till page): when given, this table follows it and draws no switch of its own */
+  view?: "active" | "cancelled";
 }
 
-export function VouchersTable({ branchId, type, adminAllBranches, tenantId, initialFrom, initialTo, onlyDeductedFromProfit, newInHeader, onPeriod, filterSlot, shared, onShared }: Props) {
+export function VouchersTable({ branchId, type, adminAllBranches, tenantId, initialFrom, initialTo, onlyDeductedFromProfit, newInHeader, onPeriod, filterSlot, shared, onShared, view }: Props) {
   const { isAdmin, user, profile, isOwner, can } = useAuth();
   const [rows, setRows] = useState<Voucher[]>([]);
   const [cats, setCats] = useState<VoucherCategory[]>([]);
@@ -135,7 +137,8 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
   const part = (id: string, node: ReactNode) => (permKey ? <PermPart page={permKey} part={id}>{node}</PermPart> : node);
 
   // Cancelled vouchers never sit in the main table — they have their own «الملغاة» view.
-  const [showCancelled, setShowCancelled] = useState(false);
+  const [ownCancelled, setShowCancelled] = useState(false);
+  const showCancelled = view ? view === "cancelled" : ownCancelled;
   const [searchText, setSearchText] = useState("");
   // unified filter (2026-11-18): amount, notes (البيان) and recipient, applied on «بحث» / Enter with the rest
   const [amountMin, setAmountMin] = useState("");
@@ -359,7 +362,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
 
   return (
     <div className="space-y-4">
-      {!onlyDeductedFromProfit && (
+      {!onlyDeductedFromProfit && !view && (
         <div className="flex items-center gap-2" role="tablist" aria-label="عرض السندات">
           {[false, true].map((c) => (
             <button key={String(c)} role="tab" aria-selected={showCancelled === c} onClick={() => setShowCancelled(c)}

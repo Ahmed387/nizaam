@@ -1,3 +1,4 @@
+import { vesselTransferInView } from "@/lib/treasuryView";
 import { SlipActions } from "@/components/treasury/SlipActions";
 import { cairoNowTime, moveTimeProblem } from "@/lib/movementTime";
 import { AttachmentsDialogButton } from "@/components/AttachmentsDialogButton";
@@ -160,7 +161,7 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
   );
 }
 
-export function VesselTransfersTable({ branchId, canCancel, onPeriod, filterSlot, shared, onShared }: { branchId: string; canCancel: boolean; onPeriod?: (from: string, to: string) => void; filterSlot?: HTMLElement | null;
+export function VesselTransfersTable({ branchId, canCancel, onPeriod, filterSlot, shared, onShared, view }: { branchId: string; canCancel: boolean; view?: "active" | "cancelled"; onPeriod?: (from: string, to: string) => void; filterSlot?: HTMLElement | null;
   shared?: DocumentFilters; onShared?: (n: DocumentFilters) => void }) {
   const [rows, setRows] = useState<any[]>([]);
   const [labels, setLabels] = useState<Record<string, string>>({});
@@ -183,7 +184,8 @@ export function VesselTransfersTable({ branchId, canCancel, onPeriod, filterSlot
     searchHas([r.doc_number, r.notes, r.amount, r.fee_amount, labels[r.from_method] ?? r.from_method, labels[r.to_method] ?? r.to_method, r.status === "cancelled" ? "ملغي" : "تم", formatDate(r.transfer_date)], af.q) && dayIn(r.transfer_date, af.from, af.to) && amountIn(r.amount, af.amountMin, af.amountMax)
     && searchHas([r.notes], af.notes) && (!af.fromBranch || r.from_method === af.fromBranch) && (!af.toBranch || r.to_method === af.toBranch)
     && (!af.status || r.status === af.status) && (!af.recipient || r.created_by === af.recipient)
-    && (!af.settleClass || (af.settleClass === "fee") === (Number(r.fee_amount || 0) > 0))), [rows, af]);
+    && (!view || vesselTransferInView(r.status, view))
+    && (!af.settleClass || (af.settleClass === "fee") === (Number(r.fee_amount || 0) > 0))), [rows, af, view]);
   useEffect(() => { load(); loadAllPaymentMethods().then((m) => setLabels(Object.fromEntries(m.map((x) => [x.value, x.label])))); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [branchId]);
   useRealtimeRefresh(["vessel_transfers"], load);
   const attIds = useMemo(() => rows.map((r) => r.id as string), [rows]);
