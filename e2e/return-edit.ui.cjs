@@ -154,7 +154,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   check("6. من غير سبب التعديل: رفض ومفيش طلب للسيرفر", !db.calls.some((c) => c.rpc === "edit_sale_return") && await vis(page.getByText(/اكتب سبب التعديل/)));
 
   // 5. save → ONE edit_sale_return call with the new lines
-  await page.getByPlaceholder(/العميل رجّع الكنكة بس/).fill("الغسالة اتسجلت بالغلط");
+  await page.getByPlaceholder(/(العميل رجّع الكنكة بس|العميل أعد الكنكة فقط)/).fill("الغسالة اتسجلت بالغلط");
   await save.first().click(); await settle(page);
   const calls = db.calls.filter((c) => c.rpc === "edit_sale_return");
   const b = calls[0]?.body ?? {};

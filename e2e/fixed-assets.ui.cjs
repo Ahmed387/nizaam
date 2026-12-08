@@ -120,7 +120,7 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   check("3. النشط: تعديل + التخلص + إلغاء", await vis(row("FA-0001").getByRole("button", { name: "تعديل" })) && await vis(row("FA-0001").getByRole("button", { name: "التخلص" })) && await vis(row("FA-0001").getByRole("button", { name: "إلغاء" })));
   check("4. المتباع: إلغاء التخلص + إلغاء، من غير تعديل", await vis(row("FA-0002").getByRole("button", { name: "إلغاء التخلص" })) && !(await vis(row("FA-0002").getByRole("button", { name: "تعديل" }))));
   const r3 = await row("FA-0003").innerText();
-  check("5. الملغي: «ملغي» + «بقى FA-0004» + السبب، من غير زراير", /ملغي/.test(r3) && /بقى FA-0004/.test(r3) && /كانت تكلفته 9,999/.test(r3) && /التكلفة غلط/.test(r3) && (await row("FA-0003").getByRole("button").count()) === 0, r3.replace(/\n/g, " "));
+  check("5. الملغي: «ملغي» + «بقى FA-0004» + السبب، من غير زراير", /ملغي/.test(r3) && /(بقى|أصبح) FA-0004/.test(r3) && /كانت تكلفته 9,999/.test(r3) && /التكلفة غلط/.test(r3) && (await row("FA-0003").getByRole("button").count()) === 0, r3.replace(/\n/g, " "));
   check("6. الجديد مكتوب عليه «بدل FA-0003»", /بدل FA-0003/.test(await row("FA-0004").innerText()));
   await page.screenshot({ path: `${OUT}/fa-1-list.png`, fullPage: true });
 
@@ -129,7 +129,7 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   let dlg = page.getByRole("dialog");
   check("7. نافذة «تعديل FA-0001» مليانة بالأرقام", /تعديل FA-0001/.test(await dlg.innerText()) && (await dlg.locator('input[type="number"]').first().inputValue()) === "60000");
   await dlg.locator("input").first().fill("تكييف سبليت");
-  check("8. تغيير الاسم بس: «مفيش حاجة بتتحرك في الدفاتر» ومفيش سبب", await vis(dlg.getByText("مفيش حاجة بتتحرك في الدفاتر")) && !(await vis(dlg.getByText("سبب التعديل"))));
+  check("8. تغيير الاسم بس: «مفيش حاجة بتتحرك في الدفاتر» ومفيش سبب", await vis(dlg.getByText(/(مفيش حاجة بتتحرك|لا شيء يتم تحريكه) في الدفاتر/)) && !(await vis(dlg.getByText("سبب التعديل"))));
   await dlg.getByRole("button", { name: "حفظ التعديل" }).click(); await page.waitForTimeout(600);
   let ed = db.calls.filter((c) => c.rpc === "edit_fixed_asset");
   check("9. edit_fixed_asset بالاسم الجديد ونفس التكلفة", ed.length === 1 && ed[0].body.p_name === "تكييف سبليت" && ed[0].body.p_cost === 60000 && ed[0].body.p_asset === A1);
@@ -138,11 +138,11 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   await row("FA-0001").getByRole("button", { name: "تعديل" }).click(); await page.waitForTimeout(400);
   dlg = page.getByRole("dialog");
   await dlg.locator('input[type="number"]').first().fill("48000");
-  check("10. تغيير التكلفة: تحذير «هيتلغي في أيامه» + خانة السبب", await vis(dlg.getByText(/هيتلغي في أيامه/)) && await vis(dlg.getByText("سبب التعديل *")));
+  check("10. تغيير التكلفة: تحذير «هيتلغي في أيامه» + خانة السبب", await vis(dlg.getByText(/يُلغى .* في أيامه/)) && await vis(dlg.getByText("سبب التعديل *")));
   await page.screenshot({ path: `${OUT}/fa-2-edit.png` });
   await dlg.getByRole("button", { name: "حفظ التعديل" }).click(); await page.waitForTimeout(400);
   check("11. من غير سبب مش بيبعت", db.calls.filter((c) => c.rpc === "edit_fixed_asset").length === 1);
-  await dlg.getByPlaceholder("مثلاً: التكلفة اتكتبت غلط").fill("التكلفة غلط");
+  await dlg.getByPlaceholder("مثلاً: التكلفة تمت كتابتها بشكل خاطئ").fill("التكلفة غلط");
   await dlg.getByRole("button", { name: "حفظ التعديل" }).click(); await page.waitForTimeout(600);
   ed = db.calls.filter((c) => c.rpc === "edit_fixed_asset");
   check("12. edit_fixed_asset بالتكلفة 48000 والسبب", ed.length === 2 && ed[1].body.p_cost === 48000 && ed[1].body.p_reason === "التكلفة غلط");
@@ -151,9 +151,9 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   await row("FA-0004").getByRole("button", { name: "إلغاء" }).click(); await page.waitForTimeout(400);
   dlg = page.getByRole("dialog");
   const ct = await dlg.innerText();
-  check("13. الإلغاء بيقول هيحصل إيه: الفلوس ترجع الخزنة يومها + الإهلاك يتلغي", /هترجع الخزنة يوم 2026-03-01/.test(ct) && /3,000/.test(ct), ct.replace(/\n/g, " ").slice(0, 300));
+  check("13. الإلغاء بيقول هيحصل إيه: الفلوس ترجع الخزنة يومها + الإهلاك يتلغي", /(هترجع الخزنة|ستعود الخزينة) يوم 2026-03-01/.test(ct) && /3,000/.test(ct), ct.replace(/\n/g, " ").slice(0, 300));
   await page.screenshot({ path: `${OUT}/fa-3-cancel.png` });
-  await dlg.getByPlaceholder("مثلاً: اتسجل بالغلط").fill("اتسجل بالغلط");
+  await dlg.getByPlaceholder("مثلاً: تم تسجيل بالغلط").fill("اتسجل بالغلط");
   await dlg.getByRole("button", { name: "تأكيد الإلغاء" }).click(); await page.waitForTimeout(600);
   const cc = db.calls.filter((c) => c.rpc === "cancel_fixed_asset");
   check("14. cancel_fixed_asset بالسبب", cc.length === 1 && cc[0].body.p_asset === A4 && cc[0].body.p_reason === "اتسجل بالغلط");

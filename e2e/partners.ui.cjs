@@ -342,7 +342,7 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   // 3b. «الفرق بين رأس المال والدفاتر»: 10M vs 4,845,828.43 → 4M loss + الحاج ناصر drew the rest (his % goes down)
   const gc = page.getByTestId("capital-gap");
   check("9b. كارت الفرق: 5,154,171.57", (await gc.getByTestId("gap-amount").innerText()).replace(/[^\d.]/g, "").startsWith("5154171.57"));
-  await gc.getByLabel(/خسارة قبل السيستم/).fill("4000000");
+  await gc.getByLabel(/خسارة قبل (السيستم|النظام)/).fill("4000000");
   check("9c. فاضل 1,154,171.57 والزرار «راجع» مقفول", /1[,٬]?154[,٬]?171\.57/.test(await gc.getByTestId("gap-left").innerText()) && await gc.getByRole("button", { name: "راجع" }).isDisabled());
   await gc.getByRole("button", { name: /ضيف سحب/ }).click();
   await gc.locator("#gap-dp-0").selectOption(P2);
@@ -404,19 +404,19 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   const fin = await sp.getByTestId("split-final").innerText();
   check("15h. ب: الكروت تاخد 300,000 / 240,000 / 60,000 وإبراهيم بيسدد سلفته الأول", money(300000).test(fin) && money(240000).test(fin) && /سداد سلفته/.test(fin), fin.replace(/\n/g, " | "));
   await sp.getByTestId("split-go").click(); await page.waitForTimeout(400);
-  await page.getByRole("button", { name: "أيوه، وزّع" }).click(); await page.waitForTimeout(600);
-  if (await vis(page.getByRole("button", { name: "لأ، سيبها مفتوحة" }))) await page.getByRole("button", { name: "لأ، سيبها مفتوحة" }).click();
+  await page.getByRole("button", { name: /^(أيوه|نعم)، وزّع$/ }).click(); await page.waitForTimeout(600);
+  if (await vis(page.getByRole("button", { name: "لا، اتركها مفتوحة" }))) await page.getByRole("button", { name: "لا، اتركها مفتوحة" }).click();
   await page.waitForTimeout(400);
   const dm = db.calls.filter((c) => c.rpc === "distribute_profits_manual");
   check("15i. distribute_profits_manual (ب): المتاح كله 600,000 و p_rest spread", dm.length === 1 && dm[0].body.p_rest === "spread"
     && Math.abs(dm[0].body.p_lines.reduce((s, l) => s + l.amount, 0) - 600000) < 0.01 && dm[0].body.p_from === dm[0].body.p_from, JSON.stringify(dm[0]?.body ?? {}));
   // أ: keep the remainder
   await sp.getByLabel("مبلغ محمد").fill("250000"); await sp.getByLabel("مبلغ أحمد").fill("200000"); await sp.getByLabel("مبلغ إبراهيم").fill("50000"); await page.waitForTimeout(200);
-  await sp.getByText("(أ) سيب الباقي في الشركة").click(); await page.waitForTimeout(200);
+  await sp.getByText("(أ) اترك الباقي في الشركة").click(); await page.waitForTimeout(200);
   check("15j. أ: بيقول الباقي 100,000 في الشركة", /والباقي .*100[,٬]?000.* في الشركة/.test(await sp.getByTestId("split-final").innerText()));
   await sp.getByTestId("split-go").click(); await page.waitForTimeout(400);
-  await page.getByRole("button", { name: "أيوه، وزّع" }).click(); await page.waitForTimeout(600);
-  if (await vis(page.getByRole("button", { name: "أيوه، اقفلها" }))) await page.getByRole("button", { name: "أيوه، اقفلها" }).click();
+  await page.getByRole("button", { name: /^(أيوه|نعم)، وزّع$/ }).click(); await page.waitForTimeout(600);
+  if (await vis(page.getByRole("button", { name: "نعم، أغلقها" }))) await page.getByRole("button", { name: "نعم، أغلقها" }).click();
   await page.waitForTimeout(400);
   const dm2 = db.calls.filter((c) => c.rpc === "distribute_profits_manual");
   check("15k. distribute_profits_manual (أ): 500,000 و p_rest keep + سؤال القفل", dm2.length === 2 && dm2[1].body.p_rest === "keep"
@@ -442,17 +442,14 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   await page.getByRole("tab", { name: "الشركاء" }).click(); await settle(page);
   await page.getByRole("button", { name: /شريك جديد/ }).click(); await page.waitForTimeout(500);
   const wiz = page.getByRole("dialog");
-  check("17. «شريك جديد»: خطوتين «موظف وشريك» / «شريك بس» ومن غير خانات مرتب (بقت «تحديد حصة التشغيل» بعد الإضافة)",
-    !(await vis(wiz.getByText("حصة تشغيل؟"))) && await vis(wiz.getByText("موظف وشريك", { exact: true })) && await vis(wiz.getByText("شريك بس", { exact: true }))
-    && !(await vis(wiz.getByText("بحساب إلكتروني"))));
+  check("17. «شريك جديد»: «ما هو؟» شريك فقط / موظف وشريك",
+    await vis(wiz.getByText("ما هو؟")) && await vis(wiz.getByText("موظف وشريك", { exact: true })) && await vis(wiz.getByText("شريك فقط", { exact: true })));
   await wiz.getByText("موظف وشريك", { exact: true }).click(); await page.waitForTimeout(150);
-  check("17a. «موظف وشريك» ← «موظف موجود بالفعل» / «موظف وشريك جديد»",
-    await vis(wiz.getByText("موظف موجود بالفعل")) && await vis(wiz.getByText("موظف وشريك جديد")));
-  await wiz.getByText("شريك بس", { exact: true }).click(); await page.waitForTimeout(150);
-  await wiz.getByText("بحساب إلكتروني").click(); await page.waitForTimeout(200);
-  check("17b. «شريك بس ← بحساب إلكتروني»: حساب واحد (إيميل + كلمة السر + رقم دخول) + الاسم في شاشة الشريك + بداية الشراكة + يتحاسب من + ملاحظات",
-    await vis(wiz.getByLabel("الإيميل")) && await vis(wiz.getByLabel("رقم الدخول")) && await vis(wiz.getByLabel("الاسم في شاشة الشريك"))
-    && await vis(wiz.getByLabel("بداية الشراكة")) && await vis(wiz.getByLabel("يتحاسب من إمتى")) && await vis(wiz.getByLabel("ملاحظات")));
+  check("17a. «موظف وشريك» ← يختار «الموظف»", await vis(wiz.getByText("الموظف", { exact: true })));
+  await wiz.getByText("شريك فقط", { exact: true }).click(); await page.waitForTimeout(150);
+  check("17b. «شريك فقط»: موظف لدينا؟ (اختياري) + الاسم + بداية الشراكة + يُحاسَب من متى + ملاحظات",
+    await vis(wiz.getByText("موظف لدينا؟ (اختياري)")) && await vis(wiz.getByText("الاسم", { exact: true })) && await vis(wiz.getByText("بداية الشراكة"))
+    && await vis(wiz.getByText("يُحاسَب من متى")) && await vis(wiz.getByText("ملاحظات", { exact: true })));
   await shot(page, "partners-4-form");
   await page.keyboard.press("Escape");
   // 17c. «موظف وشريك جديد» opens the employees page's «موظف جديد» with his name and a note that it comes back

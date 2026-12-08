@@ -138,16 +138,20 @@ const banner = (page) => page.getByTestId("treasury-detail-banner");
   const db = makeDb();
   const { page, ctx } = await open(browser, db, OWNER);
   await page.goto(`${BASE}/branch/${B1}/treasury`); await settle(page);
+  // 2026-12-08: the card opens on the cash drawer; «إظهار باقي الأوعية» lists every vessel
+  await page.getByTestId("vessels-toggle-all").waitFor({ timeout: 15000 }).catch(() => {});
+  if ((await page.getByTestId("vessels-toggle-all").getAttribute("aria-expanded").catch(() => null)) !== "true") await page.getByTestId("vessels-toggle-all").click().catch(() => {});
+  await page.getByTestId("card-channel-paymob").waitFor({ timeout: 15000 }).catch(() => {});
   const main = await page.locator("main").innerText().catch(() => "");
   check("1. مفيش كارت «وسائل أخرى»", !/وسائل أخرى/.test(main));
   check("2. كارت لكل وعاء باسمه: PayMob و الخزينة", await vis(page.getByTestId("card-channel-paymob")) && await vis(page.getByTestId("card-channel-safe")));
   const pmTitle = await page.getByTestId("card-channel-paymob").getAttribute("title");
-  check("3. الكارت كله عليه شرح لما تقف عليه", /«PayMob» وعاء اتعمل من الإعدادات/.test(pmTitle ?? "") && /اضغط تشوف حركاته/.test(pmTitle ?? ""), pmTitle);
+  check("3. الكارت كله عليه شرح لما تقف عليه", /«PayMob» وعاء (اتعمل|تم إنشاؤه) من الإعدادات/.test(pmTitle ?? "") && /اضغط (تشوف|ترى) حركاته/.test(pmTitle ?? ""), pmTitle);
   check("4. «طريقة الدفع» في الجدول بتقول PayMob و الخزينة مش «كاش»", /PayMob/.test(await tableText(page)) && /الخزينة/.test(await tableText(page)));
   await page.screenshot({ path: `${OUT}/cards-1-till.png`, fullPage: true });
 
   // vessel accounts: closed by default, an arrow opens one
-  const rowAcc1 = page.getByTestId(`vessel-row-${ACC1}`);
+  const rowAcc1 = page.getByTestId(`number-row-${ACC1}`); // 0339: the vessel arrow opens the numbers table
   check("5. حسابات الأوعية مقفولة من الأول", await vis(page.getByTestId("vessel-toggle-vodafone")) && !(await vis(rowAcc1)));
   await page.getByTestId("vessel-toggle-vodafone").click(); await page.waitForTimeout(300);
   check("6. السهم بيفتح الوعاء ويبان الأرقام", await vis(rowAcc1) && (await page.getByTestId("vessel-toggle-vodafone").getAttribute("aria-expanded")) === "true");
@@ -155,14 +159,14 @@ const banner = (page) => page.getByTestId("treasury-detail-banner");
   // cards
   let n = db.calls.length;
   await page.getByTestId("card-income").click(); await settle(page);
-  check("7. كارت الدخل → حركات الدخل بس + بانر", tableGets(db, n).some((g) => /type=eq\.income/.test(g)) && /اللي دخل الخزنة بس/.test(await banner(page).innerText().catch(() => "")));
+  check("7. كارت الدخل → حركات الدخل بس + بانر", tableGets(db, n).some((g) => /type=eq\.income/.test(g)) && /(اللي دخل الخزنة بس|ما دخل الخزينة فقط)/.test(await banner(page).innerText().catch(() => "")));
   check("8. الجدول مبيعرضش خرج", !/حركة 2\b/.test(await tableText(page)) && /حركة 5/.test(await tableText(page)));
   n = db.calls.length;
   await page.getByTestId("card-expense").click(); await settle(page);
   check("9. كارت الخرج → حركات الخرج بس", tableGets(db, n).some((g) => /type=eq\.expense/.test(g)) && /حركة 6/.test(await tableText(page)) && !/حركة 5/.test(await tableText(page)));
   n = db.calls.length;
   await page.getByTestId("card-net").click(); await settle(page);
-  check("10. كارت الصافي → كل الحركات من غير فلتر نوع", !/type=eq/.test(lastTableGet(db)) && /كل حركات الفترة/.test(await banner(page).innerText().catch(() => "")));
+  check("10. كارت الصافي → كل الحركات من غير فلتر نوع", !/type=eq/.test(lastTableGet(db)) && /(كل حركات الفترة|كل حركات هذه الفترة)/.test(await banner(page).innerText().catch(() => "")));
   n = db.calls.length;
   await page.getByTestId("card-channel-paymob").click(); await settle(page);
   const t11 = await tableText(page);
@@ -212,7 +216,8 @@ const banner = (page) => page.getByTestId("treasury-detail-banner");
   // from another tab (owner 2026-11-30: the «الأوعية» card follows the filters — a vessel with nothing under them is hidden — so clear them first)
   if (await vis(page.getByRole("button", { name: "اعرض الكل" }))) { await page.getByRole("button", { name: "اعرض الكل" }).click(); await settle(page); }
   await page.goto(`${BASE}/branch/${B1}/treasury?tab=receipts`); await settle(page);
-  check("23. بعد الريلود: الأوعية مقفولة تاني", !(await vis(page.getByTestId(`vessel-row-${ACC1}`))));
+  check("23. بعد الريلود: الأوعية مقفولة تاني", !(await vis(page.getByTestId(`number-row-${ACC1}`))));
+  await page.getByTestId("vessels-toggle-all").click().catch(() => {}); await page.waitForTimeout(300);
   await page.getByTestId("card-channel-paymob").click(); await settle(page); await page.waitForTimeout(600);
   check("24. من تبويب سندات القبض: الكارت بيرجعك على حركات الخزنة ومفلترة", /tab=movements/.test(page.url()) && /حركات «PayMob»/.test(await banner(page).innerText().catch(() => ""))
     && /payment_method=eq\.paymob/.test(lastTableGet(db)), page.url());
