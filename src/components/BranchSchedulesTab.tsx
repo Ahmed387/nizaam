@@ -10,7 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Save, CalendarOff, Plus, Trash2, Clock } from "lucide-react";
-import { BranchSchedule, BranchClosure, WEEK_DAYS, defaultSchedule, fetchClosures, fetchSchedules } from "@/lib/branchSchedule";
+import { alertRepeatMinutes, BranchSchedule, BranchClosure, WEEK_DAYS, defaultSchedule, fetchClosures, fetchSchedules } from "@/lib/branchSchedule";
+import { Switch } from "@/components/ui/switch";
+import { BellRing } from "lucide-react";
 
 export function BranchSchedulesTab() {
   const { branches, profile } = useAuth();
@@ -55,6 +57,8 @@ export function BranchSchedulesTab() {
           auto_close_hours: Number(s.auto_close_hours) || 16,
           pre_close_warn_minutes: Number(s.pre_close_warn_minutes) || 30,
           block_open_on_off_day: !!s.block_open_on_off_day,
+          long_alert_enabled: s.long_alert_enabled !== false,
+          long_alert_repeat_minutes: alertRepeatMinutes(s),
         } as any,
         { onConflict: "branch_id" } as any
       );
@@ -68,6 +72,26 @@ export function BranchSchedulesTab() {
       setSaving(null);
     }
   };
+
+  // 0351: the «وردية مفتوحة من فترة طويلة» reminder for every branch at once
+  const setAllAlerts = async (on: boolean) => {
+    setSaving("all");
+    const rows = branches.map((b) => {
+      const s = map[b.id] ?? defaultSchedule(b.id);
+      return { tenant_id: (profile as any)?.tenant_id, branch_id: b.id, open_time: s.open_time || null, close_time: s.close_time || null,
+        close_grace_minutes: Number(s.close_grace_minutes) || 0, weekly_off: s.weekly_off ?? [], reminder_hours: Number(s.reminder_hours) || 12,
+        auto_close_hours: Number(s.auto_close_hours) || 16, pre_close_warn_minutes: Number(s.pre_close_warn_minutes) || 30,
+        block_open_on_off_day: !!s.block_open_on_off_day, long_alert_enabled: on, long_alert_repeat_minutes: alertRepeatMinutes(s) };
+    });
+    const { error } = await supabase.from("branch_schedules" as any).upsert(rows as any, { onConflict: "branch_id" } as any);
+    setSaving(null);
+    if (error) return toast.error(error.message);
+    toast.success(on ? "تم تشغيل تنبيه الوردية المفتوحة في كل الفروع" : "تم إيقاف تنبيه الوردية المفتوحة في كل الفروع");
+    await load();
+    setTimeout(() => schedGuard.markSaved(), 0);
+  };
+  const allOn = branches.every((b) => (map[b.id] ?? defaultSchedule(b.id)).long_alert_enabled !== false);
+  const allOff = branches.every((b) => (map[b.id] ?? defaultSchedule(b.id)).long_alert_enabled === false);
 
   const addClosure = async () => {
     if (!newC.branch_id || !newC.start_date || !newC.end_date) {
@@ -104,6 +128,17 @@ export function BranchSchedulesTab() {
 
   return (
     <div className="space-y-6">
+      <Card className="p-4 space-y-3" data-testid="long-alert-company">
+        <div className="flex items-center gap-2 font-bold"><BellRing className="w-4 h-4 text-primary" /> تنبيه «وردية مفتوحة من فترة طويلة»</div>
+        <p className="text-sm text-muted-foreground">
+          يظهر للمالك وأمين الصندوق عندما تبقى الوردية مفتوحة أكثر من الساعات المحددة لكل فرع بالأسفل، ويعود بعد «تأجيل» بالدقائق المحددة.
+          الحالة الآن: <b>{allOn ? "شغّال في كل الفروع" : allOff ? "موقوف في كل الفروع" : "شغّال في بعض الفروع"}</b>.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={saving === "all" || allOn} onClick={() => setAllAlerts(true)} data-testid="long-alert-all-on">تشغيل لكل الفروع</Button>
+          <Button variant="outline" disabled={saving === "all" || allOff} onClick={() => setAllAlerts(false)} data-testid="long-alert-all-off">إيقاف لكل الفروع</Button>
+        </div>
+      </Card>
       <div className="space-y-4">
         {branches.map((b) => {
           const s = map[b.id] ?? defaultSchedule(b.id);
@@ -130,8 +165,20 @@ export function BranchSchedulesTab() {
                   <Input type="number" min={0} className="mt-1.5" value={s.pre_close_warn_minutes} onChange={(e) => set(b.id, { pre_close_warn_minutes: Number(e.target.value) })} />
                 </div>
                 <div>
-                  <Label className="text-xs">تذكير الوردية المفتوحة (ساعة)</Label>
+                  <Label className="text-xs">تنبيه الوردية المفتوحة بعد (ساعة)</Label>
                   <Input type="number" min={1} className="mt-1.5" value={s.reminder_hours} onChange={(e) => set(b.id, { reminder_hours: Number(e.target.value) })} />
+                </div>
+                <div>
+                  <Label className="text-xs">تنبيه الوردية المفتوحة</Label>
+                  <label className="mt-1.5 flex h-10 items-center gap-2 rounded-md border px-3 text-sm">
+                    <Switch checked={s.long_alert_enabled !== false} onCheckedChange={(v) => set(b.id, { long_alert_enabled: v })} data-testid={`long-alert-${b.id}`} />
+                    {s.long_alert_enabled !== false ? "شغّال" : "موقوف"}
+                  </label>
+                </div>
+                <div>
+                  <Label className="text-xs">يعود بعد «تأجيل» (دقيقة)</Label>
+                  <Input type="number" min={5} max={1440} className="mt-1.5" value={s.long_alert_repeat_minutes ?? 15}
+                    disabled={s.long_alert_enabled === false} onChange={(e) => set(b.id, { long_alert_repeat_minutes: Number(e.target.value) })} data-testid={`long-alert-repeat-${b.id}`} />
                 </div>
                 <div>
                   <Label className="text-xs">القفل التلقائي بعد (ساعة)</Label>

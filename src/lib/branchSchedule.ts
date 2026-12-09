@@ -13,6 +13,9 @@ export interface BranchSchedule {
   auto_close_hours: number;
   pre_close_warn_minutes: number;
   block_open_on_off_day: boolean;
+  /** 0351: «وردية مفتوحة من فترة طويلة» on / off and how often it comes back after «تأجيل» */
+  long_alert_enabled?: boolean;
+  long_alert_repeat_minutes?: number;
 }
 
 export interface BranchClosure {
@@ -33,7 +36,17 @@ export const defaultSchedule = (branch_id: string): BranchSchedule => ({
   auto_close_hours: 16,
   pre_close_warn_minutes: 30,
   block_open_on_off_day: false,
+  long_alert_enabled: true,
+  long_alert_repeat_minutes: 15,
 });
+
+/** 0351: minutes before a snoozed alert comes back (5–1440, default 15) */
+export function alertRepeatMinutes(s: Pick<BranchSchedule, "long_alert_repeat_minutes"> | undefined): number {
+  const m = Math.round(Number(s?.long_alert_repeat_minutes ?? 15));
+  return Number.isFinite(m) ? Math.min(1440, Math.max(5, m)) : 15;
+}
+/** 0351: the «long open» reminder is shown unless the owner switched it off for the branch */
+export const longAlertOn = (s: Pick<BranchSchedule, "long_alert_enabled"> | undefined) => s?.long_alert_enabled !== false;
 
 export const WEEK_DAYS = [
   { v: 6, label: "السبت" },

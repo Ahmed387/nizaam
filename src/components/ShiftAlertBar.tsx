@@ -5,7 +5,7 @@ import { AlarmClock, BellRing, X, DoorClosed, ChevronDown, ChevronUp } from "luc
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { BranchSchedule, fetchSchedules, hoursOpen, minutesToClose } from "@/lib/branchSchedule";
+import { alertRepeatMinutes, BranchSchedule, fetchSchedules, hoursOpen, longAlertOn, minutesToClose } from "@/lib/branchSchedule";
 
 interface OpenShift {
   id: string;
@@ -24,7 +24,6 @@ interface Alert {
   mine: boolean;
 }
 
-const SNOOZE_MS = 15 * 60 * 1000;
 
 export function ShiftAlertBar() {
   const { user, isAdmin, isOwner } = useAuth();
@@ -58,6 +57,8 @@ export function ShiftAlertBar() {
     const ch = supabase
       .channel(`shift-alerts-${user.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "cashier_shifts" }, load)
+      // 0351: switching the reminder off / changing its minutes in settings takes effect at once
+      .on("postgres_changes", { event: "*", schema: "public", table: "branch_schedules" }, load)
       .subscribe();
     return () => {
       clearInterval(t);
@@ -98,7 +99,7 @@ export function ShiftAlertBar() {
           title: `قرب ميعاد إغلاق الفرع${branch}`,
           body: `يتبقى ${mins} دقيقة على القفل (${sc?.close_time?.slice(0, 5)}) — جهّز إغلاق الوردية.`,
         });
-      } else if (hrs >= remindAt) {
+      } else if (hrs >= remindAt && longAlertOn(sc)) {
         out.push({
           id: s.id, level: "warn", branchId: s.branch_id, mine,
           title: `وردية مفتوحة من فترة طويلة${branch}`,
@@ -113,6 +114,9 @@ export function ShiftAlertBar() {
 
   const danger = alerts.some((a) => a.level === "danger");
   const main = alerts.find((a) => a.level === "danger") ?? alerts[0];
+  // 0351: «تأجيل» lasts the minutes the owner set for that branch (default 15)
+  const repeatMin = alertRepeatMinutes(schedules[main.branchId]);
+  const snoozeMs = repeatMin * 60 * 1000;
 
   return (
     <div className="fixed bottom-4 inset-x-0 z-[60] flex justify-center px-3 pointer-events-none animate-[shift-slide-up_.35s_ease-out]">
@@ -181,14 +185,14 @@ export function ShiftAlertBar() {
                   {collapsed ? "عرض الكل" : "إخفاء التفاصيل"}
                 </Button>
               )}
-              <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setSnoozedUntil(Date.now() + SNOOZE_MS)}>
-                تأجيل 15 دقيقة
+              <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setSnoozedUntil(Date.now() + snoozeMs)}>
+                تأجيل {repeatMin} دقيقة
               </Button>
             </div>
           </div>
 
           <button
-            onClick={() => setSnoozedUntil(Date.now() + SNOOZE_MS)}
+            onClick={() => setSnoozedUntil(Date.now() + snoozeMs)}
             className="p-1 rounded-md text-muted-foreground hover:text-foreground shrink-0"
             aria-label="إغلاق التنبيه"
           >
