@@ -30,6 +30,7 @@ import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { VesselsCard } from "@/components/treasury/VesselsCard";
 import { VesselTransferButton, VesselTransfersTable } from "@/components/treasury/VesselTransfers";
+import { PendingHawalas } from "@/components/treasury/PendingHawalas";
 import { ContactTransferButton } from "@/components/treasury/ContactTransfer";
 import { VesselCountButton, VesselCountsTable, useVesselCountBoard } from "@/components/treasury/VesselCounts";
 import { MONEY_TRANSFER_STATE_LABEL, moneyTransferState, needsOwnerApproval, receiveSplit, receiverCanAct, sameAccountTransfer, senderCanChange } from "@/lib/treasuryTransfer";
@@ -831,6 +832,8 @@ export default function Treasury() {
           </ActionsMenu>
         </div>}
       />
+
+      {branchId && <PendingHawalas branchId={branchId} onChanged={() => window.dispatchEvent(new Event("treasury:refresh"))} />}
 
       {showBalances ? (
         <PermNeed perm="treasury_balances.view"><TreasuryMetricsGrid

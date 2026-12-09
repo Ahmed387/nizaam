@@ -1,5 +1,7 @@
 // «حوالة بين حسابين» (migration 0333, owner 2026-12-05): «عميل لنا عنده فلوس حول لمورد له عندنا فلوس ومفيش حاجة اتاثرت من
 // الاوعية ولا ليمت ولا اي حاجة غير الدفاتر» — every customer / supplier of the company is searchable, both directions.
+// 0341 (owner «نفذ» 2026-12-09): the receiver may be in ANOTHER branch → a request the other branch approves / refuses
+// (`contact_transfer.approve`), the owner's runs at once; dated the request day; the receipt sits on the hawala itself.
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,10 +26,12 @@ import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
 import { loadAllPaymentMethods, choosable, type PaymentMethodOption } from "@/lib/paymentMethods";
 import { uploadRecordAttachment } from "@/lib/attachmentUpload";
 import { toast } from "sonner";
+import { hawalaNeedsApproval } from "@/lib/internalBranches";
 
 interface Row {
   id: string; transfer_number: string; transfer_date: string; transfer_time: string | null; amount: number; status: string; notes: string | null;
   from_side: Side; to_side: Side; from_contact: { name: string } | null; to_contact: { name: string } | null;
+  branch_id: string; to_branch_id: string | null; approval_status: string | null; reject_reason: string | null;
 }
 
 function SidePick({ type, value, onChange, testId }: { type: string | null | undefined; value: Side; onChange: (s: Side) => void; testId: string }) {
@@ -74,19 +78,30 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   const [rows, setRows] = useState<Row[]>([]);
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [why, setWhy] = useState("");
+  // 0341: the receiver's branch (same branch = the old hawala)
+  const [toBranch, setToBranch] = useState(branchId);
+  const [allBranches, setAllBranches] = useState<{ id: string; name: string }[]>([]);
+  const cross = toBranch !== branchId;
+  const branchName = (id: string | null) => allBranches.find((b) => b.id === id)?.name ?? "";
 
   const reset = () => {
     setFromId(null); setToId(null); setFrom(null); setTo(null); setAmount(""); setNotes(""); setNets(null);
     setMethod(""); setFromAcc(""); setToAcc(""); setReference(""); setFiles([]);
-    setDate(cairoTodayDay()); setTime(cairoNowTime());
+    setDate(cairoTodayDay()); setTime(cairoNowTime()); setToBranch(branchId);
   };
   const loadRows = async () => {
     const { data } = await supabase.from("contact_transfers" as any)
-      .select("id, transfer_number, transfer_date, transfer_time, amount, status, notes, from_side, to_side, from_contact:contacts!contact_transfers_from_contact_id_fkey(name), to_contact:contacts!contact_transfers_to_contact_id_fkey(name)")
-      .eq("branch_id", branchId).order("created_at", { ascending: false }).limit(20);
+      .select("id, transfer_number, transfer_date, transfer_time, amount, status, notes, from_side, to_side, branch_id, to_branch_id, approval_status, reject_reason, from_contact:contacts!contact_transfers_from_contact_id_fkey(name), to_contact:contacts!contact_transfers_to_contact_id_fkey(name)")
+      .or(`branch_id.eq.${branchId},to_branch_id.eq.${branchId}`).order("created_at", { ascending: false }).limit(20);
     setRows((data ?? []) as unknown as Row[]);
   };
   useEffect(() => { if (open) loadRows(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!open) return;
+    supabase.from("branches").select("id, name, code, is_system").order("code").then(({ data }) =>
+      setAllBranches(((data ?? []) as any[]).filter((b) => !b.is_system && b.code !== "PARTNER-CASH" && b.code !== "MAIN-TREASURY")));
+  }, [open]);
+  useEffect(() => { if (cross) setDate(cairoTodayDay()); }, [cross]);
   useEffect(() => {
     if (!open) return;
     loadAllPaymentMethods().then((m) => setMethods(m.filter((x) => choosable(x) && x.kind !== "virtual" && x.value !== "hawala"))).catch(() => setMethods([]));
@@ -95,16 +110,16 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
     if (!fromId && !toId) { setNets(null); return; }
     let live = true;
     const ids = [fromId, toId].filter(Boolean) as string[];
-    Promise.all([fetchSideBalances(ids, branchId), getContactsByIds(branchId, ids)]).then(([b, c]) => {
+    Promise.all([fetchSideBalances(ids, branchId), getContactsByIds(branchId, ids), fetchSideBalances(ids, toBranch)]).then(([b, c, bt]) => {
       if (!live) return;
-      setNets({ from: fromId ? netOfSides(b.get(fromId)) : 0, to: toId ? netOfSides(b.get(toId)) : 0 });
+      setNets({ from: fromId ? netOfSides(b.get(fromId)) : 0, to: toId ? netOfSides(bt.get(toId)) : 0 });
       const f = c.find((x) => x.id === fromId) ?? null; const t = c.find((x) => x.id === toId) ?? null;
       setFrom(f); setTo(t);
       if (f) setFromSide(defaultSide(f.type, "from"));
       if (t) setToSide(defaultSide(t.type, "to"));
     }).catch(() => {});
     return () => { live = false; };
-  }, [fromId, toId, branchId]);
+  }, [fromId, toId, branchId, toBranch]);
 
   if (!allowed) return null;
   const amt = Number(amount) || 0;
@@ -115,22 +130,31 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
     const problem = transferProblem({ fromId, toId, amount, date, time: tm, method }, cairoTodayDay(), cairoNowTime());
     if (problem) return toast.error(problem);
     setSaving(true);
-    const { data, error } = await supabase.rpc("create_contact_transfer" as any, {
-      p_branch: branchId, p_from: fromId, p_from_side: fromSide, p_to: toId, p_to_side: toSide, p_amount: amt,
-      p_date: date, p_time: tm && !(date === cairoTodayDay() && tm === cairoNowTime()) ? tm : null, p_notes: notes || null,
+    const common = {
+      p_from: fromId, p_from_side: fromSide, p_to: toId, p_to_side: toSide, p_amount: amt,
+      p_date: cross ? null : date, p_time: !cross && tm && !(date === cairoTodayDay() && tm === cairoNowTime()) ? tm : null, p_notes: notes || null,
       p_method: method, p_from_account: fromAcc.trim() || null, p_to_account: toAcc.trim() || null, p_reference: reference.trim() || null,
-    });
+    };
+    // one branch = the 0333 door as before; two branches = 0341's request
+    const { data, error } = cross
+      ? await supabase.rpc("create_contact_transfer_x" as any, { p_req_branch: branchId, p_from_branch: branchId, p_to_branch: toBranch, ...common } as any)
+      : await supabase.rpc("create_contact_transfer" as any, { p_branch: branchId, ...common } as any);
     if (error) { setSaving(false); return toast.error(rpcErrorText(error)); }
-    toast.success(`تم حفظ الحوالة ${(data as any)?.transfer_number ?? ""}`);
-    // the receipt on both vouchers of the transfer (each voucher shows its 📎)
-    const vids = [(data as any)?.from_voucher_id, (data as any)?.to_voucher_id].filter(Boolean) as string[];
-    if (files.length && vids.length) {
+    const res = (data as any) ?? {};
+    toast.success(res.approval_status === "pending"
+      ? `تم إرسال طلب الحوالة ${res.transfer_number ?? ""} — في انتظار موافقة «${branchName(toBranch)}»`
+      : `تم حفظ الحوالة ${res.transfer_number ?? ""}`);
+    if (files.length) {
       const { data: auth } = await supabase.auth.getUser();
+      // same branch: on both vouchers (each shows its 📎); between branches: on the hawala itself
+      const targets: [any, string][] = cross
+        ? (res.id ? [["contact_transfer", res.id]] : [])
+        : ([res.from_voucher_id, res.to_voucher_id].filter(Boolean) as string[]).map((v) => ["voucher", v] as [any, string]);
       let n = 0;
-      for (const vid of vids) for (const f of files) {
-        try { await uploadRecordAttachment("voucher", vid, f, auth.user?.id ?? null); n += 1; } catch (e: any) { toast.error(`${f.name}: ${e?.message ?? "فشل الرفع"}`); }
+      for (const [kind, id] of targets) for (const f of files) {
+        try { await uploadRecordAttachment(kind, id, f, auth.user?.id ?? null); n += 1; } catch (e: any) { toast.error(`${f.name}: ${e?.message ?? "فشل الرفع"}`); }
       }
-      if (n) toast.success("تم رفع الإيصال على سندَي الحوالة");
+      if (n) toast.success("تم رفع الإيصال");
     }
     setSaving(false);
     reset(); loadRows(); onDone?.();
@@ -153,6 +177,14 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
         <DialogContent dir="rtl" className="max-w-2xl text-right">
           <DialogHeader><DialogTitle>حوالة بين حسابين</DialogTitle></DialogHeader>
           <p className="text-xs text-muted-foreground">عميل أو مورد حوّل مبلغاً لعميل أو مورد آخر مباشرة. يتغير رصيد الحسابين فقط — لا تتأثر الخزينة ولا المحافظ ولا حدود الإرسال ولا الربح.</p>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <Label htmlFor="ct-to-branch">فرع الحساب المستلِم</Label>
+            <select id="ct-to-branch" value={toBranch} onChange={(e) => { setToBranch(e.target.value); setToId(null); setTo(null); }}
+              className="h-9 min-w-[14rem] rounded-md border bg-background px-2 text-sm" data-testid="ct-to-branch">
+              {allBranches.length === 0 && <option value={branchId}>نفس الفرع</option>}
+              {allBranches.map((b) => <option key={b.id} value={b.id}>{b.id === branchId ? `نفس الفرع (${b.name})` : `فرع ${b.name}`}</option>)}
+            </select>
+          </div>
           <div className="grid gap-3 md:grid-cols-2">
             <div className="space-y-1.5" data-testid="ct-from">
               <Label>الحساب المُحوِّل</Label>
@@ -163,7 +195,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
             </div>
             <div className="space-y-1.5" data-testid="ct-to">
               <Label>الحساب المستلِم</Label>
-              <ContactLookup branchId={branchId} kind="any" value={toId} onChange={(id) => setToId(id || null)} placeholder="ابحث بالاسم أو التليفون" />
+              <ContactLookup key={toBranch} branchId={toBranch} kind="any" value={toId} onChange={(id) => setToId(id || null)} placeholder="ابحث بالاسم أو التليفون" />
               {to && <SidePick type={to.type} value={toSide} onChange={setToSide} testId="ct-to-side" />}
               {nets && toId && <div className="text-xs">رصيده الآن: <b className={netTone(nets.to)}>{netText(nets.to)}</b>
                 {effect && <> ← بعد الحوالة: <b className={netTone(effect.toAfter)} data-testid="ct-to-after">{netText(effect.toAfter)}</b></>}</div>}
@@ -171,8 +203,8 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
           </div>
           <div className="grid gap-3 md:grid-cols-3">
             <div><Label>المبلغ</Label><Input type="number" inputMode="decimal" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1.5" data-testid="ct-amount" /></div>
-            <div><Label>التاريخ</Label><Input type="date" value={date} max={cairoTodayDay()} disabled={!canBackdate} onChange={(e) => setDate(e.target.value)} className="mt-1.5" data-testid="ct-date" /></div>
-            <div><Label>الساعة</Label><Input type="time" value={time} disabled={!canTime} onChange={(e) => setTime(e.target.value)} className="mt-1.5" data-testid="ct-time" /></div>
+            <div><Label>التاريخ</Label><Input type="date" value={date} max={cairoTodayDay()} disabled={!canBackdate || cross} onChange={(e) => setDate(e.target.value)} className="mt-1.5" data-testid="ct-date" /></div>
+            <div><Label>الساعة</Label><Input type="time" value={time} disabled={!canTime || cross} onChange={(e) => setTime(e.target.value)} className="mt-1.5" data-testid="ct-time" /></div>
           </div>
           <div className="grid gap-3 md:grid-cols-4" data-testid="ct-pay">
             <div><Label>طريقة الدفع</Label>
@@ -186,11 +218,18 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
             <div><Label>رقم العملية (اختياري)</Label><Input dir="ltr" className="mt-1.5 text-right" value={reference} onChange={(e) => setReference(e.target.value)} data-testid="ct-ref" /></div>
           </div>
           <div className="text-xs text-muted-foreground">بيانات للتسجيل فقط: الحوالة لا تحرّك أي خزينة ولا حدود الأرقام.</div>
+          {cross && (
+            <div className="rounded-md border border-primary/30 bg-primary/5 p-2 text-xs" data-testid="ct-cross-note">
+              الحساب المستلِم في فرع «{branchName(toBranch)}»: {hawalaNeedsApproval(branchId, toBranch, isOwner)
+                ? "يصل طلب لفرعه ويُنفَّذ بعد موافقته (أو يُرفض بسبب)."
+                : "تُنفَّذ فوراً لأنك صاحب الشركة."} التاريخ = يوم الطلب. تظهر في «الفروع الداخلية»: فرعنا أخذ وفرعه أعطى.
+            </div>
+          )}
           <div data-testid="ct-proof"><Label>الإيصال (اختياري)</Label><PaymentProofInput files={files} onChange={setFiles} /></div>
           <div><Label>ملاحظات</Label><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" rows={2} /></div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>إغلاق</Button>
-            <Button onClick={save} disabled={saving} data-testid="ct-save">{saving ? "جاري الحفظ..." : "حفظ الحوالة"}</Button>
+            <Button onClick={save} disabled={saving} data-testid="ct-save">{saving ? "جاري الحفظ..." : cross && hawalaNeedsApproval(branchId, toBranch, isOwner) ? "إرسال الطلب" : "حفظ الحوالة"}</Button>
           </DialogFooter>
           {rows.length > 0 && (
             <div className="mt-2 border-t pt-2" data-testid="ct-list">
@@ -198,9 +237,11 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
               <div className="max-h-52 space-y-1 overflow-y-auto">
                 {rows.map((r) => (
                   <div key={r.id} className={`flex flex-wrap items-center justify-between gap-2 rounded border px-2 py-1 text-xs ${r.status === "cancelled" ? "opacity-60 line-through" : ""}`}>
-                    <span><b dir="ltr">{r.transfer_number}</b> · {r.transfer_date}{r.transfer_time ? ` ${r.transfer_time.slice(0, 5)}` : ""} · «{r.from_contact?.name}» ({sideWord(r.from_side)}) ← «{r.to_contact?.name}» ({sideWord(r.to_side)})</span>
+                    <span><b dir="ltr">{r.transfer_number}</b> · {r.transfer_date}{r.transfer_time ? ` ${r.transfer_time.slice(0, 5)}` : ""} · «{r.from_contact?.name}» ({sideWord(r.from_side)}{r.to_branch_id && r.to_branch_id !== r.branch_id ? ` — ${branchName(r.branch_id)}` : ""}) ← «{r.to_contact?.name}» ({sideWord(r.to_side)}{r.to_branch_id && r.to_branch_id !== r.branch_id ? ` — ${branchName(r.to_branch_id)}` : ""})
+                      {r.approval_status === "pending" && <b className="mr-1 text-warning"> · في انتظار الموافقة</b>}
+                      {r.approval_status === "rejected" && r.reject_reason && <b className="mr-1 text-destructive"> · مرفوضة: {r.reject_reason}</b>}</span>
                     <span className="flex items-center gap-2"><b className="tabular-nums">{formatEGP(r.amount)}</b>
-                      {r.status === "active" ? <Button size="sm" variant="ghost" className="h-6 px-2 text-destructive" onClick={() => { setCancelId(cancelId === r.id ? null : r.id); setWhy(""); }}>إلغاء</Button> : <span>ملغاة</span>}</span>
+                      {r.status === "active" ? <Button size="sm" variant="ghost" className="h-6 px-2 text-destructive" onClick={() => { setCancelId(cancelId === r.id ? null : r.id); setWhy(""); }}>{r.approval_status === "pending" ? "سحب الطلب" : "إلغاء"}</Button> : <span>{r.approval_status === "rejected" ? "مرفوضة" : "ملغاة"}</span>}</span>
                     {cancelId === r.id && (
                       <div className="flex w-full items-center gap-2">
                         <CancelReasonChips value={why} onChange={setWhy} />

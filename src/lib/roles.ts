@@ -263,7 +263,7 @@ export const PERM_HELP: Record<string, string> = {
   move_time: "زر «تعديل الساعة» في جدول الخزينة: ينقل حركة لساعة أخرى في نفس يومها — المبلغ والتاريخ والقيود لا تتغير.",
   count_backdate: "يسجّل «تسوية الوعاء» بتاريخ يوم سابق أو بساعة محددة. التسوية نفسها تحتاج صلاحية «تسوية الوعاء».",
   // 0333 (owner 2026-12-05 «لمن اعطي له الصلاحية»)
-  contact_transfer: "حوالة بين حسابين: عميل أو مورد حوّل لعميل أو مورد آخر مباشرة. يتغير رصيد الحسابين فقط — لا تتأثر الخزينة ولا المحافظ ولا حدود الإرسال ولا الربح. ويلغيها بنفس الصلاحية.",
+  contact_transfer: "حوالة بين حسابين: عميل أو مورد حوّل لعميل أو مورد آخر مباشرة. يتغير رصيد الحسابين فقط — لا تتأثر الخزينة ولا المحافظ ولا حدود الإرسال ولا الربح. ويلغيها بنفس الصلاحية. «يوافق» = يوافق أو يرفض حوالة طلبها فرع آخر لحساب في هذا الفرع (الحوالة بين فرعين).",
   contact_opening: "يحط أو يعدّل الرصيد الافتتاحي لحساب عميل / مورد من نموذج الحساب (بتاريخ 1/1/2026) — يتم تسجيل الفرق فقط. صاحب الشركة فقط من يفتحها، لموظف بعينه.",
   sell_below_cost: "بيع صنف بسعر (بعد خصم السطر) أقل من سعر شرائه — في فاتورة جديدة أو تعديل. ثلاثة اختيارات: غير مسموح (يرفض النظام الفاتورة)، أو يبيع مباشرة وتصلك رسالة بكل فاتورة، أو يرسل لك طلباً وينتظر موافقتك. لا يحددها إلا صاحب الشركة، لموظف بعينه.",
   doc_edit_sales: "تعديل فاتورة بيع (أصنافها أو تاريخها) أو استرجاعها من الملغاة. ثلاثة اختيارات: غير مسموح، أو يعدل مباشرة وتصلك رسالة بكل تعديل، أو يرسل لك طلباً وينتظر موافقتك. لا يحددها إلا صاحب الشركة، لموظف بعينه.",
@@ -292,11 +292,11 @@ export const SENSITIVE_PERMISSION_GROUPS: PermGroup[] = [
   { key: "move_time", label: "تعديل ساعة حركة في الخزينة", actions: ["update"] },
   { key: "count_backdate", label: "تسوية وعاء بتاريخ أو ساعة قديمة", actions: ["create"] },
   // 0333: owner-granted «حوالة بين حسابين»
-  { key: "contact_transfer", label: "حوالة بين حسابين (المالك يفتحها)", actions: ["create"] },
+  { key: "contact_transfer", label: "حوالة بين حسابين (المالك يفتحها)", actions: ["create", "update"], labels: { create: "يعمل", update: "يوافق على طلب فرع آخر" } },
 ];
 
 /** 0257 / 0303 / 0307 / 0323: keys only the company owner grants, one employee at a time — no role, template, manager or default gives them. */
-export const isOwnerOnlyKey = (key: string) => /^(doc_edit_[a-z]+\.(update|direct)|voucher_category\.(update|direct)|sell_below_cost\.(create|request)|contact_opening\.update|doc_backdate\.create|doc_time\.create|move_time\.update|count_backdate\.create|contact_transfer\.create)$/.test(key);
+export const isOwnerOnlyKey = (key: string) => /^(doc_edit_[a-z]+\.(update|direct)|voucher_category\.(update|direct)|sell_below_cost\.(create|request)|contact_opening\.update|doc_backdate\.create|doc_time\.create|move_time\.update|count_backdate\.create|contact_transfer\.(create|update))$/.test(key);
 
 
 /** Full permission catalog used by the admin Role Permissions panel. */

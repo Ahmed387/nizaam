@@ -4,6 +4,7 @@ import { useHiddenContactIds } from "@/components/contact/HideContactButton";
 import { useInternalAccounts } from "@/components/contact/InternalBranchBadge";
 import { netOf, netText, netTone, netLabel, netKind } from "@/lib/netBalance";
 import { InternalBranchBadge } from "@/components/contact/InternalBranchBadge";
+import { InternalBranchesPanel } from "@/components/internalBranches/InternalBranchesPanel";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useSelectionTools } from "@/components/table/selectionTools";
 import { PermTable } from "@/components/PermTable";
@@ -47,7 +48,7 @@ import { CONTACT_OPENING_KEY, OpeningForm, fetchContactOpening, openingChanged, 
 import { fetchAllContactsPage, fetchContactsPage, type BalanceFilter, type ContactPageTotals } from "@/lib/ledger";
 import { balanceFiltersFor, useHideZero } from "@/lib/hideZero";
 import { HideZeroToggle } from "@/components/HideZeroToggle";
-import { Search, Layers } from "lucide-react";
+import { Search, Layers, Building2 } from "lucide-react";
 import { openDocs, OPEN_DOCS_MAX } from "@/lib/openDocs";
 import { printStatements } from "@/lib/bulkPrint";
 
@@ -93,7 +94,9 @@ export default function Contacts() {
   const [openingNow, setOpeningNow] = useState<number | null>(null);
   const nav = useNavigate();
   const [sp, setSp] = useSearchParams();
-  const filter = (sp.get("tab") ?? "all") as "all" | ContactType;
+  // «الفروع الداخلية» (0341) is a tab of its own: the contacts list keeps «الكل» behind it
+  const showInternal = sp.get("tab") === "internal";
+  const filter = (showInternal ? "all" : (sp.get("tab") ?? "all")) as "all" | ContactType;
 
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -449,7 +452,7 @@ export default function Contacts() {
       </div>
 
       <div className="flex flex-wrap gap-3 mb-4 items-center justify-between">
-        <Tabs value={filter} onValueChange={(v) => setSp({ tab: v })}>
+        <Tabs value={showInternal ? "internal" : filter} onValueChange={(v) => setSp({ tab: v })}>
           <TabsList>
             <TabsTrigger value="all" className="gap-1.5">
               <Users className="w-3.5 h-3.5" /> الكل <Badge variant="secondary" className="ml-1">{counts.all}</Badge>
@@ -459,6 +462,9 @@ export default function Contacts() {
             </TabsTrigger>
             <TabsTrigger value="supplier" className="gap-1.5">
               <Truck className="w-3.5 h-3.5" /> موردين <Badge variant="secondary" className="ml-1">{counts.supplier}</Badge>
+            </TabsTrigger>
+            <TabsTrigger value="internal" className="gap-1.5" data-testid="tab-internal-branches">
+              <Building2 className="w-3.5 h-3.5" /> الفروع الداخلية
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -536,6 +542,8 @@ export default function Contacts() {
           </div>
         )}
       </div>
+      {showInternal && branchId && <InternalBranchesPanel branchId={branchId} />}
+      <div className={showInternal ? "hidden" : undefined}>
       <DataTable mobileCards
         loading={wholeMode ? !listRes : loading}
         rows={filtered}
@@ -694,6 +702,7 @@ export default function Contacts() {
           </div>
         </div>
       )}
+      </div>
 
       {voucherCtx && branchId && (
         <VoucherDialog

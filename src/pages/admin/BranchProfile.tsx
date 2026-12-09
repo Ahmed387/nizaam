@@ -31,6 +31,8 @@ import {
   DollarSign,
 } from "lucide-react";
 import { EmployeeLink } from "@/components/employees/EmployeeLink";
+import { IbBranchCard } from "@/components/internalBranches/InternalBranchSwitches";
+import { InternalBranchesPanel } from "@/components/internalBranches/InternalBranchesPanel";
 
 export default function BranchProfile() {
   // what each table shows after its Excel filters: the Excel sheets export that
@@ -221,6 +223,8 @@ export default function BranchProfile() {
         </div>
       )}
 
+      {branchId && <IbBranchCard branchId={branchId} />}
+
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
         <StatCard label="المبيعات" value={formatEGP(stats.totalSales)} icon={<ShoppingCart className="w-5 h-5" />} accent="primary" />
         <StatCard label="المرتجعات" value={formatEGP(stats.totalRefunds)} icon={<Receipt className="w-5 h-5" />} accent="warning" />
@@ -245,7 +249,12 @@ export default function BranchProfile() {
           <TabsTrigger value="shipments">فواتير الشراء ({shipments.length})</TabsTrigger>
           <TabsTrigger value="expenses">المصاريف ({expenses.length})</TabsTrigger>
           <TabsTrigger value="treasury">الخزينة ({treasury.length})</TabsTrigger>
+          <TabsTrigger value="internal_branches">الفروع الداخلية</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="internal_branches" className="mt-4">
+          {branchId && <InternalBranchesPanel branchId={branchId} />}
+        </TabsContent>
 
         <TabsContent value="employees" className="mt-4">
           <DataTable

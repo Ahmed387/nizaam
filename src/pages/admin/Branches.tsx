@@ -17,6 +17,7 @@ import { formatDate } from "@/lib/format";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, AlertTriangle, Clock, X } from "lucide-react";
 import { rpcErrorText } from "@/lib/rpcError";
+import { IbMasterCard, ibStatusOf, useIbSettings } from "@/components/internalBranches/InternalBranchSwitches";
 
 export default function Branches({ embedded }: { embedded?: boolean } = {}) {
   const { profile } = useAuth();
@@ -34,6 +35,8 @@ export default function Branches({ embedded }: { embedded?: boolean } = {}) {
   const [sending, setSending] = useState(false);
   // The limit box stays hidden until «إضافة فرع» is pressed at the limit; it has its own close button.
   const [showLimit, setShowLimit] = useState(false);
+  // «الفروع الداخلية» (0341): the company switch + each branch's state
+  const ib = useIbSettings();
 
   const load = async () => {
     setLoading(true);
@@ -118,6 +121,7 @@ export default function Branches({ embedded }: { embedded?: boolean } = {}) {
           )}
         </section>
       )}
+      <IbMasterCard settings={ib.settings} onChange={ib.setSettings} />
       <DataTable
 
         loading={loading} rows={rows}
@@ -137,6 +141,10 @@ export default function Branches({ embedded }: { embedded?: boolean } = {}) {
             </div>
             )
           )},
+          { key: "internal_branches", header: "الفروع الداخلية", width: "170px", render: (r: any) => {
+            const st = ibStatusOf(ib.settings, r.id);
+            return st ? <span className={`text-xs font-medium ${st.on ? "text-success" : "text-muted-foreground"}`}>{st.label}</span> : <span className="text-muted-foreground">—</span>;
+          }},
           { key: "created_at", header: "تاريخ الإنشاء", width: "140px", render: (r: any) => <span className="text-muted-foreground text-xs">{formatDate(r.created_at)}</span> },
           { key: "actions", header: "", align: "left", width: "100px", render: (r: any) => (
             <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
