@@ -23,6 +23,7 @@ import {
   fetchVesselCountBoard, STATUS_LABEL, submitVesselCount, TREATMENT_LABEL, treatmentOptions, vesselBalancePreview,
   type Treatment, type VesselCountBoard, type VesselCountRow,
 } from "@/lib/vesselCount";
+import { AmountField, EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
 import { VesselCountEditDialog } from "@/components/treasury/VesselCountEditDialog";
 import { shortDateTime } from "@/lib/shiftRows";
 import { Scale } from "lucide-react";
@@ -158,67 +159,57 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
     <>
       {/* its own «ظاهر / مخفي» switch on the till page (owner 2026-12-04) */}
       <PermButton label="تسوية الوعاء"><Button variant="outline" onClick={() => setOpen(true)} data-testid="vessel-count-open"><Scale className="w-4 h-4 ml-1" /> تسوية الوعاء</Button></PermButton>
-      <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
-        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>تسوية الوعاء — عدّ الأموال التي معك</DialogTitle></DialogHeader>
-          <div className="space-y-3 text-sm">
-            <div>
-              <Label>الوعاء</Label>
-              <Select value={method} onValueChange={(v) => { setMethod(v); setTreatment(""); }}>
-                <SelectTrigger className="mt-1.5" data-testid="vc-method"><SelectValue placeholder="اختر الوعاء" /></SelectTrigger>
-                <SelectContent>
-                  {board.vessels.map((v) => (
-                    <SelectItem key={v.method} value={v.method}>{v.label} — في النظام {formatEGP(v.balance)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+      <FormShell open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }} busy={saving} testId="vessel-count-dialog"
+        icon={<Scale className="h-5 w-5" />} title="تسوية الوعاء — عدّ الأموال التي معك"
+        description={isOwner ? "اكتب الأموال الموجودة فعلاً في الوعاء — السيستم يُضبط عليها، وتختار كيف يُسجَّل الفرق."
+          : "اكتب الأموال الموجودة فعلاً في الوعاء — تُرسل للمالك، ولن يتغير الوعاء إلا بعد موافقته."}
+        chips={vessel ? [{ label: "في النظام", value: systemNow === null ? "…" : formatEGP(systemNow), testId: "vc-system" },
+          ...(backdated ? [{ label: "وقت العدّ", value: `${formatDate(date)}${time ? ` — ${time}` : " (آخر اليوم)"}` }] : [])] : []}
+        primaryLabel={isOwner ? "سجّل التسوية" : "أرسل للمالك"} primaryTestId="vc-submit" blocked={pending}
+        onPrimary={() => (pending ? toast.error("توجد تسوية للوعاء هذا مستنية موافقة المالك") : submit())}
+        problem={pending ? "توجد تسوية مستنية موافقة المالك" : countProblem({ method, actual, isOwner, diff, treatment, employeeId, reason })}
+        showProblem={!!method}>
+        <ShellField label="الوعاء" required hint="الوعاء الذي عددت أمواله">
+          <Select value={method} onValueChange={(v) => { setMethod(v); setTreatment(""); }}>
+            <SelectTrigger className="h-11" data-testid="vc-method"><SelectValue placeholder="اختر الوعاء" /></SelectTrigger>
+            <SelectContent>
+              {board.vessels.map((v) => (
+                <SelectItem key={v.method} value={v.method}>{v.label} — في النظام {formatEGP(v.balance)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </ShellField>
+        {vessel && (
+          <AmountField id="vc-actual" label="الأموال الفعلية" required value={actual} onChange={(v) => { setActual(v); setTreatment(""); }}
+            testId="vc-actual" hint="ما عددته بيدك الآن في هذا الوعاء" />
+        )}
+        {pending && <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">توجد تسوية للوعاء هذا مستنية موافقة المالك — انتظر ردّه أولاً.</div>}
+        {diff !== null && systemNow !== null && (
+          <EffectBox testId="vc-effect" note={!isOwner && Math.abs(diff) >= 0.01 ? "ستُرسل التسوية إلى المالك، وهو الذي يحدد كيف يُسجَّل الفرق." : undefined}>
+            <EffectLine label="الوعاء" before={formatEGP(systemNow)} after={formatEGP(Number(actual))} warn={diff < 0} />
+            <div data-testid="vc-diff" className={cn("rounded-lg border p-2.5 font-semibold",
+              Math.abs(diff) < 0.01 ? "border-success/40 bg-success/10 text-success"
+                : diff < 0 ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-primary/40 bg-primary/10 text-primary")}>
+              {differenceText(diff, formatEGP)}
             </div>
-            {vessel && (
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-md border bg-muted/40 p-2">
-                  <div className="text-xs text-muted-foreground">في النظام</div>
-                  <div className="font-bold tabular-nums" data-testid="vc-system">{systemNow === null ? "…" : formatEGP(systemNow)}</div>
-                  {backdated && <div className="text-[11px] text-muted-foreground">وقت العدّ: {formatDate(date)}{time ? ` — ${time}` : " (آخر اليوم)"}</div>}
-                </div>
-                <div>
-                  <Label>الأموال الفعلية *</Label>
-                  <Input type="number" min={0} step="0.01" value={actual} onChange={(e) => { setActual(e.target.value); setTreatment(""); }}
-                    className="mt-1" data-testid="vc-actual" />
-                </div>
-              </div>
-            )}
-            {pending && <div className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs">توجد تسوية للوعاء هذا مستنية موافقة المالك — انتظر ردّه أولاً.</div>}
-            {diff !== null && (
-              <div data-testid="vc-diff" className={cn("rounded-md border p-2.5 font-semibold",
-                Math.abs(diff) < 0.01 ? "border-success/40 bg-success/10 text-success"
-                  : diff < 0 ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-primary/40 bg-primary/10 text-primary")}>
-                {differenceText(diff, formatEGP)}
-              </div>
-            )}
-            {isOwner && diff !== null && (
-              <TreatmentPicker diff={diff} branchId={branchId} treatment={treatment} setTreatment={setTreatment}
-                employeeId={employeeId} setEmployeeId={setEmployeeId} reason={reason} setReason={setReason} />
-            )}
-            {!isOwner && diff !== null && Math.abs(diff) >= 0.01 && (
-              <p className="text-xs text-muted-foreground">ستُرسل التسوية إلى المالك، وهو الذي يحدد كيف يُسجَّل الفرق. ولن يتغير الوعاء إلا بعد موافقته.</p>
-            )}
-            {canBackCount && (
-              <div className="grid grid-cols-2 gap-3">
-                <div><Label>التاريخ</Label><Input type="date" value={date} max={cairoTodayDay()} min="2026-01-01" onChange={(e) => setDate(e.target.value)} className="mt-1.5" data-testid="vc-date" /></div>
-                <div><Label>الساعة</Label><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="mt-1.5" data-testid="vc-time" />
-                  <div className="mt-0.5 text-[11px] text-muted-foreground">{time ? "" : date === cairoTodayDay() ? "فارغة = الآن" : "فارغة = آخر اليوم"}</div></div>
-              </div>
-            )}
-            <div><Label>ملاحظات</Label><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} className="mt-1.5" /></div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>رجوع</Button>
-            <Button onClick={submit} disabled={saving || pending} data-testid="vc-submit">
-              {saving ? "..." : isOwner ? "سجّل التسوية" : "أرسل للمالك"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </EffectBox>
+        )}
+        {isOwner && diff !== null && (
+          <TreatmentPicker diff={diff} branchId={branchId} treatment={treatment} setTreatment={setTreatment}
+            employeeId={employeeId} setEmployeeId={setEmployeeId} reason={reason} setReason={setReason} />
+        )}
+        {canBackCount && (
+          <section className="grid gap-4 sm:grid-cols-2">
+            <ShellField label="التاريخ" hint="اليوم الذي عددت فيه">
+              <Input type="date" value={date} max={cairoTodayDay()} min="2026-01-01" onChange={(e) => setDate(e.target.value)} className="h-11" data-testid="vc-date" />
+            </ShellField>
+            <ShellField label="الساعة" hint={time ? "" : date === cairoTodayDay() ? "فارغة = الآن" : "فارغة = آخر اليوم"}>
+              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-11" data-testid="vc-time" />
+            </ShellField>
+          </section>
+        )}
+        <ShellField label="ملاحظات"><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></ShellField>
+      </FormShell>
     </>
   );
 }

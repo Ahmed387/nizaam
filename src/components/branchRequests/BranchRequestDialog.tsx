@@ -5,9 +5,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AmountField, FormShell, ShellField } from "@/components/forms/FormShell";
 import { rpcErrorText } from "@/lib/rpcError";
 import { askKeyOf, requestProblem, type BranchRequestKind } from "@/lib/branchRequests";
 import { ArrowDownToLine, PackagePlus, Search, Trash2, Wallet } from "lucide-react";
@@ -71,82 +70,73 @@ export function BranchRequestDialog({ open, onOpenChange, kind, toBranchId, onDo
     onDone?.();
   };
 
+  const problem = requestProblem({ kind, from, to: toBranchId, items: lines, amount });
+  const fromName = branches.find((b) => b.id === from)?.name;
+  const isGoods = kind === "goods";
   return (
-    <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
-      <DialogContent className="max-w-2xl w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto" data-testid="branch-request-dialog">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {kind === "goods" ? <PackagePlus className="h-5 w-5" /> : <Wallet className="h-5 w-5" />}
-            {kind === "goods" ? "طلب بضاعة من فرع آخر" : "طلب أموال من فرع آخر"}
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3 min-w-0">
-          <div>
-            <Label>تطلب من فرع *</Label>
-            <select value={from} onChange={(e) => { setFrom(e.target.value); setLines([]); }} data-testid="br-from"
-              className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm">
-              <option value="">— اختر —</option>
-              {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
-          </div>
+    <FormShell open={open} onOpenChange={onOpenChange} busy={busy} testId="branch-request-dialog" wide={isGoods}
+      icon={isGoods ? <PackagePlus className="h-5 w-5" /> : <Wallet className="h-5 w-5" />}
+      title={isGoods ? "طلب بضاعة من فرع آخر" : "طلب أموال من فرع آخر"}
+      description="الطلب لا يحرّك بضاعة ولا أموالًا — الفرع الآخر يرسل ما يريده أو يرفض مع السبب."
+      chips={[
+        ...(fromName ? [{ label: "من فرع", value: fromName }] : []),
+        ...(isGoods && lines.length ? [{ label: "الأصناف", value: lines.length }] : []),
+      ]}
+      primaryLabel="إرسال الطلب" onPrimary={submit} primaryTestId="br-submit" backLabel="إلغاء"
+      problem={problem} showProblem={!!from || amount !== "" || lines.length > 0}>
+      <ShellField label="تطلب من فرع" htmlFor="br-from" required hint="الفرع الذي سيرسل لك">
+        <select id="br-from" value={from} onChange={(e) => { setFrom(e.target.value); setLines([]); }} data-testid="br-from"
+          className="h-11 w-full rounded-md border border-border bg-background px-3 text-sm">
+          <option value="">— اختر —</option>
+          {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+        </select>
+      </ShellField>
 
-          {kind === "goods" ? (
-            <>
-              <div>
-                <Label>الأصناف *</Label>
-                <div className="relative mt-1">
-                  <Search className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input value={q} onChange={(e) => setQ(e.target.value)} disabled={!from} className="pr-9" data-testid="br-search"
-                    placeholder={from ? "ابحث باسم الصنف أو الكود" : "اختر الفرع أولًا"} />
-                </div>
-                {from && hits.length > 0 && (
-                  <div className="mt-1 max-h-48 overflow-y-auto rounded-md border" data-testid="br-hits">
-                    {hits.map((h) => (
-                      <button key={h.id} type="button" onClick={() => add(h)} data-testid={`br-hit-${h.id}`}
-                        className="flex w-full items-center justify-between gap-2 border-b px-3 py-2 text-right text-sm last:border-b-0 hover:bg-muted">
-                        <span className="truncate">{h.name}{h.sku ? <span className="mr-2 text-xs text-muted-foreground">{h.sku}</span> : null}</span>
-                        <span className={`shrink-0 text-xs ${h.quantity > 0 ? "text-success" : "text-muted-foreground"}`}>المتاح {h.quantity}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
+      {isGoods ? (
+        <>
+          <ShellField label="الأصناف" required hint="يظهر بجانب كل صنف المتاح لدى الفرع الآخر">
+            <div className="relative">
+              <Search className="absolute right-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} disabled={!from} className="h-11 pr-9" data-testid="br-search"
+                placeholder={from ? "ابحث باسم الصنف أو الكود" : "اختر الفرع أولًا"} />
+            </div>
+            {from && hits.length > 0 && (
+              <div className="mt-1 max-h-48 overflow-y-auto rounded-md border" data-testid="br-hits">
+                {hits.map((h) => (
+                  <button key={h.id} type="button" onClick={() => add(h)} data-testid={`br-hit-${h.id}`}
+                    className="flex w-full items-center justify-between gap-2 border-b px-3 py-2 text-right text-sm last:border-b-0 hover:bg-muted">
+                    <span className="truncate">{h.name}{h.sku ? <span className="mr-2 text-xs text-muted-foreground">{h.sku}</span> : null}</span>
+                    <span className={`shrink-0 text-xs ${h.quantity > 0 ? "text-success" : "text-muted-foreground"}`}>المتاح {h.quantity}</span>
+                  </button>
+                ))}
               </div>
-              {lines.length > 0 && (
-                <div className="space-y-2" data-testid="br-lines">
-                  {lines.map((l, i) => (
-                    <div key={l.product_id} className="flex items-center gap-2 rounded-md border p-2 text-sm">
-                      <div className="min-w-0 flex-1"><div className="truncate font-medium">{l.name}</div>
-                        <div className="text-xs text-muted-foreground">المتاح لديهم {l.have}</div></div>
-                      <Input type="number" min={1} value={l.quantity} className="w-24" data-testid="br-qty"
-                        onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, quantity: e.target.value } : x)))} />
-                      <Button type="button" size="icon" variant="ghost" className="text-destructive" onClick={() => setLines(lines.filter((_, j) => j !== i))}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
+            )}
+          </ShellField>
+          {lines.length > 0 && (
+            <div className="space-y-2" data-testid="br-lines">
+              {lines.map((l, i) => (
+                <div key={l.product_id} className="flex items-center gap-2 rounded-lg border p-2 text-sm">
+                  <div className="min-w-0 flex-1"><div className="truncate font-medium">{l.name}</div>
+                    <div className="text-xs text-muted-foreground">المتاح لديهم {l.have}</div></div>
+                  <Input type="number" min={1} value={l.quantity} className="w-24" data-testid="br-qty"
+                    onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, quantity: e.target.value } : x)))} />
+                  <Button type="button" size="icon" variant="ghost" className="text-destructive" onClick={() => setLines(lines.filter((_, j) => j !== i))}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
-              )}
-            </>
-          ) : (
-            <div>
-              <Label>المبلغ المطلوب *</Label>
-              <Input type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 w-48" data-testid="br-amount" />
+              ))}
             </div>
           )}
+        </>
+      ) : (
+        <AmountField id="br-amount" label="المبلغ المطلوب" required value={amount} onChange={setAmount} testId="br-amount" hint="المبلغ الذي تحتاجه من الفرع الآخر" />
+      )}
 
-          <div>
-            <Label>السبب</Label>
-            <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 w-full" placeholder="مثال: زبون حاجز / مصاريف" data-testid="br-reason" />
-          </div>
-          <p className="text-xs text-muted-foreground">الطلب لا يحرّك بضاعة ولا أموالًا — الفرع الآخر يرسل ما يريده أو يرفض مع السبب.</p>
-        </div>
-        <RecordMoment className="mt-2" label="تاريخ ووقت الطلب" />
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>إلغاء</Button>
-          <Button onClick={submit} disabled={busy} data-testid="br-submit">إرسال الطلب</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <ShellField label="السبب" htmlFor="br-reason" hint="يظهر للفرع الآخر مع الطلب">
+        <Textarea id="br-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="w-full" placeholder="مثال: زبون حاجز / مصاريف" data-testid="br-reason" />
+      </ShellField>
+      <RecordMoment label="تاريخ ووقت الطلب" />
+    </FormShell>
   );
 }
 

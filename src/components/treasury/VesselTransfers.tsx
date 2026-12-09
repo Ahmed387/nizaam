@@ -26,6 +26,7 @@ import { formatDate, formatEGP } from "@/lib/format";
 import { rpcErrorText } from "@/lib/rpcError";
 import { loadAllPaymentMethods, vesselTransferFee, type PaymentMethodOption } from "@/lib/paymentMethods";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
+import { AmountField, EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
 import { Repeat } from "lucide-react";
 import { FilterPortal } from "@/components/documents/FilterPortal";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
@@ -69,6 +70,8 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
   useEffect(() => { if (open) loadAllPaymentMethods(true).then((m) => setMethods(m.filter((x) => x.is_enabled && (x.access ?? "use") === "use"))); }, [open]);
   const label = (k: string) => methods.find((m) => m.value === k)?.label ?? k;
   const fee = vesselTransferFee(Number(amount) || 0, feeMode, Number(feeValue) || 0);
+  const problem = !(Number(amount) > 0) ? "اكتب المبلغ" : fromHasAcc && !fromAcc ? "اختر الحساب الذي سيتم تحويله منه"
+    : toHasAcc && !toAcc ? "اختر الحساب الذي سيتم تحويله عليه" : sameSide ? "اختر وعاءين مختلفين أو حسابين مختلفين في نفس الوعاء" : null;
 
   const submit = async () => {
     const a = Number(amount);
@@ -103,63 +106,58 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
     <>
       {/* its own «ظاهر / مخفي» switch on the till page (owner 2026-12-04) */}
       <PermButton label="تحويل بين الأوعية"><Button variant="outline" onClick={() => setOpen(true)}><Repeat className="w-4 h-4 ml-1" /> تحويل بين الأوعية</Button></PermButton>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>تحويل بين أوعية الفرع</DialogTitle></DialogHeader>
-          <div className="space-y-3 text-sm">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>من</Label>
-                <Select value={from} onValueChange={(v) => { setFrom(v); setFromAcc(""); }}>
-                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
-                  <SelectContent>{methods.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
-                </Select>
-                {fromHasAcc && <VesselAccountSelect sending method={from} value={fromAcc} onChange={setFromAcc} className="mt-1.5" />}
-              </div>
-              <div>
-                <Label>إلى</Label>
-                <Select value={to} onValueChange={(v) => { setTo(v); setToAcc(""); }}>
-                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
-                  <SelectContent>{methods.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
-                </Select>
-                {toHasAcc && <VesselAccountSelect method={to} value={toAcc} onChange={setToAcc} className="mt-1.5" />}
-              </div>
-            </div>
-            <div><Label>المبلغ</Label><Input type="number" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1.5" /></div>
-            <div>
-              <Label className="inline-flex items-center gap-1">العمولة <OptionHint {...HINTS.vesselTransferFee} testId="hint-vessel-transfer-fee" /></Label>
-              <div className="mt-1.5 flex gap-2">
-                {([["none", "من غير عمولة"], ["fixed", "مبلغ ثابت"], ["percent", "نسبة %"]] as [FeeMode, string][]).map(([k, l]) => (
-                  <button key={k} type="button" onClick={() => setFeeMode(k)}
-                    className={`flex-1 rounded border px-2 py-1.5 text-xs ${feeMode === k ? "bg-primary text-primary-foreground border-primary" : "bg-background"}`}>{l}</button>
-                ))}
-              </div>
-              {feeMode !== "none" && (
-                <Input type="number" min={0} step="0.01" value={feeValue} onChange={(e) => setFeeValue(e.target.value)} className="mt-2"
-                  placeholder={feeMode === "percent" ? "النسبة %" : "المبلغ بالجنيه"} />
-              )}
-            </div>
-            {(canBackdate || canTime) && (
-              <div className="grid grid-cols-2 gap-2">
-                {canBackdate && <div><Label>التاريخ</Label><Input type="date" value={date} max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} className="mt-1.5" /></div>}
-                {canTime && <div><Label>الساعة</Label><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="mt-1.5" data-testid="vessel-transfer-time" /></div>}
-              </div>
-            )}
-            <div><Label>ملاحظات</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" /></div>
-            <div><Label>إيصال التحويل (اختياري)</Label><div className="mt-1.5"><PaymentProofInput files={proofs} onChange={setProofs} disabled={saving} /></div></div>
-            {Number(amount) > 0 && !sameSide && (
-              <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 leading-6">
-                {label(from)} سيقل <b>{formatEGP(Number(amount) + fee)}</b>، و{label(to)} سيزيد <b>{formatEGP(Number(amount))}</b>.
-                {fee > 0 && <> العمولة <b>{formatEGP(fee)}</b> سيتم تسجيل مصروف «عمولات تحويل».</>}
-              </div>
-            )}
+      <FormShell open={open} onOpenChange={setOpen} busy={saving} testId="vessel-transfer-dialog"
+        icon={<Repeat className="h-5 w-5" />} title="تحويل بين أوعية الفرع"
+        description="الأموال تنتقل بين وعاءين في نفس الفرع (نقدي ↔ محفظة ↔ بنك …). العمولة — لو وُجدت — تُسجَّل مصروف «عمولات تحويل»."
+        chips={[{ label: "من", value: label(from) }, { label: "إلى", value: label(to) }, ...(fee > 0 ? [{ label: "العمولة", value: formatEGP(fee) }] : [])]}
+        primaryLabel="تحويل" onPrimary={submit} primaryTestId="vessel-transfer-save" problem={problem} showProblem={amount !== ""}>
+        <section className="grid gap-4 sm:grid-cols-2">
+          <ShellField label="من" hint="الوعاء الذي ستخرج منه الأموال">
+            <Select value={from} onValueChange={(v) => { setFrom(v); setFromAcc(""); }}>
+              <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+              <SelectContent>{methods.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
+            </Select>
+            {fromHasAcc && <VesselAccountSelect sending method={from} value={fromAcc} onChange={setFromAcc} className="mt-1.5" />}
+          </ShellField>
+          <ShellField label="إلى" hint="الوعاء الذي ستدخل فيه">
+            <Select value={to} onValueChange={(v) => { setTo(v); setToAcc(""); }}>
+              <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+              <SelectContent>{methods.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
+            </Select>
+            {toHasAcc && <VesselAccountSelect method={to} value={toAcc} onChange={setToAcc} className="mt-1.5" />}
+          </ShellField>
+        </section>
+        <AmountField id="vt-amount" value={amount} onChange={setAmount} testId="vessel-transfer-amount" hint="المبلغ الذي يصل للوعاء الآخر" />
+        <ShellField label={<span className="inline-flex items-center gap-1">العمولة <OptionHint {...HINTS.vesselTransferFee} testId="hint-vessel-transfer-fee" /></span>}
+          hint={feeMode === "none" ? "لا عمولة على هذا التحويل" : "تُخصم من الوعاء المحوِّل وتُسجَّل مصروفاً"}>
+          <div className="grid grid-cols-3 gap-2">
+            {([["none", "من غير عمولة"], ["fixed", "مبلغ ثابت"], ["percent", "نسبة %"]] as [FeeMode, string][]).map(([k, l]) => (
+              <button key={k} type="button" onClick={() => setFeeMode(k)} aria-pressed={feeMode === k}
+                className={`rounded-lg border-2 px-2 py-2 text-xs font-semibold transition ${feeMode === k ? "border-primary bg-primary/5 text-primary" : "border-border bg-background hover:border-primary/40"}`}>{l}</button>
+            ))}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>رجوع</Button>
-            <Button onClick={submit} disabled={saving}>{saving ? "..." : "تحويل"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          {feeMode !== "none" && (
+            <Input type="number" min={0} step="0.01" value={feeValue} onChange={(e) => setFeeValue(e.target.value)} className="mt-2 h-11"
+              placeholder={feeMode === "percent" ? "النسبة %" : "المبلغ بالجنيه"} />
+          )}
+        </ShellField>
+        {(canBackdate || canTime) && (
+          <section className="grid gap-4 sm:grid-cols-2">
+            {canBackdate && <ShellField label="التاريخ" hint="اليوم الذي تم فيه التحويل فعلاً"><Input type="date" value={date} max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} className="h-11" /></ShellField>}
+            {canTime && <ShellField label="الساعة" hint="فارغة = الآن"><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-11" data-testid="vessel-transfer-time" /></ShellField>}
+          </section>
+        )}
+        <ShellField label="ملاحظات"><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></ShellField>
+        <ShellField label={<>الإثبات <span className="font-normal text-muted-foreground text-xs">(إيصال التحويل — اختياري)</span></>}>
+          <PaymentProofInput files={proofs} onChange={setProofs} disabled={saving} />
+        </ShellField>
+        {Number(amount) > 0 && !sameSide && (
+          <EffectBox testId="vessel-transfer-effect" note={fee > 0 ? <>العمولة {formatEGP(fee)} تُسجَّل مصروف «عمولات تحويل».</> : "لا تتغير الدفاتر ولا الربح — الأوعية كلها نقدية."}>
+            <EffectLine label={label(from)} before={<>يقل {formatEGP(Number(amount) + fee)}</>} />
+            <EffectLine label={label(to)} before={<>يزيد {formatEGP(Number(amount))}</>} />
+          </EffectBox>
+        )}
+      </FormShell>
     </>
   );
 }

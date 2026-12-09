@@ -164,6 +164,17 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   await page.getByTestId("ct-tab-same").click(); await page.waitForTimeout(300);
   check("back to «في نفس الفرع»: date open again, no note", !(await page.getByTestId("ct-date").isDisabled()) && (await page.getByTestId("ct-cross-note").count()) === 0);
   await shot(page, "ib-6-same");
+  // 6) the other till forms share the same look (owner 2026-12-09 «زي اللي في السفر»)
+  await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+  const openItem = async (re) => { await page.getByTestId("treasury-actions").click(); await page.waitForTimeout(300); await page.getByTestId("treasury-actions-menu").locator("[role=menuitem]", { hasText: re }).first().click(); await page.waitForTimeout(500); };
+  for (const [re, id, name] of [[/تحويل بين الأوعية/, "vessel-transfer-dialog", "vt"], [/طلب أموال من فرع/, "branch-request-dialog", "br"], [/تحويل لفرع/, "branch-transfer-dialog", "tf"]]) {
+    await openItem(re);
+    const d = page.getByTestId(id);
+    const ok = (await d.count()) === 1 && (await d.locator("input[type=number].h-14").count()) >= 1;
+    check(`${name}: new look (band, big amount, footer)`, ok);
+    await shot(page, `ib-form-${name}`);
+    await page.keyboard.press("Escape"); await page.waitForTimeout(400);
+  }
   check("no page errors", !db.calls.some((c) => c.pageerror), db.calls.filter((c) => c.pageerror).map((c) => c.pageerror).join(" | "));
 
   await browser.close();

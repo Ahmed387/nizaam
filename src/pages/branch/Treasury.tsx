@@ -31,6 +31,7 @@ import { PageHeader } from "@/components/layout/AppShell";
 import { VesselsCard } from "@/components/treasury/VesselsCard";
 import { VesselTransferButton, VesselTransfersTable } from "@/components/treasury/VesselTransfers";
 import { PendingHawalas } from "@/components/treasury/PendingHawalas";
+import { AmountField, EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
 import { ContactTransferButton } from "@/components/treasury/ContactTransfer";
 import { VesselCountButton, VesselCountsTable, useVesselCountBoard } from "@/components/treasury/VesselCounts";
 import { MONEY_TRANSFER_STATE_LABEL, moneyTransferState, needsOwnerApproval, receiveSplit, receiverCanAct, sameAccountTransfer, senderCanChange } from "@/lib/treasuryTransfer";
@@ -1133,64 +1134,62 @@ export default function Treasury() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={openTransfer} onOpenChange={(v) => { setOpenTransfer(v); if (!v) setFulfillReq(null); }}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>تحويل لفرع آخر</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            {fulfillReq && (
-              <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="fulfill-banner">
+      {(() => {
+        const avail = canSeeBalances ? Number(walletBalances[`${tPayment.method}_balance` as keyof WalletBalances] ?? 0) : null;
+        const amt = Number(tForm.amount) || 0;
+        const toName = branches.find((b) => b.id === tForm.to)?.name;
+        const tProblem = !tForm.to ? "اختر الفرع المستهدف" : !(amt > 0) ? "اكتب المبلغ" : null;
+        return (
+          <FormShell open={openTransfer} onOpenChange={(v) => { setOpenTransfer(v); if (!v) setFulfillReq(null); }} testId="branch-transfer-dialog"
+            icon={<ArrowLeftRight className="h-5 w-5" />} title="تحويل لفرع آخر" subtitle={`من ${branches.find((b) => b.id === branchId)?.name ?? "الفرع الحالي"}`}
+            description="تُخصم الأموال من خزينتك مباشرة، ولا تدخل خزينة الفرع الآخر إلا عندما يؤكد الاستلام. وما دام لم يُستلم يمكنك تعديله أو إلغاؤه."
+            chips={[
+              { label: "الوعاء", value: PAYMENT_METHOD_LABELS[tPayment.method] ?? tPayment.method },
+              ...(avail !== null ? [{ label: "المتاح فيه", value: formatEGP(avail) }, { label: "الإجمالي في خزنتك", value: formatEGP(walletBalances.total_balance) }] : []),
+              ...(toName ? [{ label: "إلى", value: toName }] : []),
+            ]}
+            top={fulfillReq ? (
+              <div className="mt-3 rounded-lg border border-primary/30 bg-background p-3 text-sm" data-testid="fulfill-banner">
                 <div className="font-semibold">تنفيذ الطلب {fulfillReq.request_number} — المطلوب {formatEGP(Number(fulfillReq.amount))}</div>
                 <div className="text-xs text-muted-foreground">يمكنك تحويل المبلغ كله أو جزء منه.</div>
               </div>
-            )}
-            <div className="rounded-lg border-r-4 border-primary bg-primary/5 p-3 text-sm leading-7">
-              تحوّل من <b>خزينة {branches.find((b) => b.id === branchId)?.name ?? "الفرع الحالي"}</b> (وعاء{" "}
-              <b>{PAYMENT_METHOD_LABELS[tPayment.method]}</b>
-              {canSeeBalances && <> — المتاح: <b className="tabular-nums">{formatEGP(walletBalances[`${tPayment.method}_balance` as keyof WalletBalances])}</b></>})
-              {" "}لفرع <b>{branches.find((b) => b.id === tForm.to)?.name ?? "— اختر الفرع —"}</b>.
-              <div className="text-xs text-muted-foreground mt-1">
-تُخصم الأموال من خزينتك مباشرة، ولا تدخل خزينة الفرع الآخر إلا عندما يؤكد الاستلام. وما دام لم يُستلم يمكنك تعديله أو إلغاؤه.
-              </div>
-            </div>
-            {canSeeBalances && (
-              <div className="bg-muted/50 rounded-lg p-3 text-xs space-y-0.5">
-                <div>الإجمالي الكلي في خزنتك: <span className="font-bold">{formatEGP(walletBalances.total_balance)}</span></div>
-              </div>
-            )}
-
-            <div>
-              <Label>الفرع المستهدف *</Label>
-              <select className="w-full bg-input border border-border rounded-lg p-2 mt-1.5" value={tForm.to} disabled={!!fulfillReq} onChange={(e) => setTForm({...tForm, to: e.target.value})}>
+            ) : undefined}
+            primaryLabel="تحويل" onPrimary={transfer} primaryTestId="branch-transfer-save" backLabel="إلغاء"
+            problem={tProblem} showProblem={tForm.amount !== "" || !!tForm.to}>
+            <ShellField label="الفرع المستهدف" htmlFor="tf-to" required hint="الفرع الذي سيستلم الأموال ويؤكد الاستلام">
+              <select id="tf-to" className="h-11 w-full rounded-md border border-border bg-background px-3 text-sm" value={tForm.to} disabled={!!fulfillReq} onChange={(e) => setTForm({ ...tForm, to: e.target.value })}>
                 <option value="">— اختر —</option>
                 {otherBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
-            </div>
-            <div><Label>المبلغ *</Label><Input type="number" value={tForm.amount} onChange={(e) => setTForm({...tForm, amount: e.target.value})} className="mt-1.5" /></div>
-            {(canTransferDate || canTransferTime) && (
-              <div className="grid grid-cols-2 gap-2">
-                {canTransferDate && <div><Label>تاريخ التحويل</Label><Input type="date" value={tForm.date} max={cairoTodayDay()} onChange={(e) => setTForm({ ...tForm, date: e.target.value })} className="mt-1.5" /></div>}
-                {canTransferTime && <div><Label>الساعة</Label><Input type="time" value={tForm.time} onChange={(e) => setTForm({ ...tForm, time: e.target.value })} className="mt-1.5" data-testid="transfer-time" /></div>}
-              </div>
-            )}
-            <div><Label>السبب</Label><Textarea value={tForm.reason} onChange={(e) => setTForm({...tForm, reason: e.target.value})} className="mt-1.5" rows={2} /></div>
-            <PaymentMethodPicker amount={Number(tForm.amount) || 0} value={tPayment} onChange={setTPayment} label="طريقة التنفيذ" direction="both" />
+            </ShellField>
+            <AmountField id="tf-amount" required value={tForm.amount} onChange={(v) => setTForm({ ...tForm, amount: v })} testId="transfer-amount" hint="يخرج من الوعاء المختار تحت" />
+            <PaymentMethodPicker amount={amt} value={tPayment} onChange={setTPayment} label="طريقة التنفيذ" direction="both" />
             {tPayment.method !== "cash" && sameAccountTransfer(tPayment.transfer_from_account, tPayment.transfer_to_account) && (
               <div className="rounded-lg border border-success/40 bg-success/10 p-3 text-sm" data-testid="same-account">
                 نفس الحساب على الجانبين — المبلغ ينتقل للفرع الآخر <b>بدون عمولة</b> ولا يُحسب على حد الحساب اليومي أو الشهري. الفرع الآخر يؤكد الاستلام كالعادة.
               </div>
             )}
-            {needsOwnerApproval(Number(tForm.amount) || 0, limits.money, isOwnerUser) && (
+            {(canTransferDate || canTransferTime) && (
+              <section className="grid gap-4 sm:grid-cols-2">
+                {canTransferDate && <ShellField label="تاريخ التحويل" hint="اليوم الذي خرجت فيه الأموال فعلاً"><Input type="date" value={tForm.date} max={cairoTodayDay()} onChange={(e) => setTForm({ ...tForm, date: e.target.value })} className="h-11" /></ShellField>}
+                {canTransferTime && <ShellField label="الساعة" hint="فارغة = الآن"><Input type="time" value={tForm.time} onChange={(e) => setTForm({ ...tForm, time: e.target.value })} className="h-11" data-testid="transfer-time" /></ShellField>}
+              </section>
+            )}
+            <ShellField label="السبب" hint="يظهر للفرع الآخر مع التحويل"><Textarea value={tForm.reason} onChange={(e) => setTForm({ ...tForm, reason: e.target.value })} rows={2} /></ShellField>
+            {needsOwnerApproval(amt, limits.money, isOwnerUser) && (
               <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="needs-approval">
                 المبلغ فوق {formatEGP(limits.money)} — التحويل سيذهب لصاحب الشركة يوافق عليه أولاً، ولا توجد أموال سيتم تحريكه حتى يوافق.
               </div>
             )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpenTransfer(false)}>إلغاء</Button>
-            <Button className="btn-gradient" onClick={transfer}>تحويل</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            {amt > 0 && toName && (
+              <EffectBox testId="branch-transfer-effect" note="تدخل خزينة الفرع الآخر عندما يؤكد الاستلام؛ لو استلم أقل يعود الفرق لك في يوم التحويل.">
+                {avail !== null && <EffectLine label={PAYMENT_METHOD_LABELS[tPayment.method] ?? tPayment.method} before={formatEGP(avail)} after={formatEGP(avail - amt)} warn={avail - amt < 0} />}
+                <EffectLine label={toName} before={<>يصله {formatEGP(amt)} بعد تأكيد الاستلام</>} />
+              </EffectBox>
+            )}
+          </FormShell>
+        );
+      })()}
 
 
       <Dialog open={!!receiveRow} onOpenChange={(v) => !v && setReceiveRow(null)}>
