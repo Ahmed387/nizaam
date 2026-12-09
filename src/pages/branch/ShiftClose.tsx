@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { fetchShiftExpectedCash } from "@/lib/shiftClosingDiff";
 import { blindResultText, blindStep, fetchShiftCountView, shiftCountCheck } from "@/lib/shiftBlind";
+import { ShiftDaySummaryCard } from "@/components/shifts/ShiftDaySummaryCard";
 import { getOpenShift, closeShift, shiftCashSales, shiftPaymentBreakdown, fetchShiftHandovers, fetchHandoverManagers, recordMidShiftHandover, CashierShift, ShiftPaymentLine, ShiftHandover, HandoverManager } from "@/lib/shifts";
 import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
 import { formatEGP } from "@/lib/format";
@@ -30,7 +31,10 @@ export default function ShiftClose() {
   // close_cashier_shift allows the shift's cashier or an admin. Without it: the user's own open shift, as before.
   const [sp] = useSearchParams();
   const otherShiftId = sp.get("shift");
-  const { isAdmin, user } = useAuth();
+  // «قفل الوردية وخروج» (0352, owner 2026-12-09): ?logout=1 → the day summary first, then the count, then close + sign out
+  const logout = sp.get("logout") === "1" && !otherShiftId;
+  const [step, setStep] = useState<"summary" | "count">(logout ? "summary" : "count");
+  const { isAdmin, user, signOut } = useAuth();
   const [cashierName, setCashierName] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
@@ -160,6 +164,7 @@ export default function ShiftClose() {
       else if (Math.abs(v) < 0.01) toast.success("تم إغلاق الوردية — الصندوق مطابق");
       else if (v > 0) toast.warning(`تم إغلاق الوردية — زيادة ${formatEGP(v)} — وصلت للمالك وتنتظر قراره`);
       else toast.warning(`تم إغلاق الوردية — عجز ${formatEGP(Math.abs(v))} — وصل للمالك وينتظر قراره`);
+      if (logout) { await signOut(); nav("/login", { replace: true }); return; }
       nav(otherShiftId ? "/admin/shifts" : `/branch/${branchId}/dashboard`, { replace: true });
     } catch (e: any) {
       toast.error(e.message ?? "فشل إغلاق الوردية");
@@ -175,9 +180,19 @@ export default function ShiftClose() {
 
   return (
     <BranchLayout>
-      <PageHeader title={otherShiftId ? `إغلاق وردية ${cashierName ?? "أمين الصندوق"}` : "إغلاق الوردية"}
+      <PageHeader title={otherShiftId ? `إغلاق وردية ${cashierName ?? "أمين الصندوق"}` : logout ? (step === "summary" ? "قفل الوردية وخروج — ملخص اليوم" : "قفل الوردية وخروج — عدّ الدرج") : "إغلاق الوردية"}
         subtitle={otherShiftId ? "تغلق وردية كاشير آخر — اكتب النقد الفعلي الذي في الصندوق" : "عدّ النقد الفعلي في الصندوق قبل القفل"} />
+      {step === "summary" ? (
+        <Card className="p-6 max-w-2xl mx-auto space-y-5" data-testid="close-step-summary">
+          <ShiftDaySummaryCard shiftId={shift.id} blind={blind} />
+          <div className="flex flex-wrap gap-2 border-t pt-4">
+            <Button className="h-11 flex-1" onClick={() => setStep("count")} data-testid="close-next-count">التالي: عدّ الدرج</Button>
+            <Button variant="outline" className="h-11" onClick={() => nav(-1)}>رجوع</Button>
+          </div>
+        </Card>
+      ) : (
       <Card className="p-6 max-w-2xl mx-auto space-y-5">
+        {!logout && <details className="rounded-lg border p-3 text-sm"><summary className="cursor-pointer font-semibold">ملخص الوردية</summary><div className="mt-3"><ShiftDaySummaryCard shiftId={shift.id} blind={blind} /></div></details>}
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div><div className="text-muted-foreground">فُتحت في</div><div className="font-semibold">{new Date(shift.opened_at).toLocaleString("ar-EG")}</div></div>
           <div><div className="text-muted-foreground">الرصيد الافتتاحي</div><div className="font-semibold">{formatEGP(shift.opening_cash)}</div></div>
@@ -304,10 +319,12 @@ export default function ShiftClose() {
           </label>
 
           <Button type="submit" disabled={busy} className="w-full h-11">
-            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : (<><DoorClosed className="w-4 h-4 me-2" />إغلاق الوردية</>)}
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : (<><DoorClosed className="w-4 h-4 me-2" />{logout ? "قفل الوردية وتسجيل الخروج" : "إغلاق الوردية"}</>)}
           </Button>
+          {logout && <p className="text-center text-xs text-muted-foreground">بعد القفل يتم تسجيل خروجك من النظام.</p>}
         </form>
       </Card>
+      )}
 
       <Dialog open={hoOpen} onOpenChange={(o) => !hoBusy && setHoOpen(o)}>
         <DialogContent className="max-w-md">

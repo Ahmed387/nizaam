@@ -12,6 +12,7 @@ import { GlobalSearchButton } from "@/components/GlobalSearch";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { OfflineQueueIndicator } from "@/components/OfflineQueueIndicator";
 import { HelpButton } from "@/components/HelpButton";
+import { CloseShiftLogoutButton } from "@/components/shifts/CloseShiftLogoutButton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export interface NavItem {
@@ -428,6 +429,7 @@ export function AppShell({
         </div>
         <div className="font-bold truncate">{title}</div>
         <div className="flex items-center gap-1">
+          <CloseShiftLogoutButton />
           <GlobalSearchButton />
           <OfflineQueueIndicator />
           <HelpButton />
@@ -480,6 +482,7 @@ export function AppShell({
               </Button>
             </div>
             <div className="flex items-center gap-1">
+              <CloseShiftLogoutButton />
               <GlobalSearchButton />
               <OfflineQueueIndicator />
               <HelpButton />
