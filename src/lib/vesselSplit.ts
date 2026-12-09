@@ -33,6 +33,11 @@ export function unassignedOf(v: { system: number; numbers: Pick<SplitNumber, "ba
   return r2(Number(v.system) - v.numbers.reduce((s, n) => s + Number(n.balance), 0));
 }
 
+/** numbers below zero left empty — they must be written (an empty one is sent at its negative balance and refused) */
+export function negativesLeft<T extends { id: string; balance: number }>(numbers: T[], targets: Record<string, string>): T[] {
+  return numbers.filter((n) => Number(n.balance) < 0 && parseTarget(targets[n.id] ?? "") === null);
+}
+
 export type SplitState = "same" | "match" | "short" | "over" | "invalid";
 
 /**

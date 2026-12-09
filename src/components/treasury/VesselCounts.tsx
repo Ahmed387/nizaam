@@ -31,6 +31,7 @@ import { SlipActions } from "@/components/treasury/SlipActions";
 import { AttachmentsDialogButton } from "@/components/AttachmentsDialogButton";
 import { useAttachmentCounts } from "@/hooks/useAttachmentCounts";
 import { toast } from "sonner";
+import { countSplitLines, countSplitOf, countSplitProblem, fetchCountNumbers, submitVesselCountSplit, type CountNumber } from "@/lib/vesselCountSplit";
 
 /**
  * «تسوية الوعاء» (migration 0294): count the money really in a vessel; the system is adjusted to it.
@@ -118,6 +119,9 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
   const [employeeId, setEmployeeId] = useState("");
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
+  // 0347: a vessel with numbers — the actual money is spread on them (sum = actual, negatives written)
+  const [numbers, setNumbers] = useState<CountNumber[]>([]);
+  const [typed, setTyped] = useState<Record<string, string>>({});
   const isOwner = !!board?.is_owner;
   // 0330: an earlier day / a typed hour — the owner, or «تسوية وعاء بتاريخ أو ساعة قديمة» opened by him in this branch
   const { canInBranch } = useAuth();
@@ -130,22 +134,35 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
     const t = setTimeout(() => { vesselBalancePreview(branchId, method, date, time || null).then((b) => { if (live) setAtBalance(b); }).catch(() => {}); }, 250);
     return () => { live = false; clearTimeout(t); };
   }, [open, branchId, method, date, time, backdated]);
+  useEffect(() => {
+    if (!open || !method || method === "cash") { setNumbers([]); return; }
+    let live = true;
+    const t = setTimeout(() => {
+      fetchCountNumbers(branchId, method, backdated ? date : null, backdated && time ? time : null)
+        .then((n) => { if (live) setNumbers(n); }).catch(() => { if (live) setNumbers([]); });
+    }, 250);
+    return () => { live = false; clearTimeout(t); };
+  }, [open, branchId, method, date, time, backdated]);
   if (!board?.can_count) return null;
   const vessel = board.vessels.find((v) => v.method === method);
   const systemNow = vessel ? (backdated ? atBalance : Number(vessel.balance)) : null;
   const diff = vessel && systemNow !== null && actual.trim() !== "" && Number(actual) >= 0 ? countDifference(systemNow, Number(actual)) : null;
   const pending = board.counts.some((c) => c.method === method && c.status === "pending");
+  const split = vessel && numbers.length ? countSplitOf(numbers, typed, actual) : null;
+  const problemNow = pending ? "توجد تسوية مستنية موافقة المالك"
+    : countProblem({ method, actual, isOwner, diff, treatment, employeeId, reason }) ?? (split ? countSplitProblem(split) : null);
 
-  const reset = () => { setMethod(""); setActual(""); setNote(""); setTreatment(""); setEmployeeId(""); setReason(""); setDate(cairoTodayDay()); setTime(""); };
+  const reset = () => { setTyped({}); setNumbers([]); setMethod(""); setActual(""); setNote(""); setTreatment(""); setEmployeeId(""); setReason(""); setDate(cairoTodayDay()); setTime(""); };
   const submit = async () => {
-    const p = countProblem({ method, actual, isOwner, diff, treatment, employeeId, reason });
+    const p = countProblem({ method, actual, isOwner, diff, treatment, employeeId, reason }) ?? (split ? countSplitProblem(split) : null);
     if (p) return toast.error(p);
     setSaving(true);
     try {
-      const r = await submitVesselCount({
+      const args = {
         branchId, method, actual: Number(actual), note, date: canBackCount && date !== cairoTodayDay() ? date : null, time: canBackCount && time ? time : null,
         treatment: isOwner && treatment ? treatment : null, employeeId: treatment === "employee" ? employeeId : null, reason,
-      });
+      };
+      const r = split ? await submitVesselCountSplit({ ...args, lines: countSplitLines(numbers, typed) }) : await submitVesselCount(args);
       toast.success(r.status === "pending"
         ? `أُرسلت التسوية ${r.number} إلى المالك — ولن يتغير الوعاء إلا بعد موافقته`
         : Math.abs(r.difference) < 0.01 ? `${r.number}: الوعاء مطابق` : `${r.number}: تمت تسوية الوعاء${r.voucher ? ` — السند ${r.voucher}` : ""}`);
@@ -167,10 +184,10 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
           ...(backdated ? [{ label: "وقت العدّ", value: `${formatDate(date)}${time ? ` — ${time}` : " (آخر اليوم)"}` }] : [])] : []}
         primaryLabel={isOwner ? "سجّل التسوية" : "أرسل للمالك"} primaryTestId="vc-submit" blocked={pending}
         onPrimary={() => (pending ? toast.error("توجد تسوية للوعاء هذا مستنية موافقة المالك") : submit())}
-        problem={pending ? "توجد تسوية مستنية موافقة المالك" : countProblem({ method, actual, isOwner, diff, treatment, employeeId, reason })}
+        problem={problemNow}
         showProblem={!!method}>
         <ShellField label="الوعاء" required hint="الوعاء الذي عددت أمواله">
-          <Select value={method} onValueChange={(v) => { setMethod(v); setTreatment(""); }}>
+          <Select value={method} onValueChange={(v) => { setMethod(v); setTreatment(""); setTyped({}); }}>
             <SelectTrigger className="h-11" data-testid="vc-method"><SelectValue placeholder="اختر الوعاء" /></SelectTrigger>
             <SelectContent>
               {board.vessels.map((v) => (
@@ -181,7 +198,40 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
         </ShellField>
         {vessel && (
           <AmountField id="vc-actual" label="الأموال الفعلية" required value={actual} onChange={(v) => { setActual(v); setTreatment(""); }}
-            testId="vc-actual" hint="ما عددته بيدك الآن في هذا الوعاء" />
+            testId="vc-actual" hint={numbers.length ? "المبلغ كله، وبعدين وزّعه على الأرقام تحت" : "ما عددته بيدك الآن في هذا الوعاء"} />
+        )}
+        {vessel && split && (
+          <ShellField label="وزّع الأموال على الأرقام" required
+            hint="اكتب رصيد كل رقم الآن. الرقم الفاضي يفضل على رصيده، والرقم الأحمر (رصيده بالسالب) لازم يتكتب ولو صفر.">
+            <div className="rounded-lg border divide-y" data-testid="vc-numbers">
+              {numbers.map((n) => {
+                const neg = n.balance < 0;
+                const missing = split.negativesMissing.some((m) => m.id === n.id);
+                return (
+                  <div key={n.id} className={cn("flex items-center gap-3 p-2.5", neg && "bg-destructive/5")} data-testid={`vc-num-${n.id}`}>
+                    <div className="min-w-0 flex-1">
+                      <div className={cn("truncate text-sm font-medium", neg && "text-destructive")}>{n.holder ?? "—"}{!n.active && <span className="ms-1 text-xs text-muted-foreground">(موقوف)</span>}</div>
+                      <div className="text-xs text-muted-foreground tabular-nums" dir="ltr">{n.number}</div>
+                    </div>
+                    <div className={cn("w-28 text-xs tabular-nums", neg ? "text-destructive font-semibold" : "text-muted-foreground")}>
+                      في النظام {formatEGP(n.balance)}
+                    </div>
+                    <Input inputMode="decimal" value={typed[n.id] ?? ""} placeholder={neg ? "اكتب رصيده" : "فاضي = يفضل"}
+                      onChange={(e) => { setTyped((s) => ({ ...s, [n.id]: e.target.value })); }}
+                      className={cn("h-9 w-32 font-bold", missing && "border-destructive")} aria-label={`رصيد الرقم ${n.number ?? n.holder ?? ""}`}
+                      data-testid={`vc-num-input-${n.id}`} />
+                  </div>
+                );
+              })}
+            </div>
+            <div data-testid="vc-split-counter" className={cn("mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5 text-sm font-semibold",
+              split.state === "done" ? "border-success/40 bg-success/10 text-success" : "border-destructive/40 bg-destructive/10 text-destructive")}>
+              <span>الموزّع على الأرقام: <span className="tabular-nums">{formatEGP(split.total)}</span></span>
+              <span>{split.invalid || !split.written || split.negativesMissing.length || !split.hasActual ? countSplitProblem(split)
+                : split.state === "done" ? "متوزّع بالكامل" : split.state === "over" ? `زيادة في التوزيع ${formatEGP(-split.left)}`
+                : `متبقي توزّعه ${formatEGP(split.left)}`}</span>
+            </div>
+          </ShellField>
         )}
         {pending && <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">توجد تسوية للوعاء هذا مستنية موافقة المالك — انتظر ردّه أولاً.</div>}
         {diff !== null && systemNow !== null && (
@@ -211,6 +261,21 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
         <ShellField label="ملاحظات"><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></ShellField>
       </FormShell>
     </>
+  );
+}
+
+/** 0347: how the actual money of a count is spread on the vessel's numbers */
+export function CountLines({ lines }: { lines: NonNullable<VesselCountRow["lines"]> }) {
+  return (
+    <div className="rounded-md border text-sm" data-testid="vc-lines">
+      <div className="border-b bg-muted/40 px-2.5 py-1.5 text-xs font-semibold">التوزيع على الأرقام (يتطبق مع الموافقة)</div>
+      {lines.map((l, i) => (
+        <div key={i} className="flex items-center justify-between gap-2 px-2.5 py-1.5">
+          <span>{l.holder ?? "—"} <span className="text-xs text-muted-foreground tabular-nums" dir="ltr">{l.number}</span></span>
+          <span className="font-semibold tabular-nums">{formatEGP(Number(l.target))}</span>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -333,6 +398,7 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
                 عدّها <b>{decide.counted_by ?? "—"}</b>: في النظام <b>{formatEGP(decide.system)}</b> والفعلي <b>{formatEGP(decide.actual)}</b>.
                 {decide.note ? <> ملاحظته: «{decide.note}»</> : null}
               </p>
+              {!!decide.lines?.length && <CountLines lines={decide.lines} />}
               <div className={cn("rounded-md border p-2.5 font-semibold", decide.difference < 0 ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-primary/40 bg-primary/10 text-primary")}>
                 {differenceText(Number(decide.difference), formatEGP)}
               </div>

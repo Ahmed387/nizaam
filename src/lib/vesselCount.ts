@@ -18,6 +18,8 @@ export interface VesselCountRow {
   replaces?: string | null; replaced_by?: string | null;
   /** 0328: the counting moment (date + time) and what moved in the vessel before it since (≠ 0 → «راجع التسوية») */
   at?: string | null; drift?: number | null;
+  /** 0347: the actual money spread on the vessel's numbers (set when the count is applied) */
+  lines?: { holder: string | null; number: string | null; target: number }[] | null;
 }
 export interface VesselCountBoard { mode: VesselCountMode; is_owner: boolean; can_count: boolean; vessels: BoardVessel[]; counts: VesselCountRow[] }
 

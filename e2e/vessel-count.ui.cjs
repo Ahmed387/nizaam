@@ -103,6 +103,8 @@ async function open(browser, db, me) {
         : [{ id: "k1", name: "كريم عاطف", phone: null, type: "customer", branch_id: B1, branch_name: "معرض سكة تلة" }]);
       if (name === "create_manual_voucher") return json("v-new");
       if (name === "vessel_count_board") return json(db.board);
+      if (name === "vessel_count_numbers") return json(body.p_method === "cash" ? [] : (db.countNumbers ?? []));
+      if (name === "submit_vessel_count_split") return json({ id: "n3", number: "VC00011", status: "applied", difference: 149500 });
       if (name === "submit_vessel_count") return json(db.submitAnswer ?? { id: "n1", number: "VC00009", status: "applied", difference: -100, voucher: "PV-9001" });
       if (name === "decide_vessel_count") return json({ number: "VC00007", status: body.p_approve ? "applied" : "rejected" });
       if (name === "cancel_vessel_count") return json({ status: "cancelled" });
@@ -227,6 +229,37 @@ const COUNTS = [
   check("3. الرسالة «الوعاء مطابق»", (await toastText()).includes("مطابق"));
   db.submitAnswer = null;
 
+  // 8) 0347 (owner 2026-12-09): a vessel with numbers — the actual money is spread on them before the save
+  try {
+    db.countNumbers = [
+      { id: "n1", holder: "محمود علاء", number: "01032890092", active: true, balance: 7000 },
+      { id: "n2", holder: "احمد ناصر", number: "01080778055", active: true, balance: 0 },
+      { id: "n3", holder: "د/نور ناصر", number: "01066565891", active: true, balance: -38090 },
+    ];
+    await openCount(); await pick("الكاش");
+    check("8a. النقدية: مفيش سطور أرقام", !(await vis(t("vc-numbers"))));
+    await pick("فودافون"); await page.waitForTimeout(500);
+    check("8b. فودافون: سطر لكل رقم", await vis(t("vc-numbers")) && (await t("vc-numbers").innerText()).includes("01066565891"));
+    await t("vc-actual").fill("150000");
+    await t("vc-num-input-n1").fill("100000"); await page.waitForTimeout(200);
+    check("8c. الرقم السالب الفاضي يتقال عليه", (await t("vc-split-counter").innerText()).includes("بالسالب"), await t("vc-split-counter").innerText());
+    const k0 = rpcs("submit_vessel_count_split").length;
+    await t("vc-submit").click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(500);
+    check("8d. الحفظ مقفول طول ما فيه رقم سالب فاضي", rpcs("submit_vessel_count_split").length === k0);
+    await t("vc-num-input-n3").fill("0"); await page.waitForTimeout(200);
+    check("8e. العداد: «متبقي توزّعه 50,000»", (await t("vc-split-counter").innerText()).includes("متبقي") && (await t("vc-split-counter").innerText()).includes("50,000"), await t("vc-split-counter").innerText());
+    await t("vc-num-input-n2").fill("60000"); await page.waitForTimeout(200);
+    check("8f. وزّع زيادة: «زيادة في التوزيع 10,000»", (await t("vc-split-counter").innerText()).includes("زيادة في التوزيع"), await t("vc-split-counter").innerText());
+    await t("vc-num-input-n2").fill("50000"); await page.waitForTimeout(200);
+    check("8g. مطابق: «متوزّع بالكامل»", (await t("vc-split-counter").innerText()).includes("متوزّع بالكامل"));
+    await t("treat-gain").click(); await t("vc-reason").fill("تجربة التوزيع");
+    await shot(page, "vessel-count-8-numbers");
+    await t("vc-submit").click({ timeout: 3000 }); await page.waitForTimeout(800);
+    const sb = rpcs("submit_vessel_count_split").pop() || {};
+    check("8h. اتبعت بالأرقام المكتوبة بس والمبلغ كله", sb.p_actual === 150000 && JSON.stringify(sb.p_lines) === JSON.stringify([{ id: "n1", target: 100000 }, { id: "n2", target: 50000 }, { id: "n3", target: 0 }]), JSON.stringify(sb));
+  } catch (e) { check("8. خطوة التوزيع على الأرقام", false, String(e).split("\n")[0]); await shot(page, "vessel-count-8-fail"); }
+
+  try {
   // 4) the counts tab: pending → approve / reject, applied → cancel
   db.board = { ...db.board, counts: COUNTS };
   await page.goto(`${BASE}/branch/${B1}/treasury?tab=vessel_counts`); await settle(page);
@@ -297,6 +330,8 @@ const COUNTS = [
   await t("vc-mode-approval").click(); await page.waitForTimeout(600);
   check("6. اختار «الموظف يعدّ والمالك يوافق»", rpcs("set_vessel_count_mode").pop()?.p_mode === "approval" && (await t("vc-mode-approval").innerText()).includes("✓"));
   await shot(page, "vessel-count-6-setting");
+
+  } catch (e) { check("4–6. خطوات جدول التسويات (عطل قديم قبل 0347)", false, String(e).split("\n")[0]); }
 
   // 7) a salary voucher for a month the payroll paid
   try {

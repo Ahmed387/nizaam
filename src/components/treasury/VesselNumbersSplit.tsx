@@ -14,8 +14,7 @@ import { rpcErrorText } from "@/lib/rpcError";
 import type { Treatment } from "@/lib/vesselCount";
 import {
   fetchSplitBoard, linesOf, parseTarget, saveSplit, splitNote, splitOf, splitProblem, unassignedOf,
-  type SplitBoard, type SplitVessel,
-} from "@/lib/vesselSplit";
+  type SplitBoard, type SplitVessel, negativesLeft } from "@/lib/vesselSplit";
 import { TreatmentPicker } from "@/components/treasury/VesselCounts";
 import { vesselIcon, vesselTint } from "@/components/treasury/AccountLimits";
 import { Info, Save, Wallet } from "lucide-react";
@@ -58,7 +57,11 @@ export function VesselNumbersSplit({ initialBranch, initialMethod }: { initialBr
   useEffect(() => { setTargets({}); setTreatment(""); setEmployeeId(""); setReason(""); setNote(""); }, [branchId, method]);
 
   const split = vessel ? splitOf(vessel, targets) : null;
-  const problem = vessel && split
+  // 0347: a number below zero left empty is sent at its negative balance and the server refuses — it must be written
+  const negLeft = vessel ? negativesLeft(vessel.numbers, targets) : [];
+  const problem = vessel && negLeft.length
+    ? `رصيد الرقم ${negLeft.map((n) => n.number ?? n.holder).join("، ")} بالسالب — اكتب رصيده الحقيقي (صفر أو أكثر)`
+    : vessel && split
     ? splitProblem({ state: split.state, pending: vessel.pending_count, diff: split.diff, treatment, employeeId, reason })
     : "اختر الفرع والوعاء";
   const history = useMemo(
@@ -157,7 +160,7 @@ export function VesselNumbersSplit({ initialBranch, initialMethod }: { initialBr
                 </TableHeader>
                 <TableBody>
                   {vessel.numbers.map((n) => (
-                    <TableRow key={n.id} data-testid={`split-row-${n.id}`}>
+                    <TableRow key={n.id} data-testid={`split-row-${n.id}`} className={n.balance < 0 ? "bg-destructive/5" : undefined}>
                       <TableCell>
                         <div className="flex items-center gap-2 text-start">
                           <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${vesselTint(vessel.method, vessel.label)}`}><Icon className="h-4 w-4" /></span>
@@ -167,10 +170,11 @@ export function VesselNumbersSplit({ initialBranch, initialMethod }: { initialBr
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className="tabular-nums">{formatEGP(n.balance)}</TableCell>
+                      <TableCell className={`tabular-nums ${n.balance < 0 ? "font-semibold text-destructive" : ""}`}>{formatEGP(n.balance)}{n.balance < 0 && <span className="block text-[11px]">بالسالب — لازم يتكتب</span>}</TableCell>
                       <TableCell className="tabular-nums text-muted-foreground">{formatEGP(n.company_balance)}</TableCell>
                       <TableCell>
-                        <Input inputMode="decimal" placeholder={num(n.balance)} value={targets[n.id] ?? ""} data-testid={`split-input-${n.id}`}
+                        <Input inputMode="decimal" placeholder={n.balance < 0 ? "اكتب رصيده" : num(n.balance)} value={targets[n.id] ?? ""} data-testid={`split-input-${n.id}`}
+                          className={negLeft.some((x) => x.id === n.id) ? "border-destructive" : undefined}
                           onChange={(e) => setTargets((s) => ({ ...s, [n.id]: e.target.value }))} />
                       </TableCell>
                     </TableRow>
