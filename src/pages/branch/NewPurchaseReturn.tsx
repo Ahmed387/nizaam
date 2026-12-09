@@ -1,4 +1,5 @@
 import { OptionHint } from "@/components/ui/OptionHint";
+import { useCountDocLink } from "@/lib/countDocLink";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { HINTS } from "@/lib/optionHintTexts";
 import { useAccountNet } from "@/components/contact/CurrentBalance";
@@ -94,6 +95,21 @@ export default function NewPurchaseReturn() {
   const [supplier, setSupplier] = useState<any>(null);
   const supplierNet = useAccountNet(supplier?.id ?? null, branchId);
   const [lines, setLines] = useState<Line[]>([]);
+  // 0353: opened from «مراجعة الفروقات» ⋮: once the document is picked, the item gets the difference's quantity; linked after the save
+  const countLink = useCountDocLink("مرتجع لفرق الجرد: اختر فاتورة الشراء التي فيها الصنف، وستُكتب الكمية وحدها.");
+  const countApplied = useRef<string | null>(null);
+  useEffect(() => {
+    if (!countLink.active || !lines.length) return;
+    const key = lines.map((l) => (l as any).invoice_item_id ?? (l as any).shipment_item_id ?? l.product_id).join(",");
+    if (countApplied.current === key) return;
+    countApplied.current = key;
+    if (!lines.some((l) => l.product_id === countLink.productId)) {
+      toast.warning("الصنف المطلوب من الجرد ليس في هذا المستند — اختر مستندًا آخر فيه الصنف");
+      return;
+    }
+    setLines((ls) => ls.map((l) => l.product_id === countLink.productId ? { ...l, quantity: Math.min(countLink.qty || 1, Number(l.max_qty) || 0) } : l));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lines.length, countLink.active]);
 
   const [reasonPick, setReasonPick] = useState(COMMON_REASONS[0]);
   const [reasonOther, setReasonOther] = useState("");
@@ -431,6 +447,7 @@ export default function NewPurchaseReturn() {
         p_items: itemsPayload,
       });
       if (error || !pr) throw error ?? new Error("فشل الحفظ");
+      await countLink.link("purchase_return", (pr as any).id);
       if (transferPart > 0) await attachPaymentProofs([{ files: refundProofs, method: transferMethod, amount: transferPart, alt: Number((pr as any).refund_transfer_amount ?? 0), branchId }], proofSince);
       const number = (pr as any).return_number as string;
       // the fee WE carry on the transfer he sent back

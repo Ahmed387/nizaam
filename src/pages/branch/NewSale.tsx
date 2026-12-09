@@ -1,4 +1,5 @@
 import { OptionHint } from "@/components/ui/OptionHint";
+import { useCountDocLink } from "@/lib/countDocLink";
 import { HINTS } from "@/lib/optionHintTexts";
 import { CurrentBalance, useAccountNet } from "@/components/contact/CurrentBalance";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
@@ -830,6 +831,22 @@ export default function NewSale() {
     return () => clearInterval(interval);
   }, [scannerMode]);
 
+  // 0353: opened from «مراجعة الفروقات» ⋮ «فاتورة بيع»: the item with the difference's quantity, then linked after the save
+  const countLink = useCountDocLink();
+  const countStage = useRef<0 | 1 | 2>(0);
+  useEffect(() => {
+    if (!countLink.active || countStage.current === 2) return;
+    const p = (products as any[]).find((x) => x.id === countLink.productId);
+    if (!p) return;
+    const line = items.find((i) => i.product_id === p.id);
+    if (countStage.current === 0 && !line) { countStage.current = 1; addItem(p); return; }
+    if (line) {
+      countStage.current = 2;
+      if (countLink.qty > 1 && Number(line.quantity) !== countLink.qty) updateQty(itemKey(line), countLink.qty);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [products, items, countLink.active]);
+
   const updateQty = async (key: string, q: number) => {
     const it = items.find((i) => itemKey(i) === key);
     if (!it) return;
@@ -1254,6 +1271,7 @@ export default function NewSale() {
         }
         throw rpcErr;
       }
+      await countLink.link("sale", invId as string);
 
       // === Profit/pricing columns + approved discount requests ===
       // Computed on the server from the saved lines (finalize_sale_pricing, SEC-004); stock and FIFO

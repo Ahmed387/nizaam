@@ -1,10 +1,11 @@
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
+import { useCountDocLink } from "@/lib/countDocLink";
 import { EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { PermGate } from "@/components/ProtectedRoute";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { saveDocAnnotations } from "@/lib/docAnnotations";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { useParams, useSearchParams } from "react-router-dom";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
@@ -189,6 +190,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
       if (fe) toast.error("تم الإرسال لكن لم يُربط بالطلب: " + rpcErrorText(fe));
       else toast.success((fr as any)?.status === "fulfilled" ? `تم تنفيذ الطلب ${fulfillReq.request_number} بالكامل` : `تم تنفيذ جزء من الطلب ${fulfillReq.request_number}`);
     }
+    if (groupId) await countLink.link("transfer_out", groupId as string);
     const toBr = branches.find((b) => b.id === toBranch);
     const { data: waitRows } = await supabase.from("stock_transfers").select("id").eq("group_id", groupId as string).eq("status", "awaiting_approval" as any).limit(1);
     const waiting = (waitRows ?? []).length > 0;
@@ -233,6 +235,19 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askedFulfill, loading, canSend]);
+  // 0353: opened from «مراجعة الفروقات» ⋮ «نقل بضاعة لفرع»: the send window with the item and the difference's quantity
+  const countLink = useCountDocLink();
+  const countOpened = useRef(false);
+  useEffect(() => {
+    if (!countLink.active || countOpened.current || loading || !canSend) return;
+    if (!products.some((p) => p.id === countLink.productId)) return;
+    countOpened.current = true;
+    resetForm();
+    setItems([{ product_id: countLink.productId!, quantity: String(countLink.qty || 1) }]);
+    setReason("عجز في الجرد");
+    setOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [countLink.active, loading, canSend, products]);
   const askedReceive = askParams.get("receive");
   useEffect(() => {
     if (!askedReceive || !canReceive || !incoming.length) return;

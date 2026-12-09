@@ -1,4 +1,5 @@
 import { OptionHint } from "@/components/ui/OptionHint";
+import { useCountDocLink } from "@/lib/countDocLink";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { HINTS } from "@/lib/optionHintTexts";
 import { validateTransferPayment } from "@/lib/paymentMethods";
@@ -714,6 +715,7 @@ export default function NewShipment() {
       });
       if (rpcErr) throw rpcErr;
       const ship = { id: (rpcRes as any).shipment_id } as { id: string };
+      await countLink.link("purchase", ship.id);
       const atomicPlanId = String((rpcRes as any).payment_plan_id);
       const appliedCredit = Number((rpcRes as any).credit_applied || 0);
       if (appliedCredit > 0) {
@@ -814,6 +816,19 @@ export default function NewShipment() {
     if (el) { el.focus(); el.select(); } else searchRef.current?.focus();
   };
   const backToSearch = () => { pendingLineRef.current = null; setTimeout(() => searchRef.current?.focus(), 30); };
+  // 0353: opened from «مراجعة الفروقات» ⋮ «فاتورة شراء»: the item with the difference's quantity, linked after the save
+  const countLink = useCountDocLink();
+  const countStage = useRef<0 | 1 | 2>(0);
+  useEffect(() => {
+    if (!countLink.active || countStage.current === 2) return;
+    const p = (products as any[]).find((x) => x.id === countLink.productId);
+    if (!p) return;
+    const at = lines.findIndex((l) => l.product_id === p.id);
+    if (countStage.current === 0 && at < 0) { countStage.current = 1; addExisting(p); return; }
+    if (at >= 0) { countStage.current = 2; if (countLink.qty > 0) updateLine(at, { quantity: countLink.qty } as any); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [products, lines, countLink.active]);
+
   const addExisting = (p: any) => {
     const at = lines.findIndex((l) => l.product_id === p.id);
     if (at >= 0) {

@@ -1,4 +1,5 @@
 import { OptionHint } from "@/components/ui/OptionHint";
+import { useCountDocLink } from "@/lib/countDocLink";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { HINTS } from "@/lib/optionHintTexts";
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
@@ -104,6 +105,21 @@ export default function NewSaleReturn() {
     return () => { live = false; };
   }, [customer?.id, branchId]);
   const [lines, setLines] = useState<Line[]>([]);
+  // 0353: opened from «مراجعة الفروقات» ⋮: once the document is picked, the item gets the difference's quantity; linked after the save
+  const countLink = useCountDocLink("مرتجع لفرق الجرد: اختر فاتورة البيع التي فيها الصنف، وستُكتب الكمية وحدها.");
+  const countApplied = useRef<string | null>(null);
+  useEffect(() => {
+    if (!countLink.active || !lines.length) return;
+    const key = lines.map((l) => (l as any).invoice_item_id ?? (l as any).shipment_item_id ?? l.product_id).join(",");
+    if (countApplied.current === key) return;
+    countApplied.current = key;
+    if (!lines.some((l) => l.product_id === countLink.productId)) {
+      toast.warning("الصنف المطلوب من الجرد ليس في هذا المستند — اختر مستندًا آخر فيه الصنف");
+      return;
+    }
+    setLines((ls) => ls.map((l) => l.product_id === countLink.productId ? { ...l, quantity: Math.min(countLink.qty || 1, Number(l.max_qty) || 0) } : l));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lines.length, countLink.active]);
 
   const [reasonPick, setReasonPick] = useState(COMMON_REASONS[0]);
   const [reasonOther, setReasonOther] = useState("");
@@ -465,6 +481,7 @@ export default function NewSaleReturn() {
         _items: itemsPayload as any,
       });
       if (error || !rr) throw error ?? new Error("فشل الحفظ");
+      await countLink.link("sale_return", (rr as any).id);
       if (transferPart > 0) await attachPaymentProofs([{ files: refundProofs, method: transferMethod, amount: transferPart, branchId }], proofSince);
       const number = (rr as any).return_number as string;
       if (recipientName.trim() && (rr as any).id) {

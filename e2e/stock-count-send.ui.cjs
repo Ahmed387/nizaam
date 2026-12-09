@@ -111,8 +111,9 @@ function seed(status) {
   const db = makeDb();
   db.approval_requests = []; db.discount_approval_requests = []; db.advance_requests = []; db.below_cost_requests = [];
   db.cashier_shifts = []; db.treasury = []; db.vouchers = []; db.branch_requests = []; db.treasury_transfers = []; db.stock_transfers = [];
+  db.inventory_item_doc_links = [];
   db.inventory_sessions = [{ id: SID, tenant_id: T, branch_id: B1, status, session_number: "IC00001", created_at: now }];
-  const mk = (id, code, name, sys, act, nc) => ({ id, session_id: SID, product_code: code, product_name: name, unit: "قطعة", system_quantity: sys,
+  const mk = (id, code, name, sys, act, nc) => ({ id, session_id: SID, product_id: id === "i2" ? "p1" : "px-" + id, product_code: code, product_name: name, unit: "قطعة", system_quantity: sys,
     actual_quantity: act, difference: (act ?? 0) - sys, not_counted: nc, reason: null });
   db.inventory_session_items = status === "counting"
     ? [mk("i1", "1999", "شاشة ارماديللو 32", 3, 1, false), mk("i2", "1982", "غسالة ال جي 8", 2, null, false), mk("i3", "1803", "ثلاجة فريش", 0, null, false)]
@@ -120,6 +121,9 @@ function seed(status) {
   db.rpc = {
     upsert_inventory_counts: (b) => (b._items || []).length,
     submit_inventory_count: null,
+    inventory_item_candidates: [{ kind: "purchase", doc_id: "sh1", number: "PO24990", at: now, effect: 2 }, { kind: "sale", doc_id: "in1", number: "IN48012", at: now, effect: -1 }],
+    inventory_item_link_doc: (b) => ({ effect: 2, number: "PO24990", difference: 0 }),
+    transfer_stock_multi_atomic: "g-count",
     inventory_set_uncounted: (b) => {
       db.inventory_session_items.forEach((i) => { if (i.not_counted && (!b.p_ids || b.p_ids.includes(i.id))) { i.actual_quantity = b.p_mode === "keep" ? i.system_quantity : 0; i.difference = i.actual_quantity - i.system_quantity; } });
       return db.inventory_session_items.filter((i) => i.not_counted && (!b.p_ids || b.p_ids.includes(i.id))).length;
@@ -168,6 +172,47 @@ const rpcs = (db, n) => db.calls.filter((c) => c.rpc === n);
     check("2d. «سيبهم على كمية النظام» يتبعت للكل", !!k && k.body.p_mode === "keep" && k.body.p_ids === null);
     check("2e. بعدها العلامة «على كمية النظام»", (await page.getByTestId("uncounted-i2").innerText().catch(() => "")).includes("كمية النظام"));
     check("2f. لا أخطاء", !errsOf(db).length, errsOf(db).join(" | "));
+    await ctx.close();
+  }
+  // 3) 0353: «⋮ إجراءات» — surplus / shortage documents, «اربط مستند», and a transfer opened from the count
+  {
+    const db = seed("reviewing");
+    db.inventory_session_items[0].actual_quantity = 5; db.inventory_session_items[0].difference = 2;   // i1: system 3, counted 5 → +2
+    const { ctx, page } = await open(browser, db, OWNER);
+    await page.goto(`${BASE}/branch/${B1}/inventory-count/${SID}/review`); await settle(page);
+    const menuOf = async (id) => {
+      const row = page.getByTestId(`actions-${id}`);
+      await row.getByTestId("row-actions").click(); await page.waitForTimeout(200);
+      const items = (await page.locator('[data-testid="row-actions-menu"] [role=menuitem]').allInnerTexts()).map((x) => x.trim());
+      await page.keyboard.press("Escape"); return items;
+    };
+    const plus = await menuOf("i1");
+    check("3a. زيادة +2: فاتورة شراء / مرتجع بيع / استلام من فرع / اربط / تسوية", plus.some((x) => x.includes("فاتورة شراء (2 قطعة)")) && plus.some((x) => x.includes("مرتجع بيع")) && plus.some((x) => x.includes("استلام بضاعة من فرع")) && plus.some((x) => x.includes("تسوية")) && !plus.some((x) => x.includes("فاتورة بيع")), plus.join(" | "));
+    const minus = await menuOf("i2");
+    check("3b. عجز −2: فاتورة بيع / نقل لفرع / مرتجع شراء / اربط / تسوية", minus.some((x) => x.includes("فاتورة بيع (2 قطعة)")) && minus.some((x) => x.includes("نقل بضاعة لفرع")) && minus.some((x) => x.includes("مرتجع شراء")) && !minus.some((x) => x.includes("فاتورة شراء")), minus.join(" | "));
+    const href = await page.getByTestId("actions-i2").locator('a[data-label^="فاتورة بيع"]').getAttribute("href");
+    check("3c. «فاتورة بيع» تفتح شاشة البيع بالصنف والكمية", href === `/branch/${B1}/sales/new?count_item=i2&count_product=p1&count_qty=2`, href);
+    await page.getByTestId("actions-i1").getByTestId("row-actions").click(); await page.waitForTimeout(200);
+    await page.locator('[data-testid="row-actions-menu"] [role=menuitem]').filter({ hasText: "اربط مستند" }).first().click(); await page.waitForTimeout(800);
+    const list = await page.getByTestId("link-count-list").innerText().catch(() => "");
+    check("3d. «اربط مستند» يعرض المستندات بعد بداية الجرد (اللي بيصلّح الأول)", list.indexOf("PO24990") > -1 && list.indexOf("PO24990") < list.indexOf("IN48012") && list.includes("يزيد الفرق"), list);
+    await page.screenshot({ path: `${OUT}/count-link.png` });
+    await page.getByTestId("link-sh1").click(); await page.waitForTimeout(800);
+    const lk = rpcs(db, "inventory_item_link_doc").pop();
+    check("3e. الربط يتبعت بالسطر والمستند", !!lk && lk.body.p_item === "i1" && lk.body.p_kind === "purchase" && lk.body.p_doc === "sh1");
+    await page.getByTestId("actions-i2").getByTestId("row-actions").click(); await page.waitForTimeout(200);
+    await page.screenshot({ path: `${OUT}/count-actions-menu.png` });
+    await page.keyboard.press("Escape");
+    check("3f. لا أخطاء", !errsOf(db).length, errsOf(db).join(" | "));
+    await ctx.close();
+  }
+  {
+    const db = seed("reviewing");
+    const { ctx, page } = await open(browser, db, OWNER);
+    await page.goto(`${BASE}/branch/${B1}/transfers?count_item=i2&count_product=p1&count_qty=2`); await settle(page);
+    const dlg = page.getByRole("dialog");
+    check("4a. «نقل بضاعة لفرع» يفتح نافذة الإرسال بالصنف", await vis(dlg) && (await dlg.locator('input[type="number"]').first().inputValue().catch(() => "")) === "2");
+    await page.screenshot({ path: `${OUT}/count-transfer.png` });
     await ctx.close();
   }
   await browser.close();

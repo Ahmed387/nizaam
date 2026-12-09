@@ -13,6 +13,10 @@ import { VariantLine } from "@/components/VariantChips";
 import { rpcErrorText } from "@/lib/rpcError";
 import { Undo2 } from "lucide-react";
 import { uncountedSummary } from "@/lib/countSend";
+import { countActions, DOC_KIND_LABEL, type DocKind } from "@/lib/countDocLink";
+import { LinkCountDocDialog } from "@/components/inventory/LinkCountDocDialog";
+import { FileText, Link2, Scale, Truck } from "lucide-react";
+import { useRef } from "react";
 
 export default function Review() {
   const { id: branchId, sessionId } = useParams<{ id: string; sessionId: string }>();
@@ -25,6 +29,10 @@ export default function Review() {
   const [sess, setSess] = useState<any>(null);
   // 0349: items the counter left empty (sent as zero) — filter, and keep them on the system quantity or zero
   const [onlyUncounted, setOnlyUncounted] = useState(false);
+  // 0353: «⋮ إجراءات» — the documents linked to each line, and the «اربط مستند» window
+  const [links, setLinks] = useState<Record<string, { kind: DocKind; doc_number: string | null }[]>>({});
+  const [linkFor, setLinkFor] = useState<{ item: any; only?: DocKind } | null>(null);
+  const reasonRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   // 0267: «جرد المخزن ← يعدل» (the branch manager by default) or the owner
   const allowed = isOwner || canInBranch("stock_count.update", branchId);
@@ -41,9 +49,20 @@ export default function Review() {
     const m: Record<string, string> = {};
     (it.data as any[] | null)?.forEach((r) => { m[r.id] = r.reason ?? ""; });
     setReasons(m);
+    const { data: lk } = await (supabase.from("inventory_item_doc_links" as any) as any).select("item_id, kind, doc_number").eq("session_id", sessionId);
+    const lm: Record<string, { kind: DocKind; doc_number: string | null }[]> = {};
+    for (const r of (lk ?? []) as any[]) (lm[r.item_id] ??= []).push({ kind: r.kind, doc_number: r.doc_number });
+    setLinks(lm);
     setLoading(false);
   };
   useEffect(() => { load(); }, [sessionId]);
+  // back from the document tab → the line shows its new system quantity
+  useEffect(() => {
+    const onFocus = () => { if (document.visibilityState === "visible") load(); };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId]);
 
   const summary = useMemo(() => {
     let match = 0, shortage = 0, surplus = 0;
@@ -156,6 +175,8 @@ export default function Review() {
                 <th className="px-3 py-2 text-right">الفرق</th>
                 {un.total > 0 && <th className="px-3 py-2 text-right">لم يُعَدّ</th>}
                 <th className="px-3 py-2 text-right w-64">السبب</th>
+                {Object.keys(links).length > 0 && <th className="px-3 py-2 text-right">اتصلّح بـ</th>}
+                {canEdit && <th className="px-3 py-2 text-right">إجراءات</th>}
               </tr>
             </thead>
             <tbody>
@@ -189,12 +210,35 @@ export default function Review() {
                     )}
                     <td className="px-3 py-2">
                       <Input
+                        ref={(el) => { reasonRefs.current[it.id] = el; }}
                         value={reasons[it.id] ?? ""}
                         onChange={(e) => setReasons((r) => ({ ...r, [it.id]: e.target.value }))}
                         placeholder={d === 0 ? "—" : "سبب الفرق..."}
                         disabled={d === 0 || sess?.status !== "reviewing"}
                       />
                     </td>
+                    {Object.keys(links).length > 0 && (
+                      <td className="px-3 py-2 text-xs" data-testid={`links-${it.id}`}>
+                        {(links[it.id] ?? []).map((l) => l.doc_number ?? DOC_KIND_LABEL[l.kind]).join("، ") || "—"}
+                      </td>
+                    )}
+                    {canEdit && (
+                      <td className="px-3 py-2" data-testid={`actions-${it.id}`}>
+                        {d !== 0 ? (
+                          <div className="flex items-center justify-center gap-1">
+                            {countActions(branchId!, { id: it.id, product_id: it.product_id, difference: d }).map((a) => a.href
+                              ? <a key={a.kind} href={a.href} target="_blank" rel="noreferrer" title={a.label} data-label={a.label}
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted"><FileText className="h-4 w-4" /></a>
+                              : <Button key={a.kind} type="button" size="icon" variant="ghost" className="h-8 w-8" title={a.label} data-label={a.label}
+                                  onClick={() => setLinkFor({ item: it, only: a.kind })}><Truck className="h-4 w-4" /></Button>)}
+                            <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title="اربط مستند اتعمل بالفعل" data-label="اربط مستند اتعمل بالفعل"
+                              onClick={() => setLinkFor({ item: it })}><Link2 className="h-4 w-4" /></Button>
+                            <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title="تسوية (يتسجل فرق جرد)" data-label="تسوية (يتسجل فرق جرد)"
+                              onClick={() => { reasonRefs.current[it.id]?.focus(); toast.info("اكتب سبب الفرق — يُسجَّل فرق جرد عند اعتماد الجرد"); }}><Scale className="h-4 w-4" /></Button>
+                          </div>
+                        ) : <span className="text-muted-foreground">—</span>}
+                      </td>
+                    )}
                   </tr>
                 );
               })}
@@ -202,6 +246,7 @@ export default function Review() {
           </PermTable>
         </div>
       )}
+      <LinkCountDocDialog item={linkFor?.item ?? null} only={linkFor?.only} onClose={() => setLinkFor(null)} onLinked={load} />
     </ConditionalLayout>
   );
 }
