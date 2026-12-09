@@ -107,7 +107,7 @@ function treasurySourceText(r: any): string {
   const l = r.__link;
   if (l?.cancelled_voucher_number) return `إلغاء سند ${l.cancelled_voucher_number}`;
   if (l?.src_type && l?.src_id) return `${SRC_LABEL[l.src_type] ?? ""} ${l.src_number ?? ""}`.trim();
-  if (!r.voucher_id && !l?.src_type) return treasuryCategoryLabel(r.category);
+  if (!r.voucher_id && !l?.src_type) return treasuryCategoryLabel(r.category, r.type);
   return r.voucher_source === "manual" ? "يدوي" : "تلقائي";
 }
 /** what each column of «حركات الخزنة» shows, for the Excel filters on every row (owner 2026-10-26) */
@@ -116,12 +116,13 @@ const MOVE_COLS: ListColumn<any>[] = [
   { key: "account", label: "اسم الحساب", kind: "text", get: (r) => r.__account },
   // in + / out −, so the total is the net movement
   { key: "amount", label: "المبلغ", kind: "number", get: (r) => (r.type === "income" ? 1 : -1) * (Number(r.amount) || 0), sum: true, money: true },
-  { key: "category", label: "التصنيف", kind: "text", get: (r) => `${treasuryCategoryLabel(r.category)}${r.is_fee ? " (عمولة)" : ""}` },
+  { key: "category", label: "التصنيف", kind: "text", get: (r) => `${treasuryCategoryLabel(r.category, r.type)}${r.is_fee ? " (عمولة)" : ""}` },
   { key: "payment_method", label: "طريقة الدفع", kind: "text", get: (r) => vesselWordOf(r.payment_method) },
   { key: "transaction_date", label: "التاريخ", kind: "date", get: (r) => r.transaction_date },
   { key: "status", label: "الحالة", kind: "text", get: (r) => (r.voucher_status === "cancelled" ? "سند ملغي" : "نشط") },
   { key: "source", label: "المصدر", kind: "text", get: treasurySourceText },
-  { key: "balance_after", label: "الرصيد بعد الحركة", kind: "number", get: (r) => r.balance_after },
+  // 0354 (owner «طبق» 2026-12-09): the running balance of the row's OWN vessel only
+  { key: "balance_after", label: "رصيد الوعاء بعد الحركة", kind: "number", get: (r) => r.balance_after },
   { key: "recipient", label: "المستلم", kind: "text", get: (r) => r.recipient_name },
   { key: "description", label: "البيان", kind: "text", get: (r) => sanitizeOperationalDescription(r.description) },
 ];
@@ -513,7 +514,7 @@ export default function Treasury() {
     // 0317: the same account on both sides = no commission
     const sameAcc = sameAccountTransfer(tPayment.transfer_from_account, tPayment.transfer_to_account);
     if (available < amt + (sameAcc ? 0 : tPayment.fee_amount)) {
-      return toast.error(`رصيد وعاء ${PAYMENT_METHOD_LABELS[tPayment.method]} غير كافٍ — المتاح: ${formatEGP(available)}`);
+      return toast.error(`رصيد وعاء ${vesselWordOf(tPayment.method)} غير كافٍ — المتاح: ${formatEGP(available)}`);
     }
 
     const tTime = canTransferTime ? tForm.time : "";
@@ -641,7 +642,7 @@ export default function Treasury() {
   const transferUsers = useUserOptions(transfers.map((r: any) => r.transferred_by));
   const transferState = (r: any) => moneyTransferState(r);
   const transfersShown = useMemo(() => transfers.filter((r: any) =>
-    searchHas([r.reference_number, r.reason, r.from_branch?.name, r.to_branch?.name, r.amount, r.fee_amount, PAYMENT_METHOD_LABELS[(r.payment_method ?? "cash") as PaymentMethod], MONEY_TRANSFER_STATE_LABEL[transferState(r) as keyof typeof MONEY_TRANSFER_STATE_LABEL], r.from_branch_id === branchId ? "صادر" : "وارد", formatDateTime(r.created_at)], tf.q) && dayIn(r.created_at, tf.from, tf.to)
+    searchHas([r.reference_number, r.reason, r.from_branch?.name, r.to_branch?.name, r.amount, r.fee_amount, vesselWordOf(r.payment_method), MONEY_TRANSFER_STATE_LABEL[transferState(r) as keyof typeof MONEY_TRANSFER_STATE_LABEL], r.from_branch_id === branchId ? "صادر" : "وارد", formatDateTime(r.created_at)], tf.q) && dayIn(r.created_at, tf.from, tf.to)
     && amountIn(r.amount, tf.amountMin, tf.amountMax) && methodMatches(r.payment_method ?? "cash", tf.payment)
     && transferInView(transferState(r), view)
     && (!tf.status || transferState(r) === tf.status) && (!tf.recipient || r.transferred_by === tf.recipient)
@@ -725,21 +726,23 @@ export default function Treasury() {
         const { data } = await supabase.from("invoices").select("id,invoice_number,contact:contacts!invoices_contact_id_fkey(name)").in("id", c);
         (data ?? []).forEach((v: any) => iMap.set(v.id, v));
       }
-      const header = ["م", "تاريخ السند / الحركة", "رقم السند / العملية", "نوع الحركة", "التصنيف", "الجهة / المستلم", "البيان / الملاحظات", "الوعاء المالي", "وارد (+)", "منصرف (-)", "الرصيد التراكمي"];
+      const header = ["م", "تاريخ السند / الحركة", "رقم السند / العملية", "نوع الحركة", "التصنيف", "الجهة / المستلم", "البيان / الملاحظات", "الوعاء المالي", "وارد (+)", "منصرف (-)", "رصيد الوعاء بعد الحركة"];
       const aoa: any[][] = [header];
+      // 0354: the running balance of each row's OWN vessel (cash rows → cash, wallet rows → that wallet)
+      const runBy = new Map<string, number>();
       all.forEach((r, i) => {
         const v = vMap.get(r.id); const inv = r.reference_id ? iMap.get(r.reference_id) : null;
         const amt = Number(r.amount ?? 0); const isIn = r.type === "income";
+        const vk = r.payment_method ?? "cash"; const run = Math.round(((runBy.get(vk) ?? 0) + (isIn ? amt : -amt)) * 100) / 100; runBy.set(vk, run);
         aoa.push([i + 1, formatDate(r.transaction_date),
           resolveTreasuryOperationNumber(v?.voucher_number, inv?.invoice_number, r.reference_number),
-          isIn ? "وارد" : "منصرف", treasuryCategoryLabel(r.category),
+          isIn ? "وارد" : "منصرف", treasuryCategoryLabel(r.category, r.type),
           v?.party_name || inv?.contact?.name || "—", sanitizeOperationalDescription(r.description) || "—",
-          PAYMENT_METHOD_LABELS[(r.payment_method ?? "cash") as PaymentMethod] ?? r.payment_method,
-          isIn ? amt : 0, isIn ? 0 : amt, 0]);
+          vesselWordOf(r.payment_method),
+          isIn ? amt : 0, isIn ? 0 : amt, run]);
       });
       if (filtered === "pdf") {
-        let run = 0;
-        const body = aoa.slice(1).map((r) => { run += Number(r[8]) - Number(r[9]); return [...r.slice(0, 10), run].map((c) => String(c)); });
+        const body = aoa.slice(1).map((r) => r.map((c) => String(c)));
         const { printReport } = await import("@/lib/export");
         const { sheetHtml } = await import("@/lib/tableExport");
         printReport(`كشف الخزينة (حسب الفلتر) — ${all.length} حركة`, `<h1>كشف الخزينة</h1><div class="meta">${fromDate || "البداية"} إلى ${toDate || "النهاية"} · ${all.length} حركة</div>${sheetHtml({ headers: header.map(String), rows: body })}`, { landscape: true });
@@ -747,9 +750,6 @@ export default function Treasury() {
       }
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       const n = all.length; const last = n + 1;
-      for (let row = 2; row <= last; row++) {
-        ws[`K${row}`] = { t: "n", f: row === 2 ? `I2-J2` : `K${row - 1}+I${row}-J${row}` };
-      }
       const s = last + 2;
       XLSX.utils.sheet_add_aoa(ws, [
         ["", "إجمالي المقبوضات (الوارد)"], ["", "إجمالي المصروفات (المنصرف)"], ["", "صافي رصيد الخزينة"],
@@ -971,7 +971,7 @@ export default function Treasury() {
                 </span>
               )},
               { key: "category", header: "التصنيف", align: "center", width: "10rem", render: (r: any) => (
-                <span>{treasuryCategoryLabel(r.category)}{r.is_fee ? <span className="ml-1 text-warning text-xs">(عمولة)</span> : null}</span>
+                <span>{treasuryCategoryLabel(r.category, r.type)}{r.is_fee ? <span className="ml-1 text-warning text-xs">(عمولة)</span> : null}</span>
               )},
               { key: "payment_method", header: "طريقة الدفع", align: "center", width: "7rem", render: (r: any) => vesselWordOf(r.payment_method) },
               { key: "transaction_date", header: "التاريخ", align: "center", width: "8rem", render: (r: any) => (
@@ -990,10 +990,11 @@ export default function Treasury() {
               } }] : []),
               { key: "source", header: "المصدر", align: "center", width: "10rem", render: (r: any) => (
                 <SourceCell link={r.__link} branchId={branchId!} source={r.voucher_source}
-                            fallback={!r.voucher_id && !r.__link?.src_type ? treasuryCategoryLabel(r.category) : null} />
+                            fallback={!r.voucher_id && !r.__link?.src_type ? treasuryCategoryLabel(r.category, r.type) : null} />
               )},
-              { key: "balance_after", header: methodFilter === "all" ? "الرصيد بعد الحركة" : "رصيد الوعاء بعد الحركة", align: "center", width: "9rem", numeric: true, render: (r: any) => r.balance_after == null ? "—" : (
-                <span dir="ltr" className={`tabular-nums font-semibold ${r.balance_after < 0 ? "text-destructive" : ""}`}>{formatEGP(r.balance_after)}</span>
+              { key: "balance_after", header: "رصيد الوعاء بعد الحركة", align: "center", width: "12rem", numeric: true, render: (r: any) => r.balance_after == null ? "—" : (
+                <span data-testid="balance-after"><span className="text-muted-foreground font-normal">{vesselWordOf(r.payment_method)}: </span>
+                  <span dir="ltr" className={`unicode-isolate tabular-nums font-semibold ${r.balance_after < 0 ? "text-destructive" : ""}`}>{formatEGP(r.balance_after)}</span></span>
               )},
               { key: "recipient", header: "المستلم", align: "center", width: "8rem", render: (r: any) => r.recipient_name
                 ? <span className="block truncate max-w-[9rem] mx-auto" title={r.recipient_name}>{r.recipient_name}</span> : <span className="text-muted-foreground">—</span> },
@@ -1085,7 +1086,7 @@ export default function Treasury() {
               { key: "to", header: "إلى", render: (r: any) => r.to_branch?.name ?? "—" },
               { key: "amount", header: "المبلغ", render: (r: any) => <span className="font-bold">{formatEGP(r.amount)}</span> },
               { key: "method", header: "طريقة الدفع", render: (r: any) => (
-                <span className="text-xs">{PAYMENT_METHOD_LABELS[(r.payment_method ?? "cash") as PaymentMethod]}</span>
+                <span className="text-xs">{vesselWordOf(r.payment_method)}</span>
               )},
               { key: "fee", header: "عمولة", render: (r: any) => Number(r.fee_amount) > 0 ? <span className="text-warning text-xs">{formatEGP(r.fee_amount)}</span> : "—" },
               { key: "ref", header: "رقم العملية", render: (r: any) => r.reference_number ?? "—" },
@@ -1149,7 +1150,7 @@ export default function Treasury() {
             icon={<ArrowLeftRight className="h-5 w-5" />} title="تحويل لفرع آخر" subtitle={`من ${branches.find((b) => b.id === branchId)?.name ?? "الفرع الحالي"}`}
             description="تُخصم الأموال من خزينتك مباشرة، ولا تدخل خزينة الفرع الآخر إلا عندما يؤكد الاستلام. وما دام لم يُستلم يمكنك تعديله أو إلغاؤه."
             chips={[
-              { label: "الوعاء", value: PAYMENT_METHOD_LABELS[tPayment.method] ?? tPayment.method },
+              { label: "الوعاء", value: vesselWordOf(tPayment.method) },
               ...(avail !== null ? [{ label: "المتاح فيه", value: formatEGP(avail) }, { label: "الإجمالي في خزنتك", value: formatEGP(walletBalances.total_balance) }] : []),
               ...(toName ? [{ label: "إلى", value: toName }] : []),
             ]}
@@ -1188,7 +1189,7 @@ export default function Treasury() {
             )}
             {amt > 0 && toName && (
               <EffectBox testId="branch-transfer-effect" note="تدخل خزينة الفرع الآخر عندما يؤكد الاستلام؛ لو استلم أقل يعود الفرق لك في يوم التحويل.">
-                {avail !== null && <EffectLine label={PAYMENT_METHOD_LABELS[tPayment.method] ?? tPayment.method} before={formatEGP(avail)} after={formatEGP(avail - amt)} warn={avail - amt < 0} />}
+                {avail !== null && <EffectLine label={vesselWordOf(tPayment.method)} before={formatEGP(avail)} after={formatEGP(avail - amt)} warn={avail - amt < 0} />}
                 <EffectLine label={toName} before={<>يصله {formatEGP(amt)} بعد تأكيد الاستلام</>} />
               </EffectBox>
             )}
@@ -1313,6 +1314,7 @@ export default function Treasury() {
         open={!!viewMovement}
         onOpenChange={(o) => { if (!o) setViewMovement(null); }}
         branchName={branches.find((b) => b.id === branchId)?.name}
+        methodLabel={viewMovement ? vesselWordOf(viewMovement.payment_method) : undefined}
       />
 
 
@@ -1335,7 +1337,7 @@ function MovementDetailsRow({ r, branchId }: { r: any; branchId: string }) {
     <div className="space-y-2 bg-muted/30 p-3 text-xs" dir="rtl">
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         <Item k="اسم الحساب">{r.__account ?? "—"}</Item>
-        <Item k="المصدر"><SourceCell link={l} branchId={branchId} source={r.voucher_source} fallback={!r.voucher_id && !l?.src_type ? treasuryCategoryLabel(r.category) : null} /></Item>
+        <Item k="المصدر"><SourceCell link={l} branchId={branchId} source={r.voucher_source} fallback={!r.voucher_id && !l?.src_type ? treasuryCategoryLabel(r.category, r.type) : null} /></Item>
         <Item k="السند">{r.voucher_number ?? "—"}{r.voucher_status === "cancelled" ? " (ملغي)" : ""}</Item>
         <Item k="داخل / خارج">{r.type === "income" ? "داخل" : "خارج"} • {vesselWordOf(r.payment_method)}{r.reference_number ? ` • رقم العملية ${r.reference_number}` : ""}</Item>
         <Item k="تاريخ الحركة">{formatDate(r.transaction_date)}</Item>
@@ -1375,9 +1377,9 @@ function TreasurySelectionBar({ rows, branchId, onSelectPage, onClear }: { rows:
     name: "الحركات",
     rows: rows.map((r, i) => ({
       "#": i + 1, "رقم السند": resolveTreasuryOperationNumber(r.voucher_number, r.invoice_number, r.reference_number), "اسم الحساب": r.__account ?? "",
-      "داخل": r.type === "income" ? Number(r.amount) : 0, "خارج": r.type !== "income" ? Number(r.amount) : 0, "التصنيف": treasuryCategoryLabel(r.category),
+      "داخل": r.type === "income" ? Number(r.amount) : 0, "خارج": r.type !== "income" ? Number(r.amount) : 0, "التصنيف": treasuryCategoryLabel(r.category, r.type),
       "طريقة الدفع": vesselWordOf(r.payment_method), "التاريخ": formatDate(r.transaction_date), "الحالة": r.voucher_status === "cancelled" ? "سند ملغي" : "نشط",
-      "الرصيد بعد الحركة": r.balance_after ?? "", "البيان": sanitizeOperationalDescription(r.description) ?? "",
+      "رصيد الوعاء بعد الحركة": r.balance_after ?? "", "البيان": sanitizeOperationalDescription(r.description) ?? "",
     })),
   }]);
   return (

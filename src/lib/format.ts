@@ -72,12 +72,51 @@ const TREASURY_CATEGORY_LABELS: Record<string, string> = {
   expense: "مصروف",
   other_receipt: "قبض آخر",
   other_payment: "صرف آخر",
+  // owner 2026-12-09 «كله بالعربي»: codes the server writes that the screen used to show in English
+  transfer: "تحويل بين الفروع",
+  vessel_transfer: "تحويل بين الأوعية",
+  prior_year_return: "مرتجع فاتورة قبل 2026",
+  return_cancel: "إلغاء مرتجع بيع",
+  purchase_return_cancel: "إلغاء مرتجع شراء",
+  sales_refund: "رد فلوس فاتورة ملغاة",
+  sales_refund_back: "استرجاع رد فلوس فاتورة",
+  purchase_cancel_refund: "المورد رجّع فلوس فاتورة ملغاة",
+  purchase_cancel_refund_back: "استرجاع فلوس فاتورة شراء",
+  payment_edit_reversal: "عكس دفعة معدّلة",
+  payment_edit_new: "دفعة بعد التعديل",
+  payment_in_void: "إلغاء تحصيل",
+  payment_out_void: "إلغاء صرف",
+  fee: "عمولة تحويل",
+  fee_edit: "تعديل عمولة",
+  fee_void: "إلغاء عمولة",
+  customer_fee: "عمولة على العميل",
+  contact_settlement: "تسوية حساب",
+  contact_settlement_surplus: "تسوية حساب — زيادة",
+  contact_opening: "رصيد افتتاحي",
+  purchase_shipment_payment: "سداد فاتورة شراء",
+  partner_advance_repay: "سداد سلفة شريك",
+  sale_return: "مرتجع بيع",
+  purchase_return: "مرتجع شراء",
+  transfer_in: "تحويل وارد من فرع",
+  transfer_out: "تحويل صادر إلى فرع",
+  fixed_asset_purchase: "شراء أصل ثابت",
+  fixed_asset_sale: "بيع أصل ثابت",
+  receipt: "قبض",
+  payment: "صرف",
 };
+/** a code the server stores (snake_case Latin), never a name the company typed («4- PayMob» stays as written) */
+const isStoredCode = (v: string) => /^[A-Za-z][A-Za-z0-9_]*$/.test(v);
 
 /** Keeps existing Arabic descriptions and translates known stored category keys. */
-export const treasuryCategoryLabel = (category?: string | null): string => {
+export const treasuryCategoryLabel = (category?: string | null, type?: string | null): string => {
   const value = String(category ?? "").trim();
-  return TREASURY_CATEGORY_LABELS[value] ?? (value || "—");
+  // a money transfer between branches: its direction is the row's type
+  if (value === "transfer" && type) return type === "income" ? "تحويل وارد من فرع" : "تحويل صادر إلى فرع";
+  const known = TREASURY_CATEGORY_LABELS[value];
+  if (known) return known;
+  if (!value) return "—";
+  // an unknown code never reaches the screen in English
+  return isStoredCode(value) ? "حركة أخرى" : value;
 };
 
 export const formatEGP = (n: number | string | null | undefined) => {

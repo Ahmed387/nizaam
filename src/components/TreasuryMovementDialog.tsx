@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatDate, formatEGP, resolveTreasuryOperationNumber, sanitizeOperationalDescription, treasuryCategoryLabel } from "@/lib/format";
-import { PAYMENT_METHOD_LABELS, PaymentMethod } from "@/lib/paymentMethods";
+import { useEffect, useState } from "react";
+import { PAYMENT_METHOD_LABELS, PaymentMethod, loadAllPaymentMethods } from "@/lib/paymentMethods";
 
 export interface TreasuryMovement {
   id: string;
@@ -22,10 +23,30 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   branchName?: string;
+  /** the vessel in words as the page knows it (vessels made in the settings: «حوالات بين الحسابات», PayMob …) */
+  methodLabel?: string;
 }
 
-export function TreasuryMovementDialog({ movement, open, onOpenChange, branchName }: Props) {
+/** «طريقة الدفع» never shows a stored code in English (owner 2026-12-09: «hawala» on PV-9595) */
+export const movementMethodText = (method: string | null | undefined, label?: string) => {
+  if (label && label.trim()) return label;
+  const known = PAYMENT_METHOD_LABELS[(method ?? "cash") as PaymentMethod];
+  if (known) return known;
+  if (!method) return "—";
+  return /^[A-Za-z][A-Za-z0-9_]*$/.test(method) ? "وعاء آخر" : method;
+};
+
+export function TreasuryMovementDialog({ movement, open, onOpenChange, branchName, methodLabel }: Props) {
   const description = sanitizeOperationalDescription(movement?.description);
+  // a vessel made in the settings («حوالات بين الحسابات»، PayMob …) by its own name when the page passed none
+  const [names, setNames] = useState<Record<string, string>>({});
+  const method = movement?.payment_method ?? null;
+  useEffect(() => {
+    if (!open || methodLabel || !method || PAYMENT_METHOD_LABELS[method as PaymentMethod]) return;
+    let alive = true;
+    loadAllPaymentMethods().then((l) => { if (alive) setNames(Object.fromEntries(l.map((o) => [o.value, o.label]))); }).catch(() => {});
+    return () => { alive = false; };
+  }, [open, methodLabel, method]);
   const reference = resolveTreasuryOperationNumber(movement?.voucher_number, movement?.invoice_number, movement?.reference_number);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -37,8 +58,8 @@ export function TreasuryMovementDialog({ movement, open, onOpenChange, branchNam
             <div><span className="text-muted-foreground">تاريخ السند / الحركة:</span> {formatDate(movement.transaction_date ?? movement.created_at)}</div>
             {branchName && <div><span className="text-muted-foreground">الفرع:</span> {branchName}</div>}
             <div><span className="text-muted-foreground">النوع:</span> {movement.type === "income" ? "وارد" : "صادر"}</div>
-            <div><span className="text-muted-foreground">التصنيف:</span> {treasuryCategoryLabel(movement.category)}</div>
-            <div><span className="text-muted-foreground">طريقة الدفع:</span> {PAYMENT_METHOD_LABELS[movement.payment_method as PaymentMethod] ?? movement.payment_method ?? "—"}</div>
+            <div><span className="text-muted-foreground">التصنيف:</span> {treasuryCategoryLabel(movement.category, movement.type)}</div>
+            <div><span className="text-muted-foreground">طريقة الدفع:</span> {movementMethodText(movement.payment_method, methodLabel ?? (method ? names[method] : undefined))}</div>
             <div className="col-span-2"><span className="text-muted-foreground">المبلغ:</span> <b>{formatEGP(Number(movement.amount))}</b></div>
             <div className="col-span-2"><span className="text-muted-foreground">الملاحظات / البيان:</span> <span dir="rtl" className="unicode-isolate whitespace-pre-wrap">{description || "—"}</span></div>
           </div>

@@ -688,6 +688,7 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
   [data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) :is(div, p):not([class*="flex"]):not([class*="grid"]):not([class*="hidden"]) + :is(div, p, span) { margin-inline-start: 0.4rem; }
   [data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) [class*="flex-col"] { flex-direction: row !important; align-items: center; gap: 0.4rem; }
   [data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) [class*="flex-wrap"] { flex-wrap: nowrap !important; }
+  [data-cr="${uid}"] > tbody > tr:not([data-xf-detail]) > td:not([colspan]) :is([class*="whitespace-normal"], [class*="whitespace-pre"], [class*="break-words"], [class*="break-all"], [class*="line-clamp"]) { white-space: nowrap !important; display: inline !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
 }
 [data-cr="${uid}"] > thead > tr:last-child > *:hover [data-cr-more], [data-cr="${uid}"] [data-cr-more][aria-expanded="true"] { opacity: 1; }
 @media (hover: none) { [data-cr="${uid}"] [data-cr-more] { opacity: .6; } }${sized || pinnedEff.length ? `\n*:has(> [data-cr="${uid}"]) { overflow-x: auto !important; }` : ""}${viewCss(uid, view, { numCol, actions: actionsIdx })}`}</style>
