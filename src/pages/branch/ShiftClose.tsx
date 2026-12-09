@@ -15,6 +15,7 @@ import { Loader2, DoorClosed, CheckCircle2, AlertTriangle, HandCoins } from "luc
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { fetchShiftExpectedCash } from "@/lib/shiftClosingDiff";
 import { getOpenShift, closeShift, shiftCashSales, shiftPaymentBreakdown, fetchShiftHandovers, fetchHandoverManagers, recordMidShiftHandover, CashierShift, ShiftPaymentLine, ShiftHandover, HandoverManager } from "@/lib/shifts";
 import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
 import { formatEGP } from "@/lib/format";
@@ -34,6 +35,7 @@ export default function ShiftClose() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [shift, setShift] = useState<CashierShift | null>(null);
+  const [serverExpected, setServerExpected] = useState<number | null>(null);
   const [cashSales, setCashSales] = useState<number>(0);
   const [breakdown, setBreakdown] = useState<ShiftPaymentLine[]>([]);
   const [handovers, setHandovers] = useState<ShiftHandover[]>([]);
@@ -105,15 +107,19 @@ export default function ShiftClose() {
           return;
         }
         setShift(s);
-        const [sales, lines, hos] = await Promise.all([
+        const [sales, lines, hos, exp] = await Promise.all([
           shiftCashSales(s.id),
           shiftPaymentBreakdown(s.id),
           fetchShiftHandovers(s.id).catch(() => []),
+          fetchShiftExpectedCash(s.id).catch(() => null),
         ]);
         setCashSales(sales);
         setBreakdown(lines);
         setHandovers(hos);
-        setClosingCash(Number(s.opening_cash) + sales);
+        // 0343: the same «المتوقع» the server uses for the variance (opening + every cash movement of the shift)
+        const e = exp ?? Number(s.opening_cash) + sales;
+        setServerExpected(e);
+        setClosingCash(e);
       } catch (e: any) {
         toast.error(e.message ?? "خطأ");
       } finally {
@@ -122,7 +128,7 @@ export default function ShiftClose() {
     })();
   }, [branchId, nav, otherShiftId, isAdmin]);
 
-  const expected = shift ? Number(shift.opening_cash) + cashSales : 0;
+  const expected = shift ? (serverExpected ?? Number(shift.opening_cash) + cashSales) : 0;
   const variance = Number(closingCash) - expected;
 
   const submit = async (e: React.FormEvent) => {
@@ -135,8 +141,8 @@ export default function ShiftClose() {
       if (!otherShiftId && user) rememberOpen(user.id, branchId, false);   // «الوردية قبل أي حاجة»: the next page asks again
       const v = Number(closed.variance ?? 0);
       if (Math.abs(v) < 0.01) toast.success("تم إغلاق الوردية — الصندوق مطابق");
-      else if (v > 0) toast.success(`تم إغلاق الوردية — زيادة ${formatEGP(v)}`);
-      else toast.error(`تم إغلاق الوردية — عجز ${formatEGP(Math.abs(v))}`);
+      else if (v > 0) toast.warning(`تم إغلاق الوردية — زيادة ${formatEGP(v)} — وصلت للمالك وتنتظر قراره`);
+      else toast.warning(`تم إغلاق الوردية — عجز ${formatEGP(Math.abs(v))} — وصل للمالك وينتظر قراره`);
       nav(otherShiftId ? "/admin/shifts" : `/branch/${branchId}/dashboard`, { replace: true });
     } catch (e: any) {
       toast.error(e.message ?? "فشل إغلاق الوردية");
@@ -254,6 +260,11 @@ export default function ShiftClose() {
               ? <><AlertTriangle className="w-5 h-5" />زيادة: {formatEGP(variance)}</>
               : <><AlertTriangle className="w-5 h-5" />عجز: {formatEGP(Math.abs(variance))}</>}
           </div>
+          {Math.abs(variance) >= 0.01 && (
+            <div className="text-xs text-muted-foreground" data-testid="close-diff-note">
+              الفرق يصل للمالك وينتظر قراره (على أمين الصندوق أو على الشركة) — لا يُسجَّل في ملف الموظف إلا بقرار المالك.
+            </div>
+          )}
 
           <div>
             <Label>ملاحظات (اختياري)</Label>

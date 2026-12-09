@@ -115,18 +115,19 @@ const DIFF = (over = {}) => ({ id: "s1", branch_id: B1, status: "open", opened_a
   let { ctx, page } = await open(browser, db, CASH);
   await page.goto(`${BASE}/branch/${B1}/shifts/open`); await settle(page);
   check("المتوقع في الدرج 5,000 ظاهر", await vis(page.getByText("المتوقع في الدرج")));
-  await page.getByRole("spinbutton").first().fill("4700");
-  await page.getByRole("button", { name: /فتح الوردية/ }).click(); await page.waitForTimeout(500);
+  check("الخانة مكتوب فيها المتوقع 5000", (await page.getByTestId("shift-counted").inputValue()) === "5000");
+  await page.getByTestId("shift-counted").fill("4700"); await page.waitForTimeout(300);
   const reasons = page.getByRole("radiogroup", { name: "سبب الفرق" });
-  check("الفرق بيسأل عن السبب (3 اختيارات)", (await reasons.getByRole("radio").count()) === 3 && await vis(page.getByText(/يوجد عجز/)));
+  check("الفرق بيسأل عن السبب في نفس الشاشة (3 اختيارات)", (await reasons.getByRole("radio").count()) === 3 && await vis(page.getByText(/يوجد عجز/)));
+  check("مفيش ديالوج تاني", (await page.getByRole("dialog").count()) === 0);
   await shot(page, "sd1-reason");
-  await page.getByRole("button", { name: /أقر باستلام العهدة/ }).click(); await page.waitForTimeout(400);
+  await page.getByTestId("shift-open-btn").click(); await page.waitForTimeout(400);
   check("من غير سبب مفيش فتح", !db.calls.some((c) => c.rpc === "open_cashier_shift_secure"));
   await reasons.getByRole("radio").nth(2).check();
   await page.getByLabel("تفاصيل السبب").fill("عديت مرتين");
-  await page.getByRole("button", { name: /أقر باستلام العهدة/ }).click(); await page.waitForTimeout(1200);
+  await page.getByTestId("shift-open-btn").click(); await page.waitForTimeout(1200);
   const o = db.calls.find((c) => c.rpc === "open_cashier_shift_secure");
-  check("فتح الوردية بالسبب «لا أعرف» والمعدود 4,700", !!o && o.body.p_reason === "unknown" && o.body.p_reported_cash === 4700 && o.body.p_reason_note === "عديت مرتين", JSON.stringify(o?.body));
+  check("زرار واحد: فتح + حضور، بالسبب «لا أعرف» والمعدود 4,700", !!o && o.body.p_reason === "unknown" && o.body.p_reported_cash === 4700 && o.body.p_reason_note === "عديت مرتين" && o.body.p_auto_attendance === true, JSON.stringify(o?.body));
   check("الوردية اتفتحت وراح للبيع", page.url().includes("/sales/new"), page.url().replace(BASE, ""));
   await ctx.close();
 

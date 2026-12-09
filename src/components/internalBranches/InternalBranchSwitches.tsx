@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { rpcErrorText } from "@/lib/rpcError";
+import { featureInPlan } from "@/lib/planFeatures";
 import { branchState, canEditBranch, fetchIbSettings, setIbBranch, setIbMaster, type IbBranchSetting, type IbSettings } from "@/lib/internalBranches";
 import { toast } from "sonner";
 
@@ -17,7 +18,12 @@ export function useIbSettings() {
 }
 
 /** the company switch — for «إدارة الفروع» */
-export function IbMasterCard({ settings, onChange }: { settings: IbSettings | null; onChange: (s: IbSettings) => void }) {
+/** 0342: hidden when «الفروع الداخلية» is not in the company's plan */
+export function IbMasterCard(props: { settings: IbSettings | null; onChange: (s: IbSettings) => void }) {
+  const { planState } = useAuth();
+  return featureInPlan(planState, "internal_branches") ? <IbMasterCardBody {...props} /> : null;
+}
+function IbMasterCardBody({ settings, onChange }: { settings: IbSettings | null; onChange: (s: IbSettings) => void }) {
   const { isOwner } = useAuth();
   const [busy, setBusy] = useState(false);
   if (!settings) return null;
@@ -54,6 +60,10 @@ export function ibStatusOf(settings: IbSettings | null, branchId: string): { lab
 
 /** one branch's switches — for the branch page */
 export function IbBranchCard({ branchId }: { branchId: string }) {
+  const { planState } = useAuth();
+  return featureInPlan(planState, "internal_branches") ? <IbBranchCardBody branchId={branchId} /> : null;
+}
+function IbBranchCardBody({ branchId }: { branchId: string }) {
   const { isOwner } = useAuth();
   const { settings, setSettings } = useIbSettings();
   const [busy, setBusy] = useState(false);

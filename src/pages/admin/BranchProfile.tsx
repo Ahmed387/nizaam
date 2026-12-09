@@ -33,8 +33,11 @@ import {
 import { EmployeeLink } from "@/components/employees/EmployeeLink";
 import { IbBranchCard } from "@/components/internalBranches/InternalBranchSwitches";
 import { InternalBranchesPanel } from "@/components/internalBranches/InternalBranchesPanel";
+import { useAuth } from "@/contexts/AuthContext";
+import { featureInPlan } from "@/lib/planFeatures";
 
 export default function BranchProfile() {
+  const { planState } = useAuth();
   // what each table shows after its Excel filters: the Excel sheets export that
   const [views, onView] = useTableViews<"employees" | "products" | "invoices" | "shipments" | "expenses" | "treasury">();
   const [till, setTill] = useState(0);
@@ -249,7 +252,7 @@ export default function BranchProfile() {
           <TabsTrigger value="shipments">فواتير الشراء ({shipments.length})</TabsTrigger>
           <TabsTrigger value="expenses">المصاريف ({expenses.length})</TabsTrigger>
           <TabsTrigger value="treasury">الخزينة ({treasury.length})</TabsTrigger>
-          <TabsTrigger value="internal_branches">الفروع الداخلية</TabsTrigger>
+          {featureInPlan(planState, "internal_branches") && <TabsTrigger value="internal_branches">الفروع الداخلية</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="internal_branches" className="mt-4">

@@ -1,6 +1,8 @@
 // «الفروع الداخلية» (migration 0341): the branch's account at every other branch — goods, money and hawalas between
 // branches only (no sale / purchase). + = the other branch owes us (we gave), − = we owe it (we took).
 // «دين يتسدد» shows مدين / دائن; «متابعة بس» shows only what went each way.
+import { useAuth } from "@/contexts/AuthContext";
+import { featureInPlan } from "@/lib/planFeatures";
 import { useCallback, useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -18,6 +20,15 @@ function Amount({ v }: { v: number }) {
 }
 
 export function InternalBranchesPanel({ branchId }: { branchId: string }) {
+  // 0342: «الفروع الداخلية» is a plan feature (platform owner → الخطط)
+  const { planState } = useAuth();
+  if (!featureInPlan(planState, "internal_branches")) {
+    return <div className="rounded-lg border p-4 text-sm text-muted-foreground" data-testid="ib-not-in-plan">الفروع الداخلية غير مشمولة في اشتراك الشركة.</div>;
+  }
+  return <InternalBranchesBody branchId={branchId} />;
+}
+
+function InternalBranchesBody({ branchId }: { branchId: string }) {
   const [acc, setAcc] = useState<IbAccounts | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState<IbAccount | null>(null);

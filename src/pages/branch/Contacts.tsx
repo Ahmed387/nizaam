@@ -33,6 +33,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Checkbox } from "@/components/ui/checkbox";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { useAuth } from "@/contexts/AuthContext";
+import { featureInPlan } from "@/lib/planFeatures";
 import { createApprovalRequest } from "@/lib/approvalRequests";
 import { exportToExcel, printReport } from "@/lib/export";
 import { MetricCardWithHint } from "@/components/MetricCardWithHint";
@@ -86,7 +87,8 @@ const CONTACT_COLS: ListColumn<any>[] = [
 
 export default function Contacts() {
   const { id: branchId } = useParams<{ id: string }>();
-  const { tenantId, user, profile, isAdmin, hasRole, canInBranch, can } = useAuth();
+  const { tenantId, user, profile, isAdmin, hasRole, canInBranch, can, planState } = useAuth();
+  const ibInPlan = featureInPlan(planState, "internal_branches");
   // 0307: «الرصيد الافتتاحي» in the form — the owner, or whoever he opened it for
   const canOpening = can(CONTACT_OPENING_KEY);
   const partShown = usePartVisible("customers");
@@ -463,9 +465,11 @@ export default function Contacts() {
             <TabsTrigger value="supplier" className="gap-1.5">
               <Truck className="w-3.5 h-3.5" /> موردين <Badge variant="secondary" className="ml-1">{counts.supplier}</Badge>
             </TabsTrigger>
-            <TabsTrigger value="internal" className="gap-1.5" data-testid="tab-internal-branches">
-              <Building2 className="w-3.5 h-3.5" /> الفروع الداخلية
-            </TabsTrigger>
+            {ibInPlan && (
+              <TabsTrigger value="internal" className="gap-1.5" data-testid="tab-internal-branches">
+                <Building2 className="w-3.5 h-3.5" /> الفروع الداخلية
+              </TabsTrigger>
+            )}
           </TabsList>
         </Tabs>
         <div className="flex flex-wrap items-center gap-2">

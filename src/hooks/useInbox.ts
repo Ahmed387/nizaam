@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { SHIFT_DIFFS_OR } from "@/lib/shiftClosingDiff";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
@@ -57,7 +58,7 @@ export function useInbox(branchId?: string | null) {
       visible.stock_in ? supabase.from("stock_transfers").select("id", head).eq("status", "pending").in("to_branch_id", who.stockBranches) : none,
       visible.money_in ? supabase.from("treasury_transfers").select("id", head).in("to_branch_id", who.moneyBranches)
         .is("acknowledged_at", null).is("rejected_at", null).is("cancelled_at", null).or("approval_status.is.null,approval_status.not.in.(waiting,refused)") : none,
-      visible.shift_diffs ? branchOf((supabase.from("cashier_shifts" as any) as any).select("id", head).eq("opening_diff_state", "open")) : none,
+      visible.shift_diffs ? branchOf((supabase.from("cashier_shifts" as any) as any).select("id", head).or(SHIFT_DIFFS_OR)) : none,
       visible.branch_requests && brOr ? (supabase.from("branch_requests" as any) as any).select("id", head).eq("status", "pending").or(brOr) : none,
       // 0326: eta_outbox is read only through its RPC (no table grants); count = documents waiting for the owner
       visible.eta ? (supabase.rpc as any)("eta_outbox_list", { p_group: "ask", p_branch: null, p_limit: 1, p_offset: 0 })

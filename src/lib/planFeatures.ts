@@ -56,3 +56,6 @@ export function planBanner(s: PlanState | null): { tone: "warn" | "bad"; text: s
       return null;
   }
 }
+
+/** a plan feature that is not a permission page (0342: «internal_branches», «contact_transfer», «svc.…»): in the plan unless listed */
+export const featureInPlan = (s: PlanState | null, key: string) => !(s?.disabled ?? []).includes(key);

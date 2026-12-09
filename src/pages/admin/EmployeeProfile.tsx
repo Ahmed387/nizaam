@@ -16,6 +16,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { PaymentMethodPicker, emptyPaymentValue, PaymentMethodValue } from "@/components/PaymentMethodPicker";
 import { ShiftEditor, ShiftValue, emptyShift } from "@/components/ShiftEditor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EmployeeShiftShortages } from "@/components/employees/EmployeeShiftShortages";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
@@ -25,7 +26,7 @@ import { logAudit } from "@/lib/roles";
 import { ROLE_LABELS, AppRole } from "@/lib/roles";
 import { formatEGP, formatDate, monthKey } from "@/lib/format";
 import { toast } from "sonner";
-import { Plus, Wallet, Receipt, Pencil, Trash2, Phone, Calendar, Briefcase, MapPin, Power, KeyRound, UserPlus, Unlink, IdCard, Upload, Eye, EyeOff, Calculator, User, Mail, Lock, Banknote, Clock, FileText } from "lucide-react";
+import { Plus, Wallet, Receipt, Pencil, Trash2, Phone, Calendar, Briefcase, MapPin, Power, KeyRound, UserPlus, Unlink, IdCard, Upload, Eye, EyeOff, Calculator, User, Mail, Lock, Banknote, Clock, FileText, AlertTriangle } from "lucide-react";
 import { PayTypeFields, DailyPendingList, DailyWagesHistory } from "@/components/payroll/DailyWages";
 import { payTypeOf, payTypeText, payTypeProblem, payTypePatch, type PayType } from "@/lib/payType";
 import { PaySalaryDialog, CancelSalaryDialog, CancelAdvanceDialog, AdjustmentDialog, cancelAdjustment, fetchSalaryPreview, type SalaryPreview } from "@/components/payroll/SalaryDialogs";
@@ -461,6 +462,7 @@ export default function EmployeeProfile() {
           <TabsTrigger value="adjustments"><Calculator className="w-4 h-4 ml-1" /> بونص وجزاءات</TabsTrigger>
           <TabsTrigger value="advances"><Wallet className="w-4 h-4 ml-1" /> السلف</TabsTrigger>
           <TabsTrigger value="payments">سداد السلف</TabsTrigger>
+          <TabsTrigger value="shift_shortages"><AlertTriangle className="w-4 h-4 ml-1" /> عجز في الورديات</TabsTrigger>
           <TabsTrigger value="id"><IdCard className="w-4 h-4 ml-1" /> البطاقة</TabsTrigger>
           {emp.has_system_access !== false && (
             <TabsTrigger value="account"><KeyRound className="w-4 h-4 ml-1" /> حساب الدخول</TabsTrigger>
@@ -590,6 +592,10 @@ export default function EmployeeProfile() {
               { key: "paid_at", header: "تاريخ السداد", render: (r: any) => formatDate(r.paid_at) },
             ]}
           />
+        </TabsContent>
+
+        <TabsContent value="shift_shortages" className="mt-4">
+          {id && <EmployeeShiftShortages employeeId={id} />}
         </TabsContent>
 
         <TabsContent value="id" className="mt-4">

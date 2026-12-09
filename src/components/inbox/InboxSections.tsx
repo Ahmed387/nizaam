@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ShiftClosingDiffPanel } from "@/components/shifts/ShiftClosingDiffPanel";
+import { SHIFT_DIFFS_OR, shiftDiffKinds } from "@/lib/shiftClosingDiff";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -114,7 +116,8 @@ export function ShiftDiffsSection({ branchId, branches }: { branchId?: string | 
   const { isOwner } = useAuth();
   const [rows, setRows] = useState<any[]>([]);
   const load = useCallback(async () => {
-    let q: any = (supabase.from("cashier_shifts" as any) as any).select("id, branch_id, opened_at").eq("opening_diff_state", "open");
+    // 0342: opening AND closing differences wait for the owner here
+    let q: any = (supabase.from("cashier_shifts" as any) as any).select("id, branch_id, opened_at, opening_diff_state, closing_diff_state").or(SHIFT_DIFFS_OR);
     if (branchId) q = q.eq("branch_id", branchId);
     const { data } = await q.order("opened_at", { ascending: false }).limit(30);
     setRows((data ?? []) as any[]);
@@ -128,7 +131,11 @@ export function ShiftDiffsSection({ branchId, branches }: { branchId?: string | 
         <div key={x.id} className="rounded-lg border bg-card p-3">
           <div className="mb-2 text-sm"><span className="font-semibold">{branchName(branches, x.branch_id)}</span>
             <span className="text-muted-foreground"> — فُتحت {formatDateTime(x.opened_at)}</span></div>
-          <ShiftDiffPanel shiftId={x.id} owner={isOwner} onChange={load} />
+          <div className="space-y-2">
+            {shiftDiffKinds(x).map((k) => k === "opening"
+              ? <ShiftDiffPanel key={k} shiftId={x.id} owner={isOwner} onChange={load} />
+              : <ShiftClosingDiffPanel key={k} shiftId={x.id} owner={isOwner} onChange={load} />)}
+          </div>
         </div>
       ))}
     </div>

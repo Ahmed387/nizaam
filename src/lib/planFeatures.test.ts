@@ -25,3 +25,15 @@ describe("plan features", () => {
     expect(planReadOnly({ has_plan: false })).toBe(false);
   });
 });
+
+import { featureInPlan as _fip } from "./planFeatures";
+describe("featureInPlan (0342)", () => {
+  it("no subscription or an empty list keeps everything", () => {
+    expect(_fip(null, "internal_branches")).toBe(true);
+    expect(_fip({ has_plan: true, disabled: [] }, "internal_branches")).toBe(true);
+  });
+  it("a feature left out of the plan is hidden", () => {
+    expect(_fip({ has_plan: true, disabled: ["internal_branches"] }, "internal_branches")).toBe(false);
+    expect(_fip({ has_plan: true, disabled: ["internal_branches"] }, "contact_transfer")).toBe(true);
+  });
+});

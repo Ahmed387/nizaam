@@ -111,8 +111,8 @@ const today = new Date().toISOString();
   await page.goto(`${BASE}/branch/${B1}/contacts`); await settle(page);
   check("أي صفحة تانية برضه → فتح الوردية", page.url().endsWith("/shifts/open"), page.url().replace(BASE, ""));
   await page.goto(`${BASE}/branch/${B1}/inventory`); await settle(page);
-  await page.getByRole("button", { name: /فتح الوردية/ }).click(); await page.waitForTimeout(400);
-  await page.getByRole("button", { name: /أقر باستلام العهدة/ }).click(); await page.waitForTimeout(1500);
+  // 0342: one screen, one button («أقر باستلام العهدة وافتح الوردية»)
+  await page.getByTestId("shift-open-btn").click(); await page.waitForTimeout(1500);
   check("بعد الفتح رجع للصفحة اللي كان رايحها (المخزون)", page.url().endsWith(`/branch/${B1}/inventory`), page.url().replace(BASE, ""));
   await page.goto(`${BASE}/branch/${B1}/contacts`); await settle(page);
   check("وبعدها يتنقل عادي", page.url().includes(`/branch/${B1}/contacts`), page.url().replace(BASE, ""));

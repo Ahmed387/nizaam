@@ -1,26 +1,31 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useUnsavedChanges, useDirtySnapshot } from "@/hooks/useUnsavedChanges";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Loader2, DoorOpen, ShoppingCart, CheckCircle2 } from "lucide-react";
+import { Loader2, DoorOpen, ShoppingCart, AlertTriangle, Users, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { getOpenShift, openShiftSecure, isMissingAttendanceError, fetchExpectedOpeningCash, fetchCurrentSchedule, ShiftSchedule } from "@/lib/shifts";
-import { formatEGP } from "@/lib/format";
+import { formatEGP, formatDateTime } from "@/lib/format";
 import { useAuth } from "@/contexts/AuthContext";
-import { BranchSchedule, fetchClosures, fetchSchedules, offDayReason } from "@/lib/branchSchedule";
-import { AlertTriangle } from "lucide-react";
+import { fetchClosures, fetchSchedules, offDayReason } from "@/lib/branchSchedule";
 import { ShiftDiffPanel } from "@/components/shifts/ShiftDiffPanel";
+import { AmountField, ShellField, EffectBox, EffectLine, ShellChips } from "@/components/forms/FormShell";
 import { rememberOpen } from "@/lib/shiftGate";
 import { REASONS, openingDiff, hasDiff, diffWord, type OpeningReason } from "@/lib/shiftOpeningDiff";
+import { fetchBranchOpenShift, isShiftTakenError, openFormProblem, takeoverShift, type OpenShiftInfo } from "@/lib/shiftClosingDiff";
 
-
+/**
+ * «فتح الوردية» (0342, owner 2026-12-09): ONE screen, ONE button that also records attendance.
+ * - the count is prefilled with what the system expects — the cashier who acknowledges it is responsible for it;
+ * - a difference opens anyway: he says why, the owner is told and decides;
+ * - a day off does not stop him: the owner gets a notification (+ Telegram when the plan has it);
+ * - one open shift per drawer: a colleague's open shift is TAKEN OVER with one count (his closes on it, the
+ *   difference waits for the owner, mine opens with no difference).
+ */
 export default function ShiftOpen() {
   const { id: branchId = "" } = useParams();
   const nav = useNavigate();
@@ -30,42 +35,41 @@ export default function ShiftOpen() {
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [openingCash, setOpeningCash] = useState<number>(0);
-  const [notes, setNotes] = useState("");
   const [existing, setExisting] = useState<any>(null);
+  const [other, setOther] = useState<OpenShiftInfo | null>(null);
   const [offReason, setOffReason] = useState<string | null>(null);
-  const [schedule, setSchedule] = useState<BranchSchedule | undefined>(undefined);
-  const [ack, setAck] = useState(false);
-  const [needsAttendance, setNeedsAttendance] = useState(false);
-  const [expectedCash, setExpectedCash] = useState<number>(0);
+  const [expectedCash, setExpectedCash] = useState(0);
   const [shiftSchedule, setShiftSchedule] = useState<ShiftSchedule | null>(null);
-  const [handoverOpen, setHandoverOpen] = useState(false);
-  const [countedCash, setCountedCash] = useState<number>(0);
+  const [counted, setCounted] = useState("0");
+  const [notes, setNotes] = useState("");
   const [reason, setReason] = useState<OpeningReason | null>(null);
   const [reasonNote, setReasonNote] = useState("");
-  // «هل تريد مغادرة الصفحة؟» (owner 2026-12-05): only once something was typed over what the screen filled in
-  const shiftDirty = useDirtySnapshot({ openingCash, countedCash, notes, reason, reasonNote }, !loading);
+  const shiftDirty = useDirtySnapshot({ counted, notes, reason, reasonNote }, !loading);
   const { markClean } = useUnsavedChanges(shiftDirty, "لم يتم فتح الوردية بعد. هل تريد المغادرة وفقدان ما أدخلته؟");
+
+  const loadOther = async () => {
+    const o = await fetchBranchOpenShift(branchId).catch(() => null);
+    if (o && !o.mine) { setOther(o); setCounted(String(o.expected)); return true; }
+    return false;
+  };
 
   useEffect(() => {
     if (!branchId) return;
     (async () => {
       try {
-        const [s, scheds, closures, exp, cur] = await Promise.all([
+        const [s, scheds, closures, exp, cur, o] = await Promise.all([
           getOpenShift(branchId),
           fetchSchedules(),
           fetchClosures(branchId),
           fetchExpectedOpeningCash(branchId).catch(() => 0),
           fetchCurrentSchedule(branchId).catch(() => null),
+          fetchBranchOpenShift(branchId).catch(() => null),
         ]);
         setExisting(s);
-        const sch = scheds[branchId];
-        setSchedule(sch);
-        setOffReason(offDayReason(sch, closures));
+        setOffReason(offDayReason(scheds[branchId], closures));
         setExpectedCash(exp);
-        setOpeningCash(exp);
-        setCountedCash(exp);
         setShiftSchedule(cur);
+        if (o && !o.mine) { setOther(o); setCounted(String(o.expected)); } else setCounted(String(exp));
       } catch (e: any) {
         toast.error(e.message ?? "خطأ في قراءة الوردية");
       } finally {
@@ -74,59 +78,50 @@ export default function ShiftOpen() {
     })();
   }, [branchId, user?.id]);
 
-  const blocked = !!offReason && !!schedule?.block_open_on_off_day && !ack;
+  const base = other ? other.expected : expectedCash;
+  const diff = openingDiff(Number(counted), base);
+  const problem = openFormProblem({ counted, diff, reason: other ? "takeover" : reason });
 
-  const diff = openingDiff(countedCash, expectedCash);
-  const doOpen = async (autoAttendance: boolean) => {
-    // 0316: a difference no longer stops the shift — the cashier says why and the owner is told
-    if (handoverOpen && hasDiff(diff) && !reason) return toast.error("اختر سبب الفرق أولاً");
+  const done = (msg: string, warn = false) => {
+    markClean();
+    if (user) rememberOpen(user.id, branchId, true);
+    warn ? toast.warning(msg, { duration: 9000 }) : toast.success(msg);
+    nav(returnTo || `/branch/${branchId}/sales/new`, { replace: true });
+  };
+
+  const open = async () => {
+    if (problem) return toast.error(problem);
     setBusy(true);
     try {
-      const row = await openShiftSecure(branchId, Number(countedCash) || 0, notes || undefined, autoAttendance, hasDiff(diff) ? reason : null, reasonNote.trim() || null);
-      setHandoverOpen(false);
-      markClean();
-      if (user) rememberOpen(user.id, branchId, true);
-      if (row.opening_diff_state === "open") {
-        toast.warning(`تم فتح الوردية وإبلاغ المالك بـ${diffWord(diff)} ${formatEGP(Math.abs(diff))} — يمكنك تصحيحه من صفحة الوردية`, { duration: 9000 });
-      } else {
-        toast.success(autoAttendance ? "تم تسجيل حضورك وفتح الوردية" : "تم استلام العهدة وفتح الوردية");
-      }
-      nav(returnTo || `/branch/${branchId}/sales/new`, { replace: true });
+      const row = await openShiftSecure(branchId, Number(counted), notes.trim() || undefined, true, hasDiff(diff) ? reason : null, reasonNote.trim() || null);
+      if (row.opening_diff_state === "open") done(`تم فتح الوردية وإبلاغ المالك بـ${diffWord(diff)} ${formatEGP(Math.abs(diff))}`, true);
+      else done("تم تسجيل حضورك واستلام العهدة وفتح الوردية");
     } catch (e: any) {
-      if (isMissingAttendanceError(e)) {
-        setNeedsAttendance(true);
-        setHandoverOpen(false);
-        toast.error("يجب أن تسجل حضورك الأول قبل أن تفتح الوردية");
-      } else {
-        toast.error(e.message ?? "فشل فتح الوردية");
-      }
-    } finally {
-      setBusy(false);
-    }
+      if (isShiftTakenError(e) && (await loadOther())) toast.error("زميلك ما زال فاتح وردية في هذا الدرج — استلمها منه بعدّ الدرج");
+      else if (isMissingAttendanceError(e)) toast.error("لا يمكن تسجيل حضورك تلقائياً — راجع شاشة الحضور");
+      else toast.error(e.message ?? "فشل فتح الوردية");
+    } finally { setBusy(false); }
   };
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (blocked) {
-      toast.error("الفرع مغلق اليوم — تحتاج تأكيد المالك لفتح وردية");
-      return;
-    }
-    setCountedCash(Number(openingCash) || 0);
-    setReason(null); setReasonNote("");
-    setHandoverOpen(true);
+  const takeover = async () => {
+    if (!other || problem) return toast.error(problem ?? "");
+    setBusy(true);
+    try {
+      await takeoverShift(branchId, Number(counted), notes.trim() || null);
+      done(hasDiff(diff)
+        ? `استلمت الوردية. ${diffWord(diff)} ${formatEGP(Math.abs(diff))} سُجِّل على وردية ${other.cashier_name ?? "زميلك"} وينتظر قرار المالك`
+        : "استلمت الوردية وفتحت ورديتك", hasDiff(diff));
+    } catch (e: any) { toast.error(e.message ?? "فشل استلام الوردية"); } finally { setBusy(false); }
   };
-
-
 
   if (loading) {
     return <BranchLayout><div className="flex justify-center p-10"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div></BranchLayout>;
   }
 
   if (existing) {
-    const pending = existing.opening_status && existing.opening_status !== "accepted";
     return (
       <BranchLayout>
-        <PageHeader title="وردية أمين الصندوق" subtitle={pending ? "وردية بانتظار اعتماد الإدارة" : "لديك وردية مفتوحة بالفعل"} />
+        <PageHeader title="وردية أمين الصندوق" subtitle="لديك وردية مفتوحة بالفعل" />
         <Card className="p-6 max-w-2xl mx-auto space-y-4">
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div><div className="text-muted-foreground">تاريخ الفتح</div><div className="font-semibold">{new Date(existing.opened_at).toLocaleString("ar-EG")}</div></div>
@@ -135,19 +130,8 @@ export default function ShiftOpen() {
           {(existing.opening_diff_state === "open" || existing.opening_diff_state === "fixed" || existing.opening_diff_state === "settled") && (
             <ShiftDiffPanel shiftId={existing.id} />
           )}
-          {pending && (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 flex items-start gap-2">
-              <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
-              <div className="text-sm">
-                <div className="font-bold text-destructive">تم إبلاغ الإدارة — بانتظار الاعتماد</div>
-                <div className="text-muted-foreground">
-                  المتوقع {formatEGP(existing.expected_opening_cash ?? 0)} والمعدود {formatEGP(existing.reported_opening_cash ?? existing.opening_cash)} — البيع متوقف حتى المالك أو مدير الفرع يعتمد الفرق.
-                </div>
-              </div>
-            </div>
-          )}
           <div className="flex gap-2">
-            <Button className="flex-1" disabled={pending} onClick={() => nav(`/branch/${branchId}/sales/new`)}>
+            <Button className="flex-1" onClick={() => nav(`/branch/${branchId}/sales/new`)}>
               <ShoppingCart className="w-4 h-4 me-2" />بدء البيع
             </Button>
             <Button variant="outline" onClick={() => nav(`/branch/${branchId}/shifts/close`)}>إغلاق الوردية</Button>
@@ -157,103 +141,46 @@ export default function ShiftOpen() {
     );
   }
 
+  const offDay = offReason && (
+    <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 flex items-start gap-2" data-testid="shift-offday">
+      <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
+      <div className="text-sm">
+        <div className="font-bold">اليوم إجازة للفرع — {offReason}</div>
+        <div className="text-muted-foreground">يمكنك فتح الوردية، وسيصل إشعار للمالك بأنك فتحت في يوم إجازة.</div>
+      </div>
+    </div>
+  );
+
+  const diffLine = (
+    <EffectBox testId="shift-effect" note={other
+      ? "ورديته تُقفل على ما عددته، وأي فرق يُسجَّل على ورديته وينتظر قرار المالك. ورديتك تبدأ بلا فرق."
+      : hasDiff(diff) ? "تُفتح الوردية والبيع مستمر. يصل إشعار للمالك، والفرق ينتظر قراره." : "العهدة مطابقة — تُفتح الوردية ويُسجَّل حضورك."}>
+      <EffectLine label="المتوقع في الدرج" before={formatEGP(base)} />
+      <EffectLine label="عددت" before={formatEGP(Number(counted) || 0)} />
+      <EffectLine label="الفرق" before={hasDiff(diff) ? `${diffWord(diff)} ${formatEGP(Math.abs(diff))}` : "لا يوجد"} warn={hasDiff(diff)} />
+    </EffectBox>
+  );
 
   return (
     <BranchLayout>
-      <PageHeader title="فتح وردية جديدة" subtitle="أدخل رصيد الصندوق الافتتاحي قبل بدء البيع" />
-      <Card className="p-6 max-w-xl mx-auto">
-        {offReason && (
-          <div className="mb-4 rounded-lg border border-warning/40 bg-warning/10 p-3 flex items-start gap-2">
-            <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" style={{ animation: "shift-shake 0.9s ease-in-out infinite" }} />
-            <div className="flex-1 text-sm">
-              <div className="font-bold">الفرع مغلق اليوم</div>
-              <div className="text-muted-foreground">{offReason}</div>
-              {schedule?.block_open_on_off_day && (
-                <label className="flex items-center gap-2 mt-2 text-xs cursor-pointer">
-                  <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
-                  تأكيد المالك بفتح الوردية استثناءً
-                </label>
-              )}
-            </div>
-          </div>
-        )}
-        <form onSubmit={submit} className="space-y-4">
-
-          <div className="rounded-lg border border-border p-3 text-sm space-y-1 bg-muted/30">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">المتوقع في الدرج</span>
-              <span className="font-bold text-primary">{formatEGP(expectedCash)}</span>
-            </div>
-            {shiftSchedule && (
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">الوردية المجدولة</span>
-                <span className="font-semibold">{shiftSchedule.shift_name} ({String(shiftSchedule.start_time).slice(0,5)} — {String(shiftSchedule.end_time).slice(0,5)})</span>
-              </div>
-            )}
-          </div>
-
-          <div>
-            <Label>الرصيد الافتتاحي في الصندوق (جنيه)</Label>
-            <Input
-              type="number" min={0} step="0.01" required
-              value={openingCash}
-              onChange={(e) => setOpeningCash(Number(e.target.value))}
-              className="mt-1.5 text-lg"
-              autoFocus
-            />
-          </div>
-
-          <div>
-            <Label>ملاحظات (اختياري)</Label>
-            <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" />
-          </div>
-          {needsAttendance && (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 space-y-2">
-              <div className="flex items-start gap-2">
-                <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
-                <div className="text-sm">
-                  <div className="font-bold text-destructive">يجب أن تسجل حضورك الأول قبل أن تفتح الوردية</div>
-                  <div className="text-muted-foreground">يمكنك أن تسجل حضورك وتفتح الوردية في خطوة واحدة من هذا الزر.</div>
-                </div>
-              </div>
-              <Button type="button" variant="secondary" className="w-full h-11" disabled={busy || blocked}
-                onClick={() => doOpen(true)}>
-                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "سجل حضوري وافتح الوردية الآن"}
-              </Button>
-            </div>
-          )}
-          <Button type="submit" disabled={busy || blocked} className="w-full h-11">
-            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : (<><DoorOpen className="w-4 h-4 me-2" />فتح الوردية</>)}
-          </Button>
-        </form>
-      </Card>
-
-      <Dialog open={handoverOpen} onOpenChange={(o) => !busy && setHandoverOpen(o)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>إقرار استلام العهدة</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="rounded-lg border border-border p-3 text-sm space-y-1 bg-muted/30">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">المتوقع في الصندوق</span>
-                <span className="font-bold text-primary">{formatEGP(expectedCash)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">الفرق</span>
-                <span className={`font-bold ${Math.abs((Number(countedCash) || 0) - expectedCash) < 0.01 ? "text-success" : "text-destructive"}`}>
-                  {formatEGP((Number(countedCash) || 0) - expectedCash)}
-                </span>
-              </div>
-            </div>
-            <div>
-              <Label>الأموال الموجودة في الصندوق فعليًا</Label>
-              <Input type="number" min={0} step="0.01" className="mt-1.5 text-lg"
-                value={countedCash} onChange={(e) => setCountedCash(Number(e.target.value))} />
-            </div>
-            {hasDiff(diff) && (
+      <PageHeader title={other ? "استلام وردية زميلك" : "فتح وردية جديدة"} subtitle={other ? "عدّ الدرج مرة واحدة: تُقفل ورديته وتُفتح ورديتك" : "عدّ الدرج وأقر باستلام العهدة — تُفتح الوردية ويُسجَّل حضورك"} />
+      <Card className="max-w-xl mx-auto overflow-hidden p-0" data-testid={other ? "shift-takeover" : "shift-open-form"}>
+        <Band icon={other ? <Users className="w-5 h-5" /> : <Wallet className="w-5 h-5" />} tone={other ? "warning" : "primary"}
+          title={other ? `وردية ${other.cashier_name ?? "زميلك"} ما زالت مفتوحة` : "إقرار استلام العهدة"}
+          line={other ? `فُتحت ${formatDateTime(other.opened_at)} — درج واحد = وردية واحدة` : "اكتب المبلغ الموجود في الدرج فعلياً"}>
+          <ShellChips items={[
+            { label: "المتوقع في الدرج", value: formatEGP(base), testId: "chip-expected" },
+            ...(shiftSchedule && !other ? [{ label: "الوردية المجدولة", value: `${shiftSchedule.shift_name} (${String(shiftSchedule.start_time).slice(0, 5)} — ${String(shiftSchedule.end_time).slice(0, 5)})` }] : []),
+          ]} />
+        </Band>
+        <div className="px-6 py-5 space-y-5">
+          {offDay}
+          <AmountField id="shift-counted" label="المبلغ الموجود في الدرج فعلياً" value={counted} onChange={setCounted} testId="shift-counted" autoFocus required
+            hint="كُتب فيه المبلغ المتوقع — عدّ الدرج وعدّله إذا اختلف. من يُقر بالمبلغ مسؤول عنه." />
+          {diffLine}
+          {!other && hasDiff(diff) && (
+            <ShellField label={`يوجد ${diffWord(diff)} ${formatEGP(Math.abs(diff))} — ما السبب؟`} required>
               <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 space-y-2" role="radiogroup" aria-label="سبب الفرق">
-                <div className="text-sm font-bold text-destructive">يوجد {diffWord(diff)} {formatEGP(Math.abs(diff))} — ما السبب؟</div>
                 {REASONS.map((r) => (
                   <label key={r.value} className="flex items-center gap-2 text-sm cursor-pointer">
                     <input type="radio" name="reason" checked={reason === r.value} onChange={() => setReason(r.value)} />{r.label}
@@ -261,20 +188,34 @@ export default function ShiftOpen() {
                 ))}
                 <Textarea rows={2} placeholder="تفاصيل (اختياري)" value={reasonNote} onChange={(e) => setReasonNote(e.target.value)} aria-label="تفاصيل السبب" />
               </div>
-            )}
-            <div className="text-xs text-muted-foreground">
-تُفتح الوردية في الحالتين. إذا اختلف المبلغ يصل إشعار للمالك، ويمكنك تسجيل المستند الناقص من صفحة الوردية ليُصحَّح الفرق، والباقي يقرره المالك.
-            </div>
-          </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setHandoverOpen(false)} disabled={busy}>رجوع</Button>
-            <Button onClick={() => doOpen(false)} disabled={busy} className="min-w-[150px]">
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : (<><CheckCircle2 className="w-4 h-4 me-2" />أقر باستلام العهدة</>)}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </ShellField>
+          )}
+          <ShellField label="ملاحظات (اختياري)" htmlFor="shift-notes">
+            <Textarea id="shift-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </ShellField>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 border-t px-6 py-3">
+          <Button onClick={other ? takeover : open} disabled={busy} className={`h-11 px-6 ${problem ? "opacity-60" : ""}`} data-testid={other ? "takeover-btn" : "shift-open-btn"}>
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : (<><DoorOpen className="w-4 h-4 me-2" />{other ? "استلم الوردية وافتح ورديتي" : "أقر باستلام العهدة وافتح الوردية"}</>)}
+          </Button>
+          {problem && <span className="text-xs text-muted-foreground mr-auto" data-testid="shell-problem">{problem}</span>}
+        </div>
+      </Card>
     </BranchLayout>
+  );
+}
 
+function Band({ icon, tone, title, line, children }: { icon: ReactNode; tone: "primary" | "warning"; title: string; line: string; children?: ReactNode }) {
+  return (
+    <div className={`px-6 pt-6 pb-4 border-b ${tone === "warning" ? "bg-warning/5" : "bg-primary/5"}`}>
+      <div className="flex items-start gap-3">
+        <div className={`shrink-0 rounded-full p-2.5 ${tone === "warning" ? "bg-warning/15 text-warning" : "bg-primary/15 text-primary"}`}>{icon}</div>
+        <div className="min-w-0">
+          <div className="text-lg font-semibold">{title}</div>
+          <div className="text-sm text-muted-foreground mt-0.5">{line}</div>
+        </div>
+      </div>
+      {children}
+    </div>
   );
 }

@@ -7,7 +7,6 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Save, CalendarOff, Plus, Trash2, Clock } from "lucide-react";
@@ -152,12 +151,10 @@ export function BranchSchedulesTab() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-lg border p-3 bg-muted/30">
-                <div>
-                  <div className="text-sm font-semibold">منع فتح وردية في يوم الإجازة</div>
-                  <div className="text-xs text-muted-foreground">لو مغلق: يظهر تنبيه للكاشير فقط ويقدر يكمّل.</div>
-                </div>
-                <Switch checked={!!s.block_open_on_off_day} onCheckedChange={(v) => set(b.id, { block_open_on_off_day: v })} />
+              {/* 0342 (owner 2026-12-09): opening on a day off is allowed — the owner is told (notification + Telegram) */}
+              <div className="rounded-lg border p-3 bg-muted/30 text-xs text-muted-foreground" data-testid="offday-note">
+                <div className="text-sm font-semibold text-foreground">فتح وردية في يوم الإجازة</div>
+                يستطيع أمين الصندوق فتح الوردية في يوم الإجازة، ويصل للمالك إشعار فوراً (وتنبيه تليجرام إذا كانت الخدمة في الاشتراك) فيه الاسم واليوم والساعة.
               </div>
 
               <Button onClick={() => save(b.id)} disabled={saving === b.id}>
