@@ -111,6 +111,10 @@ async function open(browser, db, me) {
       if (name === "vessel_account_balances") return json(db.vab);
       if (name === "vessel_account_usage" || name === "vessel_accounts_usage") return json(db.usage);
       if (name === "vessel_account_last_moves") return json(db.moves);
+      if (name === "vessel_account_branch_parts") return json((body.p_ids || []).flatMap((id) => [
+        { account_id: id, branch_id: "b-sk", branch: "معرض سكة تلة", balance: 7000 },
+        { account_id: id, branch_id: "b-ab", branch: "معرض عبدالمنعم الغربى", balance: -1661.5 },
+        { account_id: id, branch_id: "b-sh", branch: "مكتب ومخزن شلبى", balance: 13000 }]));
       if (name === "treasury_balance_after") return json((body.p_ids || []).map((id, i) => ({ id, balance_after: 100000 - i })));
       if (name === "treasury_row_links") return json((body.p_ids || []).map((id) => ({ id, account_name: Number(id.slice(-3)) % 2 ? "جارحي" : "اسامة الراعى الصالح", src_type: null,
         ...(id === uuid(6) ? { cancelled_voucher_id: "v-0099", cancelled_voucher_number: "PV-99" } : {}) })));
@@ -162,14 +166,13 @@ const txt = (loc) => loc.first().innerText().catch(() => "");
   const table = page.getByTestId("numbers-table");
   check("the vessel arrow opens the numbers table", await table.isVisible().catch(() => false));
   const head = await txt(table.locator("thead"));
-  check("headers incl. «آخر حركة» with 5 columns", ["الرقم", "الرصيد", "دخل", "خرج", "العمولة", "المتاح", "الحالة", "آخر حركة", "الفرع", "التاريخ", "التوقيت", "المبلغ", "المستخدم"].every((w) => head.includes(w)), head.replace(/\s+/g, " "));
+  check("headers incl. «آخر حركة» with 5 columns", ["الرقم", "الرصيد / المتاح", "دخل", "خرج", "العمولة", "الحالة", "آخر حركة", "الفرع", "التاريخ", "التوقيت", "المبلغ", "المستخدم"].every((w) => head.includes(w)), head.replace(/\s+/g, " "));
   check("a number dedicated to another branch is not shown", !(await page.getByTestId(`number-row-${ACC3}`).isVisible().catch(() => false)));
   const r1 = page.getByTestId(`number-row-${ACC1}`), r2 = page.getByTestId(`number-row-${ACC2}`);
-  check("shared: balance = whole number 18,339", (await txt(r1.getByTestId("number-balance"))).includes("18,339"), await txt(r1.getByTestId("number-balance")));
-  check("shared: «منه سكة تلة 7,000»", (await txt(r1.getByTestId("number-share"))).includes("منه سكة تلة 7,000"), await txt(r1.getByTestId("number-share")));
+  // owner «طبق» 2026-12-09: ONE column «الرصيد / المتاح» = the whole wallet (a shared number); each branch's part is in the card
+  check("shared: «الرصيد / المتاح» = whole number 18,338.5", (await txt(r1.getByTestId("number-balance"))).includes("18,338.5"), await txt(r1.getByTestId("number-balance")));
+  check("shared: no «منه …» line and no «المتاح» column", (await r1.getByTestId("number-share").count()) === 0 && (await r1.getByTestId("number-left").count()) === 0);
   check("shared: status «مشترك»", (await txt(r1.getByTestId("number-scope"))) === "مشترك");
-  const left1 = await txt(r1.getByTestId("number-left"));
-  check("shared: «المتاح» on the whole number although the setting is «نصيب الفرع»", left1.trim() === "18,338.5", left1);
   const rowText = (await txt(r1)).replace(/\s+/g, " ");
   check("shared: period of every branch (193,300 in / 174,954 out / fee 8)", rowText.includes("193,300") && rowText.includes("174,954"), rowText);
   check("last movement: branch / date / time / amount / user", (await txt(r1.getByTestId("last-branch"))) === "شلبى" && (await txt(r1.getByTestId("last-date"))) === "08/12/2026"
@@ -185,6 +188,9 @@ const txt = (loc) => loc.first().innerText().catch(() => "");
   const sb = await txt(card.getByTestId("shared-balance"));
   check("card of a shared number: «رصيد الرقم في كل الفروع» 18,338.50 + «منه معرض سكة تلة»", sb.includes("رصيد الرقم في كل الفروع") && sb.includes("18,338.5") && sb.includes("منه معرض سكة تلة"), sb.replace(/\s+/g, " "));
   check("card shows limits and «المتاح للإرسال الآن»", (await txt(card.getByTestId("allowed-now"))).includes("18,339"), await txt(card.getByTestId("allowed-now")));
+  // owner 2026-12-09 «لما ندخل بالتفاصيل نعرف الفرع دة له اية وعليه اية»: the card lists every branch's part (له / عليه)
+  const parts = (await txt(page.getByTestId(`number-parts-${ACC1}`))).replace(/\s+/g, " ");
+  check("card: each branch له / عليه and the whole wallet", /معرض سكة تلة 7,000.*له/.test(parts) && /عبدالمنعم.*1,661.5.*عليه/.test(parts) && /المحفظة كلها 18,338.5/.test(parts), parts);
   const wraps = await table.locator("tbody tr").first().evaluate((tr) => [...tr.querySelectorAll("td")].some((td) => td.getClientRects().length && td.innerText.includes("\n") && !td.querySelector("[data-testid=number-share]") && !td.querySelector(".block")));
   check("cells do not wrap (one line each)", !wraps);
   const fit = await table.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
@@ -210,7 +216,7 @@ const txt = (loc) => loc.first().innerText().catch(() => "");
   await page.waitForTimeout(21500);
   check("a movement of another branch shows by itself (≈ 20 s)", (await txt(r1.getByTestId("last-user"))) === "منى" && (await txt(r1.getByTestId("last-amount"))) === "−10,000" && (await txt(r1.getByTestId("last-time"))) === "8:15 م",
     `${await txt(r1.getByTestId("last-user"))} ${await txt(r1.getByTestId("last-amount"))}`);
-  check("and the whole balance follows (8,339)", (await txt(r1.getByTestId("number-balance"))).includes("8,339"));
+  check("and the whole balance follows (8,338.5)", (await txt(r1.getByTestId("number-balance"))).includes("8,338.5"));
   // settings → طرق الدفع: each number says who uses it; a new one cannot be saved without the choice
   await page.goto(`${BASE}/admin/settings?tab=payments`); await settle(page); await page.waitForTimeout(800);
   const badges = await page.getByTestId("scope-badge").allInnerTexts().catch(() => []);

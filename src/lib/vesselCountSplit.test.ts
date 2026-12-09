@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countSplitOf, countSplitProblem, countSplitLines } from "./vesselCountSplit";
+import { countSplitOf, countSplitProblem, countSplitLines, othersEffect, lineBalance } from "./vesselCountSplit";
 import { negativesLeft } from "./vesselSplit";
 
 const nums = [
@@ -49,5 +49,42 @@ describe("vessel count spread on the numbers", () => {
   it("the distribute screen also lists empty negatives", () => {
     expect(negativesLeft([{ id: "c", balance: -1 }, { id: "a", balance: 5 }], {}).map((n) => n.id)).toEqual(["c"]);
     expect(negativesLeft([{ id: "c", balance: -1 }], { c: "0" })).toEqual([]);
+  });
+});
+
+// 0355 (owner «طبق» 2026-12-09): a shared number is ONE wallet — its whole balance decides, the other branches' parts are zeroed
+describe("shared numbers (one wallet for every branch)", () => {
+  const shared = [
+    { id: "s1", holder: "احمد", number: "8055", active: true, balance: 0, shared: true, whole: 4700,
+      others: [{ branch_id: "sk", branch: "سكة", balance: 4700 }] },
+    { id: "s2", holder: "محمود", number: "0092", active: true, balance: 7000, shared: true, whole: 4188.5,
+      others: [{ branch_id: "sk", branch: "سكة", balance: 15185.5 }, { branch_id: "ab", branch: "عبدالمنعم", balance: -17997 }] },
+    { id: "s3", holder: "نور", number: "5891", active: true, balance: 100, shared: true, whole: -43228,
+      others: [{ branch_id: "sk", branch: "سكة", balance: -43328 }] },
+    { id: "d1", holder: "مخصص", number: "1111", active: true, balance: -5, shared: false, whole: null, others: null },
+  ];
+  it("a shared number left empty is refused when its WHOLE wallet is below zero (even if this branch's part is not)", () => {
+    const s = countSplitOf(shared, { s1: "10", d1: "0" }, "7110");
+    expect(s.negativesMissing.map((n) => n.number)).toEqual(["5891"]);
+  });
+  it("a dedicated number is judged by this branch's part", () => {
+    const s = countSplitOf(shared, { s1: "10", s3: "0" }, "7010");
+    expect(s.negativesMissing.map((n) => n.number)).toEqual(["1111"]);
+  });
+  it("the sum still uses this branch's part for numbers left empty", () => {
+    const s = countSplitOf(shared, { s1: "10", s3: "0", d1: "0" }, "7010");
+    expect(s.total).toBe(7010);
+    expect(s.state).toBe("done");
+  });
+  it("what the other branches lose / gain: their parts on the written shared numbers go to 0", () => {
+    expect(othersEffect(shared, { s1: "10", s2: "20", s3: "0", d1: "0" })).toEqual([
+      { branch_id: "sk", branch: "سكة", change: -4700 - 15185.5 + 43328 },
+      { branch_id: "ab", branch: "عبدالمنعم", change: 17997 },
+    ]);
+    expect(othersEffect(shared, { d1: "0" })).toEqual([]);
+  });
+  it("the line shows the whole wallet for a shared number", () => {
+    expect(lineBalance(shared[1])).toBe(4188.5);
+    expect(lineBalance(shared[3])).toBe(-5);
   });
 });

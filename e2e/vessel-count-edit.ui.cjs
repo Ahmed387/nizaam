@@ -1,6 +1,6 @@
 // vessel-count-edit (0327, owner 2026-12-05 «تسوية الأوعية مفيهاش تعديل … نفذ»): «تعديل» in a count's ⋮ (owner only) —
 // applied: the dialog shows the system balance of that day, the new difference, «قبل ← بعد», needs a treatment + reason and
-// sends edit_vessel_count; waiting: in place without a reason; a count from «توزيع على الأرقام» is refused; «بدل VC…» under
+// sends edit_vessel_count; waiting: in place without a reason; a count from «توزيع على الأرقام» opens in the same window (0355); «بدل VC…» under
 // the number. Also: «طلب أموال من فرع» left the header and sits in «⋮ إجراءات» (owner 2026-12-05). Database faked.
 // Run: npx vite build && npx vite preview --host 127.0.0.1 --port 4173, then: node e2e/vessel-count-edit.ui.cjs
 const { chromium } = require("playwright");
@@ -99,6 +99,8 @@ async function open(browser, db, me) {
       if (name === "vessel_count_edit_preview") { const c = db.counts.find((x) => x.id === body.p_id); return json({ id: c.id, number: c.number, status: c.status, date: c.date,
         system_before: c.system, system_now: c.system, actual: c.actual, difference: c.difference, treatment: c.treatment, employee_id: null, from_allocation: c.id === "c3" }); }
       if (name === "edit_vessel_count") { db.edited = body; return json({ number: "VC00099", status: "applied", difference: -27324.2, replaces: "VC00006" }); }
+      if (name === "vessel_count_numbers_edit") return json(body.p_count === "c5" ? EDIT_NUMBERS : []);
+      if (name === "edit_vessel_count_split") { db.editedSplit = body; return json({ id: "c6", number: "VC00028", status: "applied", difference: -1520.28, replaces: "VC00027" }); }
       if (name === "save_user_permissions") {
         db.user_permissions = db.user_permissions.filter((r) => r.user_id !== body.p_user)
           .concat(body.p_rows.map((r) => ({ user_id: body.p_user, tenant_id: T, permission_key: r.key, allowed: r.allowed, branch_id: r.branch ?? null })));
@@ -147,6 +149,16 @@ const COUNTS = [
     treatment: null, employee: null, note: "عديت الدرج", reason: null, cancel_reason: null, counted_by: "ا/محمد طه", counted_at: "2026-12-02T10:00:00Z", decided_by: null, voucher: null },
   { id: "c3", number: "VC00008", method: "instapay", label: "إنستاباي", date: TODAY, system: 0, actual: 1840.45, difference: 1840.45, status: "applied",
     treatment: "prior_years", employee: null, note: null, reason: "توزيع", cancel_reason: null, counted_by: "احمد ناصر", counted_at: "2026-12-03T10:00:00Z", decided_by: "احمد ناصر", voucher: "RV-2" },
+  // 0355 / 0356: a count spread on SHARED numbers — edit opens the same window with the amounts written
+  { id: "c5", number: "VC00027", method: "vodafone", label: "فودافون كاش", date: TODAY, system: 7000, actual: 5479.72, difference: -1520.28, status: "applied",
+    treatment: "prior_years", employee: null, note: null, reason: "تظبيط الاوعية", cancel_reason: null, counted_by: "احمد ناصر", counted_at: "2026-12-09T19:11:16Z",
+    decided_by: "احمد ناصر", voucher: "PV-9", at: "2026-12-09T19:11:16Z",
+    lines: [{ id: "s1", holder: "احمد ناصر", number: "01080778055", target: 3851.7 }, { id: "s2", holder: "محمود علاء", number: "01032890092", target: 1628.02 }] },
+];
+const EDIT_NUMBERS = [
+  { id: "s1", holder: "احمد ناصر", number: "01080778055", active: true, balance: 0, shared: true, whole: 4700, others: [{ branch_id: "sk", branch: "معرض سكة تلة", balance: 4700 }] },
+  { id: "s2", holder: "محمود علاء", number: "01032890092", active: true, balance: 7000, shared: true, whole: 4188.5,
+    others: [{ branch_id: "sk", branch: "معرض سكة تلة", balance: 15185.5 }, { branch_id: "ab", branch: "معرض عبدالمنعم الغربى", balance: -17997 }] },
 ];
 const t = (page, id) => page.getByTestId(id);
 const rowAct = async (page, num, label) => {
@@ -185,12 +197,14 @@ const menuOf = async (page, num) => {
   await rowAct(page, "VC00006", "تعديل");
   const d1 = await page.getByRole("dialog").innerText().catch(() => "");
   check("7. النافذة: تتلغي في يومها وتتسجل جديدة + في النظام 87,324.2", /تُلغى VC00006 في يومها/.test(d1) && /87,324/.test(d1), d1.slice(0, 200));
-  await t(page, "vc-edit-actual").fill("60000"); await page.waitForTimeout(200);
+  await t(page, "vc-actual").fill("60000"); await page.waitForTimeout(200);
   const d2 = await page.getByRole("dialog").innerText();
   check("8. الفرق الجديد عجز 27,324.2 و«قبل ← بعد»", /عجز 27,324/.test(d2) && await t(page, "vc-edit-diff").count() === 1, d2.replace(/\s+/g, " ").slice(0, 300));
-  await t(page, "vc-edit-go").click({ timeout: 4000 }).catch(() => {}); await page.waitForTimeout(500);
-  check("9. من غير سبب: ما اتبعتش", !db.edited);
-  await page.getByRole("dialog").locator("textarea").first().fill("عدّ غلط"); await page.waitForTimeout(100);
+  // owner 2026-12-09: the edit opens with what was saved — the old reason is already written
+  check("9. السبب القديم مكتوب في النافذة", (await t(page, "vc-reason").inputValue().catch(() => "")) === "عدّ");
+  await t(page, "vc-reason").fill(""); await t(page, "vc-edit-go").click({ timeout: 4000 }).catch(() => {}); await page.waitForTimeout(500);
+  check("9b. لو مسحت السبب: ما اتبعتش", !db.edited);
+  await t(page, "vc-reason").fill("عدّ غلط"); await page.waitForTimeout(100);
   await t(page, "vc-edit-go").click(); await page.waitForTimeout(800);
   check("10. اتبعت edit_vessel_count بالفعلي والمعالجة والسبب", db.edited?.p_id === "c1" && db.edited?.p_actual === 60000 && db.edited?.p_treatment === "prior_years" && db.edited?.p_reason === "عدّ غلط", JSON.stringify(db.edited ?? {}));
   await page.screenshot({ path: `${OUT}/vce2-applied.png` });
@@ -198,11 +212,11 @@ const menuOf = async (page, num) => {
   db.edited = null;
   const YDAY = new Date(Date.parse(TODAY + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
   await rowAct(page, "VC00006", "تعديل");
-  await t(page, "vc-edit-day").fill(YDAY); await t(page, "vc-edit-time").fill("16:00"); await page.waitForTimeout(700);
+  await t(page, "vc-date").fill(YDAY); await t(page, "vc-time").fill("16:00"); await page.waitForTimeout(700);
   const pv = db.calls.filter((c) => c.rpc === "vessel_count_edit_preview").pop();
   check("10b. نقل يوم وساعة: المعاينة اتطلبت باليوم والساعة الجداد", pv?.body?.p_date === YDAY && pv?.body?.p_time === "16:00", JSON.stringify(pv?.body ?? {}));
-  await t(page, "vc-edit-actual").fill("55165"); await page.waitForTimeout(200);
-  await page.getByRole("dialog").locator("textarea").first().fill("العدّ الفعلي كان 4 العصر");
+  await t(page, "vc-actual").fill("55165"); await page.waitForTimeout(200);
+  await t(page, "vc-reason").fill("العدّ الفعلي كان 4 العصر");
   const d5 = (await page.getByRole("dialog").innerText()).replace(/\s+/g, " ");
   check("10c. «قبل ← بعد» فيها وقت العدّ الجديد", /16:00/.test(d5), d5.slice(0, 260));
   await t(page, "vc-edit-go").click(); await page.waitForTimeout(800);
@@ -211,13 +225,40 @@ const menuOf = async (page, num) => {
   await rowAct(page, "VC00007", "تعديل");
   const d3 = await page.getByRole("dialog").innerText().catch(() => "");
   check("11. المستنية: يتغير هنا مباشرة وتفضل مستنية، ومفيش اختيار معالجة", /تنتظر الموافقة/.test(d3) && await t(page, "treat-loss").count() === 0, d3.slice(0, 160));
-  await t(page, "vc-edit-actual").fill("980"); await t(page, "vc-edit-go").click(); await page.waitForTimeout(800);
+  await t(page, "vc-actual").fill("980"); await t(page, "vc-edit-go").click(); await page.waitForTimeout(800);
   check("12. المستنية اتبعتت من غير سبب ولا معالجة", db.edited?.p_id === "c2" && db.edited?.p_actual === 980 && db.edited?.p_treatment === null, JSON.stringify(db.edited ?? {}));
   db.edited = null;
   await rowAct(page, "VC00008", "تعديل");
   const d4 = await page.getByRole("dialog").innerText().catch(() => "");
-  check("13. تسوية من «توزيع على الأرقام»: مرفوضة والزرار مقفول", /توزيع على الأرقام/.test(d4) && await t(page, "vc-edit-go").isDisabled());
-  await page.keyboard.press("Escape");
+  // owner «طبق» 2026-12-09: a count with numbers is edited in the SAME window (edit_vessel_count_split) — no more «ألغها وأعد التوزيع»
+  check("13. تسوية من «توزيع على الأرقام»: نفس النافذة ومفيش رفض", /تعديل التسوية VC00008/.test(d4) && !/ألغها وأعد التوزيع/.test(d4) && !(await t(page, "vc-edit-go").isDisabled()), d4.slice(0, 160));
+  await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+  // the window asks «تخرج من غير حفظ؟» (close guard) — answer it
+  const host = page.locator("[data-confirm-host]");
+  if (await host.isVisible().catch(() => false)) { await host.getByRole("button", { name: "الإغلاق دون حفظ" }).click().catch(() => {}); await page.waitForTimeout(500); }
+  await page.getByRole("dialog").waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
+  // owner «طبق» 2026-12-09: «تعديل» of a count on numbers = the create window, amounts already written; shared numbers = one wallet
+  { const row = page.locator("tr", { hasText: "VC00027" }).first();
+    await row.scrollIntoViewIfNeeded().catch(() => {});
+    await row.getByTestId("row-actions").click({ force: true }); await page.waitForTimeout(300);
+    await page.getByTestId("row-action-تعديل").click({ force: true }); await page.waitForTimeout(900); }
+  const d6 = (await page.getByRole("dialog").innerText().catch(() => "")).replace(/\s+/g, " ");
+  check("15. نفس نافذة الإنشاء: «تعديل التسوية VC00027 — عدّ الأموال التي معك»", /تعديل التسوية VC00027 — عدّ الأموال التي معك/.test(d6), d6.slice(0, 120));
+  check("16. الأرقام مكتوب فيها اللي اتسجل (3851.7 / 1628.02) والفعلي 5479.72",
+    (await t(page, "vc-num-input-s1").inputValue().catch(() => "")) === "3851.7" && (await t(page, "vc-num-input-s2").inputValue().catch(() => "")) === "1628.02"
+      && (await t(page, "vc-actual").inputValue().catch(() => "")) === "5479.72");
+  const sys2 = (await t(page, "vc-num-sys-s2").innerText().catch(() => "")).replace(/\s+/g, " ");
+  check("17. الرقم المشترك: «في المحفظة كلها 4,188.5» + جزء الفروع الأخرى", /في المحفظة كلها 4,188\.5/.test(sys2) && /منها في فروع أخرى/.test(sys2), sys2);
+  const oth = (await t(page, "vc-others").innerText().catch(() => "")).replace(/[\u200e\u200f\u2066-\u2069]/g, "").replace(/\s+/g, " ");
+  check("18. الفروع الأخرى: سكة −19,885.50 وعبدالمنعم +17,997", /معرض سكة تلة −19,885\.5/.test(oth) && /عبدالمنعم الغربى \+17,997/.test(oth), oth);
+  check("19. العدّاد «وُزِّع بالكامل» والسبب القديم مكتوب", /وُزِّع بالكامل/.test(await t(page, "vc-split-counter").innerText().catch(() => ""))
+    && (await t(page, "vc-reason").inputValue().catch(() => "")) === "تظبيط الاوعية");
+  await page.screenshot({ path: `${OUT}/vce3-split-edit.png` });
+  await t(page, "vc-edit-go").click(); await page.waitForTimeout(900);
+  const es = db.editedSplit;
+  check("20. اتبعت edit_vessel_count_split بالأرقام والفعلي والمعالجة والسبب", es?.p_id === "c5" && es?.p_actual === 5479.72 && es?.p_treatment === "prior_years"
+    && es?.p_reason === "تظبيط الاوعية" && JSON.stringify(es?.p_lines) === JSON.stringify([{ id: "s1", target: 3851.7 }, { id: "s2", target: 1628.02 }]), JSON.stringify(es ?? {}));
+  check("21. ما اتبعتش edit_vessel_count القديمة", !db.edited);
   const e1 = db.calls.filter((c) => c.pageerror); if (e1.length) check("مفيش أخطاء (المالك)", false, e1.map((x) => x.pageerror).join(" | "));
   await ctx.close();
 

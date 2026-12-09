@@ -16,6 +16,7 @@ import { PermTable } from "@/components/PermTable";
 import { VesselAccountsPdfDialog } from "./VesselAccountBalances";
 import { AccountLimitRow, byAvailable, limitBind, vesselIcon, vesselTint, type AccountPeriod } from "./AccountLimits";
 import { isShared, loadNumberMoves, numberPeriod, numberUsage, type NumberMove } from "@/lib/sharedNumbers";
+import { NumberBranchParts } from "@/components/treasury/NumberBranchParts";
 import { NumbersTable, type NumberRow } from "./NumbersTable";
 import { usePeriodTotals, type PeriodTransaction, type TreasuryChannel, type TreasuryPick } from "./TreasuryMetricsGrid";
 
@@ -281,11 +282,12 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                           renderCard={(row) => {
                             const acc = `${row.holder}${row.number ? ` ${row.number}` : ""}`;
                             const id = row.key.endsWith("-none") ? null : row.key;
-                            return <AccountLimitRow holder={row.holder} number={row.number} balance={Number(row.branchShare ?? row.balance)} usage={row.usage}
+                            return <><AccountLimitRow holder={row.holder} number={row.number} balance={Number(row.branchShare ?? row.balance)} usage={row.usage}
                               companyBalance={id ? usageById.get(id)?.balance : null} shared={row.shared} branchWord={branchWord}
                               icon={vesselIcon(v.method, name)} tint={vesselTint(v.method, name)} period={row.period}
                               active={row.active} testId={`vessel-row-${row.key}`}
-                              onPick={onPickAccount ? () => onPickAccount({ method: v.method, methodLabel: labels[v.method] ?? name, accountId: id, accountName: acc }) : undefined} />;
+                              onPick={onPickAccount ? () => onPickAccount({ method: v.method, methodLabel: labels[v.method] ?? name, accountId: id, accountName: acc }) : undefined} />
+                              {row.shared && id && <NumberBranchParts accountId={id} />}</>;
                           }} />
                       </td>
                     </tr>

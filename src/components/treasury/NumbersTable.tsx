@@ -21,10 +21,11 @@ export type NumberRow = {
 };
 
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
+const n2 = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
 /**
- * The numbers of one vessel (owner design 2026-12-08, «تمام» + «هنزود التاريخ جنب التوقيت»): الرقم · الرصيد · دخل · خرج ·
- * العمولة · المتاح · الحالة · «آخر حركة» (الفرع · التاريخ · التوقيت · المبلغ · المستخدم). The arrow of a row opens that
+ * The numbers of one vessel (owner design 2026-12-08, «تمام» + «هنزود التاريخ جنب التوقيت»; 2026-12-09 one column «الرصيد / المتاح»):
+ * الرقم · الرصيد / المتاح · دخل · خرج · العمولة · الحالة · «آخر حركة» (الفرع · التاريخ · التوقيت · المبلغ · المستخدم). The arrow of a row opens that
  * number's card under it (`renderCard`).
  */
 export function NumbersTable({ rows, open, onToggle, renderCard, branchWord, icon: Icon }: {
@@ -56,11 +57,10 @@ export function NumbersTable({ rows, open, onToggle, renderCard, branchWord, ico
         <thead>
           <tr className="text-muted-foreground">
             <th rowSpan={2} className={`${th} text-start`}>الرقم</th>
-            <th rowSpan={2} className={th}>الرصيد</th>
+            <th rowSpan={2} className={th}>الرصيد / المتاح</th>
             <th rowSpan={2} className={th}>دخل</th>
             <th rowSpan={2} className={th}>خرج</th>
             <th rowSpan={2} className={th}>العمولة</th>
-            <th rowSpan={2} className={th}>المتاح</th>
             <th rowSpan={2} className={th}>الحالة</th>
             <th colSpan={5} className={`${th} ${lm} rounded-t-md text-center`} data-testid="last-move-head">آخر حركة</th>
           </tr>
@@ -75,6 +75,9 @@ export function NumbersTable({ rows, open, onToggle, renderCard, branchWord, ico
         <tbody>
           {rows.map((r) => {
             const b = r.usage ? limitBind(r.usage) : null;
+            // the sending limit allows less than the balance → say so on hover (the column stays one number)
+            const limitNote = b && b.left != null && b.by !== "balance" && r.balance > 0 && b.left < r.balance - 0.01
+              ? `المتاح للإرسال الآن ${n2(b.left)} — ${b.note ?? (b.by === "month" ? "الحد الشهري" : "الحد اليومي")}` : null;
             const isOpen = open.has(r.key);
             const m = r.move;
             const amt = m?.last_amount == null ? null : Number(m.last_amount);
@@ -95,17 +98,16 @@ export function NumbersTable({ rows, open, onToggle, renderCard, branchWord, ico
                       </span>
                     </span>
                   </td>
-                  <td className={td} data-testid="number-balance">
-                    <span className={`font-semibold ${r.balance < 0 ? "text-destructive" : ""}`}>{n0(r.balance)}</span>
-                    {r.shared && r.branchShare != null && (
-                      <span className="block max-w-[110px] truncate text-[10px] text-muted-foreground" data-testid="number-share" title={`منه ${short(branchWord)} ${n0(r.branchShare)}`}>منه {brief(branchWord)} {n0(r.branchShare)}</span>
-                    )}
+                  {/* owner «طبق» 2026-12-09: ONE column — the number's balance is what is available (a shared number = the whole wallet);
+                      a sending limit below it shows as ⓘ, each branch's part is in the number's card */}
+                  <td className={td} data-testid="number-balance"
+                    title={limitNote ?? (r.shared ? "رصيد المحفظة كلها (رقم مشترك) — تفاصيل كل فرع في بطاقة الرقم" : undefined)}>
+                    <span className={`font-semibold ${r.balance < 0 ? "text-destructive" : ""}`}>{n2(r.balance)}</span>
+                    {limitNote && <span className="ms-1 cursor-help text-warning" data-testid="number-limit">ⓘ</span>}
                   </td>
                   <td className={`${td} text-success`}>{n0(r.period.income)}</td>
                   <td className={`${td} text-destructive`}>{n0(r.period.expense)}</td>
                   <td className={td}>{r.period.feeCount ? n0(r.period.fee) : "—"}</td>
-                  <td className={`${td} font-bold ${b && b.left === 0 ? "text-destructive" : "text-warning"}`} data-testid="number-left"
-                    title={b?.note ?? undefined}>{!b ? "—" : b.left == null ? "مفتوح" : b.left.toLocaleString("en-US", { maximumFractionDigits: 2 })}</td>
                   <td className={td}>
                     {r.shared
                       ? <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] text-primary" data-testid="number-scope">مشترك</span>
@@ -126,7 +128,7 @@ export function NumbersTable({ rows, open, onToggle, renderCard, branchWord, ico
                 </tr>
                 {isOpen && (
                   <tr className="border-b border-border bg-muted/30" data-testid={`number-card-${r.key}`}>
-                    <td colSpan={12} className="px-0 py-3 !whitespace-normal">
+                    <td colSpan={11} className="px-0 py-3 !whitespace-normal">
                       <div className="sticky right-2" style={w ? { width: Math.max(0, w - 40) } : undefined}>{renderCard(r)}</div>
                     </td>
                   </tr>

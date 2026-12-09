@@ -19,19 +19,18 @@ import { formatDate, formatEGP } from "@/lib/format";
 import { rpcErrorText } from "@/lib/rpcError";
 import { cn } from "@/lib/utils";
 import {
-  cancelVesselCount, countDifference, countProblem, decideVesselCount, differenceText,
-  fetchVesselCountBoard, STATUS_LABEL, submitVesselCount, TREATMENT_LABEL, treatmentOptions, vesselBalancePreview,
-  type Treatment, type VesselCountBoard, type VesselCountRow,
+  cairoDayTime, cancelVesselCount, countDifference, countMoveOf, countProblem, decideVesselCount, differenceText, editDiffLines, editProblem,
+  editVesselCount, fetchVesselCountBoard, moveDiffLines, STATUS_LABEL, submitVesselCount, TREATMENT_LABEL, treatmentOptions, vesselBalancePreview,
+  vesselCountEditPreview, type Treatment, type VesselCountBoard, type VesselCountEditPreview, type VesselCountRow,
 } from "@/lib/vesselCount";
 import { AmountField, EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
-import { VesselCountEditDialog } from "@/components/treasury/VesselCountEditDialog";
 import { shortDateTime } from "@/lib/shiftRows";
 import { Scale } from "lucide-react";
 import { SlipActions } from "@/components/treasury/SlipActions";
 import { AttachmentsDialogButton } from "@/components/AttachmentsDialogButton";
 import { useAttachmentCounts } from "@/hooks/useAttachmentCounts";
 import { toast } from "sonner";
-import { countSplitLines, countSplitOf, countSplitProblem, fetchCountNumbers, submitVesselCountSplit, type CountNumber } from "@/lib/vesselCountSplit";
+import { countSplitLines, countSplitOf, countSplitProblem, editVesselCountSplit, fetchCountNumbers, fetchCountNumbersEdit, lineBalance, othersEffect, submitVesselCountSplit, type CountNumber } from "@/lib/vesselCountSplit";
 
 /**
  * «تسوية الوعاء» (migration 0294): count the money really in a vessel; the system is adjusted to it.
@@ -108,6 +107,28 @@ export function TreatmentPicker({ diff, branchId, treatment, setTreatment, emplo
 
 export function VesselCountButton({ branchId, board, onDone }: { branchId: string; board: VesselCountBoard | null; onDone?: () => void }) {
   const [open, setOpen] = useState(false);
+  if (!board?.can_count) return null;
+  return (
+    <>
+      {/* its own «ظاهر / مخفي» switch on the till page (owner 2026-12-04) */}
+      <PermButton label="تسوية الوعاء"><Button variant="outline" onClick={() => setOpen(true)} data-testid="vessel-count-open"><Scale className="w-4 h-4 ml-1" /> تسوية الوعاء</Button></PermButton>
+      <VesselCountForm open={open} onOpenChange={setOpen} branchId={branchId} board={board} onDone={onDone} />
+    </>
+  );
+}
+
+const fmtSigned = (n: number) => `${n < 0 ? "−" : "+"}${formatEGP(Math.abs(n))}`;
+
+/**
+ * ONE window for creating AND editing a vessel count (owner «طبق» 2026-12-09: «نفس النافذة اللي بتطلع وانت بتنشئ التسوية هي هي
+ * ولكن الفرق انها تعديل»). Edit = the same fields filled with what was saved (vessel, day, hour, money, the numbers' amounts,
+ * how the difference is booked, the reason); saving cancels the old count on its day and records the new one at the same moment.
+ * A shared number (0355) is ONE wallet: its line shows the whole wallet and the other branches' parts, which go to 0 there.
+ */
+export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onDone }: {
+  open: boolean; onOpenChange: (o: boolean) => void; branchId: string; board: VesselCountBoard | null;
+  edit?: VesselCountRow | null; onDone?: () => void;
+}) {
   const [method, setMethod] = useState("");
   const [actual, setActual] = useState("");
   const [note, setNote] = useState("");
@@ -122,145 +143,230 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
   // 0347: a vessel with numbers — the actual money is spread on them (sum = actual, negatives written)
   const [numbers, setNumbers] = useState<CountNumber[]>([]);
   const [typed, setTyped] = useState<Record<string, string>>({});
+  const [preview, setPreview] = useState<VesselCountEditPreview | null>(null);
   const isOwner = !!board?.is_owner;
+  const isEdit = !!edit;
   // 0330: an earlier day / a typed hour — the owner, or «تسوية وعاء بتاريخ أو ساعة قديمة» opened by him in this branch
   const { canInBranch } = useAuth();
-  const canBackCount = isOwner || canInBranch("count_backdate.create", branchId);
+  const canBackCount = isEdit || isOwner || canInBranch("count_backdate.create", branchId);
   const backdated = canBackCount && (date !== cairoTodayDay() || !!time);
+
+  // edit: everything that was saved, already written
+  useEffect(() => {
+    if (!open || !edit) return;
+    const o = cairoDayTime(edit.at);
+    setMethod(edit.method); setDate(o.day || edit.date); setTime(o.time); setActual(String(Number(edit.actual))); setNote(edit.note ?? "");
+    setTreatment(edit.treatment ?? ""); setEmployeeId(""); setReason(edit.reason ?? ""); setPreview(null);
+    setTyped(Object.fromEntries((edit.lines ?? []).filter((l) => l.id).map((l) => [l.id as string, String(Number(l.target))])));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, edit?.id]);
+  const move = useMemo(() => (edit && method && date ? countMoveOf({ method: edit.method, at: edit.at, date: edit.date }, { method, day: date, time }) : null),
+    [edit, method, date, time]);
+  const moveKey = JSON.stringify(move);
+  // edit: «في النظام» at the moment without the old count's own voucher
+  useEffect(() => {
+    if (!open || !edit || !method || !date) return;
+    let live = true;
+    const t = setTimeout(() => {
+      vesselCountEditPreview(edit.id, move ?? {}).then((p) => { if (live) setPreview(p); })
+        .catch((e) => { if (live) { toast.error(rpcErrorText(e, "تعديل التسوية")); onOpenChange(false); } });
+    }, 250);
+    return () => { live = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, edit?.id, moveKey, !!method && !!date]);
   useEffect(() => {
     setAtBalance(null);
-    if (!open || !method || !backdated) return;
+    if (!open || isEdit || !method || !backdated) return;
     let live = true;
     const t = setTimeout(() => { vesselBalancePreview(branchId, method, date, time || null).then((b) => { if (live) setAtBalance(b); }).catch(() => {}); }, 250);
     return () => { live = false; clearTimeout(t); };
-  }, [open, branchId, method, date, time, backdated]);
+  }, [open, isEdit, branchId, method, date, time, backdated]);
   useEffect(() => {
     if (!open || !method || method === "cash") { setNumbers([]); return; }
     let live = true;
     const t = setTimeout(() => {
-      fetchCountNumbers(branchId, method, backdated ? date : null, backdated && time ? time : null)
-        .then((n) => { if (live) setNumbers(n); }).catch(() => { if (live) setNumbers([]); });
+      const read = edit && method === edit.method
+        ? fetchCountNumbersEdit(edit.id, move?.date ?? null, move?.time ?? null)
+        : fetchCountNumbers(branchId, method, backdated ? date : null, backdated && time ? time : null);
+      read.then((n) => { if (live) setNumbers(n); }).catch(() => { if (live) setNumbers([]); });
     }, 250);
     return () => { live = false; clearTimeout(t); };
-  }, [open, branchId, method, date, time, backdated]);
-  if (!board?.can_count) return null;
-  const vessel = board.vessels.find((v) => v.method === method);
-  const systemNow = vessel ? (backdated ? atBalance : Number(vessel.balance)) : null;
-  const diff = vessel && systemNow !== null && actual.trim() !== "" && Number(actual) >= 0 ? countDifference(systemNow, Number(actual)) : null;
-  const pending = board.counts.some((c) => c.method === method && c.status === "pending");
-  const split = vessel && numbers.length ? countSplitOf(numbers, typed, actual) : null;
-  const problemNow = pending ? "توجد تسوية مستنية موافقة المالك"
-    : countProblem({ method, actual, isOwner, diff, treatment, employeeId, reason }) ?? (split ? countSplitProblem(split) : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, branchId, method, date, time, backdated, edit?.id, moveKey]);
 
-  const reset = () => { setTyped({}); setNumbers([]); setMethod(""); setActual(""); setNote(""); setTreatment(""); setEmployeeId(""); setReason(""); setDate(cairoTodayDay()); setTime(""); };
+  const vessels = board?.vessels ?? [];
+  const vessel = vessels.find((v) => v.method === method) ?? (edit && method === edit.method ? { method: edit.method, label: edit.label, balance: 0 } : undefined);
+  const systemNow = !vessel ? null : isEdit ? (preview ? preview.system_now : null) : backdated ? atBalance : Number(vessel.balance);
+  const diff = vessel && systemNow !== null && actual.trim() !== "" && Number(actual) >= 0 ? countDifference(systemNow, Number(actual)) : null;
+  const pending = (board?.counts ?? []).some((c) => c.method === method && c.status === "pending" && c.id !== edit?.id);
+  const split = vessel && numbers.length ? countSplitOf(numbers, typed, actual) : null;
+  const others = split ? othersEffect(numbers, typed) : [];
+  // the old way of booking stays while it still fits the new difference
+  useEffect(() => {
+    if (diff === null) return;
+    if ((diff > 0 && (treatment === "loss" || treatment === "employee")) || (diff < 0 && treatment === "gain")) setTreatment("");
+  }, [diff, treatment]);
+  const applied = !edit || edit.status === "applied";
+  const baseProblem = edit
+    ? editProblem({ status: edit.status, actual, diff, treatment, employeeId, reason, changed: true, fromAllocation: false })
+    : countProblem({ method, actual, isOwner, diff, treatment, employeeId, reason });
+  const problemNow = pending ? "توجد تسوية مستنية موافقة المالك" : baseProblem ?? (split ? countSplitProblem(split) : null);
+  const editLines = edit && preview && diff !== null ? [
+    ...moveDiffLines({ label: edit.label, at: edit.at, date: edit.date }, { label: vessel?.label ?? edit.label, day: date, time }, formatDate),
+    ...editDiffLines({ oldActual: Number(edit.actual), oldDiff: Number(edit.difference), oldTreatment: edit.treatment,
+      newActual: Number(actual), systemNow: preview.system_now, newTreatment: treatment }, formatEGP),
+  ] : [];
+
+  const reset = () => { setTyped({}); setNumbers([]); setMethod(""); setActual(""); setNote(""); setTreatment(""); setEmployeeId(""); setReason(""); setDate(cairoTodayDay()); setTime(""); setPreview(null); };
   const submit = async () => {
-    const p = countProblem({ method, actual, isOwner, diff, treatment, employeeId, reason }) ?? (split ? countSplitProblem(split) : null);
-    if (p) return toast.error(p);
+    if (problemNow) return toast.error(problemNow);
     setSaving(true);
     try {
-      const args = {
-        branchId, method, actual: Number(actual), note, date: canBackCount && date !== cairoTodayDay() ? date : null, time: canBackCount && time ? time : null,
-        treatment: isOwner && treatment ? treatment : null, employeeId: treatment === "employee" ? employeeId : null, reason,
-      };
-      const r = split ? await submitVesselCountSplit({ ...args, lines: countSplitLines(numbers, typed) }) : await submitVesselCount(args);
-      toast.success(r.status === "pending"
-        ? `أُرسلت التسوية ${r.number} إلى المالك — ولن يتغير الوعاء إلا بعد موافقته`
-        : Math.abs(r.difference) < 0.01 ? `${r.number}: الوعاء مطابق` : `${r.number}: تمت تسوية الوعاء${r.voucher ? ` — السند ${r.voucher}` : ""}`);
-      setOpen(false); reset(); onDone?.();
+      const booked = diff !== null && Math.abs(diff) >= 0.01 && (isOwner || isEdit) && treatment ? treatment : null;
+      if (edit) {
+        const lines = split ? countSplitLines(numbers, typed) : [];
+        const r = lines.length
+          ? await editVesselCountSplit({ id: edit.id, actual: Number(actual), lines, reason, note, date: move?.date ?? null, time: move?.time ?? null,
+              treatment: booked, employeeId: treatment === "employee" ? employeeId : null })
+          : await editVesselCount({ id: edit.id, actual: Number(actual), reason, treatment: booked, employeeId: treatment === "employee" ? employeeId : null,
+              note, ...(move ?? {}) });
+        toast.success(edit.status === "pending" ? `${edit.number}: عُدّلت وما زالت تنتظر الموافقة`
+          : `${edit.number}: أُلغيت في يومها وسُجلت ${r.number ?? "تسوية جديدة"} بدلها`);
+      } else {
+        const args = {
+          branchId, method, actual: Number(actual), note, date: canBackCount && date !== cairoTodayDay() ? date : null, time: canBackCount && time ? time : null,
+          treatment: isOwner && treatment ? treatment : null, employeeId: treatment === "employee" ? employeeId : null, reason,
+        };
+        const r = split ? await submitVesselCountSplit({ ...args, lines: countSplitLines(numbers, typed) }) : await submitVesselCount(args);
+        toast.success(r.status === "pending"
+          ? `أُرسلت التسوية ${r.number} إلى المالك — ولن يتغير الوعاء إلا بعد موافقته`
+          : Math.abs(r.difference) < 0.01 ? `${r.number}: الوعاء مطابق` : `${r.number}: تمت تسوية الوعاء${r.voucher ? ` — السند ${r.voucher}` : ""}`);
+      }
+      onOpenChange(false); reset(); onDone?.();
+      window.dispatchEvent(new Event("treasury:refresh"));
     } catch (e: any) {
-      toast.error(rpcErrorText(e, "تسوية الوعاء"));
+      toast.error(rpcErrorText(e, edit ? "تعديل التسوية" : "تسوية الوعاء"));
     } finally { setSaving(false); }
   };
 
   return (
-    <>
-      {/* its own «ظاهر / مخفي» switch on the till page (owner 2026-12-04) */}
-      <PermButton label="تسوية الوعاء"><Button variant="outline" onClick={() => setOpen(true)} data-testid="vessel-count-open"><Scale className="w-4 h-4 ml-1" /> تسوية الوعاء</Button></PermButton>
-      <FormShell open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }} busy={saving} testId="vessel-count-dialog"
-        icon={<Scale className="h-5 w-5" />} title="تسوية الوعاء — عدّ الأموال التي معك"
-        description={isOwner ? "اكتب الأموال الموجودة فعلاً في الوعاء — النظام يُضبط عليها، وتختار كيف يُسجَّل الفرق."
+    <FormShell open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset(); }} busy={saving} testId={edit ? "vc-edit-dialog" : "vessel-count-dialog"}
+      icon={<Scale className="h-5 w-5" />} title={edit ? `تعديل التسوية ${edit.number} — عدّ الأموال التي معك` : "تسوية الوعاء — عدّ الأموال التي معك"}
+      description={edit
+        ? (edit.status === "pending" ? "التسوية تنتظر الموافقة ولم تُسجَّل بعد — تتغير هنا مباشرة وتبقى تنتظر الموافقة."
+          : `تُلغى ${edit.number} في يومها ويُعكس سندها${edit.treatment === "employee" ? " والسلفة التي على الموظف" : ""}، وتُسجَّل تسوية جديدة بالبيانات الجديدة في نفس الوقت.`)
+        : isOwner ? "اكتب الأموال الموجودة فعلاً في الوعاء — النظام يُضبط عليها، وتختار كيف يُسجَّل الفرق."
           : "اكتب الأموال الموجودة فعلاً في الوعاء — تُرسل للمالك، ولن يتغير الوعاء إلا بعد موافقته."}
-        chips={vessel ? [{ label: "في النظام", value: systemNow === null ? "…" : formatEGP(systemNow), testId: "vc-system" },
-          ...(backdated ? [{ label: "وقت العدّ", value: `${formatDate(date)}${time ? ` — ${time}` : " (آخر اليوم)"}` }] : [])] : []}
-        primaryLabel={isOwner ? "سجّل التسوية" : "أرسل للمالك"} primaryTestId="vc-submit" blocked={pending}
-        onPrimary={() => (pending ? toast.error("توجد تسوية للوعاء هذا مستنية موافقة المالك") : submit())}
-        problem={problemNow}
-        showProblem={!!method}>
-        <ShellField label="الوعاء" required hint="الوعاء الذي عددت أمواله">
-          <Select value={method} onValueChange={(v) => { setMethod(v); setTreatment(""); setTyped({}); }}>
-            <SelectTrigger className="h-11" data-testid="vc-method"><SelectValue placeholder="اختر الوعاء" /></SelectTrigger>
-            <SelectContent>
-              {board.vessels.map((v) => (
-                <SelectItem key={v.method} value={v.method}>{v.label} — في النظام {formatEGP(v.balance)}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </ShellField>
-        {vessel && (
-          <AmountField id="vc-actual" label="الأموال الفعلية" required value={actual} onChange={(v) => { setActual(v); setTreatment(""); }}
-            testId="vc-actual" hint={numbers.length ? "اكتب المبلغ كله، ثم وزّعه على الأرقام بالأسفل" : "ما عددته بيدك الآن في هذا الوعاء"} />
-        )}
-        {vessel && split && (
-          <ShellField label="وزّع الأموال على الأرقام" required
-            hint="اكتب رصيد كل رقم الآن. الرقم المتروك فارغًا يبقى على رصيده، والرقم الأحمر (رصيده سالب) يجب كتابته ولو صفرًا.">
-            <div className="rounded-lg border divide-y" data-testid="vc-numbers">
-              {numbers.map((n) => {
-                const neg = n.balance < 0;
-                const missing = split.negativesMissing.some((m) => m.id === n.id);
-                return (
-                  <div key={n.id} className={cn("flex items-center gap-3 p-2.5", neg && "bg-destructive/5")} data-testid={`vc-num-${n.id}`}>
-                    <div className="min-w-0 flex-1">
-                      <div className={cn("truncate text-sm font-medium", neg && "text-destructive")}>{n.holder ?? "—"}{!n.active && <span className="ms-1 text-xs text-muted-foreground">(موقوف)</span>}</div>
-                      <div className="text-xs text-muted-foreground tabular-nums" dir="ltr">{n.number}</div>
-                    </div>
-                    <div className={cn("w-28 text-xs tabular-nums", neg ? "text-destructive font-semibold" : "text-muted-foreground")}>
-                      في النظام {formatEGP(n.balance)}
-                    </div>
-                    <Input inputMode="decimal" value={typed[n.id] ?? ""} placeholder={neg ? "اكتب رصيده" : "فارغ = كما هو"}
-                      onChange={(e) => { setTyped((s) => ({ ...s, [n.id]: e.target.value })); }}
-                      className={cn("h-9 w-32 font-bold", missing && "border-destructive")} aria-label={`رصيد الرقم ${n.number ?? n.holder ?? ""}`}
-                      data-testid={`vc-num-input-${n.id}`} />
+      chips={vessel ? [{ label: "في النظام", value: systemNow === null ? "…" : formatEGP(systemNow), testId: "vc-system" },
+        ...(backdated || isEdit ? [{ label: "وقت العدّ", value: `${formatDate(date)}${time ? ` — ${time}` : " (آخر اليوم)"}` }] : [])] : []}
+      primaryLabel={edit ? "حفظ التعديل" : isOwner ? "سجّل التسوية" : "أرسل للمالك"} primaryTestId={edit ? "vc-edit-go" : "vc-submit"} blocked={pending}
+      onPrimary={() => (pending ? toast.error("توجد تسوية للوعاء هذا مستنية موافقة المالك") : submit())}
+      problem={problemNow}
+      showProblem={!!method}>
+      <ShellField label="الوعاء" required hint={edit && numbers.length ? "وعاء التسوية — لتغييره ألغِ التسوية وسجّل واحدة جديدة" : "الوعاء الذي عددت أمواله"}>
+        <Select value={method} onValueChange={(v) => { setMethod(v); setTreatment(""); setTyped({}); }} disabled={!!edit && numbers.length > 0}>
+          <SelectTrigger className="h-11" data-testid="vc-method"><SelectValue placeholder="اختر الوعاء" /></SelectTrigger>
+          <SelectContent>
+            {(edit && !vessels.some((v) => v.method === edit.method) ? [{ method: edit.method, label: edit.label, balance: 0 }, ...vessels] : vessels).map((v) => (
+              <SelectItem key={v.method} value={v.method}>{v.label}{edit ? "" : ` — في النظام ${formatEGP(v.balance)}`}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </ShellField>
+      {vessel && (
+        <AmountField id="vc-actual" label="الأموال الفعلية" required value={actual} onChange={(v) => { setActual(v); }}
+          testId="vc-actual" hint={numbers.length ? "اكتب المبلغ كله، ثم وزّعه على الأرقام بالأسفل" : "ما عددته بيدك الآن في هذا الوعاء"} />
+      )}
+      {vessel && split && (
+        <ShellField label="وزّع الأموال على الأرقام" required
+          hint="اكتب رصيد كل رقم الآن. الرقم المتروك فارغًا يبقى على رصيده، والرقم الأحمر (رصيده سالب) يجب كتابته ولو صفرًا. الرقم «المشترك» محفظة واحدة: اكتب ما فيها كلها.">
+          <div className="rounded-lg border divide-y" data-testid="vc-numbers">
+            {numbers.map((n) => {
+              const bal = lineBalance(n);
+              const neg = bal < 0;
+              const missing = split.negativesMissing.some((m) => m.id === n.id);
+              const oth = n.shared ? (n.others ?? []) : [];
+              return (
+                <div key={n.id} className={cn("flex items-center gap-3 p-2.5", neg && "bg-destructive/5")} data-testid={`vc-num-${n.id}`}>
+                  <div className="min-w-0 flex-1">
+                    <div className={cn("truncate text-sm font-medium", neg && "text-destructive")}>{n.holder ?? "—"}
+                      {n.shared && <span className="ms-1 rounded bg-primary/10 px-1 text-[10px] text-primary">مشترك</span>}
+                      {!n.active && <span className="ms-1 text-xs text-muted-foreground">(موقوف)</span>}</div>
+                    <div className="text-xs text-muted-foreground tabular-nums" dir="ltr">{n.number}</div>
                   </div>
-                );
-              })}
-            </div>
-            <div data-testid="vc-split-counter" className={cn("mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5 text-sm font-semibold",
-              split.state === "done" ? "border-success/40 bg-success/10 text-success" : "border-destructive/40 bg-destructive/10 text-destructive")}>
-              <span>الموزّع على الأرقام: <span className="tabular-nums">{formatEGP(split.total)}</span></span>
-              <span>{split.invalid || !split.written || split.negativesMissing.length || !split.hasActual ? countSplitProblem(split)
-                : split.state === "done" ? "وُزِّع بالكامل" : split.state === "over" ? `زيادة في التوزيع ${formatEGP(-split.left)}`
-                : `المتبقي للتوزيع ${formatEGP(split.left)}`}</span>
-            </div>
+                  <div className={cn("w-44 text-xs tabular-nums", neg ? "text-destructive font-semibold" : "text-muted-foreground")} data-testid={`vc-num-sys-${n.id}`}>
+                    <div>{n.shared ? "في المحفظة كلها" : "في النظام"} {formatEGP(bal)}</div>
+                    {oth.length > 0 && (
+                      <div className="truncate text-[10px] font-normal text-muted-foreground" title={oth.map((o) => `${o.branch}: ${formatEGP(o.balance)}`).join(" · ")}>
+                        منها في فروع أخرى: {oth.map((o) => `${o.branch.replace(/^(مكتب ومخزن|معرض|فرع)\s+/, "")} ${formatEGP(o.balance)}`).join(" · ")}
+                      </div>
+                    )}
+                  </div>
+                  <Input inputMode="decimal" value={typed[n.id] ?? ""} placeholder={neg ? "اكتب رصيده" : "فارغ = كما هو"}
+                    onChange={(e) => { setTyped((st) => ({ ...st, [n.id]: e.target.value })); }}
+                    className={cn("h-9 w-32 font-bold", missing && "border-destructive")} aria-label={`رصيد الرقم ${n.number ?? n.holder ?? ""}`}
+                    data-testid={`vc-num-input-${n.id}`} />
+                </div>
+              );
+            })}
+          </div>
+          <div data-testid="vc-split-counter" className={cn("mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5 text-sm font-semibold",
+            split.state === "done" ? "border-success/40 bg-success/10 text-success" : "border-destructive/40 bg-destructive/10 text-destructive")}>
+            <span>الموزّع على الأرقام: <span className="tabular-nums">{formatEGP(split.total)}</span></span>
+            <span>{split.invalid || !split.written || split.negativesMissing.length || !split.hasActual ? countSplitProblem(split)
+              : split.state === "done" ? "وُزِّع بالكامل" : split.state === "over" ? `زيادة في التوزيع ${formatEGP(-split.left)}`
+              : `المتبقي للتوزيع ${formatEGP(split.left)}`}</span>
+          </div>
+        </ShellField>
+      )}
+      {pending && <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">توجد تسوية للوعاء هذا مستنية موافقة المالك — انتظر ردّه أولاً.</div>}
+      {diff !== null && systemNow !== null && (
+        <EffectBox testId="vc-effect" note={!isOwner && !isEdit && Math.abs(diff) >= 0.01 ? "ستُرسل التسوية إلى المالك، وهو الذي يحدد كيف يُسجَّل الفرق." : undefined}>
+          <EffectLine label="الوعاء" before={formatEGP(systemNow)} after={formatEGP(Number(actual))} warn={diff < 0} />
+          <div data-testid="vc-diff" className={cn("rounded-lg border p-2.5 font-semibold",
+            Math.abs(diff) < 0.01 ? "border-success/40 bg-success/10 text-success"
+              : diff < 0 ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-primary/40 bg-primary/10 text-primary")}>
+            {differenceText(diff, formatEGP)}
+          </div>
+        </EffectBox>
+      )}
+      {others.length > 0 && (
+        <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs space-y-1" data-testid="vc-others">
+          <div className="font-semibold">الأرقام المشتركة: جزء الفروع الأخرى يُصفَّر في فرعه (بنفس طريقة تسجيل الفرق)</div>
+          {others.map((o) => (
+            <div key={o.branch_id} className="flex justify-between gap-2"><span>{o.branch}</span>
+              <b className={cn("tabular-nums", o.change < 0 ? "text-destructive" : "text-primary")} dir="ltr">{fmtSigned(o.change)}</b></div>
+          ))}
+        </div>
+      )}
+      {(isOwner || isEdit) && applied && diff !== null && Math.abs(diff) >= 0.01 && (
+        <TreatmentPicker diff={diff} branchId={branchId} treatment={treatment} setTreatment={setTreatment}
+          employeeId={employeeId} setEmployeeId={setEmployeeId} reason={reason} setReason={setReason} />
+      )}
+      {edit && edit.status === "applied" && diff !== null && Math.abs(diff) < 0.01 && (
+        <ShellField label="سبب التعديل" required>
+          <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="vc-reason" />
+          <CancelReasonChips value={reason} onChange={setReason} kind="edit" />
+        </ShellField>
+      )}
+      {canBackCount && (
+        <section className="grid gap-4 sm:grid-cols-2">
+          <ShellField label={edit ? "تاريخ العدّ" : "التاريخ"} hint="اليوم الذي عددت فيه">
+            <Input type="date" value={date} max={cairoTodayDay()} min="2026-01-01" onChange={(e) => setDate(e.target.value)} className="h-11" data-testid="vc-date" />
           </ShellField>
-        )}
-        {pending && <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">توجد تسوية للوعاء هذا مستنية موافقة المالك — انتظر ردّه أولاً.</div>}
-        {diff !== null && systemNow !== null && (
-          <EffectBox testId="vc-effect" note={!isOwner && Math.abs(diff) >= 0.01 ? "ستُرسل التسوية إلى المالك، وهو الذي يحدد كيف يُسجَّل الفرق." : undefined}>
-            <EffectLine label="الوعاء" before={formatEGP(systemNow)} after={formatEGP(Number(actual))} warn={diff < 0} />
-            <div data-testid="vc-diff" className={cn("rounded-lg border p-2.5 font-semibold",
-              Math.abs(diff) < 0.01 ? "border-success/40 bg-success/10 text-success"
-                : diff < 0 ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-primary/40 bg-primary/10 text-primary")}>
-              {differenceText(diff, formatEGP)}
-            </div>
-          </EffectBox>
-        )}
-        {isOwner && diff !== null && (
-          <TreatmentPicker diff={diff} branchId={branchId} treatment={treatment} setTreatment={setTreatment}
-            employeeId={employeeId} setEmployeeId={setEmployeeId} reason={reason} setReason={setReason} />
-        )}
-        {canBackCount && (
-          <section className="grid gap-4 sm:grid-cols-2">
-            <ShellField label="التاريخ" hint="اليوم الذي عددت فيه">
-              <Input type="date" value={date} max={cairoTodayDay()} min="2026-01-01" onChange={(e) => setDate(e.target.value)} className="h-11" data-testid="vc-date" />
-            </ShellField>
-            <ShellField label="الساعة" hint={time ? "" : date === cairoTodayDay() ? "فارغة = الآن" : "فارغة = آخر اليوم"}>
-              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-11" data-testid="vc-time" />
-            </ShellField>
-          </section>
-        )}
-        <ShellField label="ملاحظات"><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></ShellField>
-      </FormShell>
-    </>
+          <ShellField label={edit ? "ساعة العدّ" : "الساعة"} hint={time ? "" : date === cairoTodayDay() ? "فارغة = الآن" : "فارغة = آخر اليوم"}>
+            <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-11" data-testid="vc-time" />
+          </ShellField>
+        </section>
+      )}
+      <ShellField label="ملاحظات"><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></ShellField>
+      {editLines.length > 0 && (
+        <div className="rounded-md border p-2" data-testid="vc-edit-diff">
+          <div className="mb-1 text-xs font-semibold text-muted-foreground">قبل ← بعد</div>
+          {editLines.map((l) => <div key={l.label} className="flex justify-between gap-2 text-xs"><span>{l.label}</span><span><s className="text-muted-foreground">{l.before}</s> ← <b>{l.after}</b></span></div>)}
+        </div>
+      )}
+    </FormShell>
   );
 }
 
@@ -342,10 +448,11 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
       <DataTable rows={rows} empty={shared && hasAny(shared) ? "لا توجد تسويات بهذا الفلتر" : "لا توجد تسويات أوعية حتى الآن"}
         columns={[
           { key: "number", header: "الرقم", render: (r: VesselCountRow) => (
-              <div className="leading-tight" title={r.replaces ? `بدل ${r.replaces}` : r.replaced_by ? `عُدّلت إلى ${r.replaced_by}` : undefined}>
+              <div className="leading-tight" title={r.parent ? `صُفِّر جزء الفرع من الأرقام المشتركة بالتسوية ${r.parent} — تتعدّل وتُلغى معها` : r.replaces ? `بدل ${r.replaces}` : r.replaced_by ? `عُدّلت إلى ${r.replaced_by}` : undefined}>
                 <div className="font-mono text-primary">{r.number}</div>
                 {r.replaces && <div className="text-[11px] text-muted-foreground whitespace-nowrap">بدل {r.replaces}</div>}
                 {r.replaced_by && <div className="text-[11px] text-muted-foreground whitespace-nowrap">عُدّلت إلى {r.replaced_by}</div>}
+                {r.parent && <div className="text-[11px] text-primary whitespace-nowrap" data-testid={`vc-parent-${r.number}`}>من {r.parent}</div>}
               </div>) },
           { key: "date", header: "وقت العدّ", render: (r: VesselCountRow) => (
               <div className="leading-tight whitespace-nowrap" title={r.at ? new Date(r.at).toLocaleString("ar-EG", { timeZone: "Africa/Cairo" }) : undefined}>
@@ -384,8 +491,8 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
                 {/* 0297: a photo of the transfer receipt / the counted money */}
                 <AttachmentsDialogButton recordType="vessel_count" recordId={r.id} count={attCounts[r.id] ?? 0} />
                 {isOwner && r.status === "pending" && <Button size="sm" variant="outline" onClick={() => setDecide(r)} data-testid={`vc-decide-${r.number}`}>وافق / ارفض</Button>}
-                {isOwner && (r.status === "applied" || r.status === "pending") && <Button size="sm" variant="ghost" onClick={() => openEdit(r)} data-testid={`vc-edit-${r.number}`}>تعديل</Button>}
-                {isOwner && r.status === "applied" && Math.abs(r.difference) >= 0.01 && <Button size="sm" variant="ghost" className="text-destructive" data-own-confirm="" onClick={() => setCancel(r)} data-testid={`vc-cancel-${r.number}`}>إلغاء</Button>}
+                {isOwner && !r.parent && (r.status === "applied" || r.status === "pending") && <Button size="sm" variant="ghost" onClick={() => openEdit(r)} data-testid={`vc-edit-${r.number}`}>تعديل</Button>}
+                {isOwner && !r.parent && r.status === "applied" && Math.abs(r.difference) >= 0.01 && <Button size="sm" variant="ghost" className="text-destructive" data-own-confirm="" onClick={() => setCancel(r)} data-testid={`vc-cancel-${r.number}`}>إلغاء</Button>}
               </div>) },
         ]} />
 
@@ -418,7 +525,7 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
         </DialogContent>
       </Dialog>
 
-      <VesselCountEditDialog count={edit} branchId={branchId} vessels={board?.vessels ?? []} onClose={() => setEdit(null)} onDone={onDone} />
+      <VesselCountForm open={!!edit} onOpenChange={(o) => { if (!o) setEdit(null); }} branchId={branchId} board={board} edit={edit} onDone={onDone} />
 
       <Dialog open={!!cancel} onOpenChange={(o) => { if (!o) close(); }}>
         <DialogContent className="max-w-md">

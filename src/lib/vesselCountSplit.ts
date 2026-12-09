@@ -7,7 +7,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { parseTarget } from "@/lib/vesselSplit";
 import type { Treatment } from "@/lib/vesselCount";
 
-export interface CountNumber { id: string; holder: string | null; number: string | null; active: boolean; balance: number }
+export interface OtherPart { branch_id: string; branch: string; balance: number }
+/** `balance` = this branch's part; a SHARED number (0355: one wallet for every branch) also has `whole` and the other branches' parts */
+export interface CountNumber { id: string; holder: string | null; number: string | null; active: boolean; balance: number;
+  shared?: boolean; whole?: number | null; others?: OtherPart[] | null }
+
+/** what the line shows and what decides «سالب»: the whole wallet of a shared number, this branch's part of a dedicated one */
+export const lineBalance = (n: CountNumber) => (n.shared && n.whole != null ? Number(n.whole) : Number(n.balance));
 export type CountSplitState = "empty" | "invalid" | "left" | "over" | "done";
 
 const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -20,7 +26,7 @@ export function countSplitOf(numbers: CountNumber[], typed: Record<string, strin
     const t = parseTarget(typed[n.id] ?? "");
     if (t === null) {
       total += Number(n.balance);
-      if (Number(n.balance) < 0) negativesMissing.push(n);
+      if (lineBalance(n) < 0) negativesMissing.push(n);
       continue;
     }
     if (!Number.isFinite(t) || t < 0) { invalid = true; continue; }
@@ -47,6 +53,21 @@ export function countSplitProblem(s: CountSplit): string | null {
   return null;
 }
 
+/** 0355: the other branches' change — each one's part on every WRITTEN shared number goes to 0 (− its part), by branch */
+export function othersEffect(numbers: CountNumber[], typed: Record<string, string>) {
+  const by = new Map<string, { branch_id: string; branch: string; change: number }>();
+  for (const n of numbers) {
+    const t = parseTarget(typed[n.id] ?? "");
+    if (t === null || !Number.isFinite(t) || !n.shared) continue;
+    for (const o of n.others ?? []) {
+      const cur = by.get(o.branch_id) ?? { branch_id: o.branch_id, branch: o.branch, change: 0 };
+      cur.change = r2(cur.change - Number(o.balance));
+      by.set(o.branch_id, cur);
+    }
+  }
+  return [...by.values()].filter((x) => Math.abs(x.change) >= 0.01).sort((a, b) => a.branch.localeCompare(b.branch, "ar"));
+}
+
 /** only the numbers that were written */
 export function countSplitLines(numbers: CountNumber[], typed: Record<string, string>) {
   return numbers.flatMap((n) => {
@@ -60,7 +81,29 @@ const rpc = (fn: string, args: Record<string, unknown>) => (supabase.rpc as any)
 export async function fetchCountNumbers(branchId: string, method: string, date?: string | null, time?: string | null): Promise<CountNumber[]> {
   const { data, error } = await rpc("vessel_count_numbers", { p_branch: branchId, p_method: method, p_date: date || null, p_time: time || null });
   if (error) throw error;
-  return ((data ?? []) as CountNumber[]).map((n) => ({ ...n, balance: Number(n.balance) }));
+  return normNumbers(data);
+}
+const normNumbers = (data: unknown) => ((data ?? []) as CountNumber[]).map((n) => ({ ...n, balance: Number(n.balance),
+  whole: n.whole == null ? null : Number(n.whole), others: (n.others ?? []).map((o) => ({ ...o, balance: Number(o.balance) })) }));
+
+/** 0356: the numbers of a count being edited — without what that count (and its children) did to them */
+export async function fetchCountNumbersEdit(countId: string, date?: string | null, time?: string | null): Promise<CountNumber[]> {
+  const { data, error } = await rpc("vessel_count_numbers_edit", { p_count: countId, p_date: date || null, p_time: time || null });
+  if (error) throw error;
+  return normNumbers(data);
+}
+
+/** 0355: «تعديل» of a count with numbers — the same window as creating it */
+export async function editVesselCountSplit(a: {
+  id: string; actual: number; lines: { id: string; target: number }[]; reason: string; note?: string; date?: string | null;
+  time?: string | null; treatment?: Treatment | null; employeeId?: string | null;
+}) {
+  const { data, error } = await rpc("edit_vessel_count_split", {
+    p_id: a.id, p_actual: a.actual, p_lines: a.lines, p_reason: a.reason.trim(), p_treatment: a.treatment || null,
+    p_employee: a.employeeId || null, p_note: a.note?.trim() || null, p_date: a.date || null, p_time: a.time || null,
+  });
+  if (error) throw error;
+  return data as { id: string; number: string; status: string; difference: number; voucher?: string; replaces?: string };
 }
 
 export async function submitVesselCountSplit(a: {
