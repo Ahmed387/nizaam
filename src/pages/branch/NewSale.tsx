@@ -1,3 +1,5 @@
+import { OptionHint } from "@/components/ui/OptionHint";
+import { HINTS } from "@/lib/optionHintTexts";
 import { CurrentBalance, useAccountNet } from "@/components/contact/CurrentBalance";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { canSeeCost } from "@/lib/costVisibility";
@@ -1786,7 +1788,7 @@ export default function NewSale() {
             </div>
           )}
 
-          <PaymentVessels title="الدفع (يدخل إلينا)" options={payOptions}
+          <PaymentVessels title="الدفع (يدخل إلينا)" hint={<OptionHint {...HINTS.salePayment} testId="hint-sale-payment" />} options={payOptions}
             rows={payments.map((p) => ({ method: p.payment_method, amount: Number(p.amount) || 0 }))} total={total}
             creditActive={creditMode || payments.length === 0} creditHint="المبلغ كله على حساب العميل — لازم تختار العميل"
             onPick={pickMethod} onCredit={pickCredit}

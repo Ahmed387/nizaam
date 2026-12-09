@@ -64,12 +64,12 @@ export function FieldLabel({ children, hint }: { children: ReactNode; hint?: str
 }
 
 /** A numbered block of the summary column: 1 الحساب · 2 الإجمالي · 3 الدفع · 4 الحفظ. */
-export function SumSection({ n, title, children, className }: { n: number; title: string; children: ReactNode; className?: string }) {
+export function SumSection({ n, title, children, className, hint }: { n: number; title: string; children: ReactNode; className?: string; hint?: ReactNode }) {
   return (
     <section className={cn("rounded-xl border border-border bg-card p-3", className)}>
       <div className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground whitespace-nowrap">
         <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-[11px] font-bold text-foreground">{n}</span>
-        {title}
+        {title}{hint}
       </div>
       {children}
     </section>
@@ -199,9 +199,11 @@ export type PayRowView = { method: string; amount: number };
  * (vessel · amount · ✕, its details under it), «+ إضافة وعاء آخر» and «المتبقي».
  */
 export function PaymentVessels({ title, options, rows, total, creditActive, creditLabel = "آجل", creditHint, onPick, onCredit,
-  onAmount, onRemove, onAddRow, details, rowNote, canCredit = true, maxRows }: {
+  onAmount, onRemove, onAddRow, details, rowNote, canCredit = true, maxRows, hint }: {
   title: string; options: VesselOption[]; rows: PayRowView[]; total: number; creditActive: boolean; creditLabel?: string;
   creditHint?: string; canCredit?: boolean; maxRows?: number;
+  /** the (i) beside the title (OptionHint) */
+  hint?: ReactNode;
   onPick: (method: string) => void; onCredit: () => void; onAmount: (idx: number, v: number) => void; onRemove: (idx: number) => void;
   onAddRow: () => void; details?: (idx: number) => ReactNode; rowNote?: (idx: number) => ReactNode;
 }) {
@@ -214,7 +216,7 @@ export function PaymentVessels({ title, options, rows, total, creditActive, cred
   const st = payStatus(total, paid);
   const moreOn = more.some((o) => used.has(o.value));
   return (
-    <SumSection n={3} title={title}>
+    <SumSection n={3} title={title} hint={hint}>
       <div className="flex flex-wrap gap-1 mb-2" data-testid="pay-chips">
         <button type="button" className={chip(used.has("cash"))} onClick={() => onPick("cash")}>نقدي (الدرج)</button>
         {canCredit && <button type="button" className={chip(creditActive && rows.length === 0)} onClick={onCredit} title={creditHint}>{creditLabel}</button>}

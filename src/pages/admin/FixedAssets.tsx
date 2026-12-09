@@ -1,3 +1,5 @@
+import { OptionHint } from "@/components/ui/OptionHint";
+import { HINTS } from "@/lib/optionHintTexts";
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
 import { feeQuestionCheck, recordTillFee, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
 import { FeeField } from "@/components/payments/FeeField";
@@ -311,7 +313,7 @@ export default function FixedAssets() {
                     <div><Label>قيمة الخردة (لو سيتم بيعه في الآخر)</Label><Input type="number" value={form.salvage_value} onChange={e => setForm({ ...form, salvage_value: e.target.value })} /></div>
                     <div><Label>العمر الإنتاجي (شهور) *</Label><Input type="number" value={form.useful_life_months} onChange={e => setForm({ ...form, useful_life_months: e.target.value })} /></div>
                     <div><Label>إهلاك الشهر</Label><div className="h-10 flex items-center font-mono">{fmt(monthly)}</div></div>
-                    <div className="col-span-2"><Label>هذا الأصل جه منين؟ *</Label>
+                    <div className="col-span-2"><Label className="inline-flex items-center gap-1">هذا الأصل جه منين؟ * <OptionHint {...HINTS.fixedAssetFunding} testId="hint-fixed-asset-funding" /></Label>
                       <Select value={form.funding} onValueChange={v => setForm({ ...form, funding: v as "opening" | "paid" })}>
                         <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
                         <SelectContent>

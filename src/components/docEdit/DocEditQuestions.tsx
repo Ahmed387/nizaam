@@ -1,3 +1,5 @@
+import { OptionHint } from "@/components/ui/OptionHint";
+import { HINTS } from "@/lib/optionHintTexts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -65,7 +67,7 @@ export function useDocEditQuestions() {
       <Dialog open={step === "returns"} onOpenChange={(o) => { if (!o) finish(null); }}>
         <DialogContent dir="rtl" className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-warning" /> هذا المستند عليه مرتجع</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-warning" /> هذا المستند عليه مرتجع <OptionHint {...HINTS.editWithReturns} testId="hint-edit-with-returns" /></DialogTitle>
             <DialogDescription>
               عليه {opts.returns?.numbers.join("، ")}. هل ستلغي المرتجع أم تبقيه؟
             </DialogDescription>

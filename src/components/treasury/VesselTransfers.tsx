@@ -1,3 +1,5 @@
+import { OptionHint } from "@/components/ui/OptionHint";
+import { HINTS } from "@/lib/optionHintTexts";
 import { vesselTransferInView } from "@/lib/treasuryView";
 import { SlipActions } from "@/components/treasury/SlipActions";
 import { cairoNowTime, moveTimeProblem } from "@/lib/movementTime";
@@ -124,7 +126,7 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
             </div>
             <div><Label>المبلغ</Label><Input type="number" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1.5" /></div>
             <div>
-              <Label>العمولة</Label>
+              <Label className="inline-flex items-center gap-1">العمولة <OptionHint {...HINTS.vesselTransferFee} testId="hint-vessel-transfer-fee" /></Label>
               <div className="mt-1.5 flex gap-2">
                 {([["none", "من غير عمولة"], ["fixed", "مبلغ ثابت"], ["percent", "نسبة %"]] as [FeeMode, string][]).map(([k, l]) => (
                   <button key={k} type="button" onClick={() => setFeeMode(k)}

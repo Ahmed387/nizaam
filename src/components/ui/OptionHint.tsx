@@ -25,7 +25,7 @@ export function OptionHint({ title, text, example, testId }: { title: string; te
       </PopoverTrigger>
       <PopoverContent dir="rtl" side="top" className="w-72 text-sm" onClick={stop} data-testid="option-hint-body">
         <div className="mb-1 font-bold">{title}</div>
-        <p className="leading-6 text-muted-foreground">{text}</p>
+        <p className="whitespace-pre-line leading-6 text-muted-foreground">{text}</p>
         {example && <p className="mt-2 rounded-md bg-muted/60 px-2 py-1.5 leading-6"><b>مثال:</b> {example}</p>}
       </PopoverContent>
     </Popover>

@@ -19,11 +19,14 @@ let loading: Promise<boolean> | null = null;
 const subs = new Set<(v: boolean) => void>();
 
 export async function fetchOptionHints(tenantId?: string | null): Promise<boolean> {
-  let q = supabase.from("settings").select("value").eq("key", OPTION_HINTS_KEY);
-  if (tenantId) q = q.eq("tenant_id", tenantId);
-  const { data, error } = await q.limit(1).maybeSingle();
-  if (error) return true;
-  return parseOptionHints((data as any)?.value);
+  // a missing / unreadable setting never hides the hints and never breaks the screen they sit on
+  try {
+    let q = supabase.from("settings").select("value").eq("key", OPTION_HINTS_KEY);
+    if (tenantId) q = q.eq("tenant_id", tenantId);
+    const { data, error } = await q.limit(1).maybeSingle();
+    if (error) return true;
+    return parseOptionHints((data as any)?.value);
+  } catch { return true; }
 }
 
 /** after the owner flips the switch: every (i) on the page follows at once */

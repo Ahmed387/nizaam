@@ -1,3 +1,5 @@
+import { OptionHint } from "@/components/ui/OptionHint";
+import { HINTS } from "@/lib/optionHintTexts";
 import { useEffect, useMemo, useState } from "react";
 import { Scale } from "lucide-react";
 import { toast } from "sonner";
@@ -100,7 +102,7 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dir="rtl" className="max-w-lg max-h-[90vh] overflow-y-auto" data-testid="swm-dialog">
         <DialogHeader>
-          <DialogTitle>تسوية رصيد {contactName} بدون أموال</DialogTitle>
+          <DialogTitle className="flex items-center gap-1">تسوية رصيد {contactName} بدون أموال <OptionHint {...HINTS.settleWithoutMoney} testId="hint-settle" /></DialogTitle>
           <DialogDescription>
             الرصيد يقل على «أرباح السنين التي فاتت». لا توجد أموال تدخل أو تخرج من أي خزينة، وربح 2026 ما يتم تغييره.
           </DialogDescription>

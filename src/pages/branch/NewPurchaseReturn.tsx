@@ -1,3 +1,5 @@
+import { OptionHint } from "@/components/ui/OptionHint";
+import { HINTS } from "@/lib/optionHintTexts";
 import { useAccountNet } from "@/components/contact/CurrentBalance";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { FeeField } from "@/components/payments/FeeField";
@@ -695,7 +697,7 @@ export default function NewPurchaseReturn() {
           </SumSection>
           <TotalBand tone="violet" label="إجمالي المرتجع" value={total} testId="pr-total" />
 
-          <PaymentVessels title="المورد هيرجّع (يدخل إلينا)" options={refundOptions} rows={rRows} total={total} maxRows={1}
+          <PaymentVessels title="المورد هيرجّع (يدخل إلينا)" hint={<OptionHint {...HINTS.purchaseReturnMoney} testId="hint-purchase-return-money" />} options={refundOptions} rows={rRows} total={total} maxRows={1}
             creditActive={refundMode === "balance"} creditLabel="على حساب المورد" canCredit={!!supplier}
             creditHint="المرتجع كله يقلّل اللي علينا للمورد"
             onPick={(m) => applyRefund(m, rRows[0]?.amount && refundMode === "mixed" ? rRows[0].amount : total)}

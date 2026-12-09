@@ -1,3 +1,5 @@
+import { OptionHint } from "@/components/ui/OptionHint";
+import { HINTS } from "@/lib/optionHintTexts";
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
 import { feeQuestionCheck, recordTillFee, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
 import { FeeField } from "@/components/payments/FeeField";
@@ -160,7 +162,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
           {!isIn && (
             <section>
-              <div className="text-sm font-semibold mb-2">هذا السحب من أي حساب؟</div>
+              <div className="text-sm font-semibold mb-2 flex items-center gap-1">هذا السحب من أي حساب؟ <OptionHint {...HINTS.partnerWithdrawal} testId="hint-partner-withdrawal" /></div>
               <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="السحب من ماذا">
                 {sources.map((o) => (
                   <button key={o.v} type="button" role="radio" aria-checked={source === o.v} data-testid={`pm-source-${o.v}`} onClick={() => setSource(o.v)}

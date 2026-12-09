@@ -1,3 +1,5 @@
+import { OptionHint } from "@/components/ui/OptionHint";
+import { HINTS } from "@/lib/optionHintTexts";
 import { validateTransferPayment } from "@/lib/paymentMethods";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
@@ -1137,7 +1139,7 @@ export default function NewShipment() {
           <TotalBand tone="red" label="الإجمالي" value={grandTotal} testId="ship-total" />
 
           {!isEdit ? (<>
-            <PaymentVessels title="الدفع (يخرج منا)" options={payOptions}
+            <PaymentVessels title="الدفع (يخرج منا)" hint={<OptionHint {...HINTS.purchasePayment} testId="hint-purchase-payment" />} options={payOptions}
               rows={plan.splits.map((x) => ({ method: x.method as string, amount: Number(x.amount) || 0 }))} total={grandTotal}
               creditActive={plan.splits.length === 0} creditLabel="آجل" creditHint="المبلغ كله على حسابنا عند المورد"
               onPick={pickPay} onCredit={payCredit} onAmount={(i, v) => paySplit(i, { amount: v, follow: false })}

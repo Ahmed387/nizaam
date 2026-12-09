@@ -1,3 +1,5 @@
+import { OptionHint } from "@/components/ui/OptionHint";
+import { HINTS } from "@/lib/optionHintTexts";
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { FeeField } from "@/components/payments/FeeField";
@@ -789,7 +791,7 @@ export default function NewSaleReturn() {
               <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => applyRefund(null, 0)}>نزّلها من حسابه</Button>
             </div>
           )}
-          <PaymentVessels title="طريقة الاسترداد (يخرج منا)" options={refundOptions} rows={rRows} total={total} maxRows={1}
+          <PaymentVessels title="طريقة الاسترداد (يخرج منا)" hint={<OptionHint {...HINTS.saleReturnMoney} testId="hint-sale-return-money" />} options={refundOptions} rows={rRows} total={total} maxRows={1}
             creditActive={refundMode === "balance"} creditLabel="خصم من رصيده" canCredit={!!customer}
             creditHint="المرتجع كله ينزل من حساب العميل"
             onPick={(m) => applyRefund(m, rRows[0]?.amount && refundMode === "mixed" ? rRows[0].amount : total)}

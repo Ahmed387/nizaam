@@ -1,3 +1,5 @@
+import { OptionHint } from "@/components/ui/OptionHint";
+import { HINTS } from "@/lib/optionHintTexts";
 import { vesselAccountError } from "@/lib/vesselAccounts";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { useEffect, useMemo, useState } from "react";
@@ -146,6 +148,7 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
           <DialogTitle className="flex items-center gap-2">
             <ArrowLeftRight className="w-5 h-5" />
             {target === "cash" ? "تحويل لنقدي" : "تحويل لآجل"} — {single ? (rows?.[0]?.number ?? docWord) : `${ids.length} ${docWord}`}
+            <OptionHint {...HINTS.convertClass} testId="hint-convert-class" />
           </DialogTitle>
           <DialogDescription>
             {target === "cash"

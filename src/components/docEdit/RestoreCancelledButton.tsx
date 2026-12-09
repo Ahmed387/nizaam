@@ -1,3 +1,5 @@
+import { OptionHint } from "@/components/ui/OptionHint";
+import { HINTS } from "@/lib/optionHintTexts";
 import { useState } from "react";
 import { canEditDoc, type DocEditEntity } from "@/lib/docEditAccess";
 import { Button } from "@/components/ui/button";
@@ -86,7 +88,7 @@ export function RestoreCancelledButton({ kind, doc, onDone }: {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent dir="rtl" className="max-w-md">
           <DialogHeader>
-            <DialogTitle>تعيد {label} كما كان؟</DialogTitle>
+            <DialogTitle className="flex items-center gap-1">تعيد {label} كما كان؟ <OptionHint {...HINTS.restoreCancelled} testId="hint-restore" /></DialogTitle>
             <DialogDescription>{KIND_NOTE[kind]}</DialogDescription>
           </DialogHeader>
           {needsAnswer && (

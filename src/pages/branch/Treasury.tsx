@@ -1,3 +1,5 @@
+import { OptionHint } from "@/components/ui/OptionHint";
+import { HINTS } from "@/lib/optionHintTexts";
 import { ActionsMenu } from "@/components/table/ActionsMenu";
 import { disabledVesselKeys, notInList, totalWithoutDisabled } from "@/lib/disabledVessels";
 import { PermGate } from "@/components/ProtectedRoute";
@@ -1190,7 +1192,7 @@ export default function Treasury() {
 
       <Dialog open={!!receiveRow} onOpenChange={(v) => !v && setReceiveRow(null)}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>استلام تحويل {receiveRow && formatEGP(receiveRow.amount)}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="flex items-center gap-1">استلام تحويل {receiveRow && formatEGP(receiveRow.amount)} <OptionHint {...HINTS.receiveTransfer} testId="hint-receive-transfer" /></DialogTitle></DialogHeader>
           <div className="space-y-3 text-sm">
             <p className="text-muted-foreground leading-6">اكتب ما وصلك فعلاً. لو أقل، الفرق يعود لخزينة الفرع المرسل في نفس يوم التحويل.</p>
             <div><Label>المبلغ الذي وصل</Label><Input type="number" min={0} step="0.01" value={receiveAmount} onChange={(e) => setReceiveAmount(e.target.value)} className="mt-1.5" /></div>

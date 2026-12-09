@@ -225,6 +225,16 @@ const tableText = async (page) => (await page.locator("table tbody").allInnerTex
   check("old ?tab=reversals opens «حركات الخزينة» in «الملغاة»", (await page.getByTestId("treasury-view-cancelled").getAttribute("aria-selected")) === "true"
     && (await tableText(page)).includes("PV-2"));
 
+  // the (i) on «العمولة» of «تحويل بين الأوعية» (owner 2026-12-09 «ضيفها في كله»)
+  await page.goto(`${BASE}/branch/${B1}/treasury`); await settle(page);
+  if (!(await page.getByRole("button", { name: /تحويل بين الأوعية/ }).first().isVisible().catch(() => false))) { await page.getByRole("button", { name: /إجراءات/ }).first().click().catch(() => {}); await page.waitForTimeout(300); }
+  await page.getByText("تحويل بين الأوعية", { exact: false }).last().click().catch(() => {}); await page.waitForTimeout(600);
+  const fh = page.getByTestId("hint-vessel-transfer-fee");
+  check("vessel transfer: (i) beside «العمولة»", await fh.isVisible().catch(() => false));
+  await fh.click().catch(() => {}); await page.waitForTimeout(300);
+  const fb = await txt(page.getByTestId("option-hint-body"));
+  check("…shows what it does + an example (10,000 / 1%)", fb.includes("مثال") && fb.includes("10,000") && fb.includes("عمولات تحويل"), fb.replace(/\n/g, " | ").slice(0, 200));
+
   const errs = db.calls.filter((c) => c.pageerror);
   check("no page errors", errs.length === 0, errs.map((e) => e.pageerror).join(" | ").slice(0, 400));
   console.log(results.join("\n"));

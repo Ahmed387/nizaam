@@ -1,3 +1,5 @@
+import { OptionHint } from "@/components/ui/OptionHint";
+import { HINTS } from "@/lib/optionHintTexts";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Loader2, Save, Copy, BookmarkPlus, RotateCcw, AlertTriangle, Search, KeyRound, Check, Undo2, Building2, Eye, UserPlus, Trash2 } from "lucide-react";
@@ -486,6 +488,7 @@ export function EmployeesPermissions() {
                                     {LEVEL_LABEL[lv]}
                                   </button>
                                 ))}
+                                <OptionHint {...HINTS.branchLevel} testId="hint-branch-level" />
                               </div>
                             )}
                             {on && link.level === "partial" && (

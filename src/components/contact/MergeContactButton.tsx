@@ -1,3 +1,5 @@
+import { OptionHint } from "@/components/ui/OptionHint";
+import { HINTS } from "@/lib/optionHintTexts";
 import { useEffect, useState } from "react";
 import { ArrowLeftRight, GitMerge } from "lucide-react";
 import { toast } from "sonner";
@@ -141,7 +143,7 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl">
           <DialogHeader>
-            <DialogTitle>دمج حسابين</DialogTitle>
+            <DialogTitle className="flex items-center gap-1">دمج حسابين <OptionHint {...HINTS.mergeContacts} testId="hint-merge" /></DialogTitle>
             <DialogDescription>
               كل مستندات الحساب الذي سيتم إزالته يتم نقله للحساب الباقي، والحساب القديم يتم أرشفته (لا يتم حذفه). لا توجد أموال ولا خزينة ولا بضاعة يتم تحريكه.
             </DialogDescription>
