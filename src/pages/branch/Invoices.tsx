@@ -1,3 +1,4 @@
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { ContactLookup } from "@/components/ContactLookup";
 import { useDocUsers, docUserOptions } from "@/lib/docUsers";
 import { canEditDoc } from "@/lib/docEditAccess";
@@ -1503,6 +1504,7 @@ export default function Invoices() {
               لو هذا السند سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها سيتم إلغاؤه معه</b> والفاتورة تعود مفتوحة بهذا المبلغ. ولو سند رد أموال فاتورة ملغاة، الأموال تعود تحت حساب العميل.
             </div>
             <Label>سبب الإلغاء *</Label>
+            <CancelReasonChips value={cancelVoucherReason} onChange={setCancelVoucherReason} />
             <Textarea value={cancelVoucherReason} onChange={(e) => setCancelVoucherReason(e.target.value)} rows={3} />
           </div>
           <DialogFooter>

@@ -1,3 +1,4 @@
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
 import { useEffect, useState } from "react";
 import { feeQuestionCheck, recordTillFee, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
@@ -118,6 +119,7 @@ export function CancelPurchaseDialog({ open, onOpenChange, shipment, onDone }: P
               <div>• الباقي عليها يتم خصمه من رصيد المورد الافتتاحي (في حدود هذا الرصيد)، وما دُفع عليها قبل 2026 يصبح رصيدًا مقدمًا لنا لديه.</div>
             </div>
           )}
+          <CancelReasonChips value={reason} onChange={setReason} />
           <Textarea placeholder="سبب الإلغاء * (مطلوب)" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} />
           {needsChoice ? (
             <CancelMoneyChoice

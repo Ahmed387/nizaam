@@ -1,3 +1,4 @@
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,7 +106,7 @@ export function CancelMoneyTransferDialog({ row, onClose, onDone }: { row: any |
               ? "التحويل ما زال بانتظار موافقة المالك — سيُزال من لديه ولم تُحرَّك أي أموال."
               : `الـ ${formatEGP(Number(row.amount))}${Number(row.fee_amount) > 0 ? ` والعمولة ${formatEGP(Number(row.fee_amount))}` : ""} يعودون لخزنتك في يوم التحويل نفسه، والفرع الآخر يتم إبلاغه.`}
           </p>
-          <div><Label>سبب الإلغاء *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
+          <div className="space-y-1.5"><Label>سبب الإلغاء *</Label><CancelReasonChips value={reason} onChange={setReason} /><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>رجوع</Button>

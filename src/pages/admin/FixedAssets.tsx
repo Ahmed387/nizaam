@@ -1,3 +1,4 @@
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { HINTS } from "@/lib/optionHintTexts";
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
@@ -428,7 +429,7 @@ export default function FixedAssets() {
                 <ul className="list-disc pr-5 space-y-1">
                   {cancelEffect(cancelOpen, accum[cancelOpen.id] || 0, methodLabel).map((l, i) => <li key={i}>{l}</li>)}
                 </ul>
-                <div><Label>سبب الإلغاء *</Label><Input value={actionReason} onChange={e => setActionReason(e.target.value)} placeholder="مثلاً: تم تسجيل بالغلط" /></div>
+                <div className="space-y-1.5"><Label>سبب الإلغاء *</Label><CancelReasonChips value={actionReason} onChange={setActionReason} /><Input value={actionReason} onChange={e => setActionReason(e.target.value)} placeholder="مثلاً: تم تسجيل بالغلط" /></div>
               </div>
             )}
             <DialogFooter>

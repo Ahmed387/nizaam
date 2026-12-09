@@ -1,3 +1,4 @@
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -75,6 +76,7 @@ export function SettlementList({ list, branchName, onChanged }: {
                 : "يعود الرصيد كما كان، ويُسجَّل الإلغاء في يوم التسوية نفسه. ولا تتحرك الخزن الحقيقية."}
             </DialogDescription>
           </DialogHeader>
+          <CancelReasonChips value={reason} onChange={setReason} />
           <Textarea rows={2} placeholder="سبب الإلغاء" data-testid="settle-cancel-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
           <DialogFooter className="gap-2 sm:justify-start">
             <Button variant="destructive" onClick={doCancel} disabled={busy} data-testid="settle-cancel-go">الغيها</Button>

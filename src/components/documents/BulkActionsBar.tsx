@@ -1,3 +1,4 @@
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useSelectionTools } from "@/components/table/selectionTools";
 import { PermTable } from "@/components/PermTable";
@@ -303,6 +304,7 @@ function BulkCancelDialog({ kind, rows, canCancelRow, onClose, onFinished }: {
         {skipped > 0 && <div className="rounded-md bg-warning/10 p-2 text-xs text-warning">{skipped} لن تُلغى (ملغاة بالفعل أو غير مسموح لك تلغيهم).</div>}
         <div className="space-y-1.5">
           <Label>سبب الإلغاء (لكل المحدد)</Label>
+          <CancelReasonChips value={reason} onChange={setReason} />
           <Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
         </div>
         <DialogFooter className="gap-2">

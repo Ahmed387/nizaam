@@ -1,3 +1,4 @@
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -89,7 +90,7 @@ export function CancelStockTransferDialog({ target, onClose, onDone }: {
         <DialogHeader><DialogTitle className="text-destructive">إلغاء {target.label}</DialogTitle></DialogHeader>
         <div className="space-y-3 text-sm">
           <p>الكمية تعود لمخزنك في يوم التحويل نفسه، والفرع الآخر يتم إبلاغه.</p>
-          <div><Label>سبب الإلغاء *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
+          <div className="space-y-1.5"><Label>سبب الإلغاء *</Label><CancelReasonChips value={reason} onChange={setReason} /><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>رجوع</Button>

@@ -1,3 +1,4 @@
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -167,6 +168,7 @@ export function useVoucherActions(onDone: () => void) {
               </section>
             )}
             <Label>سبب الإلغاء *</Label>
+            <CancelReasonChips value={cancelReason} onChange={setCancelReason} />
             <Textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} />
             {cancelTarget?.source === "system" && cancelTarget.source_type !== "treasury" && (
               <p className="text-sm text-warning">السند مرتبط بـ {cancelTarget.source_type}. لإلغائه يجب إلغاء المصدر أولاً.</p>

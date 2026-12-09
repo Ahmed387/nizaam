@@ -1,3 +1,4 @@
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useEffect, useState } from "react";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { supabase } from "@/integrations/supabase/client";
@@ -236,7 +237,7 @@ export function CancelSalaryDialog({ salary, onClose, onDone }: { salary: any; o
             سيعود {formatEGP(n(salary.net_salary))} للخزينة بسند عكسي{n(salary.advance_deduct) > 0 ? `، و${formatEGP(n(salary.advance_deduct))} قسط السلف سيعود على الموظف` : ""}.
             الصرف القديم يبقى في السجل «ملغي» — وبعدها يمكنك أن تصرف الشهر مرة أخرى صح.
           </p>
-          <div><Label>سبب الإلغاء *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
+          <div className="space-y-1.5"><Label>سبب الإلغاء *</Label><CancelReasonChips value={reason} onChange={setReason} /><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>رجوع</Button>
@@ -270,7 +271,7 @@ export function CancelAdvanceDialog({ advance, onClose, onDone }: { advance: any
             سيعود {formatEGP(n(advance.amount))} للخزينة بحركة عكسية في نفس يوم الصرف، وسند الصرف سيصبح «ملغي».
             السلفة تبقى في السجل «ملغية». لو المبلغ خطأ: الغي واعمل سلفة جديدة.
           </p>
-          <div><Label>سبب الإلغاء *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
+          <div className="space-y-1.5"><Label>سبب الإلغاء *</Label><CancelReasonChips value={reason} onChange={setReason} /><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>رجوع</Button>

@@ -1,3 +1,4 @@
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { HINTS } from "@/lib/optionHintTexts";
 import { vesselTransferInView } from "@/lib/treasuryView";
@@ -254,7 +255,7 @@ export function VesselTransfersTable({ branchId, canCancel, onPeriod, filterSlot
             سيعود {formatEGP(cancelRow.amount)} من {lb(cancelRow.to_method)} إلى {lb(cancelRow.from_method)}
             {Number(cancelRow.fee_amount) > 0 ? ` والعمولة ${formatEGP(cancelRow.fee_amount)}` : ""} في يوم التحويل نفسه.
           </p>}
-          <div><Label>سبب الإلغاء *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
+          <div className="space-y-1.5"><Label>سبب الإلغاء *</Label><CancelReasonChips value={reason} onChange={setReason} /><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCancelRow(null)}>رجوع</Button>
             <Button variant="destructive" onClick={doCancel}>إلغاء التحويل</Button>

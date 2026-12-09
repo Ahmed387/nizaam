@@ -1,3 +1,4 @@
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
 import { useEffect, useMemo, useState } from "react";
 import { feeQuestionCheck, recordTillFee, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
@@ -141,6 +142,7 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
             </div>
           )}
 
+          <CancelReasonChips value={reason} onChange={setReason} />
           <Textarea placeholder="سبب الإلغاء * (مطلوب)" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} />
 
           {!needsChoice ? (

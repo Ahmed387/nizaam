@@ -1,3 +1,4 @@
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Download, ExternalLink, Pencil, Printer, Trash2, X } from "lucide-react";
@@ -191,6 +192,7 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
         <DialogContent dir="rtl">
           <DialogHeader><DialogTitle>إلغاء {cancelRows?.length === 1 ? (cancelRows[0].reference ?? cancelRows[0].line_type) : `${cancelRows?.length ?? 0} مستند`}</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">لا شيء يتم حذفه: يتم تسجيل عكس الحركة في الخزينة والدفاتر، والرصيد يتم تعديله، والمستند يبقى ظاهر «ملغي».</p>
+          <CancelReasonChips value={reason} onChange={setReason} />
           <Textarea placeholder="سبب الإلغاء (5 حروف على الأقل)" value={reason} onChange={(e) => setReason(e.target.value)} />
           <DialogFooter>
             <Button variant="outline" disabled={busy} onClick={() => setCancelRows(null)}>رجوع</Button>

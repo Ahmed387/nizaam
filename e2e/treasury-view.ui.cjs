@@ -235,6 +235,16 @@ const tableText = async (page) => (await page.locator("table tbody").allInnerTex
   const fb = await txt(page.getByTestId("option-hint-body"));
   check("…shows what it does + an example (10,000 / 1%)", fb.includes("مثال") && fb.includes("10,000") && fb.includes("عمولات تحويل"), fb.replace(/\n/g, " | ").slice(0, 200));
 
+  // «سبب الإلغاء» with common reasons (owner 2026-12-09)
+  await page.goto(`${BASE}/branch/${B1}/treasury`); await settle(page);
+  await page.locator('button[title="إلغاء السند"]').first().evaluate((b) => b.click()).catch(() => {}); await page.waitForTimeout(500);
+  const chips = page.getByTestId("cancel-reason-chips");
+  check("cancel voucher: common reasons above «سبب الإلغاء»", await chips.isVisible().catch(() => false),
+    `buttons=${await page.locator('button[title="إلغاء السند"]').count()} dialog=${(await txt(page.locator('[role="dialog"]'))).slice(0, 120)}`);
+  await chips.getByText("تسجيل مكرر").click().catch(() => {}); await page.waitForTimeout(200);
+  const filled = await page.locator('[role="dialog"] textarea').first().inputValue().catch(() => "");
+  check("…a click fills the reason", filled === "تسجيل مكرر", filled);
+
   const errs = db.calls.filter((c) => c.pageerror);
   check("no page errors", errs.length === 0, errs.map((e) => e.pageerror).join(" | ").slice(0, 400));
   console.log(results.join("\n"));

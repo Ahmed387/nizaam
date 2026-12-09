@@ -1,3 +1,4 @@
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useEffect, useState } from "react";
 import { CLOSE_TITLE, CLOSE_MESSAGE, CLOSE_GO, CLOSE_STAY } from "@/lib/dialogCloseGuard";
 import { confirmAlert } from "@/components/ConfirmDialog";
@@ -143,6 +144,7 @@ export function CancelReturnDialog({ target, onClose, onDone }: { target: Cancel
             </div>
             <div className="px-5 pb-4">
               <label className="text-xs font-bold text-muted-foreground">سبب الإلغاء (إجباري)</label>
+              <CancelReasonChips value={reason} onChange={setReason} />
               <textarea
                 autoFocus
                 value={reason}

@@ -1,5 +1,6 @@
 // «حوالة بين حسابين» (migration 0333, owner 2026-12-05): «عميل لنا عنده فلوس حول لمورد له عندنا فلوس ومفيش حاجة اتاثرت من
 // الاوعية ولا ليمت ولا اي حاجة غير الدفاتر» — every customer / supplier of the company is searchable, both directions.
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -202,6 +203,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
                       {r.status === "active" ? <Button size="sm" variant="ghost" className="h-6 px-2 text-destructive" onClick={() => { setCancelId(cancelId === r.id ? null : r.id); setWhy(""); }}>إلغاء</Button> : <span>ملغاة</span>}</span>
                     {cancelId === r.id && (
                       <div className="flex w-full items-center gap-2">
+                        <CancelReasonChips value={why} onChange={setWhy} />
                         <Input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="سبب الإلغاء" className="h-7 text-xs" data-testid="ct-cancel-why" />
                         <Button size="sm" variant="destructive" className="h-7" onClick={() => cancel(r)} data-testid="ct-cancel-confirm">تأكيد الإلغاء</Button>
                       </div>

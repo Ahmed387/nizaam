@@ -1,3 +1,4 @@
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useEffect, useState } from "react";
 import { PermTable } from "@/components/PermTable";
 import { supabase } from "@/integrations/supabase/client";
@@ -254,6 +255,7 @@ export function PaymentPlansPanel({ entityType, entityId, direction }: Props) {
           </AlertDialogHeader>
           <div className="space-y-2">
             <label className="text-sm font-semibold">سبب الإلغاء (مطلوب)</label>
+            <CancelReasonChips value={voidReason} onChange={setVoidReason} />
             <Textarea
               value={voidReason}
               onChange={(e) => setVoidReason(e.target.value)}
