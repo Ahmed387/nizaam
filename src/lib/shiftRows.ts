@@ -8,6 +8,8 @@ export interface ShiftRowLike {
   variance: number | null;
   reported_opening_cash?: number | null;
   expected_opening_cash?: number | null;
+  /** server state of the opening difference; 'none' = no difference (rows before 2026-12-03 have no expected amount) */
+  opening_diff_state?: string | null;
 }
 export interface LiveFigures { cash_sales: number; cash_movement: number | null; expected_cash: number }
 
@@ -25,8 +27,9 @@ export function fullDateTime(iso: string | null | undefined): string {
 }
 
 /** What the cashier counted at the opening minus what the system expected; null when nothing was counted. */
-export function openingDiff(r: Pick<ShiftRowLike, "reported_opening_cash" | "expected_opening_cash" | "opening_cash">): number | null {
+export function openingDiff(r: Pick<ShiftRowLike, "reported_opening_cash" | "expected_opening_cash" | "opening_cash" | "opening_diff_state">): number | null {
   if (r.reported_opening_cash == null) return null;
+  if (r.opening_diff_state === "none") return 0;
   return Math.round((Number(r.reported_opening_cash) - Number(r.expected_opening_cash ?? 0)) * 100) / 100;
 }
 

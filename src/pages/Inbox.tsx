@@ -15,6 +15,7 @@ import { BranchRequestsSection, MoneyInSection, OutboxSection, ShiftDiffsSection
 import { EtaAskSection } from "@/components/inbox/EtaAskSection";
 import { BranchRequestButton } from "@/components/branchRequests/BranchRequestDialog";
 import { Inbox as InboxIcon, Send } from "lucide-react";
+import { ClosedRequests } from "@/components/inbox/ClosedRequests";
 
 /**
  * «صندوق الوارد» (owner «نفذ» 2026-12-04): «الوارد» = everything waiting for HIS decision, grouped by kind (only the kinds
@@ -23,7 +24,7 @@ import { Inbox as InboxIcon, Send } from "lucide-react";
  */
 export default function Inbox() {
   const { id: branchId } = useParams<{ id: string }>();
-  const { can, isAdmin } = useAuth();
+  const { can, isAdmin, isOwner } = useAuth();
   const [params, setParams] = useSearchParams();
   const { who, visible, counts, names, reload } = useInbox(branchId ?? null);
   const Layout: any = branchId ? BranchLayout : AdminLayout;
@@ -35,11 +36,26 @@ export default function Inbox() {
   const go = (next: Record<string, string>) => setParams({ ...Object.fromEntries(params), ...next }, { replace: true });
   // discounts: the company-wide screen for whoever decides them for the company, else his branch's screen
   const companyDiscounts = can("admin_approvals_discounts.view") && (isAdmin || !branchId);
+  // 0345: «الطلبات النشطة / الطلبات الملغاة» (owner / admin) — rejected, cancelled or expired requests leave the active list
+  const showClosed = (isOwner || isAdmin) && params.get("view") === "cancelled";
 
   return (
     <Layout>
       <PageHeader title="صندوق الوارد" subtitle="كل ما ينتظر قرارك في مكان واحد، وما أرسلته ولم يُرد عليه بعد"
         actions={branchId ? <div className="flex flex-wrap gap-2"><BranchRequestButton kind="goods" branchId={branchId} /><BranchRequestButton kind="money" branchId={branchId} /></div> : undefined} />
+      {(isOwner || isAdmin) && (
+        <div className="mb-4 flex gap-2" role="tablist" aria-label="عرض الطلبات">
+          <button type="button" role="tab" aria-selected={!showClosed} onClick={() => go({ view: "active" })} data-testid="requests-active"
+            className={`rounded-full border-2 px-5 py-2 text-sm font-bold ${!showClosed ? "border-primary bg-primary text-primary-foreground" : "border-primary/40"}`}>
+            الطلبات النشطة
+          </button>
+          <button type="button" role="tab" aria-selected={showClosed} onClick={() => go({ view: "cancelled" })} data-testid="requests-cancelled"
+            className={`rounded-full border-2 px-5 py-2 text-sm font-bold ${showClosed ? "border-destructive bg-destructive text-destructive-foreground" : "border-destructive/40"}`}>
+            الطلبات الملغاة
+          </button>
+        </div>
+      )}
+      {showClosed ? <ClosedRequests branchName={branchId ? names[branchId] ?? null : null} /> : (
       <Tabs value={box} onValueChange={(v) => go({ box: v })}>
         <TabsList>
           <TabsTrigger value="in" className="gap-1"><InboxIcon className="h-4 w-4" /> الوارد
@@ -82,6 +98,7 @@ export default function Inbox() {
           <OutboxSection branchId={branchId ?? null} branches={names} />
         </TabsContent>
       </Tabs>
+      )}
     </Layout>
   );
 }

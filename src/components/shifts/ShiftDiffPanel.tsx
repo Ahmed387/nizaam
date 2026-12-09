@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertTriangle, CheckCircle2, Loader2, FileText } from "lucide-react";
+import { CancelDiffButton } from "@/components/shifts/CancelDiffButton";
 import { toast } from "sonner";
 import { formatEGP, formatDateTime } from "@/lib/format";
 import { fetchShiftDiff, linkShiftFix, settleShiftDiff, reasonLabel, settleChoices, settleText, diffWord, hasDiff,
@@ -49,6 +50,7 @@ export function ShiftDiffPanel({ shiftId, owner = false, onChange }: { shiftId: 
               {d.state === "open" && <>فرق عهدة مفتوح: {diffWord(d.remaining)} <span className="tabular-nums">{formatEGP(Math.abs(d.remaining))}</span></>}
               {d.state === "fixed" && "تم تصحيح الفرق بالمستندات — العهدة مطابقة"}
               {d.state === "settled" && "تم البت في الفرق: " + settleText(d.settlement)}
+              {d.state === "cancelled" && "أُلغي الفرق بقرار المالك — بلا أي حركة أموال"}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
               <div><div className="text-muted-foreground">المتوقع في الدرج</div><div className="font-semibold tabular-nums">{formatEGP(d.expected)}</div></div>
@@ -58,7 +60,12 @@ export function ShiftDiffPanel({ shiftId, owner = false, onChange }: { shiftId: 
             </div>
             <div className="text-xs text-muted-foreground">السبب كما قال أمين الصندوق: {reasonLabel(d.reason)}{d.reason_note ? ` — ${d.reason_note}` : ""}</div>
           </div>
-          {owner && d.state === "open" && <Button size="sm" onClick={() => setSettleOpen(true)}>قرار المالك</Button>}
+          {owner && d.state === "open" && (
+            <div className="flex flex-col gap-1.5">
+              <Button size="sm" onClick={() => setSettleOpen(true)}>قرار المالك</Button>
+              <CancelDiffButton shiftId={shiftId} moment="opening" onDone={() => { load(); onChange?.(); }} />
+            </div>
+          )}
         </div>
       </div>
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, Scale } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { CancelDiffButton } from "@/components/shifts/CancelDiffButton";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { FormShell, ShellField, EffectBox, EffectLine } from "@/components/forms/FormShell";
@@ -28,6 +29,7 @@ export function ShiftClosingDiffPanel({ shiftId, owner = false, onChange }: { sh
         <div className="flex-1 text-sm space-y-1">
           <div className="font-bold">
             {waiting ? <>{word} عند قفل الوردية: <span className="tabular-nums">{formatEGP(Math.abs(d.variance))}</span> — مستني قرار المالك</>
+              : d.state === "cancelled" ? <>أُلغي فرق القفل بقرار المالك — بلا أي حركة أموال</>
               : <>تم البت في فرق القفل: {closingSettleText(d.settlement)}</>}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -39,7 +41,12 @@ export function ShiftClosingDiffPanel({ shiftId, owner = false, onChange }: { sh
           {d.taken_over_by && <div className="text-xs text-muted-foreground">عدّ الدرج {d.taken_over_by} عند استلام الوردية.</div>}
           {!waiting ? null : <div className="text-xs text-muted-foreground">لا يظهر في ملف الموظف إلا إذا سجّله المالك عليه.</div>}
         </div>
-        {owner && waiting && <Button size="sm" onClick={() => setOpen(true)} data-testid="closing-decide">قرار المالك</Button>}
+        {owner && waiting && (
+          <div className="flex flex-col gap-1.5">
+            <Button size="sm" onClick={() => setOpen(true)} data-testid="closing-decide">قرار المالك</Button>
+            <CancelDiffButton shiftId={d.id} moment="closing" onDone={() => { load(); onChange?.(); }} />
+          </div>
+        )}
       </div>
       {owner && <ClosingSettleDialog open={open} onOpenChange={setOpen} d={d} onDone={(n) => { setD(n); onChange?.(); }} />}
     </div>

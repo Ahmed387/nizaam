@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { fetchShiftExpectedCash } from "@/lib/shiftClosingDiff";
+import { blindResultText, blindStep, fetchShiftCountView, shiftCountCheck } from "@/lib/shiftBlind";
 import { getOpenShift, closeShift, shiftCashSales, shiftPaymentBreakdown, fetchShiftHandovers, fetchHandoverManagers, recordMidShiftHandover, CashierShift, ShiftPaymentLine, ShiftHandover, HandoverManager } from "@/lib/shifts";
 import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
 import { formatEGP } from "@/lib/format";
@@ -40,6 +41,10 @@ export default function ShiftClose() {
   const [breakdown, setBreakdown] = useState<ShiftPaymentLine[]>([]);
   const [handovers, setHandovers] = useState<ShiftHandover[]>([]);
   const [closingCash, setClosingCash] = useState<number>(0);
+  // 0345 «إخفاء المتوقع عن الكاشير»: blind = the box starts empty, no expected / difference on screen
+  const [blind, setBlind] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [prevMismatch, setPrevMismatch] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
   const [autoCheckout, setAutoCheckout] = useState(true);
   // «هل تريد مغادرة الصفحة؟» (owner 2026-12-05): only once something was typed over what the screen filled in
@@ -107,12 +112,14 @@ export default function ShiftClose() {
           return;
         }
         setShift(s);
-        const [sales, lines, hos, exp] = await Promise.all([
+        const [sales, lines, hos, exp, view] = await Promise.all([
           shiftCashSales(s.id),
           shiftPaymentBreakdown(s.id),
           fetchShiftHandovers(s.id).catch(() => []),
           fetchShiftExpectedCash(s.id).catch(() => null),
+          otherShiftId ? Promise.resolve({ blind: false }) : fetchShiftCountView(branchId).catch(() => ({ blind: false })),
         ]);
+        setBlind(view.blind);
         setCashSales(sales);
         setBreakdown(lines);
         setHandovers(hos);
@@ -134,13 +141,23 @@ export default function ShiftClose() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!shift) return;
+    if (blind && !typed.trim()) return toast.error("اكتب المبلغ الذي عددته في الدرج");
     setBusy(true);
     try {
-      const closed = await closeShift(shift.id, Number(closingCash) || 0, notes || undefined, autoCheckout);
+      if (blind) {
+        const n = Number(typed);
+        const d = blindStep(n, await shiftCountCheck("close", branchId, shift.id, n), prevMismatch);
+        if (d.go === false) { setPrevMismatch(d.first); toast.warning(d.message, { duration: 6000 }); return; }
+      }
+      const amount = blind ? Number(typed) : Number(closingCash) || 0;
+      const closed = await closeShift(shift.id, amount, notes || undefined, autoCheckout);
       markClean();
       if (!otherShiftId && user) rememberOpen(user.id, branchId, false);   // «الوردية قبل أي حاجة»: the next page asks again
       const v = Number(closed.variance ?? 0);
-      if (Math.abs(v) < 0.01) toast.success("تم إغلاق الوردية — الصندوق مطابق");
+      const blindLine = blind ? blindResultText((closed as any).expected_cash, amount) : null;
+      if (blindLine) toast.warning(`تم إغلاق الوردية. ${blindLine}`, { duration: 9000 });
+      else if (blind) toast.success("تم إغلاق الوردية — الصندوق مطابق");
+      else if (Math.abs(v) < 0.01) toast.success("تم إغلاق الوردية — الصندوق مطابق");
       else if (v > 0) toast.warning(`تم إغلاق الوردية — زيادة ${formatEGP(v)} — وصلت للمالك وتنتظر قراره`);
       else toast.warning(`تم إغلاق الوردية — عجز ${formatEGP(Math.abs(v))} — وصل للمالك وينتظر قراره`);
       nav(otherShiftId ? "/admin/shifts" : `/branch/${branchId}/dashboard`, { replace: true });
@@ -165,7 +182,7 @@ export default function ShiftClose() {
           <div><div className="text-muted-foreground">فُتحت في</div><div className="font-semibold">{new Date(shift.opened_at).toLocaleString("ar-EG")}</div></div>
           <div><div className="text-muted-foreground">الرصيد الافتتاحي</div><div className="font-semibold">{formatEGP(shift.opening_cash)}</div></div>
           <div><div className="text-muted-foreground">المبيعات النقدية خلال الوردية</div><div className="font-semibold">{formatEGP(cashSales)}</div></div>
-          <div><div className="text-muted-foreground">المتوقع في الصندوق</div><div className="font-bold text-primary text-lg">{formatEGP(expected)}</div></div>
+          {!blind && <div><div className="text-muted-foreground">المتوقع في الصندوق</div><div className="font-bold text-primary text-lg">{formatEGP(expected)}</div></div>}
         </div>
 
         <div className="rounded-lg border border-border p-3">
@@ -241,14 +258,20 @@ export default function ShiftClose() {
           <div>
             <Label>الرصيد الفعلي في الصندوق (جنيه)</Label>
             <Input
-              type="number" min={0} step="0.01" required
-              value={closingCash}
-              onChange={(e) => setClosingCash(Number(e.target.value))}
+              type="number" min={0} step="0.01" required data-testid="close-counted"
+              value={blind ? typed : closingCash}
+              onChange={(e) => (blind ? setTyped(e.target.value) : setClosingCash(Number(e.target.value)))}
               className="mt-1.5 text-lg"
               autoFocus
             />
           </div>
 
+          {blind ? (
+            <div className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground" data-testid="close-blind-note">
+              عدّ الدرج واكتب المبلغ الموجود فعلاً. إذا اختلف عن المسجّل سيُطلب منك العدّ مرة أخرى.
+              {prevMismatch !== null && <div className="mt-1 font-bold text-destructive">المبلغ غير مطابق — عدّ الدرج مرة أخرى. إذا تأكدت اكتب نفس الرقم واضغط الزر.</div>}
+            </div>
+          ) : (<>
           <div className={`p-3 rounded-lg border font-semibold flex items-center gap-2 ${
             Math.abs(variance) < 0.01 ? "bg-success/10 border-success text-success"
               : variance > 0 ? "bg-warning/10 border-warning text-warning-foreground"
@@ -265,6 +288,7 @@ export default function ShiftClose() {
               الفرق يصل للمالك وينتظر قراره (على أمين الصندوق أو على الشركة) — لا يُسجَّل في ملف الموظف إلا بقرار المالك.
             </div>
           )}
+          </>)}
 
           <div>
             <Label>ملاحظات (اختياري)</Label>

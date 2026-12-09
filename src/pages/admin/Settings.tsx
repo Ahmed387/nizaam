@@ -39,6 +39,7 @@ import { CompanyDevices } from "@/components/settings/CompanyDevices";
 
 import { BranchSchedulesTab } from "@/components/BranchSchedulesTab";
 import { ShiftSchedulesTab } from "@/components/ShiftSchedulesTab";
+import { RequestExpirySettings } from "@/components/settings/RequestExpirySettings";
 import { invalidateReceiptSettings } from "@/components/ThermalReceiptPrint";
 import { InvoiceLayoutSettings } from "@/components/settings/InvoiceLayoutSettings";
 
@@ -264,6 +265,7 @@ export default function Settings() {
           { v: "alerts", icon: BellRing, label: "تنبيهات الخزينة", group: "money" },
           ...(isOwner || canManageAdminTools ? [{ v: "branch-hours", icon: BellRing, label: "مواعيد الفروع والإجازات", group: "branches" }] : []),
           ...(isOwner || canManageAdminTools ? [{ v: "shift-schedules", icon: Clock, label: "مواعيد الورديات", group: "branches" }] : []),
+          ...(isOwner || canManageAdminTools ? [{ v: "request-expiry", icon: Clock, label: "مدة الطلبات", group: "branches" }] : []),
           ...(canManageAdminTools ? [{ v: "user-permissions", icon: Users2, label: "الموظفين", group: "people" }] : []),
           ...(canManageAdminTools ? [{ v: "permissions", icon: Users2, label: "القوالب (الأدوار)", group: "people" }] : []),
           ...(isOwner ? [{ v: "personal-access", icon: Wallet, label: "الوصول للمصاريف الشخصية", group: "people" }] : []),
@@ -331,6 +333,10 @@ export default function Settings() {
 
         <TabsContent value="shift-schedules" className="mt-4">
           <ShiftSchedulesTab />
+        </TabsContent>
+
+        <TabsContent value="request-expiry" className="mt-4">
+          <RequestExpirySettings />
         </TabsContent>
 
         <TabsContent value="branch-hours" className="mt-4">

@@ -16,7 +16,8 @@ import { ShiftDiffPanel } from "@/components/shifts/ShiftDiffPanel";
 import { AmountField, ShellField, EffectBox, EffectLine, ShellChips } from "@/components/forms/FormShell";
 import { rememberOpen } from "@/lib/shiftGate";
 import { REASONS, openingDiff, hasDiff, diffWord, type OpeningReason } from "@/lib/shiftOpeningDiff";
-import { fetchBranchOpenShift, isShiftTakenError, openFormProblem, takeoverShift, type OpenShiftInfo } from "@/lib/shiftClosingDiff";
+import { fetchBranchOpenShift, fetchClosingDiff, isShiftTakenError, openFormProblem, takeoverShift, type OpenShiftInfo } from "@/lib/shiftClosingDiff";
+import { blindResultText, blindStep, fetchShiftCountView, shiftCountCheck } from "@/lib/shiftBlind";
 
 /**
  * «فتح الوردية» (0342, owner 2026-12-09): ONE screen, ONE button that also records attendance.
@@ -44,12 +45,15 @@ export default function ShiftOpen() {
   const [notes, setNotes] = useState("");
   const [reason, setReason] = useState<OpeningReason | null>(null);
   const [reasonNote, setReasonNote] = useState("");
+  // 0345 «إخفاء المتوقع عن الكاشير»: the expected drawer is not shown; a mismatch asks to count again
+  const [blind, setBlind] = useState(false);
+  const [prevMismatch, setPrevMismatch] = useState<number | null>(null);
   const shiftDirty = useDirtySnapshot({ counted, notes, reason, reasonNote }, !loading);
   const { markClean } = useUnsavedChanges(shiftDirty, "لم يتم فتح الوردية بعد. هل تريد المغادرة وفقدان ما أدخلته؟");
 
   const loadOther = async () => {
     const o = await fetchBranchOpenShift(branchId).catch(() => null);
-    if (o && !o.mine) { setOther(o); setCounted(String(o.expected)); return true; }
+    if (o && !o.mine) { setOther(o); setCounted(o.expected == null ? "" : String(o.expected)); setPrevMismatch(null); return true; }
     return false;
   };
 
@@ -57,19 +61,24 @@ export default function ShiftOpen() {
     if (!branchId) return;
     (async () => {
       try {
-        const [s, scheds, closures, exp, cur, o] = await Promise.all([
+        const [s, scheds, closures, exp, cur, o, view] = await Promise.all([
           getOpenShift(branchId),
           fetchSchedules(),
           fetchClosures(branchId),
           fetchExpectedOpeningCash(branchId).catch(() => 0),
           fetchCurrentSchedule(branchId).catch(() => null),
           fetchBranchOpenShift(branchId).catch(() => null),
+          fetchShiftCountView(branchId).catch(() => ({ blind: false })),
         ]);
+        setBlind(view.blind);
         setExisting(s);
         setOffReason(offDayReason(scheds[branchId], closures));
-        setExpectedCash(exp);
+        setExpectedCash(Number(exp ?? 0));
         setShiftSchedule(cur);
-        if (o && !o.mine) { setOther(o); setCounted(String(o.expected)); } else setCounted(String(exp));
+        if (view.blind) setCounted("");
+        else if (o && !o.mine) setCounted(String(o.expected ?? 0));
+        else setCounted(String(exp ?? 0));
+        if (o && !o.mine) setOther(o);
       } catch (e: any) {
         toast.error(e.message ?? "خطأ في قراءة الوردية");
       } finally {
@@ -78,9 +87,20 @@ export default function ShiftOpen() {
     })();
   }, [branchId, user?.id]);
 
-  const base = other ? other.expected : expectedCash;
-  const diff = openingDiff(Number(counted), base);
+  const base = other ? Number(other.expected ?? 0) : expectedCash;
+  // blind: the screen does not know the difference; after a mismatch the reason is asked
+  const diff = blind ? (prevMismatch !== null ? 1 : 0) : openingDiff(Number(counted), base);
   const problem = openFormProblem({ counted, diff, reason: other ? "takeover" : reason });
+
+  /** blind: ask the server; false = stop here (count again) */
+  const blindPass = async (kind: "open" | "takeover"): Promise<{ ok: boolean; matched: boolean }> => {
+    if (!blind) return { ok: true, matched: !hasDiff(diff) };
+    const n = Number(counted);
+    const match = await shiftCountCheck(kind, branchId, null, n);
+    const d = blindStep(n, match, prevMismatch);
+    if (d.go === false) { setPrevMismatch(d.first); toast.warning(d.message, { duration: 6000 }); return { ok: false, matched: false }; }
+    return { ok: true, matched: match };
+  };
 
   const done = (msg: string, warn = false) => {
     markClean();
@@ -93,8 +113,13 @@ export default function ShiftOpen() {
     if (problem) return toast.error(problem);
     setBusy(true);
     try {
-      const row = await openShiftSecure(branchId, Number(counted), notes.trim() || undefined, true, hasDiff(diff) ? reason : null, reasonNote.trim() || null);
-      if (row.opening_diff_state === "open") done(`تم فتح الوردية وإبلاغ المالك بـ${diffWord(diff)} ${formatEGP(Math.abs(diff))}`, true);
+      const pass = await blindPass("open");
+      if (!pass.ok) return;
+      const withReason = blind ? !pass.matched : hasDiff(diff);
+      const row = await openShiftSecure(branchId, Number(counted), notes.trim() || undefined, true, withReason ? reason : null, reasonNote.trim() || null);
+      const blindLine = blind ? blindResultText((row as any).expected_opening_cash, Number(counted)) : null;
+      if (blindLine) done(`تم فتح الوردية. ${blindLine}`, true);
+      else if (row.opening_diff_state === "open") done(`تم فتح الوردية وإبلاغ المالك بـ${diffWord(diff)} ${formatEGP(Math.abs(diff))}`, true);
       else done("تم تسجيل حضورك واستلام العهدة وفتح الوردية");
     } catch (e: any) {
       if (isShiftTakenError(e) && (await loadOther())) toast.error("زميلك ما زال فاتح وردية في هذا الدرج — استلمها منه بعدّ الدرج");
@@ -107,7 +132,14 @@ export default function ShiftOpen() {
     if (!other || problem) return toast.error(problem ?? "");
     setBusy(true);
     try {
+      const pass = await blindPass("takeover");
+      if (!pass.ok) return;
       await takeoverShift(branchId, Number(counted), notes.trim() || null);
+      if (blind) {
+        const old = await fetchClosingDiff(other.id).catch(() => null);
+        const line = blindResultText(old?.expected, Number(counted));
+        return done(line ? `استلمت الوردية. ${line}` : "استلمت الوردية وفتحت ورديتك", !!line);
+      }
       done(hasDiff(diff)
         ? `استلمت الوردية. ${diffWord(diff)} ${formatEGP(Math.abs(diff))} سُجِّل على وردية ${other.cashier_name ?? "زميلك"} وينتظر قرار المالك`
         : "استلمت الوردية وفتحت ورديتك", hasDiff(diff));
@@ -151,7 +183,12 @@ export default function ShiftOpen() {
     </div>
   );
 
-  const diffLine = (
+  const diffLine = blind ? (
+    <div className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground" data-testid="shift-blind-note">
+      عدّ الدرج واكتب المبلغ الموجود فعلاً. إذا اختلف عن المسجّل سيُطلب منك العدّ مرة أخرى.
+      {prevMismatch !== null && <div className="mt-1 font-bold text-destructive" data-testid="shift-recount">المبلغ غير مطابق — عدّ الدرج مرة أخرى. إذا تأكدت اكتب نفس الرقم واضغط الزر.</div>}
+    </div>
+  ) : (
     <EffectBox testId="shift-effect" note={other
       ? "ورديته تُقفل على ما عددته، وأي فرق يُسجَّل على ورديته وينتظر قرار المالك. ورديتك تبدأ بلا فرق."
       : hasDiff(diff) ? "تُفتح الوردية والبيع مستمر. يصل إشعار للمالك، والفرق ينتظر قراره." : "العهدة مطابقة — تُفتح الوردية ويُسجَّل حضورك."}>
@@ -169,17 +206,17 @@ export default function ShiftOpen() {
           title={other ? `وردية ${other.cashier_name ?? "زميلك"} ما زالت مفتوحة` : "إقرار استلام العهدة"}
           line={other ? `فُتحت ${formatDateTime(other.opened_at)} — درج واحد = وردية واحدة` : "اكتب المبلغ الموجود في الدرج فعلياً"}>
           <ShellChips items={[
-            { label: "المتوقع في الدرج", value: formatEGP(base), testId: "chip-expected" },
+            ...(blind ? [] : [{ label: "المتوقع في الدرج", value: formatEGP(base), testId: "chip-expected" }]),
             ...(shiftSchedule && !other ? [{ label: "الوردية المجدولة", value: `${shiftSchedule.shift_name} (${String(shiftSchedule.start_time).slice(0, 5)} — ${String(shiftSchedule.end_time).slice(0, 5)})` }] : []),
           ]} />
         </Band>
         <div className="px-6 py-5 space-y-5">
           {offDay}
           <AmountField id="shift-counted" label="المبلغ الموجود في الدرج فعلياً" value={counted} onChange={setCounted} testId="shift-counted" autoFocus required
-            hint="كُتب فيه المبلغ المتوقع — عدّ الدرج وعدّله إذا اختلف. من يُقر بالمبلغ مسؤول عنه." />
+            hint={blind ? "اكتب ما عددته. من يُقر بالمبلغ مسؤول عنه." : "كُتب فيه المبلغ المتوقع — عدّ الدرج وعدّله إذا اختلف. من يُقر بالمبلغ مسؤول عنه."} />
           {diffLine}
-          {!other && hasDiff(diff) && (
-            <ShellField label={`يوجد ${diffWord(diff)} ${formatEGP(Math.abs(diff))} — ما السبب؟`} required>
+          {!other && (blind ? prevMismatch !== null : hasDiff(diff)) && (
+            <ShellField label={blind ? "إذا تأكدت من المبلغ — ما سبب الاختلاف؟" : `يوجد ${diffWord(diff)} ${formatEGP(Math.abs(diff))} — ما السبب؟`} required>
               <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 space-y-2" role="radiogroup" aria-label="سبب الفرق">
                 {REASONS.map((r) => (
                   <label key={r.value} className="flex items-center gap-2 text-sm cursor-pointer">

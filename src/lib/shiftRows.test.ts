@@ -35,3 +35,14 @@ it("short date: day/month — time, Cairo", () => {
   expect(shortDateTime("2026-11-14T13:25:58Z")).toMatch(/^14\/11 — /);
   expect(shortDateTime(null)).toBe("—");
 });
+
+import { openingDiff as _od } from "./shiftRows";
+describe("opening difference follows the server state (0345 audit)", () => {
+  it("a shift the server opened with no difference shows 0, even with no expected amount stored", () => {
+    expect(_od({ reported_opening_cash: 1407, expected_opening_cash: 0, opening_cash: 1407, opening_diff_state: "none" })).toBe(0);
+  });
+  it("an open or cancelled difference shows its amount", () => {
+    expect(_od({ reported_opening_cash: 1322, expected_opening_cash: 1407, opening_cash: 1322, opening_diff_state: "cancelled" })).toBe(-85);
+    expect(_od({ reported_opening_cash: 1322, expected_opening_cash: 1407, opening_cash: 1322 })).toBe(-85);
+  });
+});

@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
  * what is left is decided by the owner (`settle_shift_opening`).
  */
 export type OpeningReason = "took" | "added" | "unknown";
-export type DiffState = "none" | "open" | "fixed" | "settled";
+export type DiffState = "none" | "open" | "fixed" | "settled" | "cancelled";
 export type SettleTarget = "previous" | "current" | "company";
 export type SettleKind = "advance" | "penalty";
 

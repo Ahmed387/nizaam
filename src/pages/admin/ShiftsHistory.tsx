@@ -15,8 +15,11 @@ import { formatEGP, formatDateTime } from "@/lib/format";
 import { Loader2, RefreshCw, AlarmClock, TrendingDown, Layers, ChevronDown, HandCoins, DoorClosed } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ShiftDiffPanel } from "@/components/shifts/ShiftDiffPanel";
+import { ShiftClosingDiffPanel } from "@/components/shifts/ShiftClosingDiffPanel";
+import { ShiftBlindSettings } from "@/components/shifts/ShiftBlindSettings";
+import { SHIFT_DIFFS_OR, shiftDiffKinds } from "@/lib/shiftClosingDiff";
 import { toast } from "sonner";
-import { shiftPaymentBreakdown, ShiftPaymentLine, overrideShiftOpening, fetchShiftHandovers, recordMidShiftHandover, ShiftHandover } from "@/lib/shifts";
+import { shiftPaymentBreakdown, ShiftPaymentLine, fetchShiftHandovers, recordMidShiftHandover, ShiftHandover } from "@/lib/shifts";
 import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -105,39 +108,22 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
   const [params] = useSearchParams();
   const askedDiff = params.get("diff");
   const [diffs, setDiffs] = useState<any[]>([]);
+  // 0345: «الفروق النشطة / الملغاة» — opening AND closing differences; cancelled ones leave the active list
+  const [diffView, setDiffView] = useState<"active" | "cancelled">("active");
+  const [cancelledDiffs, setCancelledDiffs] = useState<any[]>([]);
   const loadDiffs = async () => {
-    let q: any = (supabase.from("cashier_shifts" as any) as any).select("id,branch_id,cashier_id,opened_at,opening_diff_state");
-    q = askedDiff ? q.or(`opening_diff_state.eq.open,id.eq.${askedDiff}`) : q.eq("opening_diff_state", "open");
+    const cols = "id,branch_id,cashier_id,opened_at,opening_diff_state,closing_diff_state,reported_opening_cash,expected_opening_cash,variance,opening_settlement,closing_settlement";
+    let q: any = (supabase.from("cashier_shifts" as any) as any).select(cols);
+    q = askedDiff ? q.or(`${SHIFT_DIFFS_OR},id.eq.${askedDiff}`) : q.or(SHIFT_DIFFS_OR);
     const { data } = await q.order("opened_at", { ascending: false }).limit(30);
     setDiffs((data ?? []) as any[]);
+    const { data: c } = await (supabase.from("cashier_shifts" as any) as any).select(cols)
+      .or("opening_diff_state.eq.cancelled,closing_diff_state.eq.cancelled").order("opened_at", { ascending: false }).limit(100);
+    setCancelledDiffs((c ?? []) as any[]);
   };
   useEffect(() => { loadDiffs(); }, [askedDiff]);
-
-  const [pending, setPending] = useState<any[]>([]);
-  const [approving, setApproving] = useState<string | null>(null);
-
-  const loadPending = async () => {
-    const { data } = await supabase
-      .from("cashier_shifts")
-      .select("id,branch_id,cashier_id,opened_at,opening_cash,reported_opening_cash,expected_opening_cash,opening_status")
-      .neq("opening_status", "accepted")
-      .eq("status", "open")
-      .order("opened_at", { ascending: false });
-    setPending((data ?? []) as any[]);
-  };
-
-  const approve = async (id: string) => {
-    setApproving(id);
-    try {
-      await overrideShiftOpening(id, "اعتماد إداري من سجل الورديات");
-      toast.success("تم اعتماد العهدة — أمين الصندوق يقدر يبيع الآن");
-      await Promise.all([loadPending(), load()]);
-    } catch (e: any) {
-      toast.error(e.message ?? "تعذر الاعتماد");
-    } finally {
-      setApproving(null);
-    }
-  };
+  // the opening difference column follows the server's state (rows from before 2026-12-03 had no expected amount)
+  const [diffStates, setDiffStates] = useState<Record<string, string>>({});
 
   const load = async () => {
     setLoading(true);
@@ -154,6 +140,13 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
     if (error) toast.error(error.message);
     setRows((data ?? []) as any);
     setLoading(false);
+    const ids = (data ?? []).map((r: any) => r.id);
+    const states: Record<string, string> = {};
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data: st } = await (supabase.from("cashier_shifts" as any) as any).select("id,opening_diff_state").in("id", ids.slice(i, i + 200));
+      for (const x of (st ?? []) as any[]) states[x.id] = x.opening_diff_state;
+    }
+    setDiffStates(states);
     // open shifts: cash sales / expected up to now (stored only on closing) — migration 0224
     const openIds = (data ?? []).filter((r: any) => r.status === "open").map((r: any) => r.id);
     if (openIds.length) {
@@ -163,7 +156,6 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
   };
 
   useEffect(() => { load(); }, [branchId, from, to]);
-  useEffect(() => { loadPending(); }, []);
 
   useEffect(() => {
     const ch = supabase
@@ -221,41 +213,71 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
         </Card>
       </div>
 
-      {diffs.length > 0 && (
-        <Card className="p-4 mb-4 border-warning/40" id="opening-diffs">
-          <div className="font-bold text-sm mb-1">فروق عهدة عند فتح الوردية</div>
-          <div className="text-xs text-muted-foreground mb-3">الوردية مفتوحة والبيع مستمر. الفرق يُصحَّح بالمستندات الناقصة، وما يتبقى يقرره المالك.</div>
-          <div className="space-y-4">
-            {diffs.map((x) => (
-              <div key={x.id} className="rounded-lg border p-3 bg-background">
-                <div className="text-sm mb-2">
-                  <span className="font-semibold">{branches.find((b) => b.id === x.branch_id)?.name ?? "فرع"}</span>
-                  <span className="text-muted-foreground"> — فُتحت {formatDateTime(x.opened_at)}</span>
-                </div>
-                <ShiftDiffPanel shiftId={x.id} owner={isOwner} onChange={loadDiffs} />
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
+      {(isOwner || isAdmin) && <ShiftBlindSettings />}
 
-      {pending.length > 0 && (
-        <Card className="p-4 mb-4 border-destructive/40 bg-destructive/5">
-          <div className="font-bold text-sm text-destructive mb-2">ورديات مرفوضة العهدة — محتاجة اعتماد</div>
-          <div className="space-y-2">
-            {pending.map((p) => (
-              <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 bg-background">
-                <div className="text-sm">
-                  <span className="font-semibold">{branches.find((b) => b.id === p.branch_id)?.name ?? "فرع"}</span>
-                  <span className="text-muted-foreground"> — متوقع {formatEGP(p.expected_opening_cash ?? 0)} / معدود {formatEGP(p.reported_opening_cash ?? p.opening_cash)}</span>
-                  <span className="text-muted-foreground"> — {formatDateTime(p.opened_at)}</span>
-                </div>
-                <Button size="sm" className="h-8" disabled={approving === p.id} onClick={() => approve(p.id)}>
-                  {approving === p.id ? <Loader2 className="w-4 h-4 animate-spin" /> : "اعتماد وتشغيل الفرع"}
-                </Button>
-              </div>
-            ))}
+      {(diffs.length > 0 || cancelledDiffs.length > 0) && (
+        <Card className="p-4 mb-4 border-warning/40" id="opening-diffs">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <div className="font-bold text-sm">فروق عهدة الورديات</div>
+              <div className="text-xs text-muted-foreground">فروق عند فتح الوردية أو قفلها تنتظر قرار المالك. الملغاة لا تحرك أي أموال.</div>
+            </div>
+            <div className="flex gap-2" role="tablist" aria-label="عرض الفروق">
+              <button type="button" role="tab" aria-selected={diffView === "active"} onClick={() => setDiffView("active")} data-testid="diffs-active"
+                className={`rounded-full border px-4 py-1.5 text-sm font-bold ${diffView === "active" ? "bg-primary text-primary-foreground border-primary" : "border-primary/40 text-foreground"}`}>
+                الفروق النشطة ({diffs.length})
+              </button>
+              <button type="button" role="tab" aria-selected={diffView === "cancelled"} onClick={() => setDiffView("cancelled")} data-testid="diffs-cancelled"
+                className={`rounded-full border px-4 py-1.5 text-sm font-bold ${diffView === "cancelled" ? "bg-destructive text-destructive-foreground border-destructive" : "border-destructive/40 text-foreground"}`}>
+                الفروق الملغاة ({cancelledDiffs.length})
+              </button>
+            </div>
           </div>
+          {diffView === "active" ? (
+            diffs.length === 0 ? <div className="text-sm text-muted-foreground p-2">لا توجد فروق تنتظر القرار.</div> : (
+            <div className="space-y-4">
+              {diffs.map((x) => (
+                <div key={x.id} className="rounded-lg border p-3 bg-background">
+                  <div className="text-sm mb-2">
+                    <span className="font-semibold">{branches.find((b) => b.id === x.branch_id)?.name ?? "فرع"}</span>
+                    <span className="text-muted-foreground"> — فُتحت {formatDateTime(x.opened_at)}</span>
+                  </div>
+                  <div className="space-y-2">
+                    {(shiftDiffKinds(x).length ? shiftDiffKinds(x) : ["opening" as const]).map((k) => k === "opening"
+                      ? <ShiftDiffPanel key={k} shiftId={x.id} owner={isOwner} onChange={loadDiffs} />
+                      : <ShiftClosingDiffPanel key={k} shiftId={x.id} owner={isOwner} onChange={loadDiffs} />)}
+                  </div>
+                </div>
+              ))}
+            </div>)
+          ) : (
+            <PermTable className="w-full text-sm" data-testid="cancelled-diffs">
+              <thead className="bg-muted/50">
+                <tr className="text-right whitespace-nowrap">
+                  <th className="p-2">الفرع</th><th className="p-2">الوردية</th><th className="p-2">متى</th><th className="p-2 text-center">الفرق</th>
+                  <th className="p-2">السبب</th><th className="p-2">أُلغي في</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cancelledDiffs.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">لا توجد فروق ملغاة</td></tr>}
+                {cancelledDiffs.flatMap((x) => {
+                  const out: any[] = [];
+                  if (x.opening_diff_state === "cancelled") out.push({ m: "عند الفتح", v: Number(x.reported_opening_cash ?? 0) - Number(x.expected_opening_cash ?? 0), st: x.opening_settlement });
+                  if (x.closing_diff_state === "cancelled") out.push({ m: "عند القفل", v: Number(x.variance ?? 0), st: x.closing_settlement });
+                  return out.map((o) => (
+                    <tr key={x.id + o.m} className="border-t border-border whitespace-nowrap">
+                      <td className="p-2">{branches.find((b) => b.id === x.branch_id)?.name ?? "—"}</td>
+                      <td className="p-2 text-xs tabular-nums">{shortDateTime(x.opened_at)}</td>
+                      <td className="p-2">{o.m}</td>
+                      <td className="p-2 text-center tabular-nums text-muted-foreground line-through">{formatEGP(o.v)}</td>
+                      <td className="p-2 text-xs">{o.st?.reason ?? "—"}</td>
+                      <td className="p-2 text-xs tabular-nums">{shortDateTime(o.st?.at)}</td>
+                    </tr>
+                  ));
+                })}
+              </tbody>
+            </PermTable>
+          )}
         </Card>
       )}
 
@@ -301,7 +323,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
               {rows.length === 0 && <tr><td colSpan={13} className="p-6 text-center text-muted-foreground">لا توجد ورديات</td></tr>}
               {rows.slice((page - 1) * PAGE, page * PAGE).map((r) => {
                 const f = shiftFigures(r, live[r.id]);
-                const od = openingDiff(r);
+                const od = openingDiff({ ...r, opening_diff_state: diffStates[r.id] });
                 const money = (v: number | null | undefined) => (v == null ? <span className="text-muted-foreground">—</span> : formatEGP(v));
                 const tone = (v: number | null | undefined) => (Number(v ?? 0) < -0.005 ? "text-destructive" : Number(v ?? 0) > 0.005 ? "text-success" : "");
                 return (
@@ -405,7 +427,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
               })}
             </tbody>
             {rows.length > 0 && (() => {
-              const t = closedTotals(rows);
+              const t = closedTotals(rows.map((r) => ({ ...r, opening_diff_state: diffStates[r.id] })));
               return (
                 <tfoot>
                   <tr className="border-t-2 border-border bg-muted/40 font-bold whitespace-nowrap">

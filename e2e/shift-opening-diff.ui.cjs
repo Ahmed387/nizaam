@@ -156,7 +156,7 @@ const DIFF = (over = {}) => ({ id: "s1", branch_id: B1, status: "open", opened_a
     settlement: { target: b.p_target, kind: b.p_kind, employee_name: "مدير الفرع", amount: 300, monthly: b.p_monthly, side: "shortage" } }) };
   ({ ctx, page } = await open(browser, db, OWNER));
   await page.goto(`${BASE}/admin/shifts?diff=s1`); await settle(page);
-  check("«فروق عهدة عند فتح الوردية» في سجل الورديات", await vis(page.getByText("فروق عهدة عند فتح الوردية")));
+  check("«فروق عهدة الورديات» في سجل الورديات", await vis(page.getByText("فروق عهدة الورديات")));
   await page.getByRole("button", { name: "قرار المالك" }).click(); await page.waitForTimeout(400);
   const dlg = page.getByRole("dialog");
   check("3 اختيارات: اللي سلّم / اللي استلم / الشركة", await vis(dlg.getByText(/الذي سلّم الوردية: مدير الفرع/)) && await vis(dlg.getByText(/الذي استلم الوردية: mohayassr07/)) && await vis(dlg.getByText(/على الشركة/)));

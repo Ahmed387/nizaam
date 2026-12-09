@@ -7,7 +7,7 @@ import type { CashierShift } from "@/lib/shifts";
  * - every closing difference waits for the owner («مستني قرار المالك») — on the cashier (advance / penalty) or the company;
  *   an overage is always the company's income. It reaches the employee's file ONLY when the owner puts it on him.
  */
-export type ClosingState = "none" | "open" | "settled";
+export type ClosingState = "none" | "open" | "settled" | "cancelled";
 export type ClosingTarget = "cashier" | "company";
 export type ClosingKind = "advance" | "penalty";
 
@@ -19,7 +19,8 @@ export type ClosingDiff = {
 };
 
 export type OpenShiftInfo = {
-  id: string; cashier_id: string; mine: boolean; cashier_name: string | null; opened_at: string; opening_cash: number; expected: number;
+  // 0345: expected / opening_cash are null for a cashier when «إخفاء المتوقع» is on
+  id: string; cashier_id: string; mine: boolean; cashier_name: string | null; opened_at: string; opening_cash: number | null; expected: number | null;
 };
 
 export type ShiftShortage = {
@@ -86,7 +87,10 @@ export async function settleClosingDiff(shiftId: string, target: ClosingTarget, 
 export async function fetchBranchOpenShift(branchId: string): Promise<OpenShiftInfo | null> {
   const { data, error } = await (supabase.rpc as any)("branch_open_shift", { p_branch: branchId });
   if (error) throw error;
-  return (data && (data as any).id) ? { ...(data as any), expected: Number((data as any).expected ?? 0), opening_cash: Number((data as any).opening_cash ?? 0) } : null;
+  const d = data as any;
+  if (!d?.id) return null;
+  const num = (v: unknown) => (v == null ? null : Number(v));
+  return { ...d, expected: num(d.expected), opening_cash: num(d.opening_cash) };
 }
 export async function fetchShiftExpectedCash(shiftId: string): Promise<number> {
   const { data, error } = await (supabase.rpc as any)("shift_expected_cash", { p_shift: shiftId });
