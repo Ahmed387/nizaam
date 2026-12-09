@@ -40,9 +40,9 @@ export type CountSplit = ReturnType<typeof countSplitOf>;
 export function countSplitProblem(s: CountSplit): string | null {
   if (s.invalid) return "يوجد رقم مكتوب بشكل غير صحيح — اكتب صفر أو أكثر";
   if (s.written === 0) return "وزّع الأموال على رقم واحد على الأقل";
-  if (s.negativesMissing.length) return `رصيد الرقم ${s.negativesMissing.map((n) => n.number ?? n.holder).join("، ")} بالسالب — اكتب رصيده الحقيقي`;
+  if (s.negativesMissing.length) return `رصيد الرقم ${s.negativesMissing.map((n) => n.number ?? n.holder).join("، ")} سالب — اكتب رصيده الفعلي`;
   if (!s.hasActual) return "اكتب الأموال الفعلية أولاً";
-  if (s.state === "left") return `متبقي توزيع ${money(s.left)} على الأرقام`;
+  if (s.state === "left") return `يتبقى ${money(s.left)} لم يُوزَّع على الأرقام`;
   if (s.state === "over") return `زيادة في التوزيع ${money(-s.left)} عن الأموال الفعلية`;
   return null;
 }

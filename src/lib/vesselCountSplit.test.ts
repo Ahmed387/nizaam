@@ -25,7 +25,7 @@ describe("vessel count spread on the numbers", () => {
     expect(s.total).toBe(130000);
     expect(s.left).toBe(20000);
     expect(s.state).toBe("left");
-    expect(countSplitProblem(s)).toBe("متبقي توزيع 20,000.00 على الأرقام");
+    expect(countSplitProblem(s)).toBe("يتبقى 20,000.00 لم يُوزَّع على الأرقام");
     const ok = countSplitOf(nums, { a: "100000", b: "50000", c: "0", d: "0" }, "150000");
     expect(ok.state).toBe("done");
     expect(countSplitProblem(ok)).toBeNull();

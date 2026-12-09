@@ -113,7 +113,9 @@ export default function Approval() {
                       <td className="px-3 py-2">{it.product_code}</td>
                       <td className="px-3 py-2">{it.product_name}<VariantLine attrs={it as any} className="block mt-0.5" /></td>
                       <td className="px-3 py-2">{Number(it.system_quantity)}</td>
-                      <td className="px-3 py-2">{Number(it.actual_quantity ?? 0)}</td>
+                      <td className="px-3 py-2">{Number(it.actual_quantity ?? 0)}
+                        {it.not_counted && <span className="mt-1 block w-fit rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning whitespace-nowrap" title="تركه القائم بالعدّ فارغًا فحُسب صفرًا">لم يُعَدّ</span>}
+                      </td>
                       <td className={`px-3 py-2 font-bold ${d < 0 ? "text-red-500" : "text-emerald-500"}`}>{d > 0 ? `+${d}` : d}</td>
                       <td className="px-3 py-2">{it.reason ?? "—"}</td>
                     </tr>

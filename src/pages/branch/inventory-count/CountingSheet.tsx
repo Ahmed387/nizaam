@@ -13,6 +13,9 @@ import { toast } from "sonner";
 import { Loader2, Send, Search, ScanLine, Save, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { VariantLine } from "@/components/VariantChips";
 import { rpcErrorText } from "@/lib/rpcError";
+import { FormShell } from "@/components/forms/FormShell";
+import { countSendSummary, emptyNotice } from "@/lib/countSend";
+import { ClipboardCheck, AlertTriangle } from "lucide-react";
 
 const PAGE_SIZE = 50;
 
@@ -29,6 +32,8 @@ export default function CountingSheet() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const [scannerOpen, setScannerOpen] = useState(false);
+  // 0349: «إرسال للمراجعة» in two confirmations — the empty ones count as zero, then «متأكد من الكميات اللي دخلتها؟»
+  const [sendStep, setSendStep] = useState<0 | 1 | 2>(0);
   const [flashRow, setFlashRow] = useState<string | null>(null);
   // «هل تريد مغادرة الصفحة؟» (owner 2026-12-05): counts typed and not saved yet
   const unsavedCounts = Object.keys({ ...vals, ...savedVals }).some((k) => (vals[k] ?? "") !== (savedVals[k] ?? ""));
@@ -139,10 +144,6 @@ export default function CountingSheet() {
       }
 
       if (final) {
-        if (counted < items.length) {
-          setSaving(false);
-          return toast.error("يجب إدخال جميع الأصناف قبل الإرسال للمراجعة");
-        }
         const { error } = await (supabase.rpc as any)("submit_inventory_count", { p_session: sessionId });
         if (error) throw error;
         markClean();
@@ -156,6 +157,12 @@ export default function CountingSheet() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const sendInfo = countSendSummary(items, vals);
+  const startSend = () => {
+    if (!sendInfo.counted.length) return toast.error("اكتب كمية صنف واحد على الأقل قبل الإرسال");
+    setSendStep(emptyNotice(sendInfo.empty) ? 1 : 2);
   };
 
   if (!allowed) {
@@ -191,7 +198,7 @@ export default function CountingSheet() {
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             حفظ ({pendingChanges})
           </Button>
-          <Button onClick={() => save(true)} disabled={saving || loading || sess?.status !== "counting"} className="gap-2">
+          <Button onClick={startSend} disabled={saving || loading || sess?.status !== "counting"} className="gap-2" data-testid="count-send">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             إرسال للمراجعة
           </Button>
@@ -311,6 +318,31 @@ export default function CountingSheet() {
         onScan={handleScan}
         continuous
       />
+      <FormShell open={sendStep === 1} onOpenChange={(o) => !o && setSendStep(0)} testId="count-empty-dialog" tone="warning"
+        icon={<AlertTriangle className="h-5 w-5" />} title="أصناف بلا كمية"
+        description={emptyNotice(sendInfo.empty) ?? ""}
+        primaryLabel="نعم، أكمل واحسبها صفرًا" primaryTestId="count-empty-ok" onPrimary={() => setSendStep(2)}
+        footerExtra={<Button variant="outline" onClick={() => setSendStep(0)} data-testid="count-empty-back">عُد لإكمال العدّ</Button>}>
+        <p className="text-sm text-muted-foreground">إذا كان الصنف موجودًا ولم تعدّه بعد، فعُد واكتب كميته. ما يبقى فارغًا سيظهر للمراجع «لم يُعَدّ — حُسب صفرًا».</p>
+      </FormShell>
+      <FormShell open={sendStep === 2} onOpenChange={(o) => !o && setSendStep(0)} testId="count-confirm-dialog" busy={saving}
+        icon={<ClipboardCheck className="h-5 w-5" />} title="هل أنت متأكد من الكميات التي أدخلتها؟"
+        subtitle={`${sendInfo.counted.length} صنف${sendInfo.empty ? ` — و${sendInfo.empty} صنفًا ستُحسب صفرًا` : ""}`}
+        description="راجع هذه الأرقام قبل الإرسال. بعد الإرسال لا يمكنك تغييرها إلا إذا أعاد المراجع الجرد إليك."
+        primaryLabel="نعم، متأكد — أرسل للمراجعة" primaryTestId="count-confirm-ok"
+        onPrimary={async () => { await save(true); setSendStep(0); }}
+        footerExtra={<Button variant="outline" disabled={saving} onClick={() => setSendStep(0)} data-testid="count-confirm-back">عُد للتعديل</Button>}>
+        <div className="max-h-80 overflow-y-auto rounded-lg border divide-y text-sm" data-testid="count-confirm-list">
+          {sendInfo.counted.map((x) => (
+            <div key={x.id} className="flex items-center gap-3 px-3 py-1.5">
+              <span className="w-14 shrink-0 text-xs text-muted-foreground tabular-nums">{x.product_code ?? "—"}</span>
+              <span className="min-w-0 flex-1 truncate">{x.product_name}</span>
+              <span className="font-bold tabular-nums">{x.qty}</span>
+              <span className="w-10 text-xs text-muted-foreground">{x.unit ?? ""}</span>
+            </div>
+          ))}
+        </div>
+      </FormShell>
     </ConditionalLayout>
   );
 }

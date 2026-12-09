@@ -12,6 +12,7 @@ import { Loader2, Send } from "lucide-react";
 import { VariantLine } from "@/components/VariantChips";
 import { rpcErrorText } from "@/lib/rpcError";
 import { Undo2 } from "lucide-react";
+import { uncountedSummary } from "@/lib/countSend";
 
 export default function Review() {
   const { id: branchId, sessionId } = useParams<{ id: string; sessionId: string }>();
@@ -22,6 +23,8 @@ export default function Review() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [sess, setSess] = useState<any>(null);
+  // 0349: items the counter left empty (sent as zero) — filter, and keep them on the system quantity or zero
+  const [onlyUncounted, setOnlyUncounted] = useState(false);
 
   // 0267: «جرد المخزن ← يعدل» (the branch manager by default) or the owner
   const allowed = isOwner || canInBranch("stock_count.update", branchId);
@@ -52,6 +55,18 @@ export default function Review() {
     });
     return { match, shortage, surplus };
   }, [items]);
+
+  const un = uncountedSummary(items);
+  const shown = onlyUncounted ? items.filter((i) => i.not_counted) : items;
+  const canEdit = sess?.status === "reviewing" || sess?.status === "pending_approval";
+  const setUncounted = async (mode: "keep" | "zero", ids: string[] | null) => {
+    setSaving(true);
+    const { data, error } = await (supabase.rpc as any)("inventory_set_uncounted", { p_session: sessionId, p_mode: mode, p_ids: ids });
+    setSaving(false);
+    if (error) return toast.error(rpcErrorText(error));
+    toast.success(mode === "keep" ? `${data ?? 0} صنف أُبقي على كمية النظام — لن يُسجَّل فيه فرق` : `${data ?? 0} صنف حُسب صفرًا`);
+    load();
+  };
 
   const send = async () => {
     setSaving(true);
@@ -99,6 +114,27 @@ export default function Review() {
         </div>
       }
     >
+      {un.total > 0 && (
+        <div className="card-elevated mb-4 border-warning/40 bg-warning/5 p-4 space-y-2" data-testid="uncounted-card">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="font-bold">أصناف لم تُعَدّ: {un.total}</div>
+              <div className="text-sm text-muted-foreground">
+                تركها القائم بالعدّ فارغة فحُسبت «صفرًا». منها <b>{un.withStock}</b> لها كمية في النظام — سيظهر فيها عجز إن بقيت صفرًا
+                {un.kept ? <> — و<b>{un.kept}</b> أُبقيت على كمية النظام</> : null}.
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant={onlyUncounted ? "default" : "outline"} size="sm" onClick={() => setOnlyUncounted((v) => !v)} data-testid="uncounted-filter">
+                {onlyUncounted ? "اعرض كل الأصناف" : "اعرض غير المعدودة فقط"}
+              </Button>
+              {canEdit && <Button size="sm" variant="outline" disabled={saving} onClick={() => setUncounted("keep", null)} data-testid="uncounted-keep-all">أبقِها على كمية النظام</Button>}
+              {canEdit && un.kept > 0 && <Button size="sm" variant="outline" disabled={saving} onClick={() => setUncounted("zero", null)} data-testid="uncounted-zero-all">احسبها صفرًا</Button>}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
         <PermCard label="مطابق"><div className="card-elevated p-4"><div className="text-xs text-muted-foreground">مطابق</div><div className="text-2xl font-bold">{summary.match}</div></div></PermCard>
         <PermCard label="عجز"><div className="card-elevated p-4"><div className="text-xs text-muted-foreground">عجز</div><div className="text-2xl font-bold text-red-500">{summary.shortage}</div></div></PermCard>
@@ -118,21 +154,39 @@ export default function Review() {
                 <th className="px-3 py-2 text-right">كمية النظام</th>
                 <th className="px-3 py-2 text-right">الفعلي</th>
                 <th className="px-3 py-2 text-right">الفرق</th>
+                {un.total > 0 && <th className="px-3 py-2 text-right">لم يُعَدّ</th>}
                 <th className="px-3 py-2 text-right w-64">السبب</th>
               </tr>
             </thead>
             <tbody>
-              {items.map((it) => {
+              {shown.map((it) => {
                 const d = Number(it.difference);
                 const rowBg = d === 0 ? "" : d < 0 ? "bg-red-500/5" : "bg-emerald-500/5";
                 return (
                   <tr key={it.id} className={`border-t border-border ${rowBg}`}>
                     <td className="px-3 py-2">{it.product_code}</td>
-                    <td className="px-3 py-2">{it.product_name}<VariantLine attrs={it as any} className="block mt-0.5" /></td>
+                    <td className="px-3 py-2">{it.product_name}<VariantLine attrs={it as any} className="block mt-0.5" />
+                    </td>
                     <td className="px-3 py-2">{it.unit ?? "—"}</td>
                     <td className="px-3 py-2">{Number(it.system_quantity)}</td>
-                    <td className="px-3 py-2">{it.actual_quantity == null ? "—" : Number(it.actual_quantity)}</td>
+                    <td className="px-3 py-2">{it.actual_quantity == null ? "—" : Number(it.actual_quantity)}
+                    </td>
                     <td className={`px-3 py-2 ${diffColor(d)}`}>{d > 0 ? `+${d}` : d}</td>
+                    {un.total > 0 && (
+                      <td className="px-3 py-2" data-testid={it.not_counted ? `uncounted-${it.id}` : undefined}>
+                        {it.not_counted ? (() => {
+                          const kept = Number(it.actual_quantity) === Number(it.system_quantity) && Number(it.system_quantity) > 0;
+                          const label = kept ? "كمية النظام" : "حُسب صفرًا";
+                          return canEdit && Number(it.system_quantity) > 0
+                            ? <button type="button" disabled={saving} onClick={() => setUncounted(kept ? "zero" : "keep", [it.id])}
+                                title={kept ? "أُبقي على كمية النظام — اضغط ليُحسب صفرًا" : "تركه القائم بالعدّ فارغًا فحُسب صفرًا — اضغط ليبقى على كمية النظام"}
+                                className="whitespace-nowrap rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning hover:bg-warning/25">
+                                {label} ⇄
+                              </button>
+                            : <span className="whitespace-nowrap rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning">{label}</span>;
+                        })() : <span className="text-muted-foreground">—</span>}
+                      </td>
+                    )}
                     <td className="px-3 py-2">
                       <Input
                         value={reasons[it.id] ?? ""}

@@ -198,11 +198,11 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
         </ShellField>
         {vessel && (
           <AmountField id="vc-actual" label="الأموال الفعلية" required value={actual} onChange={(v) => { setActual(v); setTreatment(""); }}
-            testId="vc-actual" hint={numbers.length ? "المبلغ كله، وبعدين وزّعه على الأرقام تحت" : "ما عددته بيدك الآن في هذا الوعاء"} />
+            testId="vc-actual" hint={numbers.length ? "اكتب المبلغ كله، ثم وزّعه على الأرقام بالأسفل" : "ما عددته بيدك الآن في هذا الوعاء"} />
         )}
         {vessel && split && (
           <ShellField label="وزّع الأموال على الأرقام" required
-            hint="اكتب رصيد كل رقم الآن. الرقم الفاضي يفضل على رصيده، والرقم الأحمر (رصيده بالسالب) لازم يتكتب ولو صفر.">
+            hint="اكتب رصيد كل رقم الآن. الرقم المتروك فارغًا يبقى على رصيده، والرقم الأحمر (رصيده سالب) يجب كتابته ولو صفرًا.">
             <div className="rounded-lg border divide-y" data-testid="vc-numbers">
               {numbers.map((n) => {
                 const neg = n.balance < 0;
@@ -216,7 +216,7 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
                     <div className={cn("w-28 text-xs tabular-nums", neg ? "text-destructive font-semibold" : "text-muted-foreground")}>
                       في النظام {formatEGP(n.balance)}
                     </div>
-                    <Input inputMode="decimal" value={typed[n.id] ?? ""} placeholder={neg ? "اكتب رصيده" : "فاضي = يفضل"}
+                    <Input inputMode="decimal" value={typed[n.id] ?? ""} placeholder={neg ? "اكتب رصيده" : "فارغ = كما هو"}
                       onChange={(e) => { setTyped((s) => ({ ...s, [n.id]: e.target.value })); }}
                       className={cn("h-9 w-32 font-bold", missing && "border-destructive")} aria-label={`رصيد الرقم ${n.number ?? n.holder ?? ""}`}
                       data-testid={`vc-num-input-${n.id}`} />
@@ -228,8 +228,8 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
               split.state === "done" ? "border-success/40 bg-success/10 text-success" : "border-destructive/40 bg-destructive/10 text-destructive")}>
               <span>الموزّع على الأرقام: <span className="tabular-nums">{formatEGP(split.total)}</span></span>
               <span>{split.invalid || !split.written || split.negativesMissing.length || !split.hasActual ? countSplitProblem(split)
-                : split.state === "done" ? "متوزّع بالكامل" : split.state === "over" ? `زيادة في التوزيع ${formatEGP(-split.left)}`
-                : `متبقي توزّعه ${formatEGP(split.left)}`}</span>
+                : split.state === "done" ? "وُزِّع بالكامل" : split.state === "over" ? `زيادة في التوزيع ${formatEGP(-split.left)}`
+                : `المتبقي للتوزيع ${formatEGP(split.left)}`}</span>
             </div>
           </ShellField>
         )}
@@ -268,7 +268,7 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
 export function CountLines({ lines }: { lines: NonNullable<VesselCountRow["lines"]> }) {
   return (
     <div className="rounded-md border text-sm" data-testid="vc-lines">
-      <div className="border-b bg-muted/40 px-2.5 py-1.5 text-xs font-semibold">التوزيع على الأرقام (يتطبق مع الموافقة)</div>
+      <div className="border-b bg-muted/40 px-2.5 py-1.5 text-xs font-semibold">التوزيع على الأرقام (يُطبَّق عند الموافقة)</div>
       {lines.map((l, i) => (
         <div key={i} className="flex items-center justify-between gap-2 px-2.5 py-1.5">
           <span>{l.holder ?? "—"} <span className="text-xs text-muted-foreground tabular-nums" dir="ltr">{l.number}</span></span>

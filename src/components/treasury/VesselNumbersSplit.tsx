@@ -60,7 +60,7 @@ export function VesselNumbersSplit({ initialBranch, initialMethod }: { initialBr
   // 0347: a number below zero left empty is sent at its negative balance and the server refuses — it must be written
   const negLeft = vessel ? negativesLeft(vessel.numbers, targets) : [];
   const problem = vessel && negLeft.length
-    ? `رصيد الرقم ${negLeft.map((n) => n.number ?? n.holder).join("، ")} بالسالب — اكتب رصيده الحقيقي (صفر أو أكثر)`
+    ? `رصيد الرقم ${negLeft.map((n) => n.number ?? n.holder).join("، ")} سالب — اكتب رصيده الفعلي (صفر أو أكثر)`
     : vessel && split
     ? splitProblem({ state: split.state, pending: vessel.pending_count, diff: split.diff, treatment, employeeId, reason })
     : "اختر الفرع والوعاء";
@@ -170,7 +170,7 @@ export function VesselNumbersSplit({ initialBranch, initialMethod }: { initialBr
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className={`tabular-nums ${n.balance < 0 ? "font-semibold text-destructive" : ""}`}>{formatEGP(n.balance)}{n.balance < 0 && <span className="block text-[11px]">بالسالب — لازم يتكتب</span>}</TableCell>
+                      <TableCell className={`tabular-nums ${n.balance < 0 ? "font-semibold text-destructive" : ""}`}>{formatEGP(n.balance)}{n.balance < 0 && <span className="block text-[11px]">سالب — يجب كتابته</span>}</TableCell>
                       <TableCell className="tabular-nums text-muted-foreground">{formatEGP(n.company_balance)}</TableCell>
                       <TableCell>
                         <Input inputMode="decimal" placeholder={n.balance < 0 ? "اكتب رصيده" : num(n.balance)} value={targets[n.id] ?? ""} data-testid={`split-input-${n.id}`}
