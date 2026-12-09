@@ -161,7 +161,7 @@ export function VesselCountButton({ branchId, board, onDone }: { branchId: strin
       <PermButton label="تسوية الوعاء"><Button variant="outline" onClick={() => setOpen(true)} data-testid="vessel-count-open"><Scale className="w-4 h-4 ml-1" /> تسوية الوعاء</Button></PermButton>
       <FormShell open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }} busy={saving} testId="vessel-count-dialog"
         icon={<Scale className="h-5 w-5" />} title="تسوية الوعاء — عدّ الأموال التي معك"
-        description={isOwner ? "اكتب الأموال الموجودة فعلاً في الوعاء — السيستم يُضبط عليها، وتختار كيف يُسجَّل الفرق."
+        description={isOwner ? "اكتب الأموال الموجودة فعلاً في الوعاء — النظام يُضبط عليها، وتختار كيف يُسجَّل الفرق."
           : "اكتب الأموال الموجودة فعلاً في الوعاء — تُرسل للمالك، ولن يتغير الوعاء إلا بعد موافقته."}
         chips={vessel ? [{ label: "في النظام", value: systemNow === null ? "…" : formatEGP(systemNow), testId: "vc-system" },
           ...(backdated ? [{ label: "وقت العدّ", value: `${formatDate(date)}${time ? ` — ${time}` : " (آخر اليوم)"}` }] : [])] : []}
