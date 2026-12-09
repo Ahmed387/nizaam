@@ -153,10 +153,17 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   // 5) the hawala dialog: picking another branch shows the cross-branch note (owner → runs at once)
   await page.getByTestId("treasury-actions").click().catch(() => {}); await page.waitForTimeout(300);
   await page.getByTestId("treasury-actions-menu").locator("[role=menuitem]", { hasText: /حوالة بين حسابين/ }).click(); await page.waitForTimeout(500);
+  check("dialog opens on «في نفس الفرع» with no branch picker", (await page.getByTestId("ct-tab-same").getAttribute("aria-selected")) === "true" && (await page.getByTestId("ct-to-branch").count()) === 0);
+  await page.getByTestId("ct-tab-cross").click(); await page.waitForTimeout(300);
+  const opts = await page.getByTestId("ct-to-branch").locator("option").allInnerTexts();
+  check("«مع فرع آخر» lists only the other branches", opts.length === 1 && opts[0].includes("معرض عبدالمنعم"), opts.join(" | "));
   await page.getByTestId("ct-to-branch").selectOption(B2); await page.waitForTimeout(300);
   const note = await page.getByTestId("ct-cross-note").innerText().catch(() => "");
   check("other branch picked → note «تُنفَّذ فوراً لأنك صاحب الشركة» and the date locked", note.includes("تُنفَّذ فوراً") && await page.getByTestId("ct-date").isDisabled(), note);
   await shot(page, "ib-5-dialog");
+  await page.getByTestId("ct-tab-same").click(); await page.waitForTimeout(300);
+  check("back to «في نفس الفرع»: date open again, no note", !(await page.getByTestId("ct-date").isDisabled()) && (await page.getByTestId("ct-cross-note").count()) === 0);
+  await shot(page, "ib-6-same");
   check("no page errors", !db.calls.some((c) => c.pageerror), db.calls.filter((c) => c.pageerror).map((c) => c.pageerror).join(" | "));
 
   await browser.close();

@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EffectRow, PartnerChips } from "@/components/partners/PartnerFormParts";
 import { ContactLookup } from "@/components/ContactLookup";
 import { getContactsByIds, type ContactLookupRow } from "@/lib/contactLookup";
 import { fetchSideBalances } from "@/lib/ledger";
@@ -79,15 +80,22 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [why, setWhy] = useState("");
   // 0341: the receiver's branch (same branch = the old hawala)
+  // two tabs (owner 2026-12-09): «في نفس الفرع» (opens first) / «مع فرع آخر»
+  const [tab, setTab] = useState<"same" | "cross">("same");
   const [toBranch, setToBranch] = useState(branchId);
   const [allBranches, setAllBranches] = useState<{ id: string; name: string }[]>([]);
-  const cross = toBranch !== branchId;
+  const cross = tab === "cross";
+  const others = allBranches.filter((b) => b.id !== branchId);
+  const pickTab = (t: "same" | "cross") => {
+    setTab(t); setToId(null); setTo(null);
+    setToBranch(t === "same" ? branchId : (others[0]?.id ?? ""));
+  };
   const branchName = (id: string | null) => allBranches.find((b) => b.id === id)?.name ?? "";
 
   const reset = () => {
     setFromId(null); setToId(null); setFrom(null); setTo(null); setAmount(""); setNotes(""); setNets(null);
     setMethod(""); setFromAcc(""); setToAcc(""); setReference(""); setFiles([]);
-    setDate(cairoTodayDay()); setTime(cairoNowTime()); setToBranch(branchId);
+    setDate(cairoTodayDay()); setTime(cairoNowTime()); setToBranch(branchId); setTab("same");
   };
   const loadRows = async () => {
     const { data } = await supabase.from("contact_transfers" as any)
@@ -124,11 +132,17 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   if (!allowed) return null;
   const amt = Number(amount) || 0;
   const effect = nets && amt > 0 ? transferEffect(nets.from, nets.to, amt) : null;
+  const tmNow = canTime ? time : "";
+  const problem = cross && (!toBranch || toBranch === branchId) ? "اختر فرع الحساب المستلِم"
+    : transferProblem({ fromId, toId, amount, date, time: tmNow, method }, cairoTodayDay(), cairoNowTime());
+  const needsOk = cross && hawalaNeedsApproval(branchId, toBranch, isOwner);
+  const ourName = branchName(branchId);
 
   const save = async () => {
     const tm = canTime ? time : "";
     const problem = transferProblem({ fromId, toId, amount, date, time: tm, method }, cairoTodayDay(), cairoNowTime());
     if (problem) return toast.error(problem);
+    if (cross && (!toBranch || toBranch === branchId)) return toast.error("اختر فرع الحساب المستلِم");
     setSaving(true);
     const common = {
       p_from: fromId, p_from_side: fromSide, p_to: toId, p_to_side: toSide, p_amount: amt,
@@ -174,86 +188,158 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
         <ArrowLeftRight className="h-4 w-4" /> حوالة بين حسابين
       </Button>
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
-        <DialogContent dir="rtl" className="max-w-2xl text-right">
-          <DialogHeader><DialogTitle>حوالة بين حسابين</DialogTitle></DialogHeader>
-          <p className="text-xs text-muted-foreground">عميل أو مورد حوّل مبلغاً لعميل أو مورد آخر مباشرة. يتغير رصيد الحسابين فقط — لا تتأثر الخزينة ولا المحافظ ولا حدود الإرسال ولا الربح.</p>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Label htmlFor="ct-to-branch">فرع الحساب المستلِم</Label>
-            <select id="ct-to-branch" value={toBranch} onChange={(e) => { setToBranch(e.target.value); setToId(null); setTo(null); }}
-              className="h-9 min-w-[14rem] rounded-md border bg-background px-2 text-sm" data-testid="ct-to-branch">
-              {allBranches.length === 0 && <option value={branchId}>نفس الفرع</option>}
-              {allBranches.map((b) => <option key={b.id} value={b.id}>{b.id === branchId ? `نفس الفرع (${b.name})` : `فرع ${b.name}`}</option>)}
-            </select>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            <div className="space-y-1.5" data-testid="ct-from">
-              <Label>الحساب المُحوِّل</Label>
-              <ContactLookup branchId={branchId} kind="any" value={fromId} onChange={(id) => setFromId(id || null)} placeholder="ابحث بالاسم أو التليفون" />
-              {from && <SidePick type={from.type} value={fromSide} onChange={setFromSide} testId="ct-from-side" />}
-              {nets && fromId && <div className="text-xs">رصيده الآن: <b className={netTone(nets.from)}>{netText(nets.from)}</b>
-                {effect && <> ← بعد الحوالة: <b className={netTone(effect.fromAfter)} data-testid="ct-from-after">{netText(effect.fromAfter)}</b></>}</div>}
+        <DialogContent dir="rtl" className="max-w-2xl p-0 gap-0 overflow-hidden max-h-[92vh] flex flex-col text-right" data-testid="ct-dialog">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b bg-primary/5">
+            <div className="flex items-start gap-3">
+              <div className="shrink-0 rounded-full p-2.5 bg-primary/15 text-primary"><ArrowLeftRight className="w-5 h-5" /></div>
+              <div className="min-w-0 text-right">
+                <DialogTitle className="text-lg">حوالة بين حسابين</DialogTitle>
+                <div className="text-sm font-semibold text-muted-foreground mt-0.5">{ourName}</div>
+              </div>
             </div>
-            <div className="space-y-1.5" data-testid="ct-to">
-              <Label>الحساب المستلِم</Label>
-              <ContactLookup key={toBranch} branchId={toBranch} kind="any" value={toId} onChange={(id) => setToId(id || null)} placeholder="ابحث بالاسم أو التليفون" />
-              {to && <SidePick type={to.type} value={toSide} onChange={setToSide} testId="ct-to-side" />}
-              {nets && toId && <div className="text-xs">رصيده الآن: <b className={netTone(nets.to)}>{netText(nets.to)}</b>
-                {effect && <> ← بعد الحوالة: <b className={netTone(effect.toAfter)} data-testid="ct-to-after">{netText(effect.toAfter)}</b></>}</div>}
+            <DialogDescription className="text-xs leading-5 mt-2 text-right">
+              عميل أو مورد حوّل مبلغاً لعميل أو مورد آخر مباشرة. يتغير رصيد الحسابين فقط — لا تتأثر الخزينة ولا المحافظ ولا حدود الإرسال ولا الربح.
+            </DialogDescription>
+            <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border bg-background p-1" role="tablist" aria-label="نوع الحوالة">
+              {([["same", "في نفس الفرع"], ["cross", "مع فرع آخر"]] as const).map(([v, t]) => (
+                <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => pickTab(v)} data-testid={`ct-tab-${v}`}
+                  className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${tab === v ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted"}`}>{t}</button>
+              ))}
             </div>
-          </div>
-          <div className="grid gap-3 md:grid-cols-3">
-            <div><Label>المبلغ</Label><Input type="number" inputMode="decimal" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1.5" data-testid="ct-amount" /></div>
-            <div><Label>التاريخ</Label><Input type="date" value={date} max={cairoTodayDay()} disabled={!canBackdate || cross} onChange={(e) => setDate(e.target.value)} className="mt-1.5" data-testid="ct-date" /></div>
-            <div><Label>الساعة</Label><Input type="time" value={time} disabled={!canTime || cross} onChange={(e) => setTime(e.target.value)} className="mt-1.5" data-testid="ct-time" /></div>
-          </div>
-          <div className="grid gap-3 md:grid-cols-4" data-testid="ct-pay">
-            <div><Label>طريقة الدفع</Label>
-              <select value={method} onChange={(e) => setMethod(e.target.value)} className="mt-1.5 h-10 w-full rounded-md border bg-background px-2" data-testid="ct-method">
+            {nets && (fromId || toId) && (
+              <PartnerChips items={[
+                ...(fromId && from ? [{ label: `رصيد «${from.name}»`, value: netText(nets.from) }] : []),
+                ...(toId && to ? [{ label: `رصيد «${to.name}»`, value: netText(nets.to) }] : []),
+              ]} />
+            )}
+          </DialogHeader>
+
+          <div className="px-6 py-5 space-y-5 overflow-y-auto">
+            {cross && (
+              <section>
+                <Label htmlFor="ct-to-branch" className="text-sm font-semibold">فرع الحساب المستلِم</Label>
+                <select id="ct-to-branch" value={toBranch} onChange={(e) => { setToBranch(e.target.value); setToId(null); setTo(null); }}
+                  className="mt-1.5 h-11 w-full rounded-md border bg-background px-3 text-sm" data-testid="ct-to-branch">
+                  {others.length === 0 && <option value="">لا يوجد فرع آخر</option>}
+                  {others.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                </select>
+                <div className="mt-1 text-[11px] text-muted-foreground">
+                  {needsOk ? "يصل طلب لهذا الفرع، ويُنفَّذ بعد موافقته أو يُرفض بسبب." : "تُنفَّذ فوراً لأنك صاحب الشركة."}
+                </div>
+              </section>
+            )}
+
+            <section className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-1.5" data-testid="ct-from">
+                <Label className="text-sm font-semibold">الحساب المُحوِّل <span className="font-normal text-xs text-muted-foreground">({ourName})</span></Label>
+                <ContactLookup branchId={branchId} kind="any" value={fromId} onChange={(id) => setFromId(id || null)} placeholder="ابحث بالاسم أو التليفون" />
+                {from && <SidePick type={from.type} value={fromSide} onChange={setFromSide} testId="ct-from-side" />}
+                {nets && fromId && <div className="text-xs">رصيده الآن: <b className={netTone(nets.from)}>{netText(nets.from)}</b>
+                  {effect && <> ← بعد الحوالة: <b className={netTone(effect.fromAfter)} data-testid="ct-from-after">{netText(effect.fromAfter)}</b></>}</div>}
+              </div>
+              <div className="space-y-1.5" data-testid="ct-to">
+                <Label className="text-sm font-semibold">الحساب المستلِم{cross && toBranch && <span className="font-normal text-xs text-muted-foreground"> ({branchName(toBranch)})</span>}</Label>
+                <ContactLookup key={toBranch || "none"} branchId={toBranch || branchId} kind="any" value={toId} onChange={(id) => setToId(id || null)} placeholder="ابحث بالاسم أو التليفون" />
+                {to && <SidePick type={to.type} value={toSide} onChange={setToSide} testId="ct-to-side" />}
+                {nets && toId && <div className="text-xs">رصيده الآن: <b className={netTone(nets.to)}>{netText(nets.to)}</b>
+                  {effect && <> ← بعد الحوالة: <b className={netTone(effect.toAfter)} data-testid="ct-to-after">{netText(effect.toAfter)}</b></>}</div>}
+              </div>
+            </section>
+
+            <section>
+              <Label htmlFor="ct-amount" className="text-sm font-semibold">المبلغ</Label>
+              <div className="relative mt-1.5">
+                <Input id="ct-amount" type="number" inputMode="decimal" min={0} value={amount} onChange={(e) => setAmount(e.target.value)}
+                  className="h-14 text-2xl font-bold tabular-nums pl-14" placeholder="0" data-testid="ct-amount" />
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">ج.م</span>
+              </div>
+              {amt > 0 && <div className="mt-1 text-xs text-muted-foreground tabular-nums">{formatEGP(amt)}</div>}
+            </section>
+
+            <section className="grid gap-4 md:grid-cols-2">
+              <div>
+                <Label htmlFor="ct-date" className="text-sm font-semibold">تم التحويل متى</Label>
+                <Input id="ct-date" type="date" value={date} max={cairoTodayDay()} disabled={!canBackdate || cross} onChange={(e) => setDate(e.target.value)} className="mt-1.5 h-11" data-testid="ct-date" />
+                <div className="mt-1 text-[11px] text-muted-foreground">{cross ? "بين فرعين: تاريخ يوم الطلب" : canBackdate ? "اليوم الذي حوّل فيه فعلاً" : "تاريخ قديم يحتاج صلاحية من صاحب الشركة"}</div>
+              </div>
+              <div>
+                <Label htmlFor="ct-time" className="text-sm font-semibold">الساعة</Label>
+                <Input id="ct-time" type="time" value={time} disabled={!canTime || cross} onChange={(e) => setTime(e.target.value)} className="mt-1.5 h-11" data-testid="ct-time" />
+              </div>
+            </section>
+
+            <section data-testid="ct-pay">
+              <Label htmlFor="ct-method" className="text-sm font-semibold">طريقة الدفع</Label>
+              <select id="ct-method" value={method} onChange={(e) => setMethod(e.target.value)} className="mt-1.5 h-11 w-full rounded-md border bg-background px-3" data-testid="ct-method">
                 <option value="">اختر…</option>
                 {methods.map((m) => <option key={m.value} value={m.value}>{m.label.replace(/^[^\p{L}]+/u, "")}</option>)}
               </select>
-            </div>
-            <div><Label>من رقم / حساب (اختياري)</Label><Input dir="ltr" className="mt-1.5 text-right" value={fromAcc} onChange={(e) => setFromAcc(e.target.value)} data-testid="ct-from-acc" /></div>
-            <div><Label>إلى رقم / حساب (اختياري)</Label><Input dir="ltr" className="mt-1.5 text-right" value={toAcc} onChange={(e) => setToAcc(e.target.value)} data-testid="ct-to-acc" /></div>
-            <div><Label>رقم العملية (اختياري)</Label><Input dir="ltr" className="mt-1.5 text-right" value={reference} onChange={(e) => setReference(e.target.value)} data-testid="ct-ref" /></div>
-          </div>
-          <div className="text-xs text-muted-foreground">بيانات للتسجيل فقط: الحوالة لا تحرّك أي خزينة ولا حدود الأرقام.</div>
-          {cross && (
-            <div className="rounded-md border border-primary/30 bg-primary/5 p-2 text-xs" data-testid="ct-cross-note">
-              الحساب المستلِم في فرع «{branchName(toBranch)}»: {hawalaNeedsApproval(branchId, toBranch, isOwner)
-                ? "يصل طلب لفرعه ويُنفَّذ بعد موافقته (أو يُرفض بسبب)."
-                : "تُنفَّذ فوراً لأنك صاحب الشركة."} التاريخ = يوم الطلب. تظهر في «الفروع الداخلية»: فرعنا أخذ وفرعه أعطى.
-            </div>
-          )}
-          <div data-testid="ct-proof"><Label>الإيصال (اختياري)</Label><PaymentProofInput files={files} onChange={setFiles} /></div>
-          <div><Label>ملاحظات</Label><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" rows={2} /></div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setOpen(false)}>إغلاق</Button>
-            <Button onClick={save} disabled={saving} data-testid="ct-save">{saving ? "جاري الحفظ..." : cross && hawalaNeedsApproval(branchId, toBranch, isOwner) ? "إرسال الطلب" : "حفظ الحوالة"}</Button>
-          </DialogFooter>
-          {rows.length > 0 && (
-            <div className="mt-2 border-t pt-2" data-testid="ct-list">
-              <div className="mb-1 text-sm font-bold">آخر الحوالات في الفرع</div>
-              <div className="max-h-52 space-y-1 overflow-y-auto">
-                {rows.map((r) => (
-                  <div key={r.id} className={`flex flex-wrap items-center justify-between gap-2 rounded border px-2 py-1 text-xs ${r.status === "cancelled" ? "opacity-60 line-through" : ""}`}>
-                    <span><b dir="ltr">{r.transfer_number}</b> · {r.transfer_date}{r.transfer_time ? ` ${r.transfer_time.slice(0, 5)}` : ""} · «{r.from_contact?.name}» ({sideWord(r.from_side)}{r.to_branch_id && r.to_branch_id !== r.branch_id ? ` — ${branchName(r.branch_id)}` : ""}) ← «{r.to_contact?.name}» ({sideWord(r.to_side)}{r.to_branch_id && r.to_branch_id !== r.branch_id ? ` — ${branchName(r.to_branch_id)}` : ""})
-                      {r.approval_status === "pending" && <b className="mr-1 text-warning"> · في انتظار الموافقة</b>}
-                      {r.approval_status === "rejected" && r.reject_reason && <b className="mr-1 text-destructive"> · مرفوضة: {r.reject_reason}</b>}</span>
-                    <span className="flex items-center gap-2"><b className="tabular-nums">{formatEGP(r.amount)}</b>
-                      {r.status === "active" ? <Button size="sm" variant="ghost" className="h-6 px-2 text-destructive" onClick={() => { setCancelId(cancelId === r.id ? null : r.id); setWhy(""); }}>{r.approval_status === "pending" ? "سحب الطلب" : "إلغاء"}</Button> : <span>{r.approval_status === "rejected" ? "مرفوضة" : "ملغاة"}</span>}</span>
-                    {cancelId === r.id && (
-                      <div className="flex w-full items-center gap-2">
-                        <CancelReasonChips value={why} onChange={setWhy} />
-                        <Input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="سبب الإلغاء" className="h-7 text-xs" data-testid="ct-cancel-why" />
-                        <Button size="sm" variant="destructive" className="h-7" onClick={() => cancel(r)} data-testid="ct-cancel-confirm">تأكيد الإلغاء</Button>
-                      </div>
-                    )}
-                  </div>
-                ))}
+              <div className="mt-1 text-[11px] text-muted-foreground">كيف دفع له فعلاً — بيانات للتسجيل فقط، لا تحرّك أي خزينة ولا حدود الأرقام.</div>
+              <div className="mt-3 grid gap-3 md:grid-cols-3">
+                <div><Label className="text-xs">من رقم / حساب <span className="text-muted-foreground">(اختياري)</span></Label><Input dir="ltr" className="mt-1 text-right" value={fromAcc} onChange={(e) => setFromAcc(e.target.value)} data-testid="ct-from-acc" /></div>
+                <div><Label className="text-xs">إلى رقم / حساب <span className="text-muted-foreground">(اختياري)</span></Label><Input dir="ltr" className="mt-1 text-right" value={toAcc} onChange={(e) => setToAcc(e.target.value)} data-testid="ct-to-acc" /></div>
+                <div><Label className="text-xs">رقم العملية <span className="text-muted-foreground">(اختياري)</span></Label><Input dir="ltr" className="mt-1 text-right" value={reference} onChange={(e) => setReference(e.target.value)} data-testid="ct-ref" /></div>
               </div>
-            </div>
-          )}
+            </section>
+
+            <section>
+              <Label htmlFor="ct-notes" className="text-sm font-semibold">ملاحظات</Label>
+              <Textarea id="ct-notes" value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" rows={2} placeholder="مثلاً: حوّل له ثمن البضاعة من محفظته" />
+            </section>
+
+            <section data-testid="ct-proof">
+              <div className="text-sm font-semibold">الإثبات <span className="font-normal text-muted-foreground text-xs">(صورة إيصال أو تحويل — اختياري)</span></div>
+              <div className="mt-1.5"><PaymentProofInput files={files} onChange={setFiles} /></div>
+            </section>
+
+            {cross && (
+              <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs leading-5" data-testid="ct-cross-note">
+                الحساب المستلِم في فرع «{branchName(toBranch)}»: {needsOk ? "يصل طلب لفرعه ويُنفَّذ بعد موافقته (أو يُرفض بسبب)." : "تُنفَّذ فوراً لأنك صاحب الشركة."}
+                {" "}التاريخ = يوم الطلب. تظهر في «الفروع الداخلية»: فرعنا أخذ وفرعه أعطى.
+              </div>
+            )}
+
+            {effect && from && to && (
+              <section className="rounded-xl border bg-muted/40 p-4 space-y-2 text-sm" data-testid="ct-effect">
+                <div className="font-semibold text-xs text-muted-foreground">ما سيحدث</div>
+                <EffectRow label={`«${from.name}»`} before={netText(nets!.from)} after={netText(effect.fromAfter)} changed />
+                <EffectRow label={`«${to.name}»`} before={netText(nets!.to)} after={netText(effect.toAfter)} changed />
+                <div className="text-[11px] text-muted-foreground pt-1 border-t">لن تتغير الخزينة ولا المحافظ ولا الربح.</div>
+              </section>
+            )}
+
+            {rows.length > 0 && (
+              <section className="border-t pt-4" data-testid="ct-list">
+                <div className="mb-2 text-sm font-bold">آخر الحوالات في الفرع</div>
+                <div className="max-h-52 space-y-1.5 overflow-y-auto">
+                  {rows.map((r) => (
+                    <div key={r.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-xs ${r.status === "cancelled" ? "opacity-60 line-through" : ""}`}>
+                      <span><b dir="ltr">{r.transfer_number}</b> · {r.transfer_date}{r.transfer_time ? ` ${r.transfer_time.slice(0, 5)}` : ""} · «{r.from_contact?.name}» ({sideWord(r.from_side)}{r.to_branch_id && r.to_branch_id !== r.branch_id ? ` — ${branchName(r.branch_id)}` : ""}) ← «{r.to_contact?.name}» ({sideWord(r.to_side)}{r.to_branch_id && r.to_branch_id !== r.branch_id ? ` — ${branchName(r.to_branch_id)}` : ""})
+                        {r.approval_status === "pending" && <b className="mr-1 text-warning"> · في انتظار الموافقة</b>}
+                        {r.approval_status === "rejected" && r.reject_reason && <b className="mr-1 text-destructive"> · مرفوضة: {r.reject_reason}</b>}</span>
+                      <span className="flex items-center gap-2"><b className="tabular-nums">{formatEGP(r.amount)}</b>
+                        {r.status === "active" ? <Button size="sm" variant="ghost" className="h-6 px-2 text-destructive" onClick={() => { setCancelId(cancelId === r.id ? null : r.id); setWhy(""); }}>{r.approval_status === "pending" ? "سحب الطلب" : "إلغاء"}</Button> : <span>{r.approval_status === "rejected" ? "مرفوضة" : "ملغاة"}</span>}</span>
+                      {cancelId === r.id && (
+                        <div className="flex w-full flex-wrap items-center gap-2">
+                          <CancelReasonChips value={why} onChange={setWhy} />
+                          <Input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="سبب الإلغاء" className="h-7 text-xs" data-testid="ct-cancel-why" />
+                          <Button size="sm" variant="destructive" className="h-7" onClick={() => cancel(r)} data-testid="ct-cancel-confirm">تأكيد الإلغاء</Button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 border-t bg-background px-6 py-3">
+            <Button onClick={save} disabled={saving} className={problem ? "opacity-60" : undefined} data-testid="ct-save">
+              {saving ? "جاري الحفظ..." : needsOk ? "إرسال الطلب" : "حفظ الحوالة"}
+            </Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>رجوع</Button>
+            {problem && (amount !== "" || fromId || toId) && <span className="text-xs text-muted-foreground mr-auto" data-testid="ct-problem">{problem}</span>}
+          </div>
         </DialogContent>
       </Dialog>
     </>
