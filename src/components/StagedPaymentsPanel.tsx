@@ -1,4 +1,5 @@
 import { vesselAccountError } from "@/lib/vesselAccounts";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -870,6 +871,7 @@ function PaymentFormDialog({
                 placeholder="مثال: طريقة الدفع كانت خاطئة..."
                 className="min-h-[70px]"
               />
+                <CancelReasonChips value={reason} onChange={setReason} kind="edit" />
             </div>
           )}
         </div>

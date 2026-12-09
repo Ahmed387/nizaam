@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -72,6 +73,7 @@ export function PriceEditDialog({
           <div>
             <Label className="text-destructive">سبب تعديل السعر (إجباري — 10 أحرف على الأقل)</Label>
             <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثال: زيادة في تكلفة الاستيراد..." rows={3} />
+            <div className="mt-1.5"><CancelReasonChips value={reason} onChange={setReason} kind="edit" /></div>
             <div className="text-xs text-muted-foreground mt-1">{reason.trim().length}/10</div>
           </div>
         </div>

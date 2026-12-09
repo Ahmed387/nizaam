@@ -1,13 +1,22 @@
-import { CANCEL_REASONS, pickReason } from "@/lib/cancelReasons";
+import { pickReason } from "@/lib/cancelReasons";
+import { useCommonReasons, type ReasonKind } from "@/lib/commonReasons";
 
-/** the common reasons above a cancel's «سبب الإلغاء» box; a click fills the box, the details stay editable */
-export function CancelReasonChips({ value, onChange, reasons = CANCEL_REASONS }: { value: string; onChange: (v: string) => void; reasons?: readonly string[] }) {
+/**
+ * One-click common reasons under a reason box (owner 2026-12-09). `kind` picks the company's list from «الأسباب الشائعة»
+ * (settings, owner only): edit / cancel / reject. A fixed `reasons` list still wins when a screen passes one.
+ */
+export function CancelReasonChips({ value, onChange, reasons, kind = "cancel" }: {
+  value: string; onChange: (v: string) => void; reasons?: readonly string[]; kind?: ReasonKind;
+}) {
+  const company = useCommonReasons(kind);
+  const list = reasons ?? company;
+  if (!list.length) return null;
   return (
-    <div className="flex flex-wrap gap-1.5" data-testid="cancel-reason-chips" role="group" aria-label="أسباب شائعة">
-      {reasons.map((r) => {
+    <div className="flex flex-wrap gap-1.5" data-testid={kind === "cancel" ? "cancel-reason-chips" : `${kind}-reason-chips`} role="group" aria-label="أسباب شائعة">
+      {list.map((r) => {
         const on = value.trim() === r || value.trim().startsWith(`${r} — `);
         return (
-          <button key={r} type="button" onClick={() => onChange(pickReason(value, r, reasons))} aria-pressed={on}
+          <button key={r} type="button" onClick={() => onChange(pickReason(value, r, list))} aria-pressed={on}
             className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50"}`}>
             {r}
           </button>
@@ -16,3 +25,6 @@ export function CancelReasonChips({ value, onChange, reasons = CANCEL_REASONS }:
     </div>
   );
 }
+
+/** the same chips, named for edit / reject boxes */
+export const ReasonChips = CancelReasonChips;

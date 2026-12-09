@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useParams } from "react-router-dom";
 import { scopeToBranch } from "@/lib/branchQuery";
 import { BranchLayout } from "@/components/layout/Layouts";
@@ -170,6 +171,7 @@ export default function PendingVoidApprovals({ embedded, branchId: branchProp }:
               ملاحظة {decision?.type === "reject" ? "(مطلوبة)" : "(اختياري)"}
             </label>
             <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
+            {decision?.type === "reject" && <CancelReasonChips value={note} onChange={setNote} kind="reject" />}
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDecision(null)} disabled={busy}>إلغاء</Button>

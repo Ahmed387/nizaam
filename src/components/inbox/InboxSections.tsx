@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { ShiftClosingDiffPanel } from "@/components/shifts/ShiftClosingDiffPanel";
 import { SHIFT_DIFFS_OR, shiftDiffKinds } from "@/lib/shiftClosingDiff";
 import { Link } from "react-router-dom";
@@ -212,6 +213,7 @@ export function BranchRequestsSection({ goodsBranches, moneyBranches, branches }
           <DialogHeader><DialogTitle>رفض الطلب {rej?.request_number}</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">{rej ? requestSummary(rej, formatEGP) : ""}</p>
           <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="سبب الرفض (يصل لصاحب الطلب)" data-testid="br-reject-note" />
+          <CancelReasonChips value={note} onChange={setNote} kind="reject" />
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setRej(null)} disabled={busy}>رجوع</Button>
             <Button variant="destructive" onClick={reject} disabled={busy} data-testid="br-reject-confirm">رفض الطلب</Button>

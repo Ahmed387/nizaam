@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { feeAfterApproval } from "@/lib/feeQuestion";
 import { AdminLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
@@ -196,6 +197,7 @@ export default function ApprovalRequests({ embedded, branchId }: { embedded?: bo
           <div>
             <Label>ملاحظة (اختياري)</Label>
             <Textarea value={note} onChange={(e) => setNote(e.target.value)} className="mt-1.5" placeholder="ملاحظتك تظهر لمدير الفرع في الإشعار" />
+            {decision?.type === "reject" && <div className="mt-1.5"><CancelReasonChips value={note} onChange={setNote} kind="reject" /></div>}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDecision(null)} disabled={busy}>إلغاء</Button>

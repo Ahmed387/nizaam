@@ -8,7 +8,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
-import { REJECT_REASONS } from "@/lib/cancelReasons";
 import { AttachmentsDialogButton } from "@/components/AttachmentsDialogButton";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { formatEGP } from "@/lib/format";
@@ -92,7 +91,7 @@ export function PendingHawalas({ branchId, onChanged }: { branchId: string; onCh
             </div>
             {rejectId === r.id && (
               <div className="mt-2 space-y-2" data-testid="ph-reject-box">
-                <CancelReasonChips value={why} onChange={setWhy} reasons={REJECT_REASONS} />
+                <CancelReasonChips value={why} onChange={setWhy} kind="reject" />
                 <div className="flex gap-2">
                   <Input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="سبب الرفض" className="h-8 text-sm" data-testid="ph-why" />
                   <Button size="sm" variant="destructive" disabled={busy === r.id} onClick={() => decide(r, false)} data-testid="ph-reject-confirm">تأكيد الرفض</Button>

@@ -1,4 +1,5 @@
 import { OptionHint } from "@/components/ui/OptionHint";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { HINTS } from "@/lib/optionHintTexts";
 import { ActionsMenu } from "@/components/table/ActionsMenu";
 import { disabledVesselKeys, notInList, totalWithoutDisabled } from "@/lib/disabledVessels";
@@ -218,6 +219,8 @@ export default function Treasury() {
   const [receiveRow, setReceiveRow] = useState<any | null>(null);
   const [receiveAmount, setReceiveAmount] = useState("");
   const [receiveNote, setReceiveNote] = useState("");
+  // one window for the receiver (owner 2026-12-09): «تأكيد الاستلام» and «رفض» side by side
+  const [receiveMode, setReceiveMode] = useState<"receive" | "reject">("receive");
   const [tPayment, setTPayment] = useState<PaymentMethodValue>(emptyPaymentValue("cash"));
   const limits = useTransferLimits();
   const isOwnerUser = !!isOwner;
@@ -567,7 +570,8 @@ export default function Treasury() {
   };
 
 
-  const acknowledge = (t: any) => {
+  const acknowledge = (t: any, mode: "receive" | "reject" = "receive") => {
+    setReceiveMode(mode); setRejectReason("");
     setReceiveRow(t); setReceiveAmount(String(Number(t.amount))); setReceiveNote("");
     setReceiveMethod(t.payment_method ?? "cash"); setReceiveAccount(t.transfer_to_account ?? "");
   };
@@ -588,14 +592,15 @@ export default function Treasury() {
   };
 
   const reject = async () => {
-    if (!openReject) return;
+    const row = receiveRow ?? openReject;
+    if (!row) return;
     if (!rejectReason.trim()) return toast.error("اكتب سبب الرفض");
     const { error } = await supabase.rpc("reject_treasury_transfer", {
-      p_transfer_id: openReject.id, p_reason: rejectReason,
+      p_transfer_id: row.id, p_reason: rejectReason,
     } as any);
     if (error) return toast.error(error.message);
     toast.success("تم رفض التحويل وإرجاع المبلغ للمرسِل");
-    setOpenReject(null); setRejectReason(""); load();
+    setOpenReject(null); setReceiveRow(null); setRejectReason(""); load();
   };
 
   const otherBranches = branches.filter((b) => b.id !== branchId);
@@ -1099,7 +1104,7 @@ export default function Treasury() {
                 return r.to_branch_id === branchId && canAck ? (
                   <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
                     <Button size="sm" variant="outline" onClick={() => acknowledge(r)}><CheckCircle2 className="w-3.5 h-3.5 ml-1" /> تأكيد</Button>
-                    <Button size="sm" variant="outline" className="text-destructive" onClick={() => setOpenReject(r)}><XCircle className="w-3.5 h-3.5 ml-1" /> رفض</Button>
+                    <Button size="sm" variant="outline" className="text-destructive" onClick={() => acknowledge(r, "reject")}><XCircle className="w-3.5 h-3.5 ml-1" /> رفض</Button>
                   </div>
                 ) : <span className="text-xs px-2 py-1 rounded bg-warning/15 text-warning">بانتظار الاستلام</span>;
               }},
@@ -1192,63 +1197,78 @@ export default function Treasury() {
       })()}
 
 
-      <Dialog open={!!receiveRow} onOpenChange={(v) => !v && setReceiveRow(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle className="flex items-center gap-1">استلام تحويل {receiveRow && formatEGP(receiveRow.amount)} <OptionHint {...HINTS.receiveTransfer} testId="hint-receive-transfer" /></DialogTitle></DialogHeader>
-          <div className="space-y-3 text-sm">
-            <p className="text-muted-foreground leading-6">اكتب ما وصلك فعلاً. لو أقل، الفرق يعود لخزينة الفرع المرسل في نفس يوم التحويل.</p>
-            <div><Label>المبلغ الذي وصل</Label><Input type="number" min={0} step="0.01" value={receiveAmount} onChange={(e) => setReceiveAmount(e.target.value)} className="mt-1.5" /></div>
-            {Number(receiveAmount) > 0 && (
-              <div className="grid gap-2">
-                <div>
-                  <Label>وصلت على أنهي وعاء؟</Label>
-                  <Select value={receiveMethod} onValueChange={(v) => { setReceiveMethod(v); setReceiveAccount(v === receiveRow?.payment_method ? (receiveRow?.transfer_to_account ?? "") : ""); }}>
-                    <SelectTrigger className="mt-1.5" aria-label="وصلت على أنهي وعاء"><SelectValue /></SelectTrigger>
-                    <SelectContent>{vesselOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
-                  </Select>
-                  {receiveRow && receiveMethod !== (receiveRow.payment_method ?? "cash") && (
-                    <p className="text-xs text-muted-foreground mt-1">تم إرسال {vesselName(receiveRow.payment_method ?? "cash")} — ستدخل خزنتك على {vesselName(receiveMethod)}.</p>
-                  )}
-                </div>
-                {receiveHasAcc && <div><Label>الرقم / الحساب الذي وصلت عليه *</Label><VesselAccountSelect method={receiveMethod} value={receiveAccount} onChange={setReceiveAccount} className="mt-1.5" /></div>}
-              </div>
-            )}
-            {receiveRow && Number(receiveAmount) < Number(receiveRow.amount) && (
+      {receiveRow && (() => {
+        const r = receiveRow; const total = Number(r.amount);
+        const got = Number(receiveAmount) || 0; const back = Math.max(0, total - got);
+        const sender = r.from_branch?.name ?? branches.find((b) => b.id === r.from_branch_id)?.name ?? "الفرع المرسل";
+        const rejecting = receiveMode === "reject";
+        const problem = rejecting ? (!rejectReason.trim() ? "اكتب سبب الرفض" : null)
+          : got < 0 || got > total ? "المبلغ بين صفر والمبلغ المرسل"
+          : got > 0 && receiveHasAcc && !receiveAccount ? "اختر الرقم أو الحساب الذي وصلت عليه"
+          : back > 0 && !receiveNote.trim() ? "اكتب سبب الفرق" : null;
+        return (
+          <FormShell open onOpenChange={(v) => !v && setReceiveRow(null)} testId="receive-transfer-dialog"
+            icon={rejecting ? <XCircle className="w-5 h-5" /> : <ArrowDownLeft className="w-5 h-5" />} tone={rejecting ? "warning" : "success"}
+            title={<span className="flex items-center gap-1">{rejecting ? "رفض تحويل" : "استلام تحويل"} {formatEGP(total)} <OptionHint {...HINTS.receiveTransfer} testId="hint-receive-transfer" /></span>}
+            subtitle={`من ${sender}`}
+            description={rejecting ? "المبلغ كله يعود لخزينة الفرع المرسل في نفس يوم التحويل. العمولة إن وُجدت لا تُسترد." : "اكتب ما وصلك فعلاً. لو أقل، الفرق يعود لخزينة الفرع المرسل في نفس يوم التحويل."}
+            chips={[
+              { label: "أُرسل من", value: `${vesselName(r.payment_method ?? "cash")}${r.transfer_from_account ? ` — ${r.transfer_from_account}` : ""}` },
+              ...(r.transfer_to_account ? [{ label: "إلى", value: r.transfer_to_account }] : []),
+              ...(Number(r.fee_amount) > 0 ? [{ label: "العمولة", value: formatEGP(Number(r.fee_amount)) }] : []),
+              ...(r.reference_number ? [{ label: "رقم العملية", value: r.reference_number }] : []),
+            ]}
+            primaryLabel={rejecting ? "تأكيد الرفض" : "تأكيد الاستلام"} primaryTestId={rejecting ? "receive-reject-confirm" : "receive-confirm"}
+            onPrimary={() => (problem ? toast.error(problem) : rejecting ? reject() : confirmReceive())} problem={problem}
+            footerExtra={rejecting
+              ? <Button variant="outline" onClick={() => setReceiveMode("receive")} data-testid="receive-back">رجوع للاستلام</Button>
+              : <Button variant="outline" className="text-destructive border-destructive/40" onClick={() => setReceiveMode("reject")} data-testid="receive-reject"><XCircle className="w-4 h-4 ml-1" /> رفض</Button>}>
+            {rejecting ? (
               <>
-                <div className="rounded-md border border-warning/30 bg-warning/10 p-2">سيعود <b>{formatEGP(Number(receiveRow.amount) - (Number(receiveAmount) || 0))}</b> للفرع المرسل.</div>
-                <div><Label>سبب الفرق *</Label><Textarea rows={2} value={receiveNote} onChange={(e) => setReceiveNote(e.target.value)} className="mt-1.5" /></div>
+                <ShellField label="سبب الرفض" required htmlFor="receive-reject-reason" hint="يصل للفرع المرسل في الإشعار.">
+                  <Textarea id="receive-reject-reason" rows={3} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} data-testid="receive-reject-reason" />
+                  <div className="mt-2"><CancelReasonChips value={rejectReason} onChange={setRejectReason} kind="reject" /></div>
+                </ShellField>
+                <EffectBox testId="receive-effect">
+                  <EffectLine label="يعود للفرع المرسل" before={formatEGP(total)} />
+                  <EffectLine label="يدخل خزينتك" before={formatEGP(0)} />
+                </EffectBox>
+              </>
+            ) : (
+              <>
+                <AmountField id="receive-amount" label="المبلغ الذي وصل" value={receiveAmount} onChange={setReceiveAmount} testId="receive-amount" required />
+                {got > 0 && (
+                  <ShellField label="وصلت على أي وعاء؟" hint={receiveMethod !== (r.payment_method ?? "cash") ? `أُرسلت ${vesselName(r.payment_method ?? "cash")} — ستدخل خزينتك على ${vesselName(receiveMethod)}.` : undefined}>
+                    <Select value={receiveMethod} onValueChange={(v) => { setReceiveMethod(v); setReceiveAccount(v === r.payment_method ? (r.transfer_to_account ?? "") : ""); }}>
+                      <SelectTrigger aria-label="وصلت على أنهي وعاء"><SelectValue /></SelectTrigger>
+                      <SelectContent>{vesselOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </ShellField>
+                )}
+                {got > 0 && receiveHasAcc && (
+                  <ShellField label="الرقم أو الحساب الذي وصلت عليه" required>
+                    <VesselAccountSelect method={receiveMethod} value={receiveAccount} onChange={setReceiveAccount} />
+                  </ShellField>
+                )}
+                {back > 0 && (
+                  <ShellField label="سبب الفرق" required htmlFor="receive-note">
+                    <Textarea id="receive-note" rows={2} value={receiveNote} onChange={(e) => setReceiveNote(e.target.value)} />
+                    <div className="mt-2"><CancelReasonChips value={receiveNote} onChange={setReceiveNote} kind="reject" /></div>
+                  </ShellField>
+                )}
+                <EffectBox testId="receive-effect">
+                  <EffectLine label="يدخل خزينتك" before={formatEGP(got)} after={got > 0 ? vesselName(receiveMethod) : undefined} />
+                  {back > 0 && <EffectLine label="يعود للفرع المرسل" before={formatEGP(back)} warn />}
+                </EffectBox>
               </>
             )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setReceiveRow(null)}>رجوع</Button>
-            <Button onClick={confirmReceive}>تأكيد الاستلام</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </FormShell>
+        );
+      })()}
 
       <EditMoneyTransferDialog row={editTransfer} vesselLabel={editTransfer ? vesselName(editTransfer.payment_method ?? "cash") : ""}
         onClose={() => setEditTransfer(null)} onDone={load} />
       <CancelMoneyTransferDialog row={cancelTransfer} onClose={() => setCancelTransfer(null)} onDone={load} />
-
-      <Dialog open={!!openReject} onOpenChange={(v) => !v && setOpenReject(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle className="text-destructive">رفض التحويل</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              المبلغ {openReject && formatEGP(openReject.amount)} سيُعاد لخزينة المرسِل. العمولة (إن وُجدت) لا تُسترد.
-            </p>
-            <div>
-              <Label>سبب الرفض *</Label>
-              <Textarea value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} className="mt-1.5" rows={3} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setOpenReject(null); setRejectReason(""); }}>إلغاء</Button>
-            <Button variant="destructive" onClick={reject}>تأكيد الرفض</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={!!viewTransfer} onOpenChange={(o) => !o && setViewTransfer(null)}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" dir="rtl">

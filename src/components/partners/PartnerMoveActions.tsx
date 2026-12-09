@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { toast } from "sonner";
 import { Ban, ExternalLink, MoreVertical, Pencil, PieChart, Printer } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -141,6 +142,7 @@ function TillMoveEditDialog({ m, onClose, onDone }: { m: PartnerMovement; onClos
           <button type="button" className="text-xs text-primary underline justify-self-start" onClick={() => setMonth(suggestCountsFrom(dir, date))}>أعد الشهر للقاعدة</button>
           <div><Label htmlFor="tm-notes">البيان (اتركه فارغ = كما هو)</Label><Textarea id="tm-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
           <div><Label htmlFor="tm-reason">سبب التعديل (إجباري)</Label><Input id="tm-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: تمت كتابة يوم خطأ" /></div>
+          <CancelReasonChips value={reason} onChange={setReason} kind="edit" />
           {changed && (
             <div className="rounded-lg bg-muted p-3 text-xs space-y-1" data-testid="till-edit-effect">
               <div>• يوم {m.date}: {inFlow ? "يخرج" : "يرجع"} {formatEGP(Number(m.amount))} {inFlow ? "من" : "لـ"} الخزينة (إلغاء الحركة القديمة) والقيد يتم عكسه في نفس اليوم.</div>

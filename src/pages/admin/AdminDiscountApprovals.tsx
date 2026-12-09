@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { AdminLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { DataTable } from "@/components/DataTable";
@@ -292,6 +293,7 @@ export default function AdminDiscountApprovals({ embedded }: { embedded?: boolea
               </div>
               <Label className="mt-3 block">{decision.type === "reject" ? "سبب الرفض (مطلوب)" : "ملاحظة (اختياري)"}</Label>
               <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={decision.type === "reject" ? "اكتب السبب الذي سيظهر للكاشير" : "ملاحظة"} />
+              <CancelReasonChips value={note} onChange={setNote} kind="reject" />
             </div>
           )}
           <DialogFooter>

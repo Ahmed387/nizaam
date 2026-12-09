@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -89,6 +90,7 @@ export default function BelowCostApprovals() {
             {decide?.approve && <div className="text-muted-foreground">تسري الموافقة على فاتورة واحدة فقط، بنفس الأصناف وبسعر لا يقل عن المطلوب.</div>}
             <Label htmlFor="bc-note">ملاحظة للموظف (اختياري)</Label>
             <Textarea id="bc-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
+            {decide && !decide.approve && <CancelReasonChips value={note} onChange={setNote} kind="reject" />}
           </div>
           <DialogFooter>
             <Button onClick={confirm} disabled={!!busy} variant={decide?.approve ? "default" : "destructive"}>{decide?.approve ? "تأكيد الموافقة" : "تأكيد الرفض"}</Button>

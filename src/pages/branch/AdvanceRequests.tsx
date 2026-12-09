@@ -1,4 +1,5 @@
 import { RecordMoment } from "@/components/RecordMoment";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useEffect, useMemo, useState } from "react";
 import { PermCard } from "@/contexts/PermCustomize";
 import { useParams } from "react-router-dom";
@@ -421,6 +422,7 @@ export default function AdvanceRequests({ embedded = false }: { embedded?: boole
               <div>
                 <Label>{decision === "reject" ? "سبب الرفض *" : "ملاحظة (اختياري)"}</Label>
                 <Textarea rows={3} value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} className="mt-1.5" />
+                <CancelReasonChips value={decisionNote} onChange={setDecisionNote} kind="reject" />
               </div>
             </div>
           )}

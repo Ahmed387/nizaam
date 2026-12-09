@@ -1,4 +1,5 @@
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { cairoNowTime, moveTimeProblem } from "@/lib/movementTime";
 import { saveDocAnnotations } from "@/lib/docAnnotations";
@@ -724,6 +725,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                 rows={2}
                 placeholder="اذكر سبب التعديل — سيُسجَّل في سجل التدقيق ويرافق السند الجديد"
               />
+              <CancelReasonChips value={editReason} onChange={setEditReason} kind="edit" />
               <p className="text-[11px] text-muted-foreground">
                 ⚠️ عند الحفظ: يُلغى السند الأصلي ({editingVoucher?.voucher_number}) ويُصدَر سند جديد. الأثر المحاسبي والقيود تُحدَّث تلقائياً.
               </p>

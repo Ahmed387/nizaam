@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -149,7 +150,8 @@ export function VesselCountEditDialog({ count, branchId, vessels, onClose, onDon
                 employeeId={employeeId} setEmployeeId={setEmployeeId} reason={reason} setReason={setReason} />
             )}
             {count.status === "applied" && (diff === null || Math.abs(diff) < 0.01) && (
-              <div><Label>سبب التعديل *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" data-testid="vc-edit-reason" /></div>
+              <div className="space-y-1.5"><Label>سبب التعديل *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" data-testid="vc-edit-reason" />
+                <CancelReasonChips value={reason} onChange={setReason} kind="edit" /></div>
             )}
             <div><Label>ملاحظات</Label><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} className="mt-1.5" /></div>
             {lines.length > 0 && (

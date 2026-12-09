@@ -70,6 +70,7 @@ export function EditMoneyTransferDialog({ row, vesselLabel, onClose, onDone }: {
             onChange={(m, v) => { setMode(m); setFeeValue(v); }} />
           {fee > 0 && <div className="text-xs">سيظهر من خزنتك: <b>{formatEGP(amt + fee)}</b></div>}
           <div><Label>سبب التعديل *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
+          <CancelReasonChips value={reason} onChange={setReason} kind="edit" />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>رجوع</Button>

@@ -1,4 +1,5 @@
 import { OptionHint } from "@/components/ui/OptionHint";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { HINTS } from "@/lib/optionHintTexts";
 import { useAccountNet } from "@/components/contact/CurrentBalance";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
@@ -684,6 +685,7 @@ export default function NewPurchaseReturn() {
                 })()}
                 <FieldLabel>سبب التعديل *</FieldLabel>
                 <Textarea rows={2} value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="مثال: رجّعنا غسالة واحدة بس للمورد" />
+                <div className="mt-1.5"><CancelReasonChips value={editReason} onChange={setEditReason} kind="edit" /></div>
               </div>
             )}
           </Panel>

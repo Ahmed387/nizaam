@@ -340,6 +340,7 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
                 ? <TreatmentPicker diff={Number(decide.difference)} branchId={branchId} treatment={treatment} setTreatment={setTreatment}
                     employeeId={employeeId} setEmployeeId={setEmployeeId} reason={reason} setReason={setReason} />
                 : <div><Label>ملاحظة / سبب الرفض</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>}
+                <CancelReasonChips value={reason} onChange={setReason} kind="reject" />
               <p className="text-xs text-muted-foreground">للرفض: اكتب السبب في خانة «سبب الفرق» واضغط «ارفض».</p>
             </div>
           )}

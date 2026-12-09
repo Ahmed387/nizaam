@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { toast } from "sonner";
 import { Archive, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -158,6 +159,7 @@ export function OldMoneyDialog({ kind, cards, active, editing, onClose, onDone }
             <section>
               <Label htmlFor="om-reason" className="text-sm font-semibold">سبب التعديل <span className="text-destructive">*</span></Label>
               <Input id="om-reason" className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: المبلغ تمت كتابته بشكل خاطئ" />
+              <CancelReasonChips value={reason} onChange={setReason} kind="edit" />
             </section>
           )}
 

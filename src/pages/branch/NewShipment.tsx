@@ -1,4 +1,5 @@
 import { OptionHint } from "@/components/ui/OptionHint";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { HINTS } from "@/lib/optionHintTexts";
 import { validateTransferPayment } from "@/lib/paymentMethods";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
@@ -1102,7 +1103,8 @@ export default function NewShipment() {
             <Textarea rows={1} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="أي ملاحظات عن فاتورة الشراء..." className="resize-none min-h-9 text-sm" />
             {isEdit && !isOwner && (
               <div className="mt-2"><FieldLabel>سبب التعديل *</FieldLabel>
-                <Textarea rows={2} value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="اكتب سبب التعديل ليراجعه المالك..." /></div>
+                <Textarea rows={2} value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="اكتب سبب التعديل ليراجعه المالك..." />
+                <div className="mt-1.5"><CancelReasonChips value={editReason} onChange={setEditReason} kind="edit" /></div></div>
             )}
           </Panel>
         </>}

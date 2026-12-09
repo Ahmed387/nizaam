@@ -55,6 +55,7 @@ export function EditStockTransferDialog({ row, onClose, onDone }: { row: any | n
             <p className="text-muted-foreground">{diff > 0 ? `سيخرج ${diff} أيضاً من مخزنك` : `سيعود ${-diff} لمخزنك`} — في يوم التحويل نفسه.</p>
           )}
           <div><Label>سبب التعديل *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
+          <CancelReasonChips value={reason} onChange={setReason} kind="edit" />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>رجوع</Button>

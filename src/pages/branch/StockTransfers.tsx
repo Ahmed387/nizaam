@@ -1,4 +1,6 @@
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
+import { EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { PermGate } from "@/components/ProtectedRoute";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { saveDocAnnotations } from "@/lib/docAnnotations";
@@ -716,65 +718,63 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
         </DialogContent>
       </Dialog>
 
-      {/* نافذة تأكيد الاستلام بالكمية الفعلية */}
-      <Dialog open={recvOpen} onOpenChange={(v) => { if (!busy) { setRecvOpen(v); if (!v) { setRecvRows([]); setRecvQty({}); } } }}>
-        <DialogContent className="max-w-lg w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><Check className="w-5 h-5 text-success" /> تأكيد استلام البضاعة</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            {recvRows.map((r) => {
-              const entered = Number(recvQty[r.id] ?? r.quantity);
-              const diff = Number(r.quantity) - (Number.isFinite(entered) ? entered : 0);
-              return (
-                <div key={r.id} className="border border-border rounded-lg p-3 space-y-2">
-                  <div className="font-bold">{r.products?.name ?? "—"}</div>
-                  <div className="text-xs text-muted-foreground">الكمية المحوّلة: {r.quantity}</div>
-                  <div className="flex items-center gap-2">
-                    <Label className="text-sm shrink-0">الكمية المستلمة فعلياً</Label>
-                    <Input
-                      type="number" min={0} max={r.quantity}
-                      value={recvQty[r.id] ?? String(r.quantity)}
-                      onChange={(e) => setRecvQty((m) => ({ ...m, [r.id]: e.target.value }))}
-                      className="w-28 h-9 font-bold"
-                    />
-                  </div>
-                  {diff > 0 && (
-                    <div className="text-xs font-bold text-warning bg-warning/10 border border-warning/30 rounded-md px-2 py-1.5">
-                      سيعود {diff} تلقائياً لرصيد الفرع المرسل كمرتجع نقل.
+      {/* استلام / رفض البضاعة في نافذة واحدة (owner 2026-12-09): «تأكيد الاستلام» و«رفض» جنب بعض */}
+      {(recvOpen || rejOpen) && (() => {
+        const rejecting = rejOpen;
+        const rows = rejecting ? rejRows : recvRows;
+        const from = rejecting ? rejFrom : recvFrom;
+        const sender = branches.find((b) => b.id === from)?.name ?? "الفرع المرسل";
+        const groupOf = (rs: any[]) => (rs.length > 1 ? rs[0]?.group_id ?? null : null);
+        const back = rows.reduce((t, r) => t + Math.max(0, Number(r.quantity) - (Number(recvQty[r.id] ?? r.quantity) || 0)), 0);
+        const got = rows.reduce((t, r) => t + (rejecting ? 0 : Math.min(Number(r.quantity), Number(recvQty[r.id] ?? r.quantity) || 0)), 0);
+        const close = () => { if (busy) return; setRecvOpen(false); setRejOpen(false); setRecvRows([]); setRecvQty({}); setRejRows([]); };
+        return (
+          <FormShell open onOpenChange={(v) => !v && close()} testId="receive-stock-dialog" busy={busy}
+            icon={rejecting ? <X className="w-5 h-5" /> : <Check className="w-5 h-5" />} tone={rejecting ? "warning" : "success"}
+            title={rejecting ? "رفض البضاعة" : "تأكيد استلام البضاعة"} subtitle={`من ${sender}`}
+            description={rejecting ? "الكميات كلها تعود لمخزن الفرع المرسل." : "اكتب الكمية التي وصلت فعلاً لكل صنف. الناقص يعود تلقائياً لمخزن الفرع المرسل."}
+            chips={[{ label: "الأصناف", value: rows.length }, { label: "الكمية المرسلة", value: rows.reduce((t, r) => t + Number(r.quantity), 0) }]}
+            primaryLabel={rejecting ? "تأكيد الرفض" : "تأكيد الاستلام"} primaryTestId={rejecting ? "stock-reject-confirm" : "stock-receive-confirm"}
+            problem={rejecting && !rejReason.trim() ? "اكتب سبب الرفض" : null}
+            onPrimary={() => (rejecting ? (rejReason.trim() ? submitReject() : toast.error("اكتب سبب الرفض")) : submitReceive())}
+            footerExtra={rejecting
+              ? <Button variant="outline" disabled={busy} onClick={() => { setRejOpen(false); openReceive(rows, from); }} data-testid="stock-receive-back">رجوع للاستلام</Button>
+              : <Button variant="outline" disabled={busy} className="text-destructive border-destructive/40" onClick={() => { setRecvOpen(false); openReject(rows, from, groupOf(rows)); }} data-testid="stock-reject"><X className="w-4 h-4 ml-1" /> رفض</Button>}>
+            <div className="space-y-2">
+              {rows.map((r) => {
+                const entered = Number(recvQty[r.id] ?? r.quantity);
+                const diff = Number(r.quantity) - (Number.isFinite(entered) ? entered : 0);
+                return (
+                  <div key={r.id} className="rounded-lg border p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-semibold">{r.products?.name ?? "—"}</div>
+                      <div className="text-xs text-muted-foreground tabular-nums">المرسل: {r.quantity}</div>
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" disabled={busy} onClick={() => setRecvOpen(false)}>إلغاء</Button>
-            <Button disabled={busy} onClick={submitReceive}>تأكيد الاستلام</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* نافذة الرفض المسبب */}
-      <Dialog open={rejOpen} onOpenChange={(v) => { if (!busy) { setRejOpen(v); if (!v) setRejRows([]); } }}>
-        <DialogContent className="max-w-md w-[calc(100vw-2rem)]">
-          <DialogHeader><DialogTitle className="flex items-center gap-2 text-destructive"><X className="w-5 h-5" /> رفض البضاعة</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div className="text-sm text-muted-foreground">
-              هترفض {rejRows.length} صنف، والكميات ستعود لمخزن الفرع المرسل.
+                    {!rejecting && (
+                      <div className="flex items-center gap-2">
+                        <Label className="text-sm shrink-0">وصل فعلاً</Label>
+                        <Input type="number" min={0} max={r.quantity} value={recvQty[r.id] ?? String(r.quantity)}
+                          onChange={(e) => setRecvQty((m) => ({ ...m, [r.id]: e.target.value }))} className="w-28 h-9 font-bold" aria-label={`الكمية المستلمة — ${r.products?.name ?? ""}`} />
+                        {diff > 0 && <span className="text-xs font-semibold text-warning">يعود {diff} للمرسل</span>}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-            <div className="space-y-1 text-sm">
-              {rejRows.map((r) => <div key={r.id}>• {r.products?.name ?? "—"} × {r.quantity}</div>)}
-            </div>
-            <div>
-              <Label>سبب الرفض *</Label>
-              <Textarea rows={3} value={rejReason} onChange={(e) => setRejReason(e.target.value)} className="mt-1.5" placeholder="اكتب سبب الرفض…" />
-            </div>
-          </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" disabled={busy} onClick={() => setRejOpen(false)}>إلغاء</Button>
-            <Button variant="destructive" disabled={busy || !rejReason.trim()} onClick={submitReject}>تأكيد الرفض</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            {rejecting && (
+              <ShellField label="سبب الرفض" required hint="يصل للفرع المرسل في الإشعار.">
+                <Textarea rows={3} value={rejReason} onChange={(e) => setRejReason(e.target.value)} placeholder="اكتب سبب الرفض…" data-testid="stock-reject-reason" />
+                <div className="mt-2"><CancelReasonChips value={rejReason} onChange={setRejReason} kind="reject" /></div>
+              </ShellField>
+            )}
+            <EffectBox>
+              <EffectLine label="يدخل مخزنك" before={rejecting ? 0 : got} />
+              {(rejecting || back > 0) && <EffectLine label="يعود للفرع المرسل" before={rejecting ? rows.reduce((t, r) => t + Number(r.quantity), 0) : back} warn />}
+            </EffectBox>
+          </FormShell>
+        );
+      })()}
 
 
 

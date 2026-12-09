@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { AdminLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { DataTable } from "@/components/DataTable";
@@ -158,6 +159,7 @@ export default function AdminAdvanceApprovals({ embedded = false }: { embedded?:
               <div>
                 <Label>{decision === "reject" ? "سبب الرفض (مطلوب)" : "ملاحظة (اختياري)"}</Label>
                 <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
+                <CancelReasonChips value={note} onChange={setNote} kind="reject" />
               </div>
               {decision === "approve" && (
                 <div className="text-xs text-muted-foreground flex items-start gap-1">

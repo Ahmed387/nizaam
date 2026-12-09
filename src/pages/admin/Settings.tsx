@@ -40,6 +40,7 @@ import { CompanyDevices } from "@/components/settings/CompanyDevices";
 import { BranchSchedulesTab } from "@/components/BranchSchedulesTab";
 import { ShiftSchedulesTab } from "@/components/ShiftSchedulesTab";
 import { RequestExpirySettings } from "@/components/settings/RequestExpirySettings";
+import { CommonReasonsSettings } from "@/components/settings/CommonReasonsSettings";
 import { invalidateReceiptSettings } from "@/components/ThermalReceiptPrint";
 import { InvoiceLayoutSettings } from "@/components/settings/InvoiceLayoutSettings";
 
@@ -254,6 +255,7 @@ export default function Settings() {
         const items: { v: string; icon: any; label: string; group: string }[] = [
           { v: "company", icon: Building2, label: "بيانات الشركة", group: "company" },
           { v: "invoice", icon: Receipt, label: "شكل الفاتورة والطباعة", group: "company" },
+          { v: "common-reasons", icon: BookOpen, label: "الأسباب الشائعة", group: "company" },
           ...(isOwner ? [{ v: "eta", icon: Receipt, label: "الربط مع الفاتورة الإلكترونية", group: "company" }] : []),
           ...(isOwner ? [{ v: "owner", icon: Send, label: "صاحب الشركة وتليجرام", group: "company" }] : []),
           { v: "inventory", icon: Boxes, label: "المخزون", group: "sales" },
@@ -333,6 +335,10 @@ export default function Settings() {
 
         <TabsContent value="shift-schedules" className="mt-4">
           <ShiftSchedulesTab />
+        </TabsContent>
+
+        <TabsContent value="common-reasons" className="mt-4">
+          <CommonReasonsSettings />
         </TabsContent>
 
         <TabsContent value="request-expiry" className="mt-4">

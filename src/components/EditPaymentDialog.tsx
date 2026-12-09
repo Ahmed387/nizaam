@@ -1,4 +1,5 @@
 import { vesselAccountError } from "@/lib/vesselAccounts";
+import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -174,6 +175,7 @@ export function EditPaymentDialog({ open, onOpenChange, target, maxAllowed, invo
               placeholder="مثال: طريقة الدفع كانت خاطئة، كانت instapay غير cash..."
               className="min-h-[70px]"
             />
+              <CancelReasonChips value={reason} onChange={setReason} kind="edit" />
           </div>
         </div>
         <DialogFooter>
