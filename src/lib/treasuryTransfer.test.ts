@@ -55,3 +55,45 @@ describe("تحويل لفرع على نفس رقم الحساب (0317)", () => {
     expect(sameAccountTransfer(null, "01066565891")).toBe(false);
   });
 });
+
+import { canCancelTransfer, transferEditMode, transferEditDiff, graceLeft } from "./treasuryTransfer";
+describe("تعديل / إلغاء التحويل بعد الاستلام (0359)", () => {
+  const now = new Date("2026-12-10T12:00:00Z");
+  const got = (minsAgo: number) => ({ acknowledged_at: new Date(now.getTime() - minsAgo * 60000).toISOString() });
+  it("before receipt: the sender edits directly", () => {
+    expect(transferEditMode({}, { isOwner: false, graceHours: 2, now })).toBe("direct");
+    expect(transferEditMode({ approval_status: "waiting" }, { isOwner: false, graceHours: 2, now })).toBe("direct");
+  });
+  it("after receipt, inside the grace: a request", () => {
+    expect(transferEditMode(got(30), { isOwner: false, graceHours: 2, now })).toBe("request");
+    expect(graceLeft(got(30), 2, now)).toBe(90);
+  });
+  it("after the grace: owner only", () => {
+    expect(transferEditMode(got(121), { isOwner: false, graceHours: 2, now })).toBe("owner_only");
+    expect(graceLeft(got(121), 2, now)).toBe(0);
+  });
+  it("the owner always edits directly", () => {
+    expect(transferEditMode(got(5000), { isOwner: true, graceHours: 2, now })).toBe("direct");
+  });
+  it("cancelled / rejected / refused: nothing", () => {
+    for (const r of [{ cancelled_at: "x" }, { rejected_at: "x" }, { approval_status: "refused" }])
+      expect(transferEditMode(r, { isOwner: true, graceHours: 2, now })).toBe("none");
+  });
+  it("cancel after receipt is the owner's", () => {
+    expect(canCancelTransfer(got(5), false)).toBe(false);
+    expect(canCancelTransfer(got(5), true)).toBe(true);
+    expect(canCancelTransfer({}, false)).toBe(true);
+    expect(canCancelTransfer({ cancelled_at: "x" }, true)).toBe(false);
+  });
+  it("before → after lines, only what changed", () => {
+    const d = transferEditDiff(
+      { amount: 20000, fee: 0, method: "cash", to_branch: "a", note: "x", date: "2026-12-09" },
+      { amount: 18000, fee: 0, method: "cash", to_branch: "b", note: "x", date: "2026-12-09" },
+      { branchName: (id) => ({ a: "شلبى", b: "سكة" } as Record<string, string>)[id] ?? id, vesselName: (m) => m },
+    );
+    expect(d).toEqual([
+      { label: "المبلغ", before: "20,000.00", after: "18,000.00" },
+      { label: "إلى فرع", before: "شلبى", after: "سكة" },
+    ]);
+  });
+});

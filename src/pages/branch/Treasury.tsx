@@ -37,8 +37,8 @@ import { PendingHawalas } from "@/components/treasury/PendingHawalas";
 import { AmountField, EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
 import { ContactTransferButton } from "@/components/treasury/ContactTransfer";
 import { VesselCountButton, VesselCountsTable, useVesselCountBoard } from "@/components/treasury/VesselCounts";
-import { MONEY_TRANSFER_STATE_LABEL, moneyTransferState, needsOwnerApproval, receiveSplit, receiverCanAct, sameAccountTransfer, senderCanChange } from "@/lib/treasuryTransfer";
-import { CancelMoneyTransferDialog, EditMoneyTransferDialog, useTransferLimits } from "@/components/treasury/MoneyTransferDialogs";
+import { MONEY_TRANSFER_STATE_LABEL, canCancelTransfer, moneyTransferState, needsOwnerApproval, receiveSplit, receiverCanAct, sameAccountTransfer, transferEditMode } from "@/lib/treasuryTransfer";
+import { CancelMoneyTransferDialog, DecideTransferEditDialog, EditMoneyTransferDialog, useTransferGraceHours, useTransferLimits } from "@/components/treasury/MoneyTransferDialogs";
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
 import { choosable, loadAllPaymentMethods, type PaymentMethodOption } from "@/lib/paymentMethods";
 import { REVERSAL_CATEGORIES } from "@/lib/treasuryReversals";
@@ -233,6 +233,10 @@ export default function Treasury() {
   const canMoveTime = isOwnerUser || (!!branchId && canInBranch("move_time.update", branchId));
   const [editTransfer, setEditTransfer] = useState<any | null>(null);
   const [cancelTransfer, setCancelTransfer] = useState<any | null>(null);
+  // 0359: edit requests waiting on a received transfer, by transfer id
+  const [editReqs, setEditReqs] = useState<Record<string, any>>({});
+  const [decideReq, setDecideReq] = useState<any | null>(null);
+  const graceHours = useTransferGraceHours();
   // 0285: the vessel / number the money really arrived on
   const [receiveMethod, setReceiveMethod] = useState("cash");
   const [receiveAccount, setReceiveAccount] = useState("");
@@ -447,6 +451,11 @@ export default function Treasury() {
     setRows(await enrichMovements(movements));
     setTotalCount(tr.count ?? 0);
     setTransfers(tt.data ?? []);
+    const trIds = (tt.data ?? []).filter((t: any) => t.acknowledged_at && !t.cancelled_at).map((t: any) => t.id);
+    if (trIds.length) {
+      const { data: er } = await (supabase.from("transfer_edit_requests" as any) as any).select("*").eq("status", "pending").in("transfer_id", trIds.slice(0, 300));
+      setEditReqs(Object.fromEntries(((er ?? []) as any[]).map((q) => [q.transfer_id, q])));
+    } else setEditReqs({});
     const balances = (wb.data && wb.data[0]) ? (wb.data[0] as any) : null;
     if (balances) setWalletBalances(balances);
     const threshold = Number((br.data as any)?.low_balance_threshold ?? 0);
@@ -1095,6 +1104,14 @@ export default function Treasury() {
               { key: "reason", header: "السبب", render: (r: any) => r.reason ?? "—" },
               { key: "ack", header: "الحالة", render: (r: any) => {
                 const st = moneyTransferState(r);
+                const er = editReqs[r.id];
+                if (st === "confirmed" && er) return (
+                  <div className="flex flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                    <span className="text-xs px-2 py-1 rounded bg-warning/15 text-warning font-bold" data-testid={`transfer-edit-pending-${r.id}`}>✏️ طلب تعديل ينتظر الرد</span>
+                    {((r.to_branch_id === branchId && canAck) || isOwnerUser) && (
+                      <Button size="sm" variant="outline" onClick={() => setDecideReq(er)} data-testid={`transfer-edit-decide-${r.id}`}>رد على الطلب</Button>
+                    )}
+                  </div>);
                 if (st === "confirmed") return (
                   <span className="text-xs px-2 py-1 rounded bg-success/15 text-success font-bold">
                     ✓ {Number(r.returned_amount) > 0 ? `تم استلام ${formatEGP(r.received_amount)} ورجع ${formatEGP(r.returned_amount)}` : "مؤكد"}
@@ -1122,12 +1139,19 @@ export default function Treasury() {
                       ["تم استلام", r.received_amount != null ? formatEGP(r.received_amount) : "—"], ["عاد للمرسل", Number(r.returned_amount) > 0 ? formatEGP(r.returned_amount) : "—"],
                       ["الحالة", MONEY_TRANSFER_STATE_LABEL[moneyTransferState(r)] ?? "—"], ["رقم العملية", r.reference_number ?? "—"], ["السبب", r.reason ?? "—"],
                     ]} />
-                  {r.from_branch_id === branchId && canTransfer && senderCanChange(r) && (
-                    <>
-                      <Button size="sm" variant="outline" onClick={() => setEditTransfer(r)}>تعديل</Button>
-                      <Button size="sm" variant="outline" className="text-destructive" data-own-confirm="" onClick={() => setCancelTransfer(r)}>إلغاء</Button>
-                    </>
-                  )}
+                  {(() => {
+                    // 0359: before receipt the sender; after it a request within the grace, the owner always
+                    const sender = r.from_branch_id === branchId && canTransfer;
+                    const mode = transferEditMode(r, { isOwner: isOwnerUser, graceHours });
+                    const canEdit = (sender || isOwnerUser) && (mode === "direct" || mode === "request") && !editReqs[r.id];
+                    const canCancel = (sender || isOwnerUser) && canCancelTransfer(r, isOwnerUser);
+                    return (
+                      <>
+                        {canEdit && <Button size="sm" variant="outline" onClick={() => setEditTransfer(r)} data-testid={`transfer-edit-${r.id}`}>{mode === "request" ? "طلب تعديل" : "تعديل"}</Button>}
+                        {canCancel && <Button size="sm" variant="outline" className="text-destructive" data-own-confirm="" onClick={() => setCancelTransfer(r)} data-testid={`transfer-cancel-${r.id}`}>إلغاء</Button>}
+                      </>
+                    );
+                  })()}
                   <AttachmentsDialogButton recordType="treasury_transfer" recordId={r.id} count={transferAttCounts[r.id] ?? 0} />
                 </div>
               )},
@@ -1269,8 +1293,10 @@ export default function Treasury() {
         );
       })()}
 
-      <EditMoneyTransferDialog row={editTransfer} vesselLabel={editTransfer ? vesselName(editTransfer.payment_method ?? "cash") : ""}
-        onClose={() => setEditTransfer(null)} onDone={load} />
+      <EditMoneyTransferDialog row={editTransfer} branchId={editTransfer?.from_branch_id ?? branchId!} branches={branches} vesselName={vesselName}
+        isOwner={isOwnerUser} canDate={canTransferDate} graceHours={graceHours} onClose={() => setEditTransfer(null)} onDone={load} />
+      <DecideTransferEditDialog req={decideReq} row={decideReq ? transfers.find((t) => t.id === decideReq.transfer_id) ?? null : null}
+        branches={branches} vesselName={vesselName} onClose={() => setDecideReq(null)} onDone={load} />
       <CancelMoneyTransferDialog row={cancelTransfer} onClose={() => setCancelTransfer(null)} onDone={load} />
 
       <Dialog open={!!viewTransfer} onOpenChange={(o) => !o && setViewTransfer(null)}>

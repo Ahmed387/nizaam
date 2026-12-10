@@ -40,6 +40,7 @@ import { CompanyDevices } from "@/components/settings/CompanyDevices";
 import { BranchSchedulesTab } from "@/components/BranchSchedulesTab";
 import { ShiftSchedulesTab } from "@/components/ShiftSchedulesTab";
 import { RequestExpirySettings } from "@/components/settings/RequestExpirySettings";
+import { TransferGraceSetting } from "@/components/settings/TransferGraceSetting";
 import { CommonReasonsSettings } from "@/components/settings/CommonReasonsSettings";
 import { invalidateReceiptSettings } from "@/components/ThermalReceiptPrint";
 import { InvoiceLayoutSettings } from "@/components/settings/InvoiceLayoutSettings";
@@ -343,8 +344,9 @@ export default function Settings() {
           <CommonReasonsSettings />
         </TabsContent>
 
-        <TabsContent value="request-expiry" className="mt-4">
+        <TabsContent value="request-expiry" className="mt-4 space-y-4">
           <RequestExpirySettings />
+          <TransferGraceSetting />
         </TabsContent>
 
         <TabsContent value="branch-hours" className="mt-4">

@@ -45,3 +45,48 @@ export const sameAccountTransfer = (from?: string | null, to?: string | null) =>
   const a = accountKey(from), b = accountKey(to);
   return !!a && a === b;
 };
+
+/**
+ * 0359 (owner 2026-12-09 «كل حاجة تقدر تتغير قبل الاستلام»، «تعديل بعد الاستلام … ساعتين»): what «تعديل» does for this user.
+ * direct = saved at once (not received yet, or the company owner); request = received less than `graceHours` ago →
+ * the receiving branch or the owner approves first; owner_only = the grace is over; none = cancelled / rejected / refused.
+ * Same rule as `edit_money_transfer_full` on the server.
+ */
+export type TransferEditMode = "direct" | "request" | "owner_only" | "none";
+type TrRow = Parameters<typeof moneyTransferState>[0];
+export function graceLeft(r: { acknowledged_at?: string | null }, graceHours: number, now = new Date()): number {
+  if (!r.acknowledged_at) return 0;
+  const left = new Date(r.acknowledged_at).getTime() + graceHours * 3600000 - now.getTime();
+  return Math.max(0, Math.round(left / 60000));
+}
+export function transferEditMode(r: TrRow, o: { isOwner: boolean; graceHours: number; now?: Date }): TransferEditMode {
+  const st = moneyTransferState(r);
+  if (st === "cancelled" || st === "rejected" || st === "refused") return "none";
+  if (st !== "confirmed" || o.isOwner) return "direct";
+  return graceLeft(r, o.graceHours, o.now) > 0 ? "request" : "owner_only";
+}
+/** cancel: the sender before receipt; after receipt the company owner only (both sides go back on the transfer's day) */
+export const canCancelTransfer = (r: TrRow, isOwner: boolean) => {
+  const st = moneyTransferState(r);
+  if (st === "confirmed") return isOwner;
+  return st === "waiting" || st === "pending";
+};
+
+export type TransferValues = { amount: number; fee?: number; method?: string; from_account?: string | null; to_branch?: string;
+  to_account?: string | null; note?: string | null; date?: string | null };
+const money = (n: unknown) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const txt = (s: unknown) => (s == null || String(s).trim() === "" ? "—" : String(s).trim());
+/** «قبل ← بعد» lines of an edit (the same fields as `_money_transfer_diff`) */
+export function transferEditDiff(o: TransferValues, n: TransferValues, names: { branchName: (id: string) => string; vesselName: (m: string) => string }) {
+  const out: { label: string; before: string; after: string }[] = [];
+  const add = (label: string, a: string, b: string) => { if (a !== b) out.push({ label, before: a, after: b }); };
+  add("المبلغ", money(o.amount), money(n.amount));
+  add("العمولة", money(o.fee), money(n.fee));
+  add("الوعاء", names.vesselName(o.method ?? "cash"), names.vesselName(n.method ?? "cash"));
+  add("من رقم", txt(o.from_account), txt(n.from_account));
+  add("إلى فرع", names.branchName(o.to_branch ?? ""), names.branchName(n.to_branch ?? ""));
+  add("إلى رقم", txt(o.to_account), txt(n.to_account));
+  add("الملاحظات", txt(o.note), txt(n.note));
+  add("التاريخ", txt(o.date), txt(n.date));
+  return out;
+}
