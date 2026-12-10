@@ -116,7 +116,7 @@ export default function DocumentLog({ embedded }: { embedded?: boolean } = {}) {
   // Excel filters (owner 2026-10-26), remembered. The bar's branch / type / action / user / period ARE those
   // columns' filters (both stay, linked): one value runs in the database, several values on the whole log.
   const { pathname } = useLocation();
-  const [colState, setColState] = useRememberedFilter(`xf:v1:${pathname}:doclog`);
+  const [colState, setColState] = useRememberedFilter(`xf:v2:${pathname}:doclog`, undefined, { page: "journal", column: "at" });
   const branchNameOf = (id: string | null | undefined) => branches.find((b) => b.id === id)?.name ?? null;
   const branch = branches.find((b) => b.name === singleValueOf(colState, "branch"))?.id ?? ALL;
   const setBranch = (v: string) => setColState(withSingleValue(colState, "branch", v === ALL ? "" : branchNameOf(v) ?? ""));

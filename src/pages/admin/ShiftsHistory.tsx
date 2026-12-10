@@ -1,6 +1,8 @@
 import { getCairoDayBounds } from "@/lib/cairoDate";
 import { PermTable } from "@/components/PermTable";
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { getDisplaySettings, pagePeriod, periodRange } from "@/lib/displaySettings";
+import { cairoTodayDay } from "@/lib/cairoDate";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Card } from "@/components/ui/card";
@@ -52,8 +54,9 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [branchId, setBranchId] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  // the period it opens on: settings ← «البحث والعرض» (owner 2026-12-10)
+  const [from, setFrom] = useState(() => periodRange(pagePeriod(getDisplaySettings(), "shifts"), cairoTodayDay()).from);
+  const [to, setTo] = useState(() => periodRange(pagePeriod(getDisplaySettings(), "shifts"), cairoTodayDay()).to);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const PAGE = 50;

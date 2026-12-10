@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ROLE_LABELS } from "@/lib/roles";
 import { Store, LogOut, Menu, X, ChevronsRight, ChevronsLeft, UserCog, Download, ArrowRight, PanelRightClose, PanelRightOpen, ChevronDown } from "lucide-react";
 import { useState, useEffect, useCallback, useRef, ReactNode } from "react";
+import { loadDisplaySettings } from "@/lib/displaySettings";
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/NotificationBell";
 import { GlobalSearchButton } from "@/components/GlobalSearch";
@@ -47,6 +48,8 @@ export function AppShell({
   backLabel?: string;
   children: ReactNode;
 }) {
+  // «البحث والعرض» (owner 2026-12-10): the company's list defaults, cached on the device for the next pages
+  useEffect(() => { loadDisplaySettings(); }, []);
   const { profile, roles, signOut, roleLabel, companyRole } = useAuth();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);

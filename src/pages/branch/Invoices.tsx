@@ -59,7 +59,7 @@ import { ConvertClassDialog, type ClassTarget } from "@/components/documents/Con
 import { useListFilter, useRemembered, useRememberedFilter } from "@/hooks/useListFilter";
 import { useWholeList } from "@/hooks/useWholeList";
 import { EMPTY_STATE, isActive } from "@/lib/tableFilter";
-import { barFromColumns, columnsFromBar, linkedFields, needsWholeList, periodOf, type LinkCtx } from "@/lib/documentFilterLinks";
+import { barFromColumns, columnsFromBar, DATE_COLUMN, linkedFields, needsWholeList, periodOf, type LinkCtx } from "@/lib/documentFilterLinks";
 import { documentListColumns, returnSplit } from "@/lib/documentListColumns";
 import { BulkActionsBar } from "@/components/documents/BulkActionsBar";
 import { AccountCell, SourceCell, PrintDocButton } from "@/components/documents/MoneyCells";
@@ -190,7 +190,9 @@ export default function Invoices() {
   const { pathname } = useLocation();
   const storeKey = `${pathname}:${tab}`;
   const [filters, setFilters] = useRemembered<Filters>(`xfbar:v1:${storeKey}`, readBar, barEmpty);
-  const [colState, setColState] = useRememberedFilter(`xf:v1:${storeKey}`);
+  // the period it opens on: settings ← «البحث والعرض» (owner 2026-12-10)
+  const [colState, setColState] = useRememberedFilter(`xf:v2:${storeKey}`, undefined,
+    DATE_COLUMN[tab as keyof typeof DATE_COLUMN] ? { page: "documents", column: DATE_COLUMN[tab as keyof typeof DATE_COLUMN] as string } : undefined);
   // 2026-11-18: every tab's typed filters are a draft inside UnifiedDocumentFilters until «بحث» / Enter;
   // only the search text being typed is kept here, for the return tabs' suggestions
   const [suggestQ, setSuggestQ] = useState("");

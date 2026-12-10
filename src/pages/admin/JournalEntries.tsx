@@ -42,7 +42,7 @@ export default function JournalEntries() {
   const nav = useNavigate();
   const { pathname } = useLocation();
   // Excel filters, remembered; the period on top IS the «التاريخ» column's from / to (both stay, linked)
-  const [colState, setColState] = useRememberedFilter(`xf:v1:${pathname}`);
+  const [colState, setColState] = useRememberedFilter(`xf:v2:${pathname}`, undefined, { page: "journal", column: "entry_date" });
   const { from, to } = periodOfFilter(colState, "entry_date");
   const setFrom = (v: string) => setColState(withPeriod(colState, "entry_date", v, to));
   const setTo = (v: string) => setColState(withPeriod(colState, "entry_date", from, v));

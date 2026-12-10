@@ -2,6 +2,7 @@
 // accounts whose balance is zero and items whose quantity is zero. ON by default, remembered per page on the device
 // until the owner unticks it. Excel / print follow what is on screen. Pure helpers here, tested in hideZero.test.ts.
 import { useState } from "react";
+import { getDisplaySettings } from "@/lib/displaySettings";
 
 const KEY = (page: string) => `hz:v1:${page}`;
 const isZero = (v: unknown) => Math.abs(Number(v) || 0) <= 0.005;
@@ -9,7 +10,8 @@ const isZero = (v: unknown) => Math.abs(Number(v) || 0) <= 0.005;
 /** Remembered checkbox, default true. */
 export function useHideZero(page: string): [boolean, (v: boolean) => void] {
   const [on, setOn] = useState<boolean>(() => {
-    try { return localStorage.getItem(KEY(page)) !== "0"; } catch { return true; }
+    // nothing chosen on this device: settings ← «البحث والعرض» (owner 2026-12-10)
+    try { const v = localStorage.getItem(KEY(page)); return v === null ? getDisplaySettings().hideZero : v !== "0"; } catch { return true; }
   });
   const set = (v: boolean) => {
     setOn(v);

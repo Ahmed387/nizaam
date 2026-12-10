@@ -4,17 +4,25 @@ import {
   buildMatrix, effectiveState, facets as facetsOf, isActive, loadState, saveState, sortOrder, sumColumn, visibleRows,
   type FilterState, type ListColumn,
 } from "@/lib/tableFilter";
+import { getDisplaySettings, startPeriodState, type PageKey } from "@/lib/displaySettings";
+import { cairoTodayDay } from "@/lib/cairoDate";
 
 /**
  * A table's Excel filters remembered on this device under `key` («زي ما سبتها», owner 2026-10-26).
  * Switching to another key (another tab of the screen) shows that key's own filters.
  */
-export function useRememberedFilter(key: string, initial?: () => FilterState): [FilterState, (s: FilterState) => void] {
+export function useRememberedFilter(key: string, initial?: () => FilterState,
+  /** «البحث والعرض» (owner 2026-12-10): the page whose default period from the settings opens this list, on that date column */
+  period?: { page: PageKey; column: string }): [FilterState, (s: FilterState) => void] {
   // nothing remembered (first visit, or everything was cleared last time): the screen's starting filters, if any
   const initialRef = useRef(initial);
   initialRef.current = initial;
+  const periodRef = useRef(period);
+  periodRef.current = period;
   const read = useCallback((k: string) => {
     const s = loadState(k);
+    const p = periodRef.current;
+    if (p) return startPeriodState(s, getDisplaySettings(), p.page, p.column, cairoTodayDay());
     return !isActive(s) && initialRef.current ? initialRef.current() : s;
   }, []);
   const [store, setStore] = useState(() => ({ key, state: read(key) }));

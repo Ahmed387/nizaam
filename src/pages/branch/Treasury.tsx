@@ -193,10 +193,10 @@ export default function Treasury() {
   // Excel filters of «حركات الخزنة» (owner 2026-10-26), remembered per tab. The bar's period and wallet ARE the
   // «التاريخ» / «طريقة الدفع» column filters (both stay, linked).
   const { pathname } = useLocation();
+  // owner 2026-12-10: the period it opens on comes from settings ← «البحث والعرض» (default: the current month);
+  // v2 = applied once on every device, then each device remembers its own choice
   const [colState, setColState] = useRememberedFilter(
-    `xf:v1:${pathname}:${reversalView ? "reversals" : "movements"}`,
-    // owner 2026-12-02: with nothing remembered the movements start on «اليوم»
-    () => { const d = cairoTodayDay(); return withPeriod(EMPTY_STATE, "transaction_date", d, d); },
+    `xf:v2:${pathname}:${reversalView ? "reversals" : "movements"}`, undefined, { page: "treasury", column: "transaction_date" },
   );
   // every vessel's name (0287: PayMob / الخزينة … no longer show as «كاش»); a re-render once they load
   const [allVessels, setAllVessels] = useState<PaymentMethodOption[]>([]);

@@ -43,6 +43,7 @@ import { RequestExpirySettings } from "@/components/settings/RequestExpirySettin
 import { CommonReasonsSettings } from "@/components/settings/CommonReasonsSettings";
 import { invalidateReceiptSettings } from "@/components/ThermalReceiptPrint";
 import { InvoiceLayoutSettings } from "@/components/settings/InvoiceLayoutSettings";
+import { DisplaySettingsTab } from "@/components/settings/DisplaySettingsTab";
 
 interface CompanySettings { name: string; address: string; phone: string; tax_number: string; logo_url: string }
 interface InvoiceSettings { footer_note: string; show_logo: boolean }
@@ -256,6 +257,7 @@ export default function Settings() {
           { v: "company", icon: Building2, label: "بيانات الشركة", group: "company" },
           { v: "invoice", icon: Receipt, label: "شكل الفاتورة والطباعة", group: "company" },
           { v: "common-reasons", icon: BookOpen, label: "الأسباب الشائعة", group: "company" },
+          ...(isOwner || canManageAdminTools ? [{ v: "display", icon: Clock, label: "البحث والعرض", group: "company" }] : []),
           ...(isOwner ? [{ v: "eta", icon: Receipt, label: "الربط مع الفاتورة الإلكترونية", group: "company" }] : []),
           ...(isOwner ? [{ v: "owner", icon: Send, label: "صاحب الشركة وتليجرام", group: "company" }] : []),
           { v: "inventory", icon: Boxes, label: "المخزون", group: "sales" },
@@ -513,6 +515,10 @@ export default function Settings() {
               حفظ
             </Button>
           </div>
+        </TabsContent>
+
+        <TabsContent value="display" className="mt-4">
+          <DisplaySettingsTab />
         </TabsContent>
 
         <TabsContent value="invoice" className="mt-4 space-y-4">

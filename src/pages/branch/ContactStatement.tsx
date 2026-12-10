@@ -66,7 +66,7 @@ export default function ContactStatement() {
   // Excel filters on every line (owner 2026-10-26), remembered per statement and side. The period on top IS the
   // «التاريخ» column's from / to (it goes to the ledger, which opens the period with its prior balance).
   const { pathname } = useLocation();
-  const [colState, setColState] = useRememberedFilter(`xf:v1:${pathname}:${side}`);
+  const [colState, setColState] = useRememberedFilter(`xf:v2:${pathname}:${side}`, undefined, { page: "statement", column: "date" });
   const dateF = colState.filters.date?.kind === "date" ? (colState.filters.date as Extract<ColumnFilter, { kind: "date" }>) : undefined;
   const fromDate = dateF?.from ?? "";
   const toDate = dateF?.to ?? "";
