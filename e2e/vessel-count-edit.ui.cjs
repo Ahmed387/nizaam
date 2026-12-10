@@ -100,6 +100,7 @@ async function open(browser, db, me) {
       if (name === "vessel_count_edit_preview") { const c = db.counts.find((x) => x.id === body.p_id); return json({ id: c.id, number: c.number, status: c.status, date: c.date,
         system_before: c.system, system_now: c.system, actual: c.actual, difference: c.difference, treatment: c.treatment, employee_id: null, from_allocation: c.id === "c3" }); }
       if (name === "edit_vessel_count") { db.edited = body; return json({ number: "VC00099", status: "applied", difference: -27324.2, replaces: "VC00006" }); }
+      if (name === "vessel_shared_unassigned") { db.unassignedCalls = (db.unassignedCalls ?? 0) + 1; db.unassignedArgs = body; return json(db.unassigned ?? []); }
       if (name === "vessel_count_numbers_edit") return json(body.p_count === "c5" ? EDIT_NUMBERS : []);
       if (name === "edit_vessel_count_split") { db.editedSplit = body; return json({ id: "c6", number: "VC00028", status: "applied", difference: -1520.28, replaces: "VC00027" }); }
       if (name === "save_user_permissions") {
@@ -280,6 +281,20 @@ const menuOf = async (page, num) => {
     && es?.p_split_mode === "equal" && es?.p_split_branch === null
     && es?.p_reason === "تظبيط الاوعية" && JSON.stringify(es?.p_lines) === JSON.stringify([{ id: "s1", target: 3851.7 }, { id: "s2", target: 1628.02 }]), JSON.stringify(es ?? {}));
   check("21. ما اتبعتش edit_vessel_count القديمة", !db.edited);
+  // 0360 (owner «(أ)»): the other branches' money without a number joins the shared count
+  check("21b. نافذة التعديل سألت عن فلوس الفروع اللي من غير رقم (باستبعاد التسوية نفسها)", db.unassignedCalls > 0 && db.unassignedArgs?.p_count === "c5", JSON.stringify(db.unassignedArgs ?? {}));
+  db.unassigned = [{ branch_id: "sk", branch: "معرض سكة تلة", amount: 1000 }];
+  await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+  { const host2 = page.locator("[data-confirm-host]");
+    if (await host2.isVisible().catch(() => false)) { await host2.getByRole("button", { name: "الإغلاق دون حفظ" }).click().catch(() => {}); await page.waitForTimeout(500); } }
+  { const row = page.locator("tr", { hasText: "VC00027" }).first();
+    await row.scrollIntoViewIfNeeded().catch(() => {});
+    await row.getByTestId("row-actions").click({ force: true }); await page.waitForTimeout(300);
+    await page.getByTestId("row-action-تعديل").click({ force: true }); await page.waitForTimeout(1200); }
+  const mv2 = clean(await t(page, "vc-moves").innerText().catch(() => ""));
+  const chip2 = clean(await t(page, "vc-system").innerText().catch(() => ""));
+  check("21c. سكة: جزؤها 20,885.5 (منه 1,000 على الورق من غير رقم) والمحفظة كلها 9,888.5",
+    /معرض سكة تلة: جزؤه 20,885\.5/.test(mv2) && /منه 1,000[^)]*من غير رقم/.test(mv2) && /9,888\.5/.test(chip2), mv2 + " | " + chip2);
   const e1 = db.calls.filter((c) => c.pageerror); if (e1.length) check("مفيش أخطاء (المالك)", false, e1.map((x) => x.pageerror).join(" | "));
   await ctx.close();
 

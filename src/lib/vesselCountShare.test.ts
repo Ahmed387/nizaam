@@ -58,3 +58,17 @@ describe("shared wallet count (0357)", () => {
     expect(sk.move).toBe(-14445.5); // سكة gives شلبى its part minus the 300 it bears
   });
 });
+
+describe("shared count takes the other branches' money without a number (0360, owner «(أ)»)", () => {
+  const un = [{ branch_id: "sk", branch: "سكة", amount: 196265 }, { branch_id: "ab", branch: "عبدالمنعم", amount: 44779.08 }, { branch_id: "zz", branch: "تجربة", amount: 10 }];
+  it("each branch's part = its shared numbers + its unnumbered money", () => {
+    expect(sharedMoves(nums, { s1: "10", s2: "0" }, un)).toEqual([
+      { branch_id: "zz", branch: "تجربة", part: 10, unassigned: 10 },
+      { branch_id: "sk", branch: "سكة", part: 211010.5, unassigned: 196265 },
+      { branch_id: "ab", branch: "عبدالمنعم", part: 26784.08, unassigned: 44779.08 },
+    ]);
+  });
+  it("no shared number written → no move, whatever the unnumbered money", () => {
+    expect(sharedMoves(nums, { d1: "0" }, un)).toEqual([]);
+  });
+});

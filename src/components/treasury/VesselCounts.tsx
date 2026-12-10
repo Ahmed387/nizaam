@@ -30,7 +30,7 @@ import { SlipActions } from "@/components/treasury/SlipActions";
 import { AttachmentsDialogButton } from "@/components/AttachmentsDialogButton";
 import { useAttachmentCounts } from "@/hooks/useAttachmentCounts";
 import { toast } from "sonner";
-import { countSplitLines, countSplitOf, countSplitProblem, editVesselCountSplit, fetchCountNumbers, fetchCountNumbersEdit, isSharedCount, lineBalance, sharedMoves, SPLIT_MODES, splitPartsToSend, splitShares, submitVesselCountSplit, type CountNumber } from "@/lib/vesselCountSplit";
+import { countSplitLines, countSplitOf, countSplitProblem, editVesselCountSplit, fetchCountNumbers, fetchCountNumbersEdit, fetchSharedUnassigned, isSharedCount, lineBalance, sharedMoves, SPLIT_MODES, splitPartsToSend, splitShares, submitVesselCountSplit, type CountNumber, type Unassigned } from "@/lib/vesselCountSplit";
 import type { SplitMode } from "@/lib/vesselCount";
 
 /**
@@ -143,6 +143,7 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
   const [saving, setSaving] = useState(false);
   // 0347: a vessel with numbers — the actual money is spread on them (sum = actual, negatives written)
   const [numbers, setNumbers] = useState<CountNumber[]>([]);
+  const [unassigned, setUnassigned] = useState<Unassigned[]>([]);
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<VesselCountEditPreview | null>(null);
   // 0357: who bears a shared wallet's difference
@@ -189,13 +190,19 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
     return () => { live = false; clearTimeout(t); };
   }, [open, isEdit, branchId, method, date, time, backdated]);
   useEffect(() => {
-    if (!open || !method || method === "cash") { setNumbers([]); return; }
+    if (!open || !method || method === "cash") { setNumbers([]); setUnassigned([]); return; }
     let live = true;
     const t = setTimeout(() => {
       const read = edit && method === edit.method
         ? fetchCountNumbersEdit(edit.id, move?.date ?? null, move?.time ?? null)
         : fetchCountNumbers(branchId, method, backdated ? date : null, backdated && time ? time : null);
       read.then((n) => { if (live) setNumbers(n); }).catch(() => { if (live) setNumbers([]); });
+      // 0360: the other branches' money in this vessel without a number joins a shared count
+      const isEditRead = !!edit && method === edit.method;
+      fetchSharedUnassigned(isEditRead ? homeId : branchId, method,
+        isEditRead ? (move?.date ?? null) : backdated ? date : null, isEditRead ? (move?.time ?? null) : backdated && time ? time : null,
+        isEditRead ? edit!.id : null)
+        .then((u) => { if (live) setUnassigned(u); }).catch(() => { if (live) setUnassigned([]); });
     }, 250);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -208,7 +215,7 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
   const homeId = edit?.home ? (branches.find((b) => b.name === edit.home)?.id ?? branchId) : branchId;
   const homeName = branches.find((b) => b.id === homeId)?.name ?? edit?.home ?? "فرع العدّ";
   const shared = !!vessel && isSharedCount(numbers, typed);
-  const moves = shared ? sharedMoves(numbers, typed) : [];
+  const moves = shared ? sharedMoves(numbers, typed, unassigned) : [];
   const movesTotal = moves.reduce((t, m) => t + m.part, 0);
   const ownNow = !vessel ? null : isEdit ? (preview ? preview.system_now : null) : backdated ? atBalance : Number(vessel.balance);
   const systemNow = ownNow === null ? null : Math.round((ownNow + movesTotal) * 100) / 100;
@@ -351,10 +358,13 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
       )}
       {moves.length > 0 && (
         <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs space-y-1.5" data-testid="vc-moves">
-          <div className="font-semibold">محفظة مشتركة: جزء كل فرع فيها ينتقل إلى {homeName} (تحويل بين الفروع — لا يؤثر على الربح)</div>
+          <div className="font-semibold">محفظة مشتركة: جزء كل فرع فيها — على الأرقام ومن غير رقم — ينتقل إلى {homeName} (تحويل بين الفروع — لا يؤثر على الربح)</div>
           {moves.map((m) => (
             <div key={m.branch_id} className="flex flex-wrap justify-between gap-2" data-testid={`vc-move-${m.branch_id}`}>
-              <span>{m.branch}: جزؤه <b className="tabular-nums">{formatEGP(Math.abs(m.part))}</b>{m.part < 0 ? " بالسالب" : ""}</span>
+              <span>{m.branch}: جزؤه <b className="tabular-nums">{formatEGP(Math.abs(m.part))}</b>{m.part < 0 ? " بالسالب" : ""}
+                {m.unassigned != null && Math.abs(m.unassigned) >= 0.01 && (
+                  <span className="text-muted-foreground" data-testid={`vc-move-unassigned-${m.branch_id}`}> (منه {formatEGP(Math.abs(m.unassigned))}{m.unassigned! < 0 ? " بالسالب" : ""} على الورق من غير رقم)</span>
+                )}</span>
               <span className="text-muted-foreground">{m.part > 0 ? `${homeName} عليه لـ${m.branch}` : `${m.branch} عليه لـ${homeName}`}</span>
             </div>
           ))}

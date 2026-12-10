@@ -131,8 +131,27 @@ export function isSharedCount(numbers: CountNumber[], typed: Record<string, stri
 }
 
 /** each other branch's part on the WRITTEN shared numbers — it moves to the counting branch (a transfer, no profit effect) */
-export function sharedMoves(numbers: CountNumber[], typed: Record<string, string>) {
-  return othersEffect(numbers, typed).map((o) => ({ branch_id: o.branch_id, branch: o.branch, part: r2(-o.change) }));
+export type Unassigned = { branch_id: string; branch: string; amount: number };
+/**
+ * The other branches' parts of a shared count. 0360 (owner «(أ)»): when the other branches' unnumbered money in that vessel
+ * is given (`vessel_shared_unassigned`), it joins their part — it moves to the counting branch too (`_shared_parts_at`).
+ */
+export function sharedMoves(numbers: CountNumber[], typed: Record<string, string>, unassigned?: Unassigned[]): { branch_id: string; branch: string; part: number; unassigned?: number }[] {
+  const base = othersEffect(numbers, typed).map((o) => ({ branch_id: o.branch_id, branch: o.branch, part: r2(-o.change) }));
+  if (!unassigned) return base;
+  if (!isSharedCount(numbers, typed)) return [];
+  const by = new Map(base.map((m) => [m.branch_id, { ...m, unassigned: 0 }]));
+  for (const u of unassigned) {
+    const cur = by.get(u.branch_id) ?? { branch_id: u.branch_id, branch: u.branch, part: 0, unassigned: 0 };
+    cur.part = r2(cur.part + Number(u.amount)); cur.unassigned = r2(cur.unassigned + Number(u.amount));
+    by.set(u.branch_id, cur);
+  }
+  return [...by.values()].filter((m) => Math.abs(m.part) >= 0.01).sort((a, b) => a.branch.localeCompare(b.branch, "ar"));
+}
+export async function fetchSharedUnassigned(branchId: string, method: string, date?: string | null, time?: string | null, countId?: string | null): Promise<Unassigned[]> {
+  const { data, error } = await rpc("vessel_shared_unassigned", { p_branch: branchId, p_method: method, p_date: date || null, p_time: time || null, p_count: countId || null });
+  if (error) throw error;
+  return ((data ?? []) as Unassigned[]).map((u) => ({ ...u, amount: Number(u.amount) }));
 }
 export type SharedMove = ReturnType<typeof sharedMoves>[number];
 
