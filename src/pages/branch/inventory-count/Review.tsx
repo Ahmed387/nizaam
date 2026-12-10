@@ -35,7 +35,7 @@ export default function Review() {
   const [links, setLinks] = useState<Record<string, { kind: DocKind; doc_number: string | null }[]>>({});
   const [linkFor, setLinkFor] = useState<{ item: any; only?: DocKind } | null>(null);
   const reasonRefs = useRef<Record<string, HTMLInputElement | null>>({});
-  // «قارن مع جرد فرع تاني» (owner 2026-12-10)
+  // «قارن مع جرد فرع آخر» (owner 2026-12-10)
   const [compareOpen, setCompareOpen] = useState(false);
   const [branchName, setBranchName] = useState("");
   useEffect(() => {
@@ -133,7 +133,7 @@ export default function Review() {
       actions={
         <div className="flex gap-2 flex-wrap">
           <Button variant="outline" onClick={() => setCompareOpen(true)} disabled={loading} className="gap-2 border-primary text-primary" data-testid="count-compare-btn">
-            <ArrowLeftRight className="w-4 h-4" /> قارن مع جرد فرع تاني
+            <ArrowLeftRight className="w-4 h-4" /> قارن مع جرد فرع آخر
           </Button>
           <Button variant="outline" onClick={backToCount} disabled={saving || loading || sess?.status !== "reviewing"} className="gap-2">
             <Undo2 className="w-4 h-4" /> أعده للعد

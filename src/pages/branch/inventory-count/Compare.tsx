@@ -8,11 +8,14 @@ import { PermTable } from "@/components/PermTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormShell, EffectBox, EffectLine, ShellField } from "@/components/forms/FormShell";
+import { toast } from "sonner";
+import { rpcErrorText } from "@/lib/rpcError";
 import { compareCounts, inTab, type CompareRow, type CompareTab, type CountLine } from "@/lib/countCompare";
 
 /** «مقارنة الجرد» (owner 2026-12-10): the counts of the picked branches side by side, in three lists. */
 interface Move { branch_id: string; branch_name: string; last_count_at: string | null; day: string; kind: string; doc: string | null; qty: number }
-const KIND: Record<string, string> = { sale: "بيع", purchase: "شراء", transfer_in: "تحويل وارد", transfer_out: "تحويل صادر", return_in: "مرتجع بيع", return_out: "مرتجع شراء" };
+const KIND: Record<string, string> = { sale: "بيع", purchase: "شراء", transfer_in: "تحويل وارد", transfer_out: "تحويل صادر", return_in: "مرتجع بيع", return_out: "مرتجع شراء", adjustment: "تسوية" };
+type Line = CountLine & { branch_name: string; made_at: string; session_id: string; cmp_state: "settled" | "pending" | null; cmp_note: string | null };
 const day = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : "—");
 
 type Act = { row: CompareRow; kind: "transfer"; from: string; to: string; qty: number } | { row: CompareRow; kind: "shortage" | "surplus"; branch: string; qty: number };
@@ -23,17 +26,21 @@ export default function CountCompare() {
   const navigate = useNavigate();
   const { isOwner } = useAuth();
   const withIds = (sp.get("with") ?? "").split(",").filter(Boolean);
-  const [lines, setLines] = useState<(CountLine & { branch_name: string; made_at: string })[] | null>(null);
+  const [lines, setLines] = useState<Line[] | null>(null);
+  const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<CompareTab>("transfer");
   const [open, setOpen] = useState<string | null>(null);
   const [moves, setMoves] = useState<Record<string, Move[]>>({});
   const [act, setAct] = useState<Act | null>(null);
   const [reason, setReason] = useState("");
 
-  useEffect(() => {
-    (supabase.rpc as any)("count_compare_lines", { p_session: sessionId, p_with: withIds }).then(({ data }: any) => setLines(data ?? []));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId, sp.get("with")]);
+  const load = () => (supabase.rpc as any)("count_compare_lines", { p_session: sessionId, p_with: withIds }).then(({ data, error }: any) => {
+    if (error) { toast.error(rpcErrorText(error)); setLines([]); return; }
+    setLines(data ?? []);
+  });
+  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [sessionId, sp.get("with")]);
+  /** a settlement already decided / waiting for the owner, per branch and code */
+  const stateOf = (branch: string, code: string) => (lines ?? []).find((l) => l.branch_id === branch && l.code === code && !l.not_counted);
 
   const branches = useMemo(() => {
     const m = new Map<string, { name: string; at: string }>();
@@ -48,11 +55,37 @@ export default function CountCompare() {
   const shown = rows.filter((r) => inTab(r, tab));
   const counts = { transfer: rows.filter((r) => inTab(r, "transfer")).length, shortage: rows.filter((r) => inTab(r, "shortage")).length, surplus: rows.filter((r) => inTab(r, "surplus")).length };
 
+  const loadMoves = async (code: string): Promise<Move[]> => {
+    if (moves[code]) return moves[code];
+    const { data } = await (supabase.rpc as any)("count_compare_moves", { p_code: code, p_branches: branches.map((b) => b.id) });
+    const list = (data ?? []) as Move[];
+    setMoves((m) => ({ ...m, [code]: list }));
+    return list;
+  };
   const toggle = (code: string) => {
     if (open === code) return setOpen(null);
     setOpen(code);
-    if (!moves[code]) (supabase.rpc as any)("count_compare_moves", { p_code: code, p_branches: branches.map((b) => b.id) })
-      .then(({ data }: any) => setMoves((m) => ({ ...m, [code]: (data ?? []) as Move[] })));
+    loadMoves(code);
+  };
+  /** «حركات من آخر جرد» as short lines for the owner's request */
+  const movesText = (list: Move[]) => branches.map((b) => {
+    const ms = list.filter((m) => m.branch_id === b.id && m.kind);
+    return `${shortOf(b.id)}: ${ms.length ? ms.slice(-6).map((m) => `${day(m.day)} ${KIND[m.kind] ?? m.kind} ${m.doc ?? ""} ${m.qty > 0 ? "+" : ""}${m.qty}`).join(" · ") : "لا توجد حركات"}`;
+  });
+  const run = async () => {
+    if (!act || !reason.trim()) return;
+    setBusy(true);
+    const list = await loadMoves(act.row.code);
+    const { data, error } = await (supabase.rpc as any)("count_compare_act", {
+      p_session: sessionId, p_kind: act.kind === "transfer" ? "transfer" : "settle", p_code: act.row.code,
+      p_from: act.kind === "transfer" ? act.from : null, p_to: act.kind === "transfer" ? act.to : null,
+      p_branch: act.kind === "transfer" ? null : act.branch, p_qty: act.qty, p_reason: reason.trim(), p_moves: movesText(list),
+    });
+    setBusy(false);
+    if (error) return toast.error(rpcErrorText(error));
+    if (data?.status === "pending") toast.success("أُرسل إلى صاحب الشركة — يظهر لديه في «طلبات الموافقة»");
+    else toast.success(act.kind === "transfer" ? "تم النقل — سُجّل التحويل واستُلم، وتطابق الفرعان" : "تقرّر: تُسوّى مع اعتماد جرد الفرع");
+    setAct(null); setMoves({}); load();
   };
 
   const title = `مقارنة الجرد: ${branches.map((b) => b.name).join(" ↔ ")}`;
@@ -66,12 +99,16 @@ export default function CountCompare() {
         <span className="flex flex-col items-start leading-4"><span>نقل {m.qty}</span><span className="text-[11px] opacity-90">من {shortOf(m.from)} لـ{shortOf(m.to)}</span></span>
       </Button>));
     const list = tab === "shortage" ? r.shortages : r.surpluses;
-    return list.map((s) => (
+    return list.map((s) => {
+      const st = stateOf(s.branch, r.code);
+      if (st?.cmp_state === "settled") return <span key={s.branch} className="rounded-md bg-success/10 px-2 py-1 text-xs text-success" title={st.cmp_note ?? ""}>تقرّر في {shortOf(s.branch)}: تُسوّى مع الاعتماد</span>;
+      if (st?.cmp_state === "pending") return <span key={s.branch} className="rounded-md bg-warning/10 px-2 py-1 text-xs text-warning">بانتظار موافقة المالك</span>;
+      return (
       <Button key={s.branch} size="sm" variant="outline" className="h-auto gap-1 whitespace-normal py-1.5 text-start leading-5" data-testid={`cc-settle-${r.code}`}
         onClick={() => { setReason(""); setAct({ row: r, kind: tab, branch: s.branch, qty: s.qty }); }}>
         <Scale className="h-3.5 w-3.5 shrink-0" />
         <span className="flex flex-col items-start leading-4"><span>تسوية {s.qty}</span><span className="text-[11px] text-muted-foreground">في {shortOf(s.branch)}</span></span>
-      </Button>));
+      </Button>); });
   };
 
   return (
@@ -120,7 +157,7 @@ export default function CountCompare() {
                       const ms = (moves[r.code] ?? []).filter((m) => m.branch_id === b.id);
                       if (!moves[r.code]) return null;
                       const last = ms[0]?.last_count_at ?? null;
-                      return <div key={b.id} className="leading-7"><b>{b.name}</b> <span className="text-muted-foreground">(آخر جرد {day(last)})</span>:{" "}
+                      return <div key={b.id} className="leading-7"><b>{b.name}</b> <span className="text-muted-foreground">({last ? `آخر جرد ${day(last)}` : "لا يوجد جرد معتمد سابق — آخر 30 يوم"})</span>:{" "}
                         {ms.filter((m) => m.kind).length ? ms.filter((m) => m.kind).map((m, i) => (
                           <span key={i} className="me-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-background px-2 py-0.5">
                             <span className="tabular-nums">{day(m.day)}</span> {KIND[m.kind] ?? m.kind} <bdi className="tabular-nums">{m.doc ?? ""}</bdi>
@@ -141,8 +178,8 @@ export default function CountCompare() {
           tone={act.kind === "transfer" ? "primary" : act.kind === "shortage" ? "warning" : "success"}
           title={act.kind === "transfer" ? `نقل ${act.qty} — ${act.row.name}` : `تسوية ${act.kind === "shortage" ? "عجز" : "زيادة"} ${act.qty} — ${act.row.name}`}
           subtitle={`كود ${act.row.code}`}
-          primaryLabel={isOwner ? (act.kind === "transfer" ? "نفّذ النقل" : "نفّذ التسوية") : "أرسل لصاحب الشركة للموافقة"}
-          onPrimary={() => setAct(null)} problem={reason.trim() ? null : "اكتب السبب"} showProblem={false} backLabel="رجوع">
+          primaryLabel={isOwner ? (act.kind === "transfer" ? "نفّذ النقل" : "تأكيد التسوية") : "أرسل لصاحب الشركة للموافقة"}
+          onPrimary={run} busy={busy} problem={reason.trim() ? null : "اكتب السبب"} showProblem={false} backLabel="رجوع">
           <div className="space-y-4">
             <section className="rounded-xl border p-4 space-y-2 text-sm">
               <div className="font-semibold text-xs text-muted-foreground">ما وجده الجرد</div>
@@ -156,7 +193,7 @@ export default function CountCompare() {
                 ? <><EffectLine label={`تحويل بضاعة بتاريخ الجرد`} before={`من ${nameOf(act.from)}`} after={`إلى ${nameOf(act.to)} — ${act.qty} ${act.row.unit}`} />
                     <EffectLine label="بعدها" before="الفرعان مطابقان" after="بدون عجز ولا زيادة ولا خسارة" /></>
                 : <EffectLine label={nameOf(act.branch)} before={`${act.kind === "shortage" ? "−" : "+"}${act.qty} ${act.row.unit}`}
-                    after={act.kind === "shortage" ? "خسارة في «فروقات الجرد»" : "مكسب في «فروقات الجرد»"} warn />}
+                    after={act.kind === "shortage" ? "خسارة في «فروقات الجرد» مع اعتماد جرده" : "مكسب في «فروقات الجرد» مع اعتماد جرده"} warn />}
             </EffectBox>
             <ShellField label="السبب" required>
               <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلًا: نُقلت يوم المعرض ولم يُعمل تحويل" data-testid="cc-reason" />

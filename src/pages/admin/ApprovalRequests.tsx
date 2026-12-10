@@ -34,7 +34,7 @@ interface Req {
 const ENTITY_LABEL: Record<string, string> = {
   contact: "جهة تواصل", ...ENTITY_LABELS,
   // 0285: a transfer above the owner's limit waits for him — nothing moves until he approves
-  treasury_transfer: "تحويل أموال بين الفروع", stock_transfer: "تحويل بضاعة بين الفروع",
+  treasury_transfer: "تحويل أموال بين الفروع", stock_transfer: "تحويل بضاعة بين الفروع", count_compare: "مقارنة الجرد",
 };
 const isTransfer = (r: { entity_type?: string }) => r.entity_type === "treasury_transfer" || r.entity_type === "stock_transfer";
 

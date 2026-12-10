@@ -1,4 +1,4 @@
-// «قارن مع جرد فرع تاني» — live pictures of the PROTOTYPE (owner 2026-12-10 «عاوز صور حية»), real numbers of 9–10/12.
+// «قارن مع جرد فرع آخر» — live pictures of the PROTOTYPE (owner 2026-12-10 «عاوز صور حية»), real numbers of 9–10/12.
 // Nothing is saved: the database is faked in the browser. Run after a build + preview: node e2e/count-compare.ui.cjs
 const { chromium } = require("playwright");
 const OUT = process.env.OUT_DIR || __dirname;
@@ -49,7 +49,7 @@ function makeDb(me) {
     rpc: {
       count_compare_candidates: () => [
         { branch_id: SK, branch_name: "معرض سكة تلة", session_id: S_SK, status: "reviewing", made_at: "2026-12-09T15:38:00Z", counted: 143, total: 939, selectable: true, reason: null },
-        { branch_id: AB, branch_name: "معرض عبدالمنعم الغربى", session_id: S_AB, status: "counting", made_at: "2026-12-10T12:18:00Z", counted: 938, total: 938, selectable: true, reason: "لسه بيتعد — الأرقام ممكن تتغير" },
+        { branch_id: AB, branch_name: "معرض عبدالمنعم الغربى", session_id: S_AB, status: "counting", made_at: "2026-12-10T12:18:00Z", counted: 938, total: 938, selectable: true, reason: "ما زال قيد العدّ — قد تتغير الأرقام" },
       ],
       count_compare_lines: () => lines,
       count_compare_moves: (b) => b.p_code === "1999" ? [

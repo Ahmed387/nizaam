@@ -5,12 +5,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { FormShell } from "@/components/forms/FormShell";
 import { Checkbox } from "@/components/ui/checkbox";
 
-/** «قارن مع جرد فرع تاني» — pick one or more branches; each shows its latest count. An approved count is not offered. */
+/** «قارن مع جرد فرع آخر» — pick one or more branches; each shows its latest count. An approved count is not offered. */
 export interface CompareCandidate {
   branch_id: string; branch_name: string; session_id: string | null; status: string | null; made_at: string | null;
   counted: number; total: number; selectable: boolean; reason: string | null;
 }
-const STATUS: Record<string, string> = { counting: "لسه بيتعد", reviewing: "في المراجعة", pending_approval: "مستني الاعتماد", approved: "اتعمد", cancelled: "ملغي" };
+const STATUS: Record<string, string> = { counting: "قيد العدّ", reviewing: "في المراجعة", pending_approval: "بانتظار الاعتماد", approved: "معتمد", cancelled: "ملغي" };
 const when = (at: string | null) => !at ? "" : new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "2-digit", month: "2-digit", hour: "numeric", minute: "2-digit" }).format(new Date(at));
 
 export function CountCompareDialog({ open, onOpenChange, branchId, sessionId, branchName }: {
