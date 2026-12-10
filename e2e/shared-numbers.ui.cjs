@@ -209,6 +209,8 @@ const txt = (loc) => loc.first().innerText().catch(() => "");
   const parts = (await txt(page.getByTestId(`number-parts-${ACC1}`))).replace(/\s+/g, " ");
   check("card: each branch له / عليه and the whole wallet", /معرض سكة تلة 7,000.*له/.test(parts) && /عبدالمنعم.*1,661.5.*عليه/.test(parts) && /المحفظة كلها 18,338.5/.test(parts), parts);
   // 0364 (owner «نفذ» 2026-12-10): «كشف حركة الرقم» — the balance after every row, line by line
+  await page.getByTestId(`number-statement-${ACC1}`).scrollIntoViewIfNeeded().catch(() => {});
+  await page.getByTestId(`number-statement-${ACC1}`).locator("xpath=ancestor::td[1]").screenshot({ path: `${OUT}/number-statement-place.png` }).catch(() => {});
   await page.getByTestId(`number-statement-${ACC1}`).click(); await page.waitForTimeout(800);
   const sum = (await txt(page.getByTestId("number-statement-summary"))).replace(/\s+/g, " ");
   check("statement: opening 8,238.58 and closing 5,873.58", sum.includes("8,238.58") && sum.includes("5,873.58"), sum);
