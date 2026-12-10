@@ -3,8 +3,7 @@ import { Clock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
 import { supabase } from "@/integrations/supabase/client";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { formatDate } from "@/lib/format";
@@ -36,22 +35,20 @@ export function MovementTimeButton({ row, onDone }: { row: { id: string; transac
     <>
       <Button variant="ghost" size="icon" className="h-8 w-8" title="تعديل الساعة" data-testid={`move-time-${row.id}`}
         onClick={() => { setTime(moveTimeValue(row.moved_at)); setOpen(true); }}><Clock className="w-4 h-4" /></Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>تعديل ساعة الحركة {row.number ?? ""}</DialogTitle></DialogHeader>
-          <div className="space-y-3 text-sm">
-            <p className="text-xs leading-5 text-muted-foreground">
-              تبقى الحركة في يومها <b>{formatDate(row.transaction_date)}</b> — تتغير الساعة فقط (الآن {moveTimeText(row.moved_at) || "—"}).
-              تنتقل معها العمولة والطرف الآخر من التحويل. لا تتغير الأموال ولا الدفاتر، يتغير فقط ترتيب الحركة ورصيد الوعاء في تلك الساعة.
-            </p>
-            <div><Label>الساعة</Label><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="mt-1.5" data-testid="move-time-input" /></div>
-          </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setOpen(false)}>رجوع</Button>
-            <Button onClick={save} disabled={busy} data-testid="move-time-save">{busy ? "..." : "حفظ الساعة"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {open && (
+        <FormShell open onOpenChange={setOpen} busy={busy} testId="move-time" icon={<Clock className="h-5 w-5" />}
+          title={`تعديل ساعة الحركة ${row.number ?? ""}`}
+          description={`تبقى الحركة في يومها ${formatDate(row.transaction_date)} — تتغير الساعة فقط. تنتقل معها العمولة والطرف الآخر من التحويل. لا تتغير الأموال ولا الدفاتر، يتغير فقط ترتيب الحركة ورصيد الوعاء في تلك الساعة.`}
+          chips={[{ label: "الساعة الآن", value: moveTimeText(row.moved_at) || "—" }]}
+          primaryLabel="حفظ الساعة" onPrimary={save} problem={time ? null : "اكتب الساعة"} showProblem={false} primaryTestId="move-time-save">
+          <ShellField label="الساعة" required htmlFor="move-time-input">
+            <Input id="move-time-input" type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-11" data-testid="move-time-input" />
+          </ShellField>
+          {time && moveTimeText(row.moved_at) && (
+            <EffectBox><EffectLine label="الساعة" before={moveTimeText(row.moved_at)} after={time} /></EffectBox>
+          )}
+        </FormShell>
+      )}
     </>
   );
 }

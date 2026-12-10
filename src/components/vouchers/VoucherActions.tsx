@@ -1,9 +1,9 @@
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Ban, Tags } from "lucide-react";
+import { EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { VoucherDialog } from "@/components/VoucherDialog";
@@ -112,74 +112,63 @@ export function useVoucherActions(onDone: () => void) {
           onSuccess={onDone}
         />
       )}
-      <Dialog open={!!catTarget} onOpenChange={(o) => !o && setCatTarget(null)}>
-        <DialogContent dir="rtl">
-          <DialogHeader><DialogTitle>تغيير تصنيف السند {catTarget?.voucher_number}</DialogTitle></DialogHeader>
-          <div className="space-y-3 text-sm">
-            <p className="text-muted-foreground">
-              المبلغ والتاريخ والخزينة ما لا يتغيرون. لو التصنيف الجديد على حساب مختلف، يتم تسجيل قيد إعادة تبويب بتاريخ السند، وربح شهر السند يتم تغييره.
-            </p>
-            <div>التصنيف الحالي: <b>{catList.find((c) => c.id === catTarget?.category_id)?.name ?? "—"}</b> — المبلغ: <b>{formatEGP(Number(catTarget?.amount ?? 0))}</b></div>
-            <div>
-              <Label>التصنيف الجديد</Label>
-              <Select value={catNew} onValueChange={setCatNew}>
-                <SelectTrigger><SelectValue placeholder="اختر التصنيف" /></SelectTrigger>
-                <SelectContent>
-                  {catList.filter((c) => (c as any).is_active !== false && c.id !== catTarget?.category_id).map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div><Label>السبب (اختياري)</Label><Textarea value={catReason} onChange={(e) => setCatReason(e.target.value)} rows={2} /></div>
-          </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setCatTarget(null)} disabled={catBusy}>إلغاء</Button>
-            <Button className="btn-gradient" disabled={catBusy || !catNew} onClick={doChangeCategory}>{catBusy ? "بغيّر…" : "تغيير التصنيف"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={!!cancelTarget} onOpenChange={(o) => !o && setCancelTarget(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>إلغاء السند {cancelTarget?.voucher_number}</DialogTitle></DialogHeader>
-          <div className="space-y-2 py-2">
-            <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs leading-relaxed">
-              <b>إلغاء السند ≠ حذف السند.</b><br />
-              السند سيبقى ظاهر في الجدول بحالة <b>«ملغي»</b> مع سبب الإلغاء واسم من ألغاه — للتدقيق والمراجعة.<br />
-              <b>أثره المحاسبي على الخزينة سيعود تلقائياً</b> على يوم السند نفسه.<br />
-              لو هذا السند سند دفعة على فاتورة أو قسط، <b>الدفعة نفسها سيتم إلغاؤه معه</b> والفاتورة تعود مفتوحة بهذا المبلغ. ولو سند رد أموال فاتورة ملغاة، الأموال تعود تحت حساب العميل.
-            </div>
-            {preview && (cancelEffectLines(preview).length > 0 || preview.fee) && (
-              <section aria-label="أثر الإلغاء" data-testid="cancel-effect" className="rounded-md border p-3 text-sm space-y-1">
-                <div className="font-bold">بعد الإلغاء:</div>
-                {cancelEffectLines(preview).map((l) => (
-                  <div key={l.label} className="flex justify-between gap-3">
-                    <span>{l.label}</span>
-                    <span className="tabular-nums">{formatEGP(l.before)} ← <b>{formatEGP(l.after)}</b></span>
-                  </div>
+      {catTarget && (
+        <FormShell open onOpenChange={(o) => !o && setCatTarget(null)} busy={catBusy} testId="voucher-category" icon={<Tags className="h-5 w-5" />}
+          title={`تغيير تصنيف السند ${catTarget.voucher_number ?? ""}`}
+          description="المبلغ والتاريخ والخزينة لا يتغيرون. لو التصنيف الجديد على حساب مختلف، يُسجَّل قيد إعادة تبويب بتاريخ السند، ويتغير ربح شهر السند."
+          chips={[{ label: "التصنيف الحالي", value: catList.find((c) => c.id === catTarget.category_id)?.name ?? "—" }, { label: "المبلغ", value: formatEGP(Number(catTarget.amount ?? 0)) }]}
+          primaryLabel="تغيير التصنيف" onPrimary={doChangeCategory} problem={catNew ? null : "اختر التصنيف الجديد"} showProblem={false} primaryTestId="voucher-category-save">
+          <ShellField label="التصنيف الجديد" required>
+            <Select value={catNew} onValueChange={setCatNew}>
+              <SelectTrigger className="h-11"><SelectValue placeholder="اختر التصنيف" /></SelectTrigger>
+              <SelectContent>
+                {catList.filter((c) => (c as any).is_active !== false && c.id !== catTarget.category_id).map((c) => (
+                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                 ))}
-                {preview.fee && (
-                  <div className="pt-2 border-t mt-2 space-y-1" role="radiogroup" aria-label="عمولة السند">
-                    <div>على هذا السند عمولة <b>{formatEGP(Number(preview.fee.amount))}</b> ({preview.fee.voucher_number}). هل خصمها البنك فعلًا؟</div>
-                    <label className="flex items-center gap-2"><input type="radio" name="fee" checked={!keepFee} onChange={() => setKeepFee(false)} /> لا — تُلغى مع السند</label>
-                    <label className="flex items-center gap-2"><input type="radio" name="fee" checked={keepFee} onChange={() => setKeepFee(true)} /> نعم، خصمها — تبقى مصروفًا</label>
-                  </div>
-                )}
-              </section>
-            )}
-            <Label>سبب الإلغاء *</Label>
+              </SelectContent>
+            </Select>
+          </ShellField>
+          {catNew && (
+            <EffectBox>
+              <EffectLine label="التصنيف" before={catList.find((c) => c.id === catTarget.category_id)?.name ?? "—"} after={catList.find((c) => c.id === catNew)?.name ?? "—"} />
+            </EffectBox>
+          )}
+          <ShellField label="السبب" hint="اختياري"><Textarea value={catReason} onChange={(e) => setCatReason(e.target.value)} rows={2} /></ShellField>
+        </FormShell>
+      )}
+      {cancelTarget && (
+        <FormShell open onOpenChange={(o) => !o && setCancelTarget(null)} busy={cancelBusy} testId="voucher-cancel" tone="warning" icon={<Ban className="h-5 w-5" />}
+          title={`إلغاء السند ${cancelTarget.voucher_number ?? ""}`} subtitle={formatEGP(Number(cancelTarget.amount ?? 0))}
+          description="إلغاء السند ليس حذفًا: يبقى ظاهرًا بحالة «ملغي» مع السبب واسم من ألغاه، وأثره على الخزينة يعود على يوم السند نفسه. لو السند دفعة على فاتورة أو قسط، تُلغى الدفعة معه وتعود الفاتورة مفتوحة بهذا المبلغ؛ ولو سند رد أموال فاتورة ملغاة، تعود الأموال تحت حساب العميل."
+          primaryLabel="تأكيد الإلغاء" onPrimary={confirmCancel} problem={cancelReason.trim() ? null : "اكتب سبب الإلغاء"} showProblem={false} primaryTestId="voucher-cancel-save"
+          backLabel="تراجع">
+          {preview && (cancelEffectLines(preview).length > 0 || preview.fee) && (
+            <section aria-label="أثر الإلغاء" data-testid="cancel-effect" className="rounded-lg border p-3 text-sm space-y-1">
+              <div className="font-bold">بعد الإلغاء:</div>
+              {cancelEffectLines(preview).map((l) => (
+                <div key={l.label} className="flex justify-between gap-3">
+                  <span>{l.label}</span>
+                  <span className="tabular-nums">{formatEGP(l.before)} ← <b>{formatEGP(l.after)}</b></span>
+                </div>
+              ))}
+              {preview.fee && (
+                <div className="pt-2 border-t mt-2 space-y-1" role="radiogroup" aria-label="عمولة السند">
+                  <div>على هذا السند عمولة <b>{formatEGP(Number(preview.fee.amount))}</b> ({preview.fee.voucher_number}). هل خصمها البنك فعلًا؟</div>
+                  <label className="flex items-center gap-2"><input type="radio" name="fee" checked={!keepFee} onChange={() => setKeepFee(false)} /> لا — تُلغى مع السند</label>
+                  <label className="flex items-center gap-2"><input type="radio" name="fee" checked={keepFee} onChange={() => setKeepFee(true)} /> نعم، خصمها — تبقى مصروفًا</label>
+                </div>
+              )}
+            </section>
+          )}
+          <ShellField label="سبب الإلغاء" required>
             <CancelReasonChips value={cancelReason} onChange={setCancelReason} />
-            <Textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} />
-            {cancelTarget?.source === "system" && cancelTarget.source_type !== "treasury" && (
-              <p className="text-sm text-warning">السند مرتبط بـ {cancelTarget.source_type}. لإلغائه يجب إلغاء المصدر أولاً.</p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setCancelTarget(null)}>تراجع</Button>
-            <Button variant="destructive" disabled={cancelBusy} onClick={confirmCancel}>تأكيد الإلغاء</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            <Textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} className="mt-1.5" />
+          </ShellField>
+          {cancelTarget.source === "system" && cancelTarget.source_type !== "treasury" && (
+            <p className="text-sm text-warning">السند مرتبط بـ {cancelTarget.source_type}. لإلغائه يجب إلغاء المصدر أولاً.</p>
+          )}
+        </FormShell>
+      )}
     </>
   );
 
