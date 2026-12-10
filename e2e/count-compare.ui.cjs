@@ -1,0 +1,165 @@
+// «قارن مع جرد فرع تاني» — live pictures of the PROTOTYPE (owner 2026-12-10 «عاوز صور حية»), real numbers of 9–10/12.
+// Nothing is saved: the database is faked in the browser. Run after a build + preview: node e2e/count-compare.ui.cjs
+const { chromium } = require("playwright");
+const OUT = process.env.OUT_DIR || __dirname;
+const BASE = "http://127.0.0.1:4173";
+const SB = "https://kkfiplnucefytutlwaiz.supabase.co";
+const REF = "kkfiplnucefytutlwaiz";
+const T = "5316fbfe-b862-4c91-b48b-1d81c8aa5a71";
+const OWNER = "85c76e60-3d27-4a99-8cd7-c8f8b39d914a";
+const MANAGER = "598491e8-589f-4ad1-88a6-62d6e9114bde";
+const SH = "f2b47364-4837-4e1b-84b0-e39f78940d59", SK = "1329f6cc-a4a5-418c-9e91-cccd651b3142", AB = "7a9f9e1b-d6ae-47c0-9965-bf23d0d31213";
+const S_SH = "5e550000-0000-4000-8000-000000000001", S_SK = "5e550000-0000-4000-8000-000000000002", S_AB = "5e550000-0000-4000-8000-000000000003";
+const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const jwt = (sub) => `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url({ sub, role: "authenticated", aud: "authenticated", exp: 4102444800 })}.sig`;
+const EXAMPLE = process.env.EXAMPLE === "1";
+// [code, name, shalaby system, shalaby actual (null = not in its count), sekka system, sekka actual]
+const REAL = [
+  ["1105", "شاشة سينكس 32 بوصة هاى كاست Syinx", 8, 1, 5, 5], ["1700", "شاشة ارماديلو 55 بوصة 4K سمارت اندرويد", 8, 6, 2, 2],
+  ["1767", "مروحة ميديا 18 بوصة بالريموت", 14, 14, 13, 11], ["183", "غسالة فريش الشبح 10Kg هاف", 0, 15, 0, 2],
+  ["1923", "مروحة ميديا 18 استاند بدون ريموت", 2, 2, 9, 11], ["195", "ثلاجة ايديال 11 قدم سوبر جامبو", 1, 1, 0, 2],
+  ["1999", "شاشة ارماديللو 32 عادية ARM32-RA310F-N", 0, 0, 27, 1], ["550", "حامل تكييف", 7, 7, 2, 1],
+  ["63", "ثلاجة كريازى 12 قدم K330", 7, 7, 0, 3], ["735", "بوتاجاز ريال تك بلس غرف 60*90سم مروحة", 2, 1, 3, 3],
+  ["878", "غسالة عادية اكسبريس", 1, 1, 0, 1], ["765", "شاشة ارماديلو 32 بوصة عادية ARMADILLO", 8, 4, null, null],
+  ["840", "بوتاجاز ماستر شيف 5 شعله 60*80 كوش", 0, 1, null, null], ["1545", "حامل شاشة 43", null, null, 6, 3],
+  ["446", "سخان اوليمبك غاز طبيعي 6 لتر بالشاحن", null, null, 14, 1], ["1883", "حامل شاشة 32 ثابت", null, null, 0, 6],
+];
+if (EXAMPLE) { REAL[0] = ["1105", "شاشة سينكس 32 بوصة هاى كاست Syinx", 6, 8, 8, 6]; REAL.push(["851", "بوتاجاز ماستر شيف 5 شعله 60*90 كوش", 1, 2, 2, 0]); }
+const lines = [];
+for (const [code, name, ss, sa, ks, ka] of REAL) {
+  if (ss !== null) lines.push({ branch_id: SH, branch_name: "مكتب ومخزن شلبى", made_at: "2026-12-10T14:31:00Z", code, name, unit: "قطعة", system: ss, actual: sa, not_counted: false });
+  if (ks !== null) lines.push({ branch_id: SK, branch_name: "معرض سكة تلة", made_at: "2026-12-09T15:38:00Z", code, name, unit: "قطعة", system: ks, actual: ka, not_counted: false });
+}
+lines.push({ branch_id: SH, branch_name: "مكتب ومخزن شلبى", made_at: "2026-12-10T14:31:00Z", code: "1613", name: "غسالة فريش 8 ك الشبح اليجانت", unit: "قطعة", system: 15, actual: 0, not_counted: true });
+const items = lines.filter((l) => l.branch_id === SH).map((l, i) => ({ id: `it-${i}`, session_id: S_SH, product_name: l.name, product_code: l.code, unit: "قطعة",
+  system_quantity: l.system, actual_quantity: l.actual, difference: l.actual - l.system, reason: null, not_counted: l.not_counted }));
+function makeDb(me) {
+  return {
+    calls: [],
+    profiles: [{ id: OWNER, name: "احمد ناصر", username: "an", tenant_id: T, is_active: true }, { id: MANAGER, name: "د/نور ناصر", username: "nour", tenant_id: T, is_active: true }],
+    user_roles: [{ user_id: OWNER, role: "owner", tenant_id: T }, { user_id: OWNER, role: "admin", tenant_id: T }, { user_id: MANAGER, role: "admin", tenant_id: T }],
+    branch_users: [SH, SK, AB].map((b) => ({ user_id: MANAGER, branch_id: b, tenant_id: T, access_level: "full_access" })),
+    branches: [{ id: SH, name: "مكتب ومخزن شلبى", code: "FR-005", tenant_id: T, is_active: true, is_system: false, platform_paused: false },
+      { id: SK, name: "معرض سكة تلة", code: "FR-003", tenant_id: T, is_active: true, is_system: false, platform_paused: false },
+      { id: AB, name: "معرض عبدالمنعم الغربى مجمع المحاكم", code: "FR-004", tenant_id: T, is_active: true, is_system: false, platform_paused: false }],
+    tenants: [{ id: T, name: "A & N", slug: "an", is_suspended: false, owner_user_id: OWNER, setup_completed: true }],
+    employees: [], role_permissions: [], user_permissions: [], permission_templates: [], settings: [],
+    inventory_sessions: [{ id: S_SH, branch_id: SH, tenant_id: T, status: "reviewing", created_at: "2026-12-10T14:31:00Z", created_by: OWNER, notes: null }],
+    inventory_session_items: items, inventory_item_doc_links: [],
+    rpc: {
+      count_compare_candidates: () => [
+        { branch_id: SK, branch_name: "معرض سكة تلة", session_id: S_SK, status: "reviewing", made_at: "2026-12-09T15:38:00Z", counted: 143, total: 939, selectable: true, reason: null },
+        { branch_id: AB, branch_name: "معرض عبدالمنعم الغربى", session_id: S_AB, status: "counting", made_at: "2026-12-10T12:18:00Z", counted: 938, total: 938, selectable: true, reason: "لسه بيتعد — الأرقام ممكن تتغير" },
+      ],
+      count_compare_lines: () => lines,
+      count_compare_moves: (b) => b.p_code === "1999" ? [
+        { branch_id: SK, branch_name: "معرض سكة تلة", last_count_at: "2026-12-02", day: "2026-12-03", kind: "sale", doc: "IN48394", qty: -1 },
+        { branch_id: SK, branch_name: "معرض سكة تلة", last_count_at: "2026-12-02", day: "2026-12-06", kind: "sale", doc: "IN48426", qty: -1 },
+        { branch_id: SK, branch_name: "معرض سكة تلة", last_count_at: "2026-12-02", day: "2026-12-07", kind: "sale", doc: "IN48422", qty: -1 },
+        { branch_id: SH, branch_name: "مكتب ومخزن شلبى", last_count_at: "2026-12-02", day: "2026-12-05", kind: "sale", doc: "IN48405", qty: -2 },
+      ] : [{ branch_id: SH, branch_name: "مكتب ومخزن شلبى", last_count_at: "2026-12-02", day: null, kind: null, doc: null, qty: 0 },
+           { branch_id: SK, branch_name: "معرض سكة تلة", last_count_at: "2026-12-02", day: null, kind: null, doc: null, qty: 0 }],
+    },
+  };
+}
+function filt(rows, url) {
+  for (const [k, v] of url.searchParams) {
+    if (k === "or") {
+      const parts = v.replace(/^\(|\)$/g, "").match(/[a-z_]+\.in\.\([^)]*\)/g) || [];
+      if (parts.length) rows = rows.filter((r) => parts.some((p) => { const m2 = /^([a-z_]+)\.in\.\((.*)\)$/.exec(p); return m2.length && m2[2].replace(/"/g, "").split(",").includes(String(r[m2[1]])); }));
+      continue;
+    }
+    if (["select", "order", "limit", "offset", "on_conflict"].includes(k) || k.includes(".")) continue;
+    if (v.startsWith("not.in.")) { const list = v.slice(7).replace(/[()"]/g, "").split(","); rows = rows.filter((r) => !list.includes(String(r[k]))); continue; }
+    if (v.startsWith("not.is.null")) { rows = rows.filter((r) => r[k] !== null && r[k] !== undefined); continue; }
+    const m = /^(eq|neq|gte|lte|gt|lt|is|in)\.(.*)$/.exec(v);
+    if (!m) continue;
+    const [, op, raw] = m;
+    rows = rows.filter((r) => {
+      const x = r[k];
+      if (op === "eq") return x === undefined || String(x) === raw;
+      if (op === "neq") return String(x) !== raw;
+      if (op === "is") return raw === "null" ? x === null || x === undefined : String(x) === raw;
+      if (op === "in") return raw.replace(/[()"]/g, "").split(",").includes(String(x));
+      const a = String(x ?? ""), b = raw;
+      return op === "gte" ? a >= b : op === "lte" ? a <= b : op === "gt" ? a > b : a < b;
+    });
+  }
+  return rows;
+}
+
+async function open(browser, db, me) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "ar-EG" });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => db.calls.push({ pageerror: String(e).slice(0, 300) }));
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await ctx.route(`${SB}/**`, async (route) => {
+    const req = route.request(); const url = new URL(req.url()); const path = url.pathname;
+    const json = (d, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(d) });
+    if (path.startsWith("/auth/v1/user")) return json({ id: me, aud: "authenticated", app_metadata: {}, user_metadata: {} });
+    if (path.startsWith("/auth/v1/")) return json({});
+    if (path.startsWith("/functions/v1/")) return json({ ok: true });
+    if (path.startsWith("/rest/v1/rpc/")) {
+      const name = path.split("/").pop(); let body = {}; try { body = req.postDataJSON() || {}; } catch {}
+      db.calls.push({ rpc: name, body });
+      if (db.rpc[name]) return json(db.rpc[name](body));
+      return json(null);
+    }
+    if (path.startsWith("/rest/v1/")) {
+      const table = path.split("/").pop(); const method = req.method();
+      if (method !== "GET" && method !== "HEAD") return json([]);
+      db.calls.push({ table, get: decodeURIComponent(url.search) });
+      let rows = filt(db[table] ?? [], url);
+      const total = rows.length;
+      const off = Number(url.searchParams.get("offset") ?? 0), lim = url.searchParams.get("limit");
+      if (lim !== null) rows = rows.slice(off, off + Number(lim));
+      const single = (req.headers()["accept"] || "").includes("vnd.pgrst.object");
+      if (single) return rows.length ? json(rows[0]) : route.fulfill({ status: 406, contentType: "application/json", body: JSON.stringify({ code: "PGRST116", message: "0 rows" }) });
+      const end = rows.length ? off + rows.length - 1 : 0;
+      return route.fulfill({ status: 200, contentType: "application/json", headers: { "content-range": `${off}-${end}/${total}`, "access-control-allow-origin": "*", "access-control-expose-headers": "Content-Range" }, body: method === "HEAD" ? "" : JSON.stringify(rows) });
+    }
+    return json({});
+  });
+  const sess = { access_token: jwt(me), refresh_token: "r", token_type: "bearer", expires_in: 31536000, expires_at: 4102444800, user: { id: me, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {} } };
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [`sb-${REF}-auth-token`, JSON.stringify(sess)]);
+  return { ctx, page };
+}
+
+const settle = async (page) => { await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(1500); };
+const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.png` }) : page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true })).catch((e) => console.log("shot", name, String(e).slice(0, 120)));
+(async () => {
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const tag = EXAMPLE ? "cc-ex" : "cc";
+  for (const me of EXAMPLE ? [OWNER, MANAGER] : [OWNER]) {
+    const db = makeDb(me);
+    const { page } = await open(browser, db, me);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const who = me === OWNER ? "owner" : "manager";
+    if (!EXAMPLE) {
+      await page.goto(`${BASE}/branch/${SH}/inventory-count/${S_SH}/review`); await settle(page);
+      await shot(page, `${tag}-1-review`);
+      await page.getByTestId("count-compare-btn").click(); await settle(page);
+      await page.getByTestId(`cc-branch-${SK}`).click(); await page.waitForTimeout(300);
+      await shot(page, `${tag}-2-pick`, page.getByRole("dialog"));
+    }
+    await page.goto(`${BASE}/branch/${SH}/inventory-count/${S_SH}/compare?with=${SK}`); await settle(page);
+    if (EXAMPLE) {
+      await shot(page, `${tag}-3-transfer`);
+      await page.getByTestId("cc-move-1105").first().click(); await page.waitForTimeout(500);
+      await page.getByTestId("cc-reason").fill("اتنقلوا يوم المعرض ومحدش عمل تحويل"); await page.waitForTimeout(200);
+      await shot(page, `${tag}-5-${who}`, page.getByRole("dialog"));
+    } else {
+      await shot(page, `${tag}-3-transfer`);
+      await page.getByTestId("cc-tab-shortage").click(); await page.waitForTimeout(400);
+      await page.getByTestId("cc-arrow-1999").click(); await page.waitForTimeout(900);
+      await shot(page, `${tag}-4-shortage`);
+      await page.getByTestId("cc-tab-surplus").click(); await page.waitForTimeout(400);
+      await shot(page, `${tag}-4b-surplus`);
+    }
+    const errs = db.calls.filter((c) => c.pageerror);
+    console.log(who, "errors:", JSON.stringify(errs.slice(0, 3)));
+    await page.context().close();
+  }
+  await browser.close();
+  console.log("done");
+})();

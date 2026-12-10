@@ -211,6 +211,7 @@ const InvCountSessions = lazy(() => import("./pages/branch/inventory-count/Sessi
 const InvCountNew = lazy(() => import("./pages/branch/inventory-count/NewSession"));
 const InvCountSheet = lazy(() => import("./pages/branch/inventory-count/CountingSheet"));
 const InvCountReview = lazy(() => import("./pages/branch/inventory-count/Review"));
+const InvCountCompare = lazy(() => import("./pages/branch/inventory-count/Compare"));
 const InvCountApproval = lazy(() => import("./pages/branch/inventory-count/Approval"));
 const InvCountReport = lazy(() => import("./pages/branch/inventory-count/Report"));
 const InvCountSnapshot = lazy(() => import("./pages/branch/inventory-count/Snapshot"));
@@ -483,6 +484,7 @@ const App = () => (
             <Route path="/branch/:id/inventory-count/new" element={<ProtectedRoute perm="inventory.view"><InvCountNew /></ProtectedRoute>} />
             <Route path="/branch/:id/inventory-count/:sessionId/count" element={<ProtectedRoute perm="inventory.view"><InvCountSheet /></ProtectedRoute>} />
             <Route path="/branch/:id/inventory-count/:sessionId/review" element={<ProtectedRoute perm="inventory.view"><InvCountReview /></ProtectedRoute>} />
+            <Route path="/branch/:id/inventory-count/:sessionId/compare" element={<ProtectedRoute perm="inventory.view"><InvCountCompare /></ProtectedRoute>} />
             <Route path="/branch/:id/inventory-count/:sessionId/approve" element={<ProtectedRoute perm="inventory.view"><InvCountApproval /></ProtectedRoute>} />
             <Route path="/branch/:id/inventory-count/:sessionId/report" element={<ProtectedRoute perm="inventory.view"><InvCountReport /></ProtectedRoute>} />
             <Route path="/branch/:id/inventory-count/:sessionId/snapshot" element={<ProtectedRoute perm="inventory.view"><InvCountSnapshot /></ProtectedRoute>} />

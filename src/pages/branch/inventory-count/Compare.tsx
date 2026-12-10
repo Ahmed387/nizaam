@@ -1,0 +1,171 @@
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeftRight, ArrowRight, ChevronDown, ChevronLeft, Scale, Send } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
+import { PermTable } from "@/components/PermTable";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { FormShell, EffectBox, EffectLine, ShellField } from "@/components/forms/FormShell";
+import { compareCounts, inTab, type CompareRow, type CompareTab, type CountLine } from "@/lib/countCompare";
+
+/** «مقارنة الجرد» (owner 2026-12-10): the counts of the picked branches side by side, in three lists. */
+interface Move { branch_id: string; branch_name: string; last_count_at: string | null; day: string; kind: string; doc: string | null; qty: number }
+const KIND: Record<string, string> = { sale: "بيع", purchase: "شراء", transfer_in: "تحويل وارد", transfer_out: "تحويل صادر", return_in: "مرتجع بيع", return_out: "مرتجع شراء" };
+const day = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : "—");
+
+type Act = { row: CompareRow; kind: "transfer"; from: string; to: string; qty: number } | { row: CompareRow; kind: "shortage" | "surplus"; branch: string; qty: number };
+
+export default function CountCompare() {
+  const { id: branchId, sessionId } = useParams<{ id: string; sessionId: string }>();
+  const [sp] = useSearchParams();
+  const navigate = useNavigate();
+  const { isOwner } = useAuth();
+  const withIds = (sp.get("with") ?? "").split(",").filter(Boolean);
+  const [lines, setLines] = useState<(CountLine & { branch_name: string; made_at: string })[] | null>(null);
+  const [tab, setTab] = useState<CompareTab>("transfer");
+  const [open, setOpen] = useState<string | null>(null);
+  const [moves, setMoves] = useState<Record<string, Move[]>>({});
+  const [act, setAct] = useState<Act | null>(null);
+  const [reason, setReason] = useState("");
+
+  useEffect(() => {
+    (supabase.rpc as any)("count_compare_lines", { p_session: sessionId, p_with: withIds }).then(({ data }: any) => setLines(data ?? []));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, sp.get("with")]);
+
+  const branches = useMemo(() => {
+    const m = new Map<string, { name: string; at: string }>();
+    for (const l of lines ?? []) if (!m.has(l.branch_id)) m.set(l.branch_id, { name: l.branch_name, at: l.made_at });
+    const ids = [branchId!, ...withIds].filter((b) => m.has(b));
+    return ids.map((id) => ({ id, ...m.get(id)! }));
+  }, [lines, branchId, withIds.join(",")]);
+  const nameOf = (id: string) => branches.find((b) => b.id === id)?.name ?? "";
+  /** «معرض سكة تلة» → «سكة تلة», «مكتب ومخزن شلبى» → «شلبى» — short enough for a button */
+  const shortOf = (id: string) => nameOf(id).replace(/^(معرض|مكتب ومخزن|مخزن|فرع)\s+/, "").split(/\s+/).slice(0, 2).join(" ");
+  const rows = useMemo(() => compareCounts(lines ?? [], branches.map((b) => b.id)), [lines, branches]);
+  const shown = rows.filter((r) => inTab(r, tab));
+  const counts = { transfer: rows.filter((r) => inTab(r, "transfer")).length, shortage: rows.filter((r) => inTab(r, "shortage")).length, surplus: rows.filter((r) => inTab(r, "surplus")).length };
+
+  const toggle = (code: string) => {
+    if (open === code) return setOpen(null);
+    setOpen(code);
+    if (!moves[code]) (supabase.rpc as any)("count_compare_moves", { p_code: code, p_branches: branches.map((b) => b.id) })
+      .then(({ data }: any) => setMoves((m) => ({ ...m, [code]: (data ?? []) as Move[] })));
+  };
+
+  const title = `مقارنة الجرد: ${branches.map((b) => b.name).join(" ↔ ")}`;
+  const sub = branches.map((b) => `${b.name} ${day(b.at?.slice(0, 10))}`).join(" · ") + " — الأصناف التي «لم تُعد» خارج المقارنة";
+
+  const actionCell = (r: CompareRow) => {
+    if (tab === "transfer") return r.transfers.map((m) => (
+      <Button key={`${m.from}-${m.to}`} size="sm" className="h-auto gap-1 whitespace-normal py-1.5 text-start leading-5" data-testid={`cc-move-${r.code}`}
+        onClick={() => { setReason(""); setAct({ row: r, kind: "transfer", from: m.from, to: m.to, qty: m.qty }); }}>
+        <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" />
+        <span className="flex flex-col items-start leading-4"><span>نقل {m.qty}</span><span className="text-[11px] opacity-90">من {shortOf(m.from)} لـ{shortOf(m.to)}</span></span>
+      </Button>));
+    const list = tab === "shortage" ? r.shortages : r.surpluses;
+    return list.map((s) => (
+      <Button key={s.branch} size="sm" variant="outline" className="h-auto gap-1 whitespace-normal py-1.5 text-start leading-5" data-testid={`cc-settle-${r.code}`}
+        onClick={() => { setReason(""); setAct({ row: r, kind: tab, branch: s.branch, qty: s.qty }); }}>
+        <Scale className="h-3.5 w-3.5 shrink-0" />
+        <span className="flex flex-col items-start leading-4"><span>تسوية {s.qty}</span><span className="text-[11px] text-muted-foreground">في {shortOf(s.branch)}</span></span>
+      </Button>));
+  };
+
+  return (
+    <ConditionalLayout title={title} subtitle={sub}
+      actions={<Button variant="outline" className="gap-2" onClick={() => navigate(`/branch/${branchId}/inventory-count/${sessionId}/review`)}><ArrowRight className="h-4 w-4" /> رجوع</Button>}>
+      <div className="mb-3 flex flex-wrap gap-2" data-testid="cc-tabs">
+        {([["transfer", "تنقل بين الفروع"], ["shortage", "عجز"], ["surplus", "زيادة"]] as const).map(([k, l]) => (
+          <button key={k} onClick={() => { setTab(k); setOpen(null); }} data-testid={`cc-tab-${k}`}
+            className={`rounded-full px-4 py-1.5 text-sm ${tab === k ? "bg-primary text-primary-foreground" : "border bg-card"}`}>
+            {l} ({counts[k]})
+          </button>
+        ))}
+      </div>
+      <div className="card-elevated overflow-x-auto">
+        <PermTable permTable="count_compare" data-testid="cc-table" className="w-full min-w-[1150px]">
+          <thead><tr>
+            <th className="w-8"></th><th>الكود</th><th>الصنف</th>
+            {branches.map((b) => <th key={b.id} className="whitespace-nowrap">{shortOf(b.id)}<span className="block text-[11px] font-normal text-muted-foreground">نظام ← فعلي</span></th>)}
+            <th className="min-w-[250px]">الإجراء</th>
+          </tr></thead>
+          <tbody>
+            {lines === null && <tr><td colSpan={4 + branches.length} className="p-6 text-center text-muted-foreground">جارٍ التحميل…</td></tr>}
+            {lines !== null && !shown.length && <tr><td colSpan={4 + branches.length} className="p-6 text-center text-muted-foreground">
+              {tab === "transfer" ? "لا يوجد صنف ناقص في فرع وزائد في الآخر" : "لا توجد أصناف في هذه القائمة"}</td></tr>}
+            {shown.map((r) => (
+              <Fragment key={r.code}>
+                <tr className={open === r.code ? "bg-muted/40" : ""}>
+                  <td><button onClick={() => toggle(r.code)} aria-label="حركاته من آخر جرد" data-testid={`cc-arrow-${r.code}`}>
+                    {open === r.code ? <ChevronDown className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}</button></td>
+                  <td className="tabular-nums">{r.code}</td>
+                  <td className="min-w-[220px] max-w-[300px] truncate" title={r.name}>{r.name}</td>
+                  {branches.map((b) => {
+                    const c = r.cells[b.id];
+                    if (c === "not_counted") return <td key={b.id} className="text-muted-foreground">لم يُعد</td>;
+                    if (!c) return <td key={b.id} className="text-muted-foreground">—</td>;
+                    return <td key={b.id} className="tabular-nums whitespace-nowrap">{c.system} ← {c.actual}{" "}
+                      <b className={c.diff < 0 ? "text-destructive" : c.diff > 0 ? "text-success" : "text-muted-foreground"}>{c.diff === 0 ? "مطابق" : c.diff > 0 ? `+${c.diff}` : c.diff}</b></td>;
+                  })}
+                  <td className="whitespace-nowrap"><div className="flex flex-wrap gap-1.5">{actionCell(r)}</div></td>
+                </tr>
+                {open === r.code && (
+                  <tr className="bg-muted/30" data-testid={`cc-moves-${r.code}`}><td></td><td colSpan={3 + branches.length} className="py-2 text-sm text-start" dir="rtl">
+                    <div className="mb-1 font-semibold">حركاته من آخر جرد</div>
+                    {!moves[r.code] && <div className="text-muted-foreground">جارٍ التحميل…</div>}
+                    {branches.map((b) => {
+                      const ms = (moves[r.code] ?? []).filter((m) => m.branch_id === b.id);
+                      if (!moves[r.code]) return null;
+                      const last = ms[0]?.last_count_at ?? null;
+                      return <div key={b.id} className="leading-7"><b>{b.name}</b> <span className="text-muted-foreground">(آخر جرد {day(last)})</span>:{" "}
+                        {ms.filter((m) => m.kind).length ? ms.filter((m) => m.kind).map((m, i) => (
+                          <span key={i} className="me-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-background px-2 py-0.5">
+                            <span className="tabular-nums">{day(m.day)}</span> {KIND[m.kind] ?? m.kind} <bdi className="tabular-nums">{m.doc ?? ""}</bdi>
+                            <b className={`tabular-nums ${m.qty < 0 ? "text-destructive" : "text-success"}`} dir="ltr">{m.qty > 0 ? `+${m.qty}` : m.qty}</b></span>))
+                          : <span className="text-muted-foreground">لا توجد حركات</span>}
+                      </div>;
+                    })}
+                  </td></tr>
+                )}
+              </Fragment>
+            ))}
+          </tbody>
+        </PermTable>
+      </div>
+
+      {act && (
+        <FormShell open onOpenChange={(v) => !v && setAct(null)} testId="cc-act" icon={act.kind === "transfer" ? <ArrowLeftRight className="h-5 w-5" /> : <Scale className="h-5 w-5" />}
+          tone={act.kind === "transfer" ? "primary" : act.kind === "shortage" ? "warning" : "success"}
+          title={act.kind === "transfer" ? `نقل ${act.qty} — ${act.row.name}` : `تسوية ${act.kind === "shortage" ? "عجز" : "زيادة"} ${act.qty} — ${act.row.name}`}
+          subtitle={`كود ${act.row.code}`}
+          primaryLabel={isOwner ? (act.kind === "transfer" ? "نفّذ النقل" : "نفّذ التسوية") : "أرسل لصاحب الشركة للموافقة"}
+          onPrimary={() => setAct(null)} problem={reason.trim() ? null : "اكتب السبب"} showProblem={false} backLabel="رجوع">
+          <div className="space-y-4">
+            <section className="rounded-xl border p-4 space-y-2 text-sm">
+              <div className="font-semibold text-xs text-muted-foreground">ما وجده الجرد</div>
+              {branches.map((b) => {
+                const c = act.row.cells[b.id];
+                return c && c !== "not_counted" ? <EffectLine key={b.id} label={b.name} before={`نظام ${c.system}`} after={`فعلي ${c.actual} (${c.diff > 0 ? "+" : ""}${c.diff})`} warn={c.diff !== 0} /> : null;
+              })}
+            </section>
+            <EffectBox>
+              {act.kind === "transfer"
+                ? <><EffectLine label={`تحويل بضاعة بتاريخ الجرد`} before={`من ${nameOf(act.from)}`} after={`إلى ${nameOf(act.to)} — ${act.qty} ${act.row.unit}`} />
+                    <EffectLine label="بعدها" before="الفرعان مطابقان" after="بدون عجز ولا زيادة ولا خسارة" /></>
+                : <EffectLine label={nameOf(act.branch)} before={`${act.kind === "shortage" ? "−" : "+"}${act.qty} ${act.row.unit}`}
+                    after={act.kind === "shortage" ? "خسارة في «فروقات الجرد»" : "مكسب في «فروقات الجرد»"} warn />}
+            </EffectBox>
+            <ShellField label="السبب" required>
+              <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلًا: نُقلت يوم المعرض ولم يُعمل تحويل" data-testid="cc-reason" />
+            </ShellField>
+            {!isOwner && <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground"><Send className="mt-0.5 h-4 w-4 shrink-0" />
+              يُرسل لصاحب الشركة: ما وجده الجرد، وما تريد عمله، وحركات الصنف من آخر جرد. لا يحدث شيء حتى يوافق.</div>}
+          </div>
+        </FormShell>
+      )}
+    </ConditionalLayout>
+  );
+}

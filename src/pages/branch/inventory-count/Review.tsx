@@ -17,6 +17,8 @@ import { countActions, DOC_KIND_LABEL, type DocKind } from "@/lib/countDocLink";
 import { LinkCountDocDialog } from "@/components/inventory/LinkCountDocDialog";
 import { FileText, Link2, Scale, Truck } from "lucide-react";
 import { useRef } from "react";
+import { ArrowLeftRight } from "lucide-react";
+import { CountCompareDialog } from "@/components/inventory/CountCompareDialog";
 
 export default function Review() {
   const { id: branchId, sessionId } = useParams<{ id: string; sessionId: string }>();
@@ -33,6 +35,13 @@ export default function Review() {
   const [links, setLinks] = useState<Record<string, { kind: DocKind; doc_number: string | null }[]>>({});
   const [linkFor, setLinkFor] = useState<{ item: any; only?: DocKind } | null>(null);
   const reasonRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  // «قارن مع جرد فرع تاني» (owner 2026-12-10)
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [branchName, setBranchName] = useState("");
+  useEffect(() => {
+    if (!branchId) return;
+    supabase.from("branches").select("name").eq("id", branchId).maybeSingle().then(({ data }) => setBranchName((data as any)?.name ?? ""));
+  }, [branchId]);
 
   // 0267: «جرد المخزن ← يعدل» (the branch manager by default) or the owner
   const allowed = isOwner || canInBranch("stock_count.update", branchId);
@@ -123,6 +132,9 @@ export default function Review() {
       subtitle="أضف سبب الفرق ثم أرسل للاعتماد"
       actions={
         <div className="flex gap-2 flex-wrap">
+          <Button variant="outline" onClick={() => setCompareOpen(true)} disabled={loading} className="gap-2 border-primary text-primary" data-testid="count-compare-btn">
+            <ArrowLeftRight className="w-4 h-4" /> قارن مع جرد فرع تاني
+          </Button>
           <Button variant="outline" onClick={backToCount} disabled={saving || loading || sess?.status !== "reviewing"} className="gap-2">
             <Undo2 className="w-4 h-4" /> أعده للعد
           </Button>
@@ -133,6 +145,7 @@ export default function Review() {
         </div>
       }
     >
+      {branchId && sessionId && <CountCompareDialog open={compareOpen} onOpenChange={setCompareOpen} branchId={branchId} sessionId={sessionId} branchName={branchName} />}
       {un.total > 0 && (
         <div className="card-elevated mb-4 border-warning/40 bg-warning/5 p-4 space-y-2" data-testid="uncounted-card">
           <div className="flex flex-wrap items-center justify-between gap-2">
