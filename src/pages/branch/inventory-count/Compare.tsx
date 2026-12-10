@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeftRight, ArrowRight, ChevronDown, ChevronLeft, Eye, EyeOff, Scale, Send } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, ChevronDown, ChevronLeft, Eye, EyeOff, Layers, Scale, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
@@ -11,12 +11,13 @@ import { FormShell, EffectBox, EffectLine, ShellField } from "@/components/forms
 import { toast } from "sonner";
 import { rpcErrorText } from "@/lib/rpcError";
 import { fetchAllRows } from "@/lib/fetchAll";
+import { BulkSettleDialog } from "@/components/inventory/BulkSettleDialog";
 import { compareCounts, inTab, isMatchedCell, type CompareRow, type CompareTab, type CountLine } from "@/lib/countCompare";
 
 /** «مقارنة الجرد» (owner 2026-12-10): the counts of the picked branches side by side, in three lists. */
 interface Move { branch_id: string; branch_name: string; last_count_at: string | null; day: string; kind: string; doc: string | null; qty: number }
 const KIND: Record<string, string> = { sale: "بيع", purchase: "شراء", transfer_in: "تحويل وارد", transfer_out: "تحويل صادر", return_in: "مرتجع بيع", return_out: "مرتجع شراء", adjustment: "تسوية" };
-type Line = CountLine & { branch_name: string; made_at: string; session_id: string; cmp_state: "settled" | "pending" | null; cmp_note: string | null };
+type Line = CountLine & { product_id?: string; branch_name: string; made_at: string; session_id: string; cmp_state: "settled" | "pending" | null; cmp_note: string | null };
 const day = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : "—");
 
 type Act = { row: CompareRow; kind: "transfer"; from: string; to: string; qty: number } | { row: CompareRow; kind: "shortage" | "surplus"; branch: string; qty: number };
@@ -42,6 +43,11 @@ export default function CountCompare() {
     .then((rows) => setLines(rows))
     .catch((error) => { toast.error(rpcErrorText(error)); setLines([]); });
   const [showAll, setShowAll] = useState(false);
+  const [bulk, setBulk] = useState(false);
+  const productOf = useMemo(() => {
+    const m = new Map((lines ?? []).map((l) => [`${l.branch_id}:${l.code}`, l.product_id]));
+    return (b: string, c: string) => m.get(`${b}:${c}`);
+  }, [lines]);
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [sessionId, sp.get("with")]);
   /** a settlement already decided / waiting for the owner, per branch and code */
   const stateOf = (branch: string, code: string) => (lines ?? []).find((l) => l.branch_id === branch && l.code === code && !l.not_counted);
@@ -127,7 +133,10 @@ export default function CountCompare() {
             {l} ({counts[k]})
           </button>
         ))}
-        <Button size="sm" variant={showAll ? "secondary" : "outline"} className="ms-auto gap-1.5" data-testid="cc-show-all"
+        <Button size="sm" className="ms-auto gap-1.5" data-testid="cc-bulk-btn" disabled={!lines?.length} onClick={() => setBulk(true)}>
+          <Layers className="h-4 w-4" /> تسوية جماعية
+        </Button>
+        <Button size="sm" variant={showAll ? "secondary" : "outline"} className="gap-1.5" data-testid="cc-show-all"
           onClick={() => { setShowAll((v) => { if (v && tab === "matched") setTab("transfer"); return !v; }); }}>
           {showAll ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           {showAll ? "إخفاء المطابق" : "إظهار الكل"}
@@ -187,6 +196,10 @@ export default function CountCompare() {
         </PermTable>
       </div>
 
+      {bulk && lines && (
+        <BulkSettleDialog rows={rows} branches={branches.map((b) => ({ id: b.id, name: b.name }))} isOwner={isOwner} onClose={() => setBulk(false)}
+          productOf={productOf} />
+      )}
       {act && (
         <FormShell open onOpenChange={(v) => !v && setAct(null)} testId="cc-act" icon={act.kind === "transfer" ? <ArrowLeftRight className="h-5 w-5" /> : <Scale className="h-5 w-5" />}
           tone={act.kind === "transfer" ? "primary" : act.kind === "shortage" ? "warning" : "success"}

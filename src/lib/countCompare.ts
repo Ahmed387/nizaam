@@ -66,3 +66,34 @@ export const inTab = (r: CompareRow, t: CompareTab) =>
 
 /** a cell with no difference — hidden in a problem row until «إظهار الكل» (owner 2026-12-10 «تظهر اللي فيه مشاكل فقط») */
 export const isMatchedCell = (c: Cell | "not_counted" | null): boolean => !!c && c !== "not_counted" && c.diff === 0;
+
+/**
+ * «تسوية جماعية» (owner 2026-12-10): what settling every shortage / surplus left AFTER the suggested transfers costs each
+ * branch, at the item's average cost in that branch. Transfers that are not done yet are listed apart (do them first:
+ * a transfer is no loss). `costOf(branch, code)` = the branch row's average cost (0 when unknown → value 0, flagged).
+ */
+export interface BulkItem { code: string; name: string; qty: number; cost: number; value: number }
+export interface BulkBranch { branch: string; shortages: BulkItem[]; surpluses: BulkItem[]; shortQty: number; shortValue: number; overQty: number; overValue: number; net: number; noCost: number }
+export function bulkSummary(rows: CompareRow[], branches: string[], costOf: (branch: string, code: string) => number) {
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const out: BulkBranch[] = branches.map((b) => ({ branch: b, shortages: [], surpluses: [], shortQty: 0, shortValue: 0, overQty: 0, overValue: 0, net: 0, noCost: 0 }));
+  const of = (b: string) => out.find((x) => x.branch === b)!;
+  const moves: (Move & { code: string; name: string })[] = [];
+  for (const r of rows) {
+    for (const m of r.transfers) moves.push({ ...m, code: r.code, name: r.name });
+    for (const [list, key] of [[r.shortages, "shortages"], [r.surpluses, "surpluses"]] as const) {
+      for (const s of list) {
+        const b = of(s.branch); if (!b) continue;
+        const cost = Number(costOf(s.branch, r.code)) || 0;
+        if (!cost) b.noCost++;
+        b[key].push({ code: r.code, name: r.name, qty: s.qty, cost, value: r2(s.qty * cost) });
+      }
+    }
+  }
+  for (const b of out) {
+    b.shortQty = b.shortages.reduce((s, x) => s + x.qty, 0); b.shortValue = r2(b.shortages.reduce((s, x) => s + x.value, 0));
+    b.overQty = b.surpluses.reduce((s, x) => s + x.qty, 0); b.overValue = r2(b.surpluses.reduce((s, x) => s + x.value, 0));
+    b.net = r2(b.overValue - b.shortValue);
+  }
+  return { branches: out, moves };
+}

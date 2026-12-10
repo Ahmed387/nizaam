@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { compareCounts, inTab, isMatchedCell } from "./countCompare";
+import { bulkSummary, compareCounts, inTab, isMatchedCell } from "./countCompare";
 
 const SH = "shalaby", SK = "sekka", AB = "abdelmonem";
 const line = (branch_id: string, code: string, system: number, actual: number, not_counted = false) =>
@@ -52,5 +52,28 @@ describe("compare counts of several branches", () => {
     expect(isMatchedCell(r.cells[SK])).toBe(false);
     expect(isMatchedCell("not_counted")).toBe(false);
     expect(isMatchedCell(null)).toBe(false);
+  });
+});
+
+describe("bulkSummary", () => {
+  it("per branch: shortages and surpluses left after the transfers, at the branch's average cost", () => {
+    // 1999: سكة 27 → 1 (−26), cost 4,172.66; 183: سكة 0 → 2, cost 5,500; 765: شلبى −4, عبدالمنعم +2 → move 2, rest −2 in شلبى
+    const rows = compareCounts([line(SK, "1999", 27, 1), line(SK, "183", 0, 2), line(SH, "765", 8, 4), line(AB, "765", 0, 2)], [SH, SK, AB]);
+    const cost = (b: string, c: string) => ({ "1999": 4172.66, "183": 5500, "765": 4000 } as Record<string, number>)[c] ?? 0;
+    const { branches, moves } = bulkSummary(rows, [SH, SK, AB], cost);
+    const sk = branches.find((b) => b.branch === SK)!;
+    expect(sk.shortValue).toBe(108489.16);
+    expect(sk.overValue).toBe(11000);
+    expect(sk.net).toBe(-97489.16);
+    const sh = branches.find((b) => b.branch === SH)!;
+    expect(sh.shortQty).toBe(2);
+    expect(sh.shortValue).toBe(8000);
+    expect(moves).toEqual([{ from: SH, to: AB, qty: 2, code: "765", name: "صنف 765" }]);
+  });
+  it("an item with no known cost counts 0 and is flagged", () => {
+    const rows = compareCounts([line(SK, "9", 1, 0)], [SK]);
+    const { branches } = bulkSummary(rows, [SK], () => 0);
+    expect(branches[0].noCost).toBe(1);
+    expect(branches[0].shortValue).toBe(0);
   });
 });

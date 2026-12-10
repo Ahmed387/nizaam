@@ -52,11 +52,13 @@ if (BIG) {
     }
   }
 }
+const COSTS = process.env.COSTFILE ? JSON.parse(require("fs").readFileSync(process.env.COSTFILE, "utf8")) : {};
 const items = lines.filter((l) => l.branch_id === SH).map((l, i) => ({ id: `it-${i}`, session_id: S_SH, product_name: l.name, product_code: l.code, unit: "قطعة",
   system_quantity: l.system, actual_quantity: l.actual, difference: l.actual - l.system, reason: null, not_counted: l.not_counted }));
 function makeDb(me) {
   return {
     calls: [],
+    products: Object.entries(COSTS).map(([id, c]) => ({ id, avg_cost: c, cost_price: c, tenant_id: T })),
     profiles: [{ id: OWNER, name: "احمد ناصر", username: "an", tenant_id: T, is_active: true }, { id: MANAGER, name: "د/نور ناصر", username: "nour", tenant_id: T, is_active: true }],
     user_roles: [{ user_id: OWNER, role: "owner", tenant_id: T }, { user_id: OWNER, role: "admin", tenant_id: T }, { user_id: MANAGER, role: "admin", tenant_id: T }],
     branch_users: [SH, SK, AB].map((b) => ({ user_id: MANAGER, branch_id: b, tenant_id: T, access_level: "full_access" })),
@@ -199,6 +201,19 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
       await page.getByTestId("cc-tab-matched").click(); await page.waitForTimeout(300);
       await shot(page, `${tag}-big-2-matched`);
       await page.getByTestId("cc-show-all").click(); await page.waitForTimeout(300);
+      if (process.env.BULK) {
+        await page.getByTestId("cc-bulk-btn").click(); await page.waitForTimeout(1500);
+        const dlg = page.getByTestId("cc-bulk");
+        await shot(page, `${tag}-bulk-1`, page.getByRole("dialog"));
+        await page.getByTestId(`cc-bulk-open-${SK}`).click(); await page.waitForTimeout(400);
+        await shot(page, `${tag}-bulk-2-sekka`, page.getByRole("dialog"));
+        await page.getByTestId(`cc-bulk-open-${SK}`).click();
+        await page.getByTestId("cc-bulk-mode-approve").click(); await page.getByTestId("cc-bulk-reason").fill("جرد ديسمبر — بعد مراجعة المديرين");
+        await page.getByTestId("cc-bulk-mode").scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+        await shot(page, `${tag}-bulk-3-approve`, page.getByRole("dialog"));
+        console.log("BULK TEXT", (await dlg.innerText()).replace(/\s+/g, " ").slice(0, 900));
+        await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+      }
       check("«إخفاء المطابق» يرجّع القايمة", (await page.getByTestId("cc-tab-matched").count()) === 0 && (await page.getByTestId("cc-tab-transfer").getAttribute("class")).includes("bg-primary"));
     } else if (EXAMPLE) {
       await shot(page, `${tag}-3-transfer`);
