@@ -41,7 +41,9 @@ import { cn } from "@/lib/utils";
 import { BranchRequestButton } from "@/components/branchRequests/BranchRequestDialog";
 import { prefillSend, requestSummary, type BranchRequest } from "@/lib/branchRequests";
 import { rpcErrorText } from "@/lib/rpcError";
-import { CancelStockTransferDialog, EditStockTransferDialog, StockTransferBadge, stockSenderCanChange } from "@/components/transfers/StockTransferChangeDialogs";
+import { CancelStockTransferDialog, DecideStockEditDialog, EditStockTransferDialog, StockTransferBadge, stockSenderCanChange } from "@/components/transfers/StockTransferChangeDialogs";
+import { useTransferGraceHours } from "@/components/treasury/MoneyTransferDialogs";
+import { stockCanCancel, stockEditMode } from "@/lib/stockTransferEdit";
 
 type Item = { product_id: string; quantity: string };
 const cairoToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
@@ -50,7 +52,7 @@ type TransferValue = { unit: number; sent: number; received: number; rejected: n
 
 export default function StockTransfers({ embedded }: { embedded?: boolean } = {}) {
   const { id: branchId } = useParams<{ id: string }>();
-  const { user, profile, isAdmin, canInBranch } = useAuth();
+  const { user, profile, isAdmin, isOwner, canInBranch } = useAuth();
   const [transferDate, setTransferDate] = useState(cairoToday());
   const [branches, setBranches] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
@@ -78,7 +80,11 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
   const [busy, setBusy] = useState(false);
   // 0285: the sender edits the quantity / cancels while it is not received; who may send / receive is per person per branch
   const [editRow, setEditRow] = useState<any | null>(null);
-  const [cancelTarget, setCancelTarget] = useState<{ kind: "row" | "group"; id: string; label: string } | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<{ kind: "row" | "group"; id: string; label: string; received?: number | null; from?: string; to?: string } | null>(null);
+  // 0362: edit requests waiting on a received goods transfer, by transfer id
+  const [editReqs, setEditReqs] = useState<Record<string, any>>({});
+  const [decideReq, setDecideReq] = useState<any | null>(null);
+  const graceHours = useTransferGraceHours();
   const canSend = !!branchId && canInBranch("transfers.create", branchId);
   const canReceive = !!branchId && canInBranch("transfers.update", branchId);
   // 0330: an earlier day — owner / manager, or «تسجيل مستند بتاريخ قديم» opened by the owner in this branch
@@ -139,6 +145,13 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
       for (const v of (data ?? []) as any[]) vals[v.transfer_id] = { unit: Number(v.unit_cost) || 0, sent: Number(v.sent_value) || 0, received: Number(v.received_value) || 0, rejected: Number(v.rejected_value) || 0 };
     }
     setValues(vals);
+    const recIds = [...(out.data ?? []), ...(inc.data ?? [])].filter((t: any) => t.status === "confirmed").map((t: any) => t.id);
+    const reqs: Record<string, any> = {};
+    for (let i = 0; i < recIds.length; i += 300) {
+      const { data } = await (supabase.from("transfer_edit_requests" as any) as any).select("*").eq("status", "pending").in("stock_transfer_id", recIds.slice(i, i + 300));
+      for (const q of (data ?? []) as any[]) reqs[q.stock_transfer_id] = q;
+    }
+    setEditReqs(reqs);
     setSelfBranchName((self.data as any)?.name ?? "فرعك");
     setLoading(false);
   };
@@ -573,9 +586,9 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
                     <div>{statusBadge(r.status)}</div>
                     {canSend && stockSenderCanChange(r.status) && (
                       <div className="flex items-center gap-1">
-                        <Button size="sm" variant="outline" onClick={() => setEditRow(r)}>تعديل الكمية</Button>
+                        <Button size="sm" variant="outline" onClick={() => setEditRow(r)} data-testid={`stock-edit-${r.id}`}>تعديل</Button>
                         <Button size="sm" variant="outline" className="text-destructive"
-                          onClick={() => setCancelTarget({ kind: "row", id: r.id, label: `${r.products?.name ?? "الصنف"} × ${r.quantity}` })}>إلغاء</Button>
+                          onClick={() => setCancelTarget({ kind: "row", id: r.id, label: `${r.products?.name ?? "الصنف"} × ${r.quantity}` })} data-testid={`stock-cancel-${r.id}`}>إلغاء</Button>
                       </div>
                     )}
                     <AttachmentsDialogButton recordType="stock_transfer" recordId={r.id} count={attCounts[r.id] ?? 0} />
@@ -714,12 +727,45 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
                     statusBadge(r.status)
                   ),
               },
+              {
+                // 0362: a received line — the sender asks to edit within the grace, the owner edits / cancels; a waiting request is answered here
+                key: "actions", header: "إجراءات", align: "center", render: (r: any) => {
+                  if (r.status !== "confirmed") return null;
+                  const er = editReqs[r.id];
+                  if (er) return (
+                    <div className="flex flex-wrap items-center justify-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      <span className="text-xs px-2 py-1 rounded bg-warning/15 text-warning font-bold" data-testid={`stock-edit-pending-${r.id}`}>✏️ طلب تعديل ينتظر الرد</span>
+                      {((r.to_branch_id === branchId && canReceive) || isOwner) && (
+                        <Button size="sm" variant="outline" onClick={() => setDecideReq(er)} data-testid={`stock-edit-decide-${r.id}`}>رد على الطلب</Button>
+                      )}
+                    </div>
+                  );
+                  const sender = r.from_branch_id === branchId && canSend;
+                  const mode = stockEditMode(r, { isOwner, graceHours });
+                  const canEdit = (sender || isOwner) && (mode === "direct" || mode === "request");
+                  const canCancel = isOwner && stockCanCancel(r, isOwner);
+                  if (!canEdit && !canCancel) return null;
+                  return (
+                    <div className="flex items-center justify-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      {canEdit && <Button size="sm" variant="outline" onClick={() => setEditRow(r)} data-testid={`stock-edit-${r.id}`}>{mode === "request" ? "طلب تعديل" : "تعديل"}</Button>}
+                      {canCancel && (
+                        <Button size="sm" variant="outline" className="text-destructive" data-testid={`stock-cancel-${r.id}`}
+                          onClick={() => setCancelTarget({ kind: "row", id: r.id, label: `${r.products?.name ?? "الصنف"} × ${r.received_quantity ?? r.quantity}`,
+                            received: r.received_quantity ?? r.quantity, from: r.from_name, to: r.to_name })}>إلغاء</Button>
+                      )}
+                    </div>
+                  );
+                },
+              },
             ]}
           />
         </TabsContent>
       </Tabs>
 
-      <EditStockTransferDialog row={editRow} onClose={() => setEditRow(null)} onDone={load} />
+      <EditStockTransferDialog row={editRow} branchId={editRow?.from_branch_id ?? branchId!} branches={allBranches} isOwner={isOwner}
+        graceHours={graceHours} onClose={() => setEditRow(null)} onDone={load} />
+      <DecideStockEditDialog req={decideReq} row={decideReq ? [...outgoing, ...incoming].find((t: any) => t.id === decideReq.stock_transfer_id) ?? null : null}
+        branches={allBranches} onClose={() => setDecideReq(null)} onDone={load} />
       <CancelStockTransferDialog target={cancelTarget} onClose={() => setCancelTarget(null)} onDone={load} />
 
       <Dialog open={!!hideTarget} onOpenChange={(v) => { if (!hideBusy && !v) setHideTarget(null); }}>

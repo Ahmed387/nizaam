@@ -49,7 +49,9 @@ function makeDb() {
       tt(6, { amount: 4400, payment_method: "cash", acknowledged_at: new Date(Date.now() - 30 * 60000).toISOString(), received_amount: 4400, returned_amount: 0, received_method: "cash" }),
       tt(7, { from_branch_id: B2, to_branch_id: B1, amount: 9900, payment_method: "cash", transferred_by: OWNER, acknowledged_at: new Date(Date.now() - 20 * 60000).toISOString(), received_amount: 9900, returned_amount: 0 }),
     ],
-    transfer_edit_requests: [{ id: uuid("abababab", 1), tenant_id: T, kind: "money", transfer_id: uuid("dddddddd", 7), requested_by: OWNER, requested_at: new Date().toISOString(),
+    transfer_edit_requests: [{ id: uuid("abababab", 2), tenant_id: T, kind: "goods", transfer_id: null, stock_transfer_id: uuid("eeeeeeee", 6), requested_by: OWNER,
+      requested_at: new Date().toISOString(), old_values: { quantity: 3, to_branch: B1, note: "تجربة" }, new_values: { quantity: 2, to_branch: B1, note: "تجربة" },
+      reason: "واحدة كانت زيادة", status: "pending" }, { id: uuid("abababab", 1), tenant_id: T, kind: "money", transfer_id: uuid("dddddddd", 7), requested_by: OWNER, requested_at: new Date().toISOString(),
       old_values: { amount: 9900, fee: 0, method: "cash", to_branch: B1, note: "تجربة", date: "2026-11-25" },
       new_values: { amount: 9000, fee: 0, method: "cash", to_branch: B1, note: "تجربة", date: "2026-11-25" }, reason: "غلط في المبلغ", status: "pending" }],
     settings: [{ scope: T, key: "transfer_edit_grace_hours", value: { hours: 2 }, tenant_id: T }],
@@ -58,6 +60,9 @@ function makeDb() {
       st(2, { product_id: uuid("ffffffff", 2) }),
       st(3, { status: "awaiting_approval", group_id: uuid("cccccccc", 2), quantity: 5 }),
       st(4, { from_branch_id: B2, to_branch_id: B1, group_id: uuid("cccccccc", 3), transferred_by: OWNER }),
+      st(5, { status: "confirmed", received_quantity: 2, group_id: uuid("cccccccc", 5), confirmed_at: new Date(Date.now() - 20 * 60000).toISOString() }),
+      st(6, { from_branch_id: B2, to_branch_id: B1, status: "confirmed", quantity: 3, received_quantity: 3, group_id: uuid("cccccccc", 6), transferred_by: OWNER, confirmed_at: new Date(Date.now() - 10 * 60000).toISOString() }),
+      st(7, { status: "confirmed", received_quantity: 1, quantity: 1, group_id: uuid("cccccccc", 7), confirmed_at: "2026-11-25T12:00:00Z" }),
     ],
     products: [{ id: uuid("ffffffff", 1), name: "غسالة فريش", branch_id: B1, quantity: 10, tenant_id: T, sku: "1", selling_price: 100, cost_price: 50 },
                { id: uuid("ffffffff", 2), name: "مروحة توشيبا", branch_id: B1, quantity: 10, tenant_id: T, sku: "2", selling_price: 100, cost_price: 50 }],
@@ -105,8 +110,9 @@ async function open(browser, db, me) {
       // «الوردية قبل أي حاجة» (2026-12-03): employees here already have an open shift unless a test says otherwise
       if (name === "get_open_shift") return json(db.openShift === undefined ? { id: "shift-e2e", status: "open", opening_status: "accepted", opening_diff_state: "none", opened_at: new Date().toISOString(), opening_cash: 0 } : db.openShift);
       if (name === "get_transfer_approval_limits") return json({ money: 1000, goods: 500 });
+      if (name === "edit_stock_transfer_full") return json(db.stockReply ?? { id: body.p_id, diff: "x" });
       if (name === "edit_money_transfer_full") return json(db.editReply ?? { id: body.p_id, diff: "x" });
-      if (["decide_transfer_edit", "edit_money_transfer", "cancel_money_transfer", "receive_treasury_transfer", "transfer_treasury_atomic", "edit_stock_transfer",
+      if (["decide_transfer_edit", "cancel_stock_transfer", "edit_money_transfer", "cancel_money_transfer", "receive_treasury_transfer", "transfer_treasury_atomic", "edit_stock_transfer",
            "cancel_stock_transfer", "cancel_stock_transfer_group", "set_transfer_approval_limits", "purge_document_log"].includes(name)) return json({ ok: true });
       if (name === "stock_transfer_values") return json([]);
       if (name === "document_log_page") return json({ rows: [], total: 0 });
@@ -214,6 +220,40 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   await dlg.getByTestId("cancel-transfer-reason").fill("مش محتاجه");
   await dlg.getByTestId("cancel-transfer-save").click(); await page.waitForTimeout(600);
   check("14. الإلغاء قبل الاستلام: cancel_money_transfer بالسبب", rpc(db, "cancel_money_transfer")[0]?.body?.p_reason === "مش محتاجه");
+  // ── goods (0362) ──
+  const S1 = uuid("eeeeeeee", 1), S5 = uuid("eeeeeeee", 5), S6 = uuid("eeeeeeee", 6), S7 = uuid("eeeeeeee", 7);
+  await page.goto(`${BASE}/branch/${B1}/transfers`); await settle(page);
+  await page.getByRole("tab", { name: /صادرة/ }).click(); await page.waitForTimeout(500);
+  await page.getByTestId(`stock-edit-${S1}`).click(); await page.waitForTimeout(500);
+  dlg = page.getByTestId("edit-stock-transfer");
+  check("G1. تعديل بضاعة لم تُستلم: FormShell بالكمية والفرع والملاحظات", await vis(dlg) && await vis(dlg.getByTestId("edit-stock-qty")) && await vis(dlg.getByTestId("edit-stock-to")));
+  await dlg.getByTestId("edit-stock-qty").fill("1");
+  const gd = await dlg.getByTestId("edit-stock-diff").innerText();
+  check("G2. «قبل ← بعد»: الكمية 2 ← 1 ويعود 1 لمخزنك", /الكمية/.test(gd) && /يعود 1 لمخزنك/.test(gd), gd.replace(/\s+/g, " "));
+  await dlg.getByTestId("edit-stock-reason").fill("واحدة بس");
+  await dlg.getByTestId("edit-stock-save").click(); await page.waitForTimeout(700);
+  const gs = rpc(db, "edit_stock_transfer_full");
+  check("G3. edit_stock_transfer_full بالكمية 1 والفرع والسبب", gs.length === 1 && gs[0].body.p_quantity === 1 && gs[0].body.p_to_branch === B2 && gs[0].body.p_reason === "واحدة بس", JSON.stringify(gs[0]?.body));
+  await page.getByRole("tab", { name: /ما تم استلامه/ }).click(); await page.waitForTimeout(800);
+  check("G4. مستلم من 20 دقيقة: «طلب تعديل» ومفيش «إلغاء» للمدير", (await page.getByTestId(`stock-edit-${S5}`).innerText().catch(() => "")) === "طلب تعديل" && !(await vis(page.getByTestId(`stock-cancel-${S5}`))));
+  check("G5. مستلم من بدري: لا تعديل ولا إلغاء", !(await vis(page.getByTestId(`stock-edit-${S7}`))) && !(await vis(page.getByTestId(`stock-cancel-${S7}`))));
+  check("G6. الوارد وعليه طلب: «طلب تعديل ينتظر الرد» + «رد على الطلب»", await vis(page.getByTestId(`stock-edit-pending-${S6}`)) && await vis(page.getByTestId(`stock-edit-decide-${S6}`)));
+  db.stockReply = { id: S5, pending: true, request: "x", diff: "x" };
+  await page.getByTestId(`stock-edit-${S5}`).click(); await page.waitForTimeout(500);
+  dlg = page.getByTestId("edit-stock-transfer");
+  check("G7. بعد الاستلام: «إرسال طلب التعديل» + الوقت الباقي", (await dlg.getByTestId("edit-stock-save").innerText()).includes("إرسال طلب التعديل") && /باقي \d+ دقيقة/.test(await dlg.innerText()));
+  await dlg.getByTestId("edit-stock-qty").fill("3");
+  await dlg.getByTestId("edit-stock-reason").fill("كانوا 3");
+  await dlg.getByTestId("edit-stock-save").click(); await page.waitForTimeout(700);
+  check("G8. اتبعت الطلب", rpc(db, "edit_stock_transfer_full").length === 2);
+  await page.getByTestId(`stock-edit-decide-${S6}`).click(); await page.waitForTimeout(500);
+  dlg = page.getByTestId("decide-stock-edit");
+  const gdd = await dlg.getByTestId("decide-stock-diff").innerText();
+  check("G9. نافذة الرد: الكمية 3 ← 2", /الكمية/.test(gdd) && /3/.test(gdd) && /2/.test(gdd), gdd.replace(/\s+/g, " "));
+  await page.screenshot({ path: `${OUT}/t0362-decide.png` });
+  await dlg.getByTestId("decide-stock-yes").click(); await page.waitForTimeout(700);
+  const gdc = rpc(db, "decide_transfer_edit").filter((c) => c.body.p_request === uuid("abababab", 2));
+  check("G10. موافق على طلب البضاعة", gdc.length === 1 && gdc[0].body.p_approve === true);
   await a.ctx.close();
 
   // ── B) the owner: edits after the grace and cancels after receipt ──
@@ -228,6 +268,15 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   await cd.getByTestId("cancel-transfer-reason").fill("غلط");
   await cd.getByTestId("cancel-transfer-save").click(); await o.page.waitForTimeout(600);
   check("17. cancel_money_transfer من المالك", rpc(dbo, "cancel_money_transfer").length === 1);
+  await o.page.goto(`${BASE}/branch/${B1}/transfers`); await settle(o.page);
+  await o.page.getByRole("tab", { name: /ما تم استلامه/ }).click(); await o.page.waitForTimeout(800);
+  check("G11. المالك: «تعديل» و«إلغاء» على بضاعة مستلمة من بدري", (await o.page.getByTestId(`stock-edit-${S7}`).innerText().catch(() => "")) === "تعديل" && await vis(o.page.getByTestId(`stock-cancel-${S7}`)));
+  await o.page.getByTestId(`stock-cancel-${S7}`).click(); await o.page.waitForTimeout(500);
+  const gc = o.page.getByTestId("cancel-stock-transfer");
+  check("G12. إلغاء بعد الاستلام: ترجع القطع للفرع المرسل", /ترجع 1 قطعة/.test(await gc.innerText()), (await gc.innerText()).replace(/\s+/g, " ").slice(0, 200));
+  await gc.getByTestId("cancel-stock-reason").fill("غلط");
+  await gc.getByTestId("cancel-stock-save").click(); await o.page.waitForTimeout(600);
+  check("G13. cancel_stock_transfer من المالك", rpc(dbo, "cancel_stock_transfer").length === 1);
   await o.page.goto(`${BASE}/admin/settings?tab=request-expiry`); await settle(o.page);
   const g = o.page.getByTestId("transfer-grace");
   if (!(await vis(g))) { await o.page.getByText("مدة الطلبات").first().click({ timeout: 5000 }).catch(() => {}); await settle(o.page); }
