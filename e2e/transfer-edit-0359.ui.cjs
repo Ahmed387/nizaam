@@ -54,6 +54,14 @@ function makeDb() {
       reason: "واحدة كانت زيادة", status: "pending" }, { id: uuid("abababab", 1), tenant_id: T, kind: "money", transfer_id: uuid("dddddddd", 7), requested_by: OWNER, requested_at: new Date().toISOString(),
       old_values: { amount: 9900, fee: 0, method: "cash", to_branch: B1, note: "تجربة", date: "2026-11-25" },
       new_values: { amount: 9000, fee: 0, method: "cash", to_branch: B1, note: "تجربة", date: "2026-11-25" }, reason: "غلط في المبلغ", status: "pending" }],
+    contact_transfers: [
+      { id: "h6", tenant_id: T, branch_id: B1, to_branch_id: null, transfer_number: "HW00006", transfer_date: "2026-12-10", transfer_time: "11:00:00", amount: 20000,
+        status: "active", approval_status: "approved", notes: "تجربة", from_side: "customer", to_side: "supplier", pay_method: "cash",
+        from_contact: { name: "محمد كامل" }, to_contact: { name: "مورد فريش" }, from_branch: { name: "معرض سكة تلة" }, to_branch: null, created_at: "2026-12-10T09:00:00Z" },
+      { id: "h5", tenant_id: T, branch_id: B1, to_branch_id: null, transfer_number: "HW00005", transfer_date: "2026-12-09", transfer_time: "10:00:00", amount: 45000,
+        status: "cancelled", cancel_reason: "اتسجلت غلط", approval_status: "approved", notes: null, from_side: "customer", to_side: "customer", pay_method: "vodafone",
+        from_contact: { name: "علي هنداوى صندفا" }, to_contact: { name: "احمد صلاح" }, from_branch: { name: "معرض سكة تلة" }, to_branch: null, created_at: "2026-12-09T09:00:00Z" },
+    ],
     settings: [{ scope: T, key: "transfer_edit_grace_hours", value: { hours: 2 }, tenant_id: T }],
     stock_transfers: [
       st(1, {}),
@@ -112,7 +120,7 @@ async function open(browser, db, me) {
       if (name === "get_transfer_approval_limits") return json({ money: 1000, goods: 500 });
       if (name === "edit_stock_transfer_full") return json(db.stockReply ?? { id: body.p_id, diff: "x" });
       if (name === "edit_money_transfer_full") return json(db.editReply ?? { id: body.p_id, diff: "x" });
-      if (["decide_transfer_edit", "cancel_stock_transfer", "edit_money_transfer", "cancel_money_transfer", "receive_treasury_transfer", "transfer_treasury_atomic", "edit_stock_transfer",
+      if (["decide_transfer_edit", "cancel_stock_transfer", "cancel_contact_transfer", "edit_money_transfer", "cancel_money_transfer", "receive_treasury_transfer", "transfer_treasury_atomic", "edit_stock_transfer",
            "cancel_stock_transfer", "cancel_stock_transfer_group", "set_transfer_approval_limits", "purge_document_log"].includes(name)) return json({ ok: true });
       if (name === "stock_transfer_values") return json([]);
       if (name === "document_log_page") return json({ rows: [], total: 0 });
@@ -268,6 +276,22 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   await cd.getByTestId("cancel-transfer-reason").fill("غلط");
   await cd.getByTestId("cancel-transfer-save").click(); await o.page.waitForTimeout(600);
   check("17. cancel_money_transfer من المالك", rpc(dbo, "cancel_money_transfer").length === 1);
+  // «حوالات بين الحسابات» tab (owner «تمام ونفذ» 2026-12-10)
+  await o.page.goto(`${BASE}/branch/${B1}/treasury`); await settle(o.page);
+  await o.page.getByTestId("tab-hawalas").click(); await o.page.waitForTimeout(800);
+  check("H1. تابة «حوالات بين الحسابات»: HW00006 «تمت» والملغاة مش ظاهرة", await vis(o.page.getByTestId("hawala-HW00006"))
+    && (await o.page.getByTestId("hawala-state-HW00006").innerText().catch(() => "")) === "تمت" && !(await vis(o.page.getByTestId("hawala-HW00005"))));
+  const hrow = (await o.page.locator("tr", { hasText: "HW00006" }).first().innerText().catch(() => "")).replace(/\s+/g, " ");
+  check("H2. الصف: من محمد كامل (عميل) إلى مورد فريش (مورد) 20,000 نقدي", /محمد كامل \(عميل\)/.test(hrow) && /مورد فريش \(مورد\)/.test(hrow) && /20,000/.test(hrow), hrow);
+  await o.page.screenshot({ path: `${OUT}/hawalas-tab.png` });
+  await o.page.getByTestId("hawala-cancel-HW00006").click(); await o.page.waitForTimeout(400);
+  const hc = o.page.getByTestId("hawala-cancel");
+  check("H3. إلغاء الحوالة: يرجع رصيد الحسابين ولا تتحرك خزنة", /لا تتحرك أي خزنة/.test(await hc.innerText()));
+  await hc.getByTestId("hawala-cancel-reason").fill("تجربة");
+  await hc.getByTestId("hawala-cancel-save").click(); await o.page.waitForTimeout(600);
+  check("H4. cancel_contact_transfer بالسبب", rpc(dbo, "cancel_contact_transfer")[0]?.body?.p_reason === "تجربة");
+  await o.page.getByTestId("treasury-view-cancelled").click(); await o.page.waitForTimeout(800);
+  check("H5. «الحركات الملغاة»: HW00005 «ملغاة»", (await o.page.getByTestId("hawala-state-HW00005").innerText().catch(() => "")) === "ملغاة");
   await o.page.goto(`${BASE}/branch/${B1}/transfers`); await settle(o.page);
   await o.page.getByRole("tab", { name: /ما تم استلامه/ }).click(); await o.page.waitForTimeout(800);
   check("G11. المالك: «تعديل» و«إلغاء» على بضاعة مستلمة من بدري", (await o.page.getByTestId(`stock-edit-${S7}`).innerText().catch(() => "")) === "تعديل" && await vis(o.page.getByTestId(`stock-cancel-${S7}`)));

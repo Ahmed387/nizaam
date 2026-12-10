@@ -50,3 +50,20 @@ export function transferProblem(d: TransferDraft, today: string, now: string): s
 export function transferEffect(fromNet: number, toNet: number, amount: number) {
   return { fromAfter: netAfter(fromNet, "receipt", amount), toAfter: netAfter(toNet, "payment", amount) };
 }
+
+/** the tab «حوالات بين الحسابات» in the till (owner 2026-12-10): one word per hawala */
+export type HawalaState = "done" | "waiting" | "rejected" | "cancelled";
+export const HAWALA_STATE_LABEL: Record<HawalaState, string> = {
+  done: "تمت", waiting: "تنتظر موافقة الفرع الآخر", rejected: "مرفوضة", cancelled: "ملغاة",
+};
+export function hawalaState(r: { status?: string | null; approval_status?: string | null }): HawalaState {
+  if (r.status === "cancelled") return "cancelled";
+  if (r.approval_status === "rejected") return "rejected";
+  if (r.approval_status === "pending") return "waiting";
+  return "done";
+}
+/** «الحركات النشطة / الملغاة» (src/lib/treasuryView.ts): a cancelled or refused hawala is in «الملغاة» */
+export const hawalaInView = (r: { status?: string | null; approval_status?: string | null }, view: "active" | "cancelled") => {
+  const s = hawalaState(r);
+  return view === "cancelled" ? s === "cancelled" || s === "rejected" : s === "done" || s === "waiting";
+};

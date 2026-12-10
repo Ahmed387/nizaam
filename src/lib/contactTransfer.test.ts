@@ -47,3 +47,21 @@ describe("payment method of the transfer (owner 2026-12-05)", () => {
   });
 });
 
+
+import { hawalaState, hawalaInView, HAWALA_STATE_LABEL } from "./contactTransfer";
+describe("تابة «حوالات بين الحسابات» (owner «تمام ونفذ» 2026-12-10)", () => {
+  it("state of a hawala", () => {
+    expect(hawalaState({ status: "active", approval_status: "approved" })).toBe("done");
+    expect(hawalaState({ status: "active", approval_status: null })).toBe("done");
+    expect(hawalaState({ status: "active", approval_status: "pending" })).toBe("waiting");
+    expect(hawalaState({ status: "active", approval_status: "rejected" })).toBe("rejected");
+    expect(hawalaState({ status: "cancelled", approval_status: "approved" })).toBe("cancelled");
+    expect(HAWALA_STATE_LABEL.done).toBe("تمت");
+  });
+  it("«الحركات الملغاة» = cancelled or refused; «النشطة» = the rest", () => {
+    expect(hawalaInView({ status: "cancelled" }, "cancelled")).toBe(true);
+    expect(hawalaInView({ status: "active", approval_status: "rejected" }, "cancelled")).toBe(true);
+    expect(hawalaInView({ status: "active", approval_status: "pending" }, "active")).toBe(true);
+    expect(hawalaInView({ status: "cancelled" }, "active")).toBe(false);
+  });
+});

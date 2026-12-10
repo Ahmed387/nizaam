@@ -36,6 +36,7 @@ import { VesselTransferButton, VesselTransfersTable } from "@/components/treasur
 import { PendingHawalas } from "@/components/treasury/PendingHawalas";
 import { AmountField, EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
 import { ContactTransferButton } from "@/components/treasury/ContactTransfer";
+import { HawalasTable } from "@/components/treasury/HawalasTable";
 import { VesselCountButton, VesselCountsTable, useVesselCountBoard } from "@/components/treasury/VesselCounts";
 import { MONEY_TRANSFER_STATE_LABEL, canCancelTransfer, moneyTransferState, needsOwnerApproval, receiveSplit, receiverCanAct, sameAccountTransfer, transferEditMode } from "@/lib/treasuryTransfer";
 import { CancelMoneyTransferDialog, DecideTransferEditDialog, EditMoneyTransferDialog, useTransferGraceHours, useTransferLimits } from "@/components/treasury/MoneyTransferDialogs";
@@ -169,7 +170,7 @@ export default function Treasury() {
   /** the voucher tabs carry their own filter (the one filter of the tab): the movements filter would be a second box */
   const onVoucherTab = initialTab === "receipts" || initialTab === "payments";
   // tabs with a filter of their own: the movements filter is hidden there and the cards follow THAT filter's period
-  const ownFilter = onVoucherTab || initialTab === "transfers" || (initialTab as string) === "vessel_transfers" || (initialTab as string) === "vessel_counts";
+  const ownFilter = onVoucherTab || initialTab === "transfers" || (initialTab as string) === "vessel_transfers" || (initialTab as string) === "vessel_counts" || (initialTab as string) === "hawalas";
   const { user, profile, branches, isAdmin, hasRole, canInBranch, isOwner, can } = useAuth();
   /** «سند قبض / صرف جديد» in the page header (owner 2026-12-02) */
   const [newVoucher, setNewVoucher] = useState<"receipt" | "payment" | null>(null);
@@ -918,6 +919,7 @@ export default function Treasury() {
           <TabsTrigger value="movements">حركات الخزينة</TabsTrigger>
           <TabsTrigger value="receipts">سندات القبض</TabsTrigger>
           <TabsTrigger value="payments">سندات الصرف</TabsTrigger>
+          <TabsTrigger value="hawalas" data-testid="tab-hawalas">حوالات بين الحسابات</TabsTrigger>
           <TabsTrigger value="transfers">تحويلات بين الفروع ({transfers.length})</TabsTrigger>
           <TabsTrigger value="vessel_transfers">تحويلات بين الأوعية</TabsTrigger>
           <TabsTrigger value="vessel_counts">تسويات الأوعية{vesselBoard?.counts.some((c) => c.status === "pending") ? ` (${vesselBoard.counts.filter((c) => c.status === "pending").length} مستنية)` : ""}</TabsTrigger>
@@ -1157,6 +1159,10 @@ export default function Treasury() {
               )},
             ]} />
         </TabsContent>
+        <TabsContent value="hawalas" className="mt-4">
+          {branchId && <HawalasTable branchId={branchId} view={view} vesselName={vesselName} />}
+        </TabsContent>
+
         <TabsContent value="vessel_transfers" className="mt-4">
           {branchId && <VesselTransfersTable filterSlot={filterSlot} branchId={branchId} view={view} canCancel={canInBranch("vessel_transfers.create", branchId)} shared={barValue} onShared={applyShared} />}
         </TabsContent>
