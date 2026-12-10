@@ -46,12 +46,18 @@ interface Row {
   status: string;
   reported_opening_cash?: number | null;
   expected_opening_cash?: number | null;
+  /** 0358: a shift moved to «الورديات الملغاة» (the 26 before 9/12) — out of the table, the cards and the ranking */
+  voided_at?: string | null; void_reason?: string | null;
 }
 
 export default function ShiftsHistory({ embedded = false }: { embedded?: boolean } = {}) {
   const { branches, isAdmin, isOwner } = useAuth();
   const nav = useNavigate();
-  const [rows, setRows] = useState<Row[]>([]);
+  const [allRows, setRows] = useState<Row[]>([]);
+  const [shiftView, setShiftView] = useState<"active" | "cancelled">("active");
+  const activeRows = useMemo(() => allRows.filter((r) => !r.voided_at), [allRows]);
+  const voidedRows = useMemo(() => allRows.filter((r) => !!r.voided_at), [allRows]);
+  const rows = shiftView === "cancelled" ? voidedRows : activeRows;
   const [loading, setLoading] = useState(true);
   const [branchId, setBranchId] = useState("");
   // the period it opens on: settings ← «البحث والعرض» (owner 2026-12-10)
@@ -168,11 +174,12 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
     return () => { supabase.removeChannel(ch); };
   }, [branchId, from, to]);
 
+  // the cards and the ranking: active shifts only, whatever tab is shown
   const stats = useMemo(() => {
-    const closed = rows.filter((r) => r.status !== "open");
+    const closed = activeRows.filter((r) => r.status !== "open");
     const totalVar = closed.reduce((s, r) => s + Number(r.variance ?? 0), 0);
-    const auto = rows.filter((r) => r.status === "auto_closed").length;
-    const open = rows.filter((r) => r.status === "open").length;
+    const auto = activeRows.filter((r) => r.status === "auto_closed").length;
+    const open = activeRows.filter((r) => r.status === "open").length;
     const byCashier = new Map<string, { name: string; variance: number; count: number; auto: number; shortages: number; months: Set<string> }>();
     for (const r of closed) {
       const k = r.cashier_id;
@@ -191,7 +198,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
         .map((c) => ({ ...c, avg: c.count ? c.variance / c.count : 0, monthsCount: c.months.size }))
         .sort((a, b) => a.variance - b.variance),
     };
-  }, [rows]);
+  }, [activeRows]);
 
   const statusBadge = (s: string) =>
     s === "open" ? <Badge className="bg-warning text-warning-foreground">مفتوحة</Badge>
@@ -299,6 +306,22 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
         </div>
       </Card>
 
+      <div className="mb-2 flex gap-2" role="tablist" data-testid="shift-view">
+        <button type="button" role="tab" aria-selected={shiftView === "active"} onClick={() => { setShiftView("active"); setPage(1); }} data-testid="shifts-active"
+          className={`rounded-full border px-4 py-1.5 text-sm font-bold ${shiftView === "active" ? "bg-primary text-primary-foreground border-primary" : "border-border"}`}>
+          الورديات النشطة ({activeRows.length})
+        </button>
+        <button type="button" role="tab" aria-selected={shiftView === "cancelled"} onClick={() => { setShiftView("cancelled"); setPage(1); }} data-testid="shifts-cancelled"
+          className={`rounded-full border px-4 py-1.5 text-sm font-bold ${shiftView === "cancelled" ? "bg-destructive text-destructive-foreground border-destructive" : "border-destructive/40"}`}>
+          الورديات الملغاة ({voidedRows.length})
+        </button>
+      </div>
+      {shiftView === "cancelled" && (
+        <div className="mb-2 rounded-lg border border-destructive/30 bg-destructive/5 p-2.5 text-xs" data-testid="shifts-cancelled-note">
+          ورديات خارج الحساب: لا تدخل في الكروت ولا في ترتيب الكاشيرات. لم تتحرك بها خزينة ولا فواتير.
+          {voidedRows[0]?.void_reason ? ` السبب: ${voidedRows[0].void_reason}` : ""}
+        </div>
+      )}
       <Card className="overflow-x-auto">
         {loading ? (
           <div className="flex justify-center p-10"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
