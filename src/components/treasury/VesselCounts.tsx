@@ -30,7 +30,8 @@ import { SlipActions } from "@/components/treasury/SlipActions";
 import { AttachmentsDialogButton } from "@/components/AttachmentsDialogButton";
 import { useAttachmentCounts } from "@/hooks/useAttachmentCounts";
 import { toast } from "sonner";
-import { countSplitLines, countSplitOf, countSplitProblem, editVesselCountSplit, fetchCountNumbers, fetchCountNumbersEdit, lineBalance, othersEffect, submitVesselCountSplit, type CountNumber } from "@/lib/vesselCountSplit";
+import { countSplitLines, countSplitOf, countSplitProblem, editVesselCountSplit, fetchCountNumbers, fetchCountNumbersEdit, isSharedCount, lineBalance, sharedMoves, SPLIT_MODES, splitPartsToSend, splitShares, submitVesselCountSplit, type CountNumber } from "@/lib/vesselCountSplit";
+import type { SplitMode } from "@/lib/vesselCount";
 
 /**
  * «تسوية الوعاء» (migration 0294): count the money really in a vessel; the system is adjusted to it.
@@ -144,6 +145,10 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
   const [numbers, setNumbers] = useState<CountNumber[]>([]);
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<VesselCountEditPreview | null>(null);
+  // 0357: who bears a shared wallet's difference
+  const [splitMode, setSplitMode] = useState<SplitMode>("equal");
+  const [splitOne, setSplitOne] = useState("");
+  const [splitTyped, setSplitTyped] = useState<Record<string, string>>({});
   const isOwner = !!board?.is_owner;
   const isEdit = !!edit;
   // 0330: an earlier day / a typed hour — the owner, or «تسوية وعاء بتاريخ أو ساعة قديمة» opened by him in this branch
@@ -158,6 +163,8 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
     setMethod(edit.method); setDate(o.day || edit.date); setTime(o.time); setActual(String(Number(edit.actual))); setNote(edit.note ?? "");
     setTreatment(edit.treatment ?? ""); setEmployeeId(""); setReason(edit.reason ?? ""); setPreview(null);
     setTyped(Object.fromEntries((edit.lines ?? []).filter((l) => l.id).map((l) => [l.id as string, String(Number(l.target))])));
+    setSplitMode(edit.split_mode ?? "equal"); setSplitOne(edit.split_branch ?? "");
+    setSplitTyped(Object.fromEntries((edit.split_parts ?? []).map((p) => [p.branch_id, String(Math.abs(Number(p.amount)))])));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, edit?.id]);
   const move = useMemo(() => (edit && method && date ? countMoveOf({ method: edit.method, at: edit.at, date: edit.date }, { method, day: date, time }) : null),
@@ -196,11 +203,22 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
 
   const vessels = board?.vessels ?? [];
   const vessel = vessels.find((v) => v.method === method) ?? (edit && method === edit.method ? { method: edit.method, label: edit.label, balance: 0 } : undefined);
-  const systemNow = !vessel ? null : isEdit ? (preview ? preview.system_now : null) : backdated ? atBalance : Number(vessel.balance);
+  // 0357: a written shared number = ONE count of the whole wallet; the other branches' parts move to the counting branch
+  const branches = board?.branches ?? [];
+  const homeId = edit?.home ? (branches.find((b) => b.name === edit.home)?.id ?? branchId) : branchId;
+  const homeName = branches.find((b) => b.id === homeId)?.name ?? edit?.home ?? "فرع العدّ";
+  const shared = !!vessel && isSharedCount(numbers, typed);
+  const moves = shared ? sharedMoves(numbers, typed) : [];
+  const movesTotal = moves.reduce((t, m) => t + m.part, 0);
+  const ownNow = !vessel ? null : isEdit ? (preview ? preview.system_now : null) : backdated ? atBalance : Number(vessel.balance);
+  const systemNow = ownNow === null ? null : Math.round((ownNow + movesTotal) * 100) / 100;
   const diff = vessel && systemNow !== null && actual.trim() !== "" && Number(actual) >= 0 ? countDifference(systemNow, Number(actual)) : null;
   const pending = (board?.counts ?? []).some((c) => c.method === method && c.status === "pending" && c.id !== edit?.id);
   const split = vessel && numbers.length ? countSplitOf(numbers, typed, actual) : null;
-  const others = split ? othersEffect(numbers, typed) : [];
+  const askSplit = shared && branches.length > 1 && (isOwner || isEdit) && (!edit || edit.status === "applied")
+    && diff !== null && Math.abs(diff) >= 0.01 && (treatment === "loss" || treatment === "gain");
+  const shares = askSplit && diff !== null
+    ? splitShares({ diff, home: homeId, branches, mode: splitMode, one: splitOne, typed: splitTyped, moves }) : null;
   // the old way of booking stays while it still fits the new difference
   useEffect(() => {
     if (diff === null) return;
@@ -210,24 +228,25 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
   const baseProblem = edit
     ? editProblem({ status: edit.status, actual, diff, treatment, employeeId, reason, changed: true, fromAllocation: false })
     : countProblem({ method, actual, isOwner, diff, treatment, employeeId, reason });
-  const problemNow = pending ? "توجد تسوية مستنية موافقة المالك" : baseProblem ?? (split ? countSplitProblem(split) : null);
+  const problemNow = pending ? "توجد تسوية مستنية موافقة المالك" : baseProblem ?? (split ? countSplitProblem(split) : null) ?? shares?.problem ?? null;
   const editLines = edit && preview && diff !== null ? [
     ...moveDiffLines({ label: edit.label, at: edit.at, date: edit.date }, { label: vessel?.label ?? edit.label, day: date, time }, formatDate),
     ...editDiffLines({ oldActual: Number(edit.actual), oldDiff: Number(edit.difference), oldTreatment: edit.treatment,
-      newActual: Number(actual), systemNow: preview.system_now, newTreatment: treatment }, formatEGP),
+      newActual: Number(actual), systemNow: systemNow ?? preview.system_now, newTreatment: treatment }, formatEGP),
   ] : [];
 
-  const reset = () => { setTyped({}); setNumbers([]); setMethod(""); setActual(""); setNote(""); setTreatment(""); setEmployeeId(""); setReason(""); setDate(cairoTodayDay()); setTime(""); setPreview(null); };
+  const reset = () => { setSplitMode("equal"); setSplitOne(""); setSplitTyped({}); setTyped({}); setNumbers([]); setMethod(""); setActual(""); setNote(""); setTreatment(""); setEmployeeId(""); setReason(""); setDate(cairoTodayDay()); setTime(""); setPreview(null); };
   const submit = async () => {
     if (problemNow) return toast.error(problemNow);
     setSaving(true);
     try {
       const booked = diff !== null && Math.abs(diff) >= 0.01 && (isOwner || isEdit) && treatment ? treatment : null;
+      const splitChoice = shares ? { mode: splitMode, branch: splitOne || null, parts: splitPartsToSend(shares.rows) } : null;
       if (edit) {
         const lines = split ? countSplitLines(numbers, typed) : [];
         const r = lines.length
           ? await editVesselCountSplit({ id: edit.id, actual: Number(actual), lines, reason, note, date: move?.date ?? null, time: move?.time ?? null,
-              treatment: booked, employeeId: treatment === "employee" ? employeeId : null })
+              treatment: booked, employeeId: treatment === "employee" ? employeeId : null, split: splitChoice })
           : await editVesselCount({ id: edit.id, actual: Number(actual), reason, treatment: booked, employeeId: treatment === "employee" ? employeeId : null,
               note, ...(move ?? {}) });
         toast.success(edit.status === "pending" ? `${edit.number}: عُدّلت وما زالت تنتظر الموافقة`
@@ -237,7 +256,7 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
           branchId, method, actual: Number(actual), note, date: canBackCount && date !== cairoTodayDay() ? date : null, time: canBackCount && time ? time : null,
           treatment: isOwner && treatment ? treatment : null, employeeId: treatment === "employee" ? employeeId : null, reason,
         };
-        const r = split ? await submitVesselCountSplit({ ...args, lines: countSplitLines(numbers, typed) }) : await submitVesselCount(args);
+        const r = split ? await submitVesselCountSplit({ ...args, lines: countSplitLines(numbers, typed), split: splitChoice }) : await submitVesselCount(args);
         toast.success(r.status === "pending"
           ? `أُرسلت التسوية ${r.number} إلى المالك — ولن يتغير الوعاء إلا بعد موافقته`
           : Math.abs(r.difference) < 0.01 ? `${r.number}: الوعاء مطابق` : `${r.number}: تمت تسوية الوعاء${r.voucher ? ` — السند ${r.voucher}` : ""}`);
@@ -257,7 +276,7 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
           : `تُلغى ${edit.number} في يومها ويُعكس سندها${edit.treatment === "employee" ? " والسلفة التي على الموظف" : ""}، وتُسجَّل تسوية جديدة بالبيانات الجديدة في نفس الوقت.`)
         : isOwner ? "اكتب الأموال الموجودة فعلاً في الوعاء — النظام يُضبط عليها، وتختار كيف يُسجَّل الفرق."
           : "اكتب الأموال الموجودة فعلاً في الوعاء — تُرسل للمالك، ولن يتغير الوعاء إلا بعد موافقته."}
-      chips={vessel ? [{ label: "في النظام", value: systemNow === null ? "…" : formatEGP(systemNow), testId: "vc-system" },
+      chips={vessel ? [{ label: shared ? "في المحفظة كلها" : "في النظام", value: systemNow === null ? "…" : formatEGP(systemNow), testId: "vc-system" },
         ...(backdated || isEdit ? [{ label: "وقت العدّ", value: `${formatDate(date)}${time ? ` — ${time}` : " (آخر اليوم)"}` }] : [])] : []}
       primaryLabel={edit ? "حفظ التعديل" : isOwner ? "سجّل التسوية" : "أرسل للمالك"} primaryTestId={edit ? "vc-edit-go" : "vc-submit"} blocked={pending}
       onPrimary={() => (pending ? toast.error("توجد تسوية للوعاء هذا مستنية موافقة المالك") : submit())}
@@ -322,7 +341,7 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
       {pending && <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">توجد تسوية للوعاء هذا مستنية موافقة المالك — انتظر ردّه أولاً.</div>}
       {diff !== null && systemNow !== null && (
         <EffectBox testId="vc-effect" note={!isOwner && !isEdit && Math.abs(diff) >= 0.01 ? "ستُرسل التسوية إلى المالك، وهو الذي يحدد كيف يُسجَّل الفرق." : undefined}>
-          <EffectLine label="الوعاء" before={formatEGP(systemNow)} after={formatEGP(Number(actual))} warn={diff < 0} />
+          <EffectLine label={shared ? "المحفظة كلها" : "الوعاء"} before={formatEGP(systemNow)} after={formatEGP(Number(actual))} warn={diff < 0} />
           <div data-testid="vc-diff" className={cn("rounded-lg border p-2.5 font-semibold",
             Math.abs(diff) < 0.01 ? "border-success/40 bg-success/10 text-success"
               : diff < 0 ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-primary/40 bg-primary/10 text-primary")}>
@@ -330,18 +349,56 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
           </div>
         </EffectBox>
       )}
-      {others.length > 0 && (
-        <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs space-y-1" data-testid="vc-others">
-          <div className="font-semibold">الأرقام المشتركة: جزء الفروع الأخرى يُصفَّر في فرعه (بنفس طريقة تسجيل الفرق)</div>
-          {others.map((o) => (
-            <div key={o.branch_id} className="flex justify-between gap-2"><span>{o.branch}</span>
-              <b className={cn("tabular-nums", o.change < 0 ? "text-destructive" : "text-primary")} dir="ltr">{fmtSigned(o.change)}</b></div>
+      {moves.length > 0 && (
+        <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs space-y-1.5" data-testid="vc-moves">
+          <div className="font-semibold">محفظة مشتركة: جزء كل فرع فيها ينتقل إلى {homeName} (تحويل بين الفروع — لا يؤثر على الربح)</div>
+          {moves.map((m) => (
+            <div key={m.branch_id} className="flex flex-wrap justify-between gap-2" data-testid={`vc-move-${m.branch_id}`}>
+              <span>{m.branch}: جزؤه <b className="tabular-nums">{formatEGP(Math.abs(m.part))}</b>{m.part < 0 ? " بالسالب" : ""}</span>
+              <span className="text-muted-foreground">{m.part > 0 ? `${homeName} عليه لـ${m.branch}` : `${m.branch} عليه لـ${homeName}`}</span>
+            </div>
           ))}
         </div>
       )}
       {(isOwner || isEdit) && applied && diff !== null && Math.abs(diff) >= 0.01 && (
         <TreatmentPicker diff={diff} branchId={branchId} treatment={treatment} setTreatment={setTreatment}
           employeeId={employeeId} setEmployeeId={setEmployeeId} reason={reason} setReason={setReason} />
+      )}
+      {shared && (isOwner || isEdit) && applied && diff !== null && Math.abs(diff) >= 0.01 && (treatment === "prior_years" || treatment === "employee") && (
+        <div className="rounded-lg border bg-muted/30 p-2.5 text-xs" data-testid="vc-split-home">الفرق كله يُسجَّل على {homeName}.</div>
+      )}
+      {shares && diff !== null && (
+        <ShellField label={`${diff < 0 ? "العجز" : "الزيادة"} على أي فرع؟`} required>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {SPLIT_MODES.map((o) => (
+              <button key={o.value} type="button" data-testid={`vc-split-mode-${o.value}`} onClick={() => setSplitMode(o.value)}
+                className={cn("rounded-lg border p-2.5 text-right transition-colors",
+                  splitMode === o.value ? "border-primary bg-primary/10 ring-1 ring-primary" : "bg-background hover:bg-muted/50")}>
+                <div className="font-semibold text-sm">{o.title}</div>
+                <div className="text-xs text-muted-foreground">{o.effect}</div>
+              </button>
+            ))}
+          </div>
+          {splitMode === "one" && (
+            <Select value={splitOne} onValueChange={setSplitOne}>
+              <SelectTrigger className="mt-2" data-testid="vc-split-one"><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
+              <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
+            </Select>
+          )}
+          <div className="mt-2 rounded-lg border divide-y" data-testid="vc-split-rows">
+            {shares.rows.map((r) => (
+              <div key={r.branch_id} className="flex items-center justify-between gap-2 p-2 text-sm" data-testid={`vc-split-row-${r.branch_id}`}>
+                <span>{r.branch}{r.home ? " (فرع العدّ)" : ""}</span>
+                {splitMode === "parts"
+                  ? <Input inputMode="decimal" className="h-9 w-32 font-bold" value={splitTyped[r.branch_id] ?? ""} placeholder="0"
+                      onChange={(e) => setSplitTyped((st) => ({ ...st, [r.branch_id]: e.target.value }))} data-testid={`vc-split-part-${r.branch_id}`}
+                      aria-label={`نصيب ${r.branch}`} />
+                  : <b className={cn("tabular-nums", r.share < 0 ? "text-destructive" : r.share > 0 ? "text-primary" : "text-muted-foreground")}>
+                      {Math.abs(r.share) < 0.01 ? "لا شيء" : formatEGP(Math.abs(r.share))}</b>}
+              </div>
+            ))}
+          </div>
+        </ShellField>
       )}
       {edit && edit.status === "applied" && diff !== null && Math.abs(diff) < 0.01 && (
         <ShellField label="سبب التعديل" required>
@@ -453,6 +510,7 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
                 {r.replaces && <div className="text-[11px] text-muted-foreground whitespace-nowrap">بدل {r.replaces}</div>}
                 {r.replaced_by && <div className="text-[11px] text-muted-foreground whitespace-nowrap">عُدّلت إلى {r.replaced_by}</div>}
                 {r.parent && <div className="text-[11px] text-primary whitespace-nowrap" data-testid={`vc-parent-${r.number}`}>من {r.parent}</div>}
+                {r.shared && <div className="text-[11px] text-primary whitespace-nowrap" data-testid={`vc-shared-${r.number}`}>محفظة مشتركة{r.home ? ` — عُدّت في ${r.home}` : ""}</div>}
               </div>) },
           { key: "date", header: "وقت العدّ", render: (r: VesselCountRow) => (
               <div className="leading-tight whitespace-nowrap" title={r.at ? new Date(r.at).toLocaleString("ar-EG", { timeZone: "Africa/Cairo" }) : undefined}>
@@ -469,8 +527,17 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
           { key: "actual", header: "الفعلي", render: (r: VesselCountRow) => formatEGP(r.actual) },
           { key: "difference", header: "الفرق", render: (r: VesselCountRow) => Math.abs(r.difference) < 0.01 ? <span className="text-success">مطابق</span>
               : <b className={r.difference < 0 ? "text-destructive" : "text-primary"}>{r.difference < 0 ? "عجز " : "زيادة "}{formatEGP(Math.abs(r.difference))}</b> },
-          { key: "treatment", header: "تم تسجيل كـ", render: (r: VesselCountRow) => r.treatment
-              ? <span>{TREATMENT_LABEL[r.treatment]}{r.employee ? ` — ${r.employee}` : ""}{r.voucher ? <span className="font-mono text-xs text-muted-foreground"> ({r.voucher})</span> : null}</span> : "—" },
+          { key: "treatment", header: "تم تسجيل كـ", render: (r: VesselCountRow) => (
+              <div className="leading-tight">
+                {r.treatment
+                  ? <span>{TREATMENT_LABEL[r.treatment]}{r.employee ? ` — ${r.employee}` : ""}{r.voucher ? <span className="font-mono text-xs text-muted-foreground"> ({r.voucher})</span> : null}</span> : "—"}
+                {!!r.shares?.length && (
+                  <div className="text-[11px] text-muted-foreground whitespace-nowrap" data-testid={`vc-shares-${r.number}`}
+                    title={r.shares.map((x) => `${x.branch}: جزؤه ${formatEGP(Number(x.part))}${Math.abs(Number(x.share)) >= 0.01 ? ` ونصيبه ${formatEGP(Math.abs(Number(x.share)))}` : ""}`).join(" · ")}>
+                    {r.shares.map((x) => `${x.branch.replace(/^(مكتب ومخزن|معرض|فرع)\s+/, "")}: ${Math.abs(Number(x.share)) >= 0.01 ? `نصيبه ${formatEGP(Math.abs(Number(x.share)))}` : `نُقل ${formatEGP(Math.abs(Number(x.part)))}`}`).join(" · ")}
+                  </div>
+                )}
+              </div>) },
           { key: "who", header: "عدّها", render: (r: VesselCountRow) => r.counted_by ?? "—" },
           { key: "status", header: "الحالة", render: (r: VesselCountRow) => (
               <span className={cn("text-xs", r.status === "pending" ? "text-warning font-semibold" : r.status === "applied" ? "text-success" : "text-destructive")}
@@ -532,7 +599,8 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
           <DialogHeader><DialogTitle>إلغاء التسوية {cancel?.number}</DialogTitle></DialogHeader>
           {cancel && <p className="text-sm text-muted-foreground leading-6">
             الوعاء «{cancel.label}» سيعود كما كان قبل التسوية ({cancel.difference < 0 ? "يزيد" : "يقل"} {formatEGP(Math.abs(cancel.difference))}) في يوم التسوية نفسه
-            {cancel.treatment === "employee" ? "، وستُلغى السلفة التي على الموظف (إن لم تكن قد خُصمت بعد)" : ""}.
+            {cancel.treatment === "employee" ? "، وستُلغى السلفة التي على الموظف (إن لم تكن قد خُصمت بعد)" : ""}
+            {cancel.shared ? "، ويعود جزء كل فرع في المحفظة المشتركة إلى فرعه في كل الفروع" : ""}.
           </p>}
           <div className="space-y-1.5"><Label>سبب الإلغاء *</Label><CancelReasonChips value={reason} onChange={setReason} /><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" data-testid="vc-cancel-reason" /></div>
           <DialogFooter>

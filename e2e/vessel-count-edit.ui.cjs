@@ -95,7 +95,8 @@ async function open(browser, db, me) {
       db.calls.push({ rpc: name, body });
       if (name === "set_vessel_access") return json(3);
       if (name === "get_open_shift") return json({ id: "sh-1", branch_id: B1, cashier_id: me, status: "open" });
-      if (name === "vessel_count_board") return json({ can_count: true, is_owner: me === OWNER, mode: "owner", vessels: [{ method: "cash", label: "النقد", balance: 1000 }], counts: db.counts });
+      if (name === "vessel_count_board") return json({ can_count: true, is_owner: me === OWNER, mode: "owner", vessels: [{ method: "cash", label: "النقد", balance: 1000 }], counts: db.counts,
+        branches: [{ id: B1, name: "مكتب ومخزن شلبى" }, { id: "sk", name: "معرض سكة تلة" }, { id: "ab", name: "معرض عبدالمنعم الغربى" }] });
       if (name === "vessel_count_edit_preview") { const c = db.counts.find((x) => x.id === body.p_id); return json({ id: c.id, number: c.number, status: c.status, date: c.date,
         system_before: c.system, system_now: c.system, actual: c.actual, difference: c.difference, treatment: c.treatment, employee_id: null, from_allocation: c.id === "c3" }); }
       if (name === "edit_vessel_count") { db.edited = body; return json({ number: "VC00099", status: "applied", difference: -27324.2, replaces: "VC00006" }); }
@@ -249,14 +250,34 @@ const menuOf = async (page, num) => {
       && (await t(page, "vc-actual").inputValue().catch(() => "")) === "5479.72");
   const sys2 = (await t(page, "vc-num-sys-s2").innerText().catch(() => "")).replace(/\s+/g, " ");
   check("17. الرقم المشترك: «في المحفظة كلها 4,188.5» + جزء الفروع الأخرى", /في المحفظة كلها 4,188\.5/.test(sys2) && /منها في فروع أخرى/.test(sys2), sys2);
-  const oth = (await t(page, "vc-others").innerText().catch(() => "")).replace(/[\u200e\u200f\u2066-\u2069]/g, "").replace(/\s+/g, " ");
-  check("18. الفروع الأخرى: سكة −19,885.50 وعبدالمنعم +17,997", /معرض سكة تلة −19,885\.5/.test(oth) && /عبدالمنعم الغربى \+17,997/.test(oth), oth);
+  // 0357 (owner «طبق» 2026-12-10): a shared wallet = ONE count; the other branches' parts move to the counting branch
+  const clean = (x) => x.replace(/[\u200e\u200f\u2066-\u2069]/g, "").replace(/\s+/g, " ");
+  const mv = clean(await t(page, "vc-moves").innerText().catch(() => ""));
+  check("18. أجزاء الفروع تنتقل لفرع العدّ: سكة 19,885.50 (شلبى عليه لها) وعبدالمنعم 17,997 بالسالب (عليه لشلبى)",
+    /معرض سكة تلة: جزؤه 19,885\.5/.test(mv) && /مكتب ومخزن شلبى عليه لـمعرض سكة تلة/.test(mv) && /عبدالمنعم الغربى: جزؤه 17,997[^:]*بالسالب/.test(mv)
+      && /معرض عبدالمنعم الغربى عليه لـمكتب ومخزن شلبى/.test(mv), mv);
+  const chip = clean(await t(page, "vc-system").innerText().catch(() => ""));
+  check("18b. «في النظام» = المحفظة كلها 8,888.5 (7,000 + 19,885.5 − 17,997)", /8,888\.5/.test(chip), chip);
+  await t(page, "treat-loss").click(); await page.waitForTimeout(300);
+  const rows18 = clean(await t(page, "vc-split-rows").innerText().catch(() => ""));
+  check("18c. خسارة → «على أي فرع؟» بالتساوي افتراضيًا: 1,136.26 على كل فرع", await t(page, "vc-split-mode-equal").getAttribute("class").then((c) => /ring-1/.test(c ?? "")).catch(() => false)
+    && (rows18.match(/1,136\.26/g) ?? []).length === 3, rows18);
+  await t(page, "vc-split-mode-parts").click(); await page.waitForTimeout(200);
+  await t(page, `vc-split-part-${B1}`).fill("1000"); await page.waitForTimeout(200);
+  const dlg18 = clean(await page.getByRole("dialog").innerText().catch(() => ""));
+  check("18d. «أجزاء أكتبها»: المجموع لازم يساوي الفرق", /يتبقى 2,408\.78/.test(dlg18), dlg18.slice(-300));
+  await t(page, "treat-prior_years").click(); await page.waitForTimeout(200);
+  check("18e. على السنين التي فاتت → الفرق كله على فرع العدّ، ومفيش شاشة توزيع", await t(page, "vc-split-home").isVisible().catch(() => false)
+    && !(await t(page, "vc-split-rows").isVisible().catch(() => false)));
+  await t(page, "treat-loss").click(); await page.waitForTimeout(200);
+  await t(page, "vc-split-mode-equal").click(); await page.waitForTimeout(200);
   check("19. العدّاد «وُزِّع بالكامل» والسبب القديم مكتوب", /وُزِّع بالكامل/.test(await t(page, "vc-split-counter").innerText().catch(() => ""))
     && (await t(page, "vc-reason").inputValue().catch(() => "")) === "تظبيط الاوعية");
   await page.screenshot({ path: `${OUT}/vce3-split-edit.png` });
   await t(page, "vc-edit-go").click(); await page.waitForTimeout(900);
   const es = db.editedSplit;
-  check("20. اتبعت edit_vessel_count_split بالأرقام والفعلي والمعالجة والسبب", es?.p_id === "c5" && es?.p_actual === 5479.72 && es?.p_treatment === "prior_years"
+  check("20. اتبعت edit_vessel_count_split بالأرقام والفعلي والمعالجة والتوزيع والسبب", es?.p_id === "c5" && es?.p_actual === 5479.72 && es?.p_treatment === "loss"
+    && es?.p_split_mode === "equal" && es?.p_split_branch === null
     && es?.p_reason === "تظبيط الاوعية" && JSON.stringify(es?.p_lines) === JSON.stringify([{ id: "s1", target: 3851.7 }, { id: "s2", target: 1628.02 }]), JSON.stringify(es ?? {}));
   check("21. ما اتبعتش edit_vessel_count القديمة", !db.edited);
   const e1 = db.calls.filter((c) => c.pageerror); if (e1.length) check("مفيش أخطاء (المالك)", false, e1.map((x) => x.pageerror).join(" | "));

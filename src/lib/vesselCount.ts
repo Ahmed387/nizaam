@@ -22,8 +22,16 @@ export interface VesselCountRow {
   lines?: { id?: string; holder: string | null; number: string | null; target: number }[] | null;
   /** 0355: a count made by a shared-number count in another branch («VC… — الفرع») */
   parent?: string | null;
+  /** 0357: a count on a SHARED wallet — shown in every branch; `home` = the counting branch when it is another one */
+  shared?: boolean; home?: string | null;
+  split_mode?: SplitMode | null; split_branch?: string | null; split_parts?: { branch_id: string; amount: number }[] | null;
+  /** 0357: each other branch — its part moved to the counting branch and its share of the difference */
+  shares?: { branch: string; branch_id: string; part: number; share: number; number: string }[] | null;
 }
-export interface VesselCountBoard { mode: VesselCountMode; is_owner: boolean; can_count: boolean; vessels: BoardVessel[]; counts: VesselCountRow[] }
+export type SplitMode = "equal" | "one" | "parts" | "own";
+export interface VesselCountBoard { mode: VesselCountMode; is_owner: boolean; can_count: boolean; vessels: BoardVessel[]; counts: VesselCountRow[];
+  /** 0357: the company's branches (the distribution screen) */
+  branches?: { id: string; name: string }[] }
 
 export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
