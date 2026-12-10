@@ -1,3 +1,4 @@
+import { fetchSpendable } from "@/lib/spendable";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, FileDown, FileSpreadsheet, FileText, Smartphone, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -58,9 +59,15 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   /** owner 2026-12-02: closed = only the cash drawer; the arrow opens the other vessels */
   const [allOpen, setAllOpen] = useState(false);
 
+  /** 0363: shared wallets — their whole balance (every branch) and this branch's own part */
+  const [sharedWallets, setSharedWallets] = useState<Record<string, { whole: number; branchPart: number }>>({});
   useEffect(() => {
     let off = false;
     (supabase.rpc as any)("vessel_account_balances", { p_branch: branchId }).then(({ data }: any) => { if (!off) setAccounts((data ?? []) as VesselAccountRow[]); });
+    fetchSpendable(branchId).then((m) => {
+      if (off) return;
+      setSharedWallets(Object.fromEntries(Object.entries(m).filter(([, v]) => v.shared).map(([k, v]) => [k, { whole: v.spendable, branchPart: v.branchPart }])));
+    }).catch(() => {});
     loadAccountUsage().then((u) => { if (!off) setUsage(u); });
     loadAllPaymentMethods().then((m) => { if (!off) setMethods(m); });
     return () => { off = true; };
@@ -107,7 +114,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   const lastShown = useRef<Set<string>>(new Set());
   const { shown: allShown, hidden, total, others: otherVessels } = vesselLines({
     channels, period: byChannel, accounts, cashBalance, walletBalances, fees: feeByMethod(fees ?? []), keep: new Set([...(narrowed ? lastShown.current : []), "cash"]),
-    showAll: allOpen,
+    showAll: allOpen, shared: sharedWallets,
   });
   if (!narrowed && !loading) lastShown.current = new Set(allShown.map((v) => v.method));
   // the button counts every other vessel of the company, also the empty ones (owner 2026-12-08: always there, next to Excel / PDF)
@@ -145,9 +152,9 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   /** every vessel (open or not) and every account with its limits — for Excel and PDF of the card */
   const exportData = () => {
     const vessels = allShown.map((v) => ({
-      "الوعاء": v.label.replace(/^حركة\s+/, ""), "الرصيد الآن": v.balance, "دخل الفترة": v.income, "خرج الفترة": v.expense, "صافي الفترة": v.net, "العمولة": v.fee, "عدد عمليات العمولة": v.feeCount,
+      "الوعاء": v.label.replace(/^حركة\s+/, ""), "الرصيد الآن": v.balance, "منها في دفاتر الفرع": v.shared ? v.branchPart ?? 0 : "", "دخل الفترة": v.income, "خرج الفترة": v.expense, "صافي الفترة": v.net, "العمولة": v.fee, "عدد عمليات العمولة": v.feeCount,
     }));
-    vessels.push({ "الوعاء": "مجموع كل الأوعية", "الرصيد الآن": total.balance, "دخل الفترة": total.income, "خرج الفترة": total.expense, "صافي الفترة": total.net, "العمولة": total.fee, "عدد عمليات العمولة": 0 });
+    vessels.push({ "الوعاء": "مجموع كل الأوعية", "الرصيد الآن": total.balance, "منها في دفاتر الفرع": "", "دخل الفترة": total.income, "خرج الفترة": total.expense, "صافي الفترة": total.net, "العمولة": total.fee, "عدد عمليات العمولة": 0 });
     const accs = allShown.flatMap((v) => accounts.filter((a) => a.payment_method === v.method && a.holder_name && mine(a)).map((r) => {
       const u = r.vessel_account_id ? usageById.get(r.vessel_account_id) : undefined;
       const mv = r.vessel_account_id ? moveById.get(r.vessel_account_id) : undefined;
@@ -242,7 +249,15 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                           formula="صافي الفترة = المقبوضات − المدفوعات — أما الرصيد فمن أول يوم ولا يتغير بالفلتر" /></span>
                       </span>
                     </td>
-                    <td className={`${cell} font-bold ${v.balance < 0 ? "text-destructive" : ""}`}>{formatEGP(v.balance)}</td>
+                    <td className={`${cell} font-bold ${v.balance < 0 ? "text-destructive" : ""}`} data-testid={`vessel-balance-${v.method}`}>
+                      {formatEGP(v.balance)}
+                      {v.shared && (
+                        <span className="block whitespace-nowrap text-[11px] font-normal text-muted-foreground" data-testid={`vessel-shared-${v.method}`}
+                          title="المحفظة مشتركة بين كل الفروع: أي فرع يصرف منها ويقبض عليها. الرقم الكبير = المحفظة كلها، وده جزء هذا الفرع في دفاتره، والعدّ المشترك يسوّيه.">
+                          مشتركة — منها في الفرع: <span className="tabular-nums">{formatEGP(v.branchPart ?? 0)}</span>
+                        </span>
+                      )}
+                    </td>
                     <td className={`${cell} text-success`}>{formatEGP(v.income)}</td>
                     <td className={`${cell} text-destructive`}>{formatEGP(v.expense)}</td>
                     <td className={`${cell} font-semibold ${v.net < 0 ? "text-destructive" : ""}`}>{formatEGP(v.net)}</td>
@@ -312,7 +327,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
       </div>
       <p className="mt-2 text-[11px] text-muted-foreground" data-testid="vessels-hidden-note">
         {allOpen && hidden > 0 && `${hidden} ${hidden === 1 ? "وعاء غير ظاهر" : "أوعية غير ظاهرة"} لأنه لا يوجد فيها رصيد ولا حركة ولا عمولة — ستظهر تلقائيًا بمجرد أن يكون فيها رقم. `}
-        رصيد الوعاء هنا لهذا الفرع فقط. الرقم «المشترك» يظهر برصيده وحركته في كل الفروع، و«المخصص» لفرع يظهر في فرعه فقط؛ والحد على مستوى الرقم كله. يكتب العمولةَ من يُجري العملية، والنقد ليس له عمولة.
+        الوعاء «المشترك» (من الإعدادات) محفظة واحدة لكل الفروع: يظهر برصيدها كله، وأي فرع يصرف منها ويقبض عليها، وتحته جزء هذا الفرع في دفاتره. الكاش والرقم «المخصص» لفرع رصيدهما لهذا الفرع فقط؛ والحد على مستوى الرقم كله. يكتب العمولةَ من يُجري العملية، والنقد ليس له عمولة.
       </p>
       <VesselAccountsPdfDialog open={pdfOpen} onOpenChange={setPdfOpen} usage={usage} labels={labels} />
     </div></PermCard>

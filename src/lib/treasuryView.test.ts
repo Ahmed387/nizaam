@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyTreasuryView, transferInView, treasuryViewOf, vesselTransferInView } from "./treasuryView";
+import { applyTreasuryView, transferInView, treasuryViewOf, vesselCountInView, vesselTransferInView } from "./treasuryView";
 
 /** records the PostgREST calls a query builder receives */
 function fakeQuery() {
@@ -59,5 +59,13 @@ describe("transfers in each view", () => {
     expect(vesselTransferInView("cancelled", "cancelled")).toBe(true);
     expect(vesselTransferInView("active", "cancelled")).toBe(false);
     expect(vesselTransferInView("active", "active")).toBe(true);
+  });
+  it("vessel counts: cancelled / refused in «الملغاة», pending / done in «النشطة»", () => {
+    expect(vesselCountInView("cancelled", "cancelled")).toBe(true);
+    expect(vesselCountInView("rejected", "cancelled")).toBe(true);
+    expect(vesselCountInView("applied", "cancelled")).toBe(false);
+    expect(vesselCountInView("applied", "active")).toBe(true);
+    expect(vesselCountInView("pending", "active")).toBe(true);
+    expect(vesselCountInView("cancelled", "active")).toBe(false);
   });
 });

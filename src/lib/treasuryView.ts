@@ -25,6 +25,8 @@ export function applyTreasuryView(q: any, view: TreasuryView, originals: string[
 const DEAD_TRANSFER = new Set(["rejected", "refused", "cancelled"]);
 export const transferInView = (state: string, view: TreasuryView) => DEAD_TRANSFER.has(state) === (view === "cancelled");
 export const vesselTransferInView = (status: string, view: TreasuryView) => (status === "cancelled") === (view === "cancelled");
+/** «تسويات الأوعية» (owner 2026-12-10 «الشكل العام واحد»): a cancelled or refused count lives in «الملغاة», pending / done in «النشطة» */
+export const vesselCountInView = (status: string, view: TreasuryView) => (status === "cancelled" || status === "rejected") === (view === "cancelled");
 
 /** ids of this branch's till rows that a reversal cancelled: the row of every cancelled voucher, and a row that shares
  *  its document (reference_id) with a reversal that cancels a whole document (a cancelled return, money back on a cancelled invoice).

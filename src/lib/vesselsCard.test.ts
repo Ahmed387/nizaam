@@ -42,4 +42,9 @@ describe("one «الأوعية» card", () => {
     expect(feeByMethod([{ payment_method: "vodafone", amount: 10, type: "expense" }, { payment_method: "vodafone", amount: 10, type: "income" }]).get("vodafone"))
       .toEqual({ total: 0, count: 0 });
   });
+  it("0363: a shared wallet shows its WHOLE balance with the branch's own part (عبدالمنعم: 0 in its books, 14,395.25 in the wallet)", () => {
+    const { shown } = vesselLines({ ...base, shared: { vodafone: { whole: 14395.25, branchPart: 0 } } });
+    expect(shown.find((v) => v.method === "vodafone")).toMatchObject({ balance: 14395.25, shared: true, branchPart: 0 });
+    expect(shown.find((v) => v.method === "cash")).not.toHaveProperty("shared");
+  });
 });

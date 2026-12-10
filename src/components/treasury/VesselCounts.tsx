@@ -1,3 +1,4 @@
+import { vesselCountInView, type TreasuryView } from "@/lib/treasuryView";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FilterPortal } from "@/components/documents/FilterPortal";
@@ -452,7 +453,9 @@ export function CountLines({ lines }: { lines: NonNullable<VesselCountRow["lines
   );
 }
 
-export function VesselCountsTable({ branchId, board, onDone, shared, onShared, filterSlot }: { branchId: string; board: VesselCountBoard | null; onDone?: () => void;
+export function VesselCountsTable({ branchId, board, onDone, shared, onShared, filterSlot, view }: { branchId: string; board: VesselCountBoard | null; onDone?: () => void;
+  /** «الحركات النشطة / الملغاة» above the till tabs (cancelled / refused counts in «الملغاة») */
+  view?: TreasuryView;
   /** the page's one filter (period, search, amount, payment, notes) and its slot at the top */
   shared?: DocumentFilters; onShared?: (n: DocumentFilters) => void; filterSlot?: HTMLElement | null }) {
   const [decide, setDecide] = useState<VesselCountRow | null>(null);
@@ -467,7 +470,7 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
   const sf = shared ?? EMPTY_DOCUMENT_FILTERS;
   const rows = useMemo(() => all.filter((r) => dayIn(r.date, sf.from, sf.to) && amountIn(r.actual, sf.amountMin, sf.amountMax)
     && searchHas([r.number, r.label, r.counted_by, r.employee, r.voucher], sf.q) && searchHas([r.reason, r.cancel_reason], sf.notes)
-    && (!sf.payment || r.method === sf.payment)), [all, sf]);
+    && (!sf.payment || r.method === sf.payment) && (!view || vesselCountInView(r.status, view))), [all, sf, view]);
   const vesselOptions = useMemo(() => Array.from(new Map(all.map((r) => [r.method, r.label])).entries()).map(([value, label]) => ({ value, label })), [all]);
   const attCounts = useAttachmentCounts("vessel_count", rows.map((r) => r.id));
   const isOwner = !!board?.is_owner;

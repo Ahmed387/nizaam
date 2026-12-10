@@ -1,3 +1,4 @@
+import { fetchSpendable, spendableOf, sharedNote, type SpendMap } from "@/lib/spendable";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { getDisplaySettings } from "@/lib/displaySettings";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
@@ -187,6 +188,8 @@ export default function Treasury() {
 
   const [rows, setRows] = useState<any[]>([]);
   const [transfers, setTransfers] = useState<any[]>([]);
+  /** 0363: what each vessel can pay now (a shared wallet = its whole balance, every branch) */
+  const [spendMap, setSpendMap] = useState<SpendMap | null>(null);
   const [walletBalances, setWalletBalances] = useState<WalletBalances>({
     cash_balance: 0, vodafone_balance: 0, instapay_balance: 0, bank_balance: 0, other_balance: 0, total_balance: 0,
   });
@@ -459,6 +462,7 @@ export default function Treasury() {
     } else setEditReqs({});
     const balances = (wb.data && wb.data[0]) ? (wb.data[0] as any) : null;
     if (balances) setWalletBalances(balances);
+    fetchSpendable(branchId!).then(setSpendMap).catch(() => setSpendMap(null));
     const threshold = Number((br.data as any)?.low_balance_threshold ?? 0);
     setLowThreshold(threshold);
     setLoading(false);
@@ -522,11 +526,11 @@ export default function Treasury() {
     (tPayment as any).transfer_from_account = tPayment.transfer_from_account ?? null;
 
     const walletKey = `${tPayment.method}_balance` as keyof WalletBalances;
-    const available = walletBalances[walletKey];
+    const available = spendableOf(spendMap, tPayment.method) ?? Number(walletBalances[walletKey] ?? 0);
     // 0317: the same account on both sides = no commission
     const sameAcc = sameAccountTransfer(tPayment.transfer_from_account, tPayment.transfer_to_account);
     if (available < amt + (sameAcc ? 0 : tPayment.fee_amount)) {
-      return toast.error(`رصيد وعاء ${vesselWordOf(tPayment.method)} غير كافٍ — المتاح: ${formatEGP(available)}`);
+      return toast.error(`رصيد وعاء ${vesselWordOf(tPayment.method)}${sharedNote(spendMap, tPayment.method)} غير كافٍ — المتاح: ${formatEGP(available)}`);
     }
 
     const tTime = canTransferTime ? tForm.time : "";
@@ -900,7 +904,7 @@ export default function Treasury() {
       )}
 
 
-      {canSeeCancelled && (initialTab as string) !== "vessel_counts" && (
+      {canSeeCancelled && (
         <PermPart page="treasury" part="tab_reversals"><div className="flex flex-wrap items-center gap-2 mb-3" role="tablist" aria-label="عرض الحركات" data-testid="treasury-view">
           {(["active", "cancelled"] as const).map((v) => (
             <button key={v} type="button" role="tab" aria-selected={view === v} data-testid={`treasury-view-${v}`} onClick={() => setView(v)}
@@ -1168,12 +1172,12 @@ export default function Treasury() {
         </TabsContent>
 
         <TabsContent value="vessel_counts" className="mt-4">
-          {branchId && <VesselCountsTable branchId={branchId} shared={barValue} onShared={applyShared} filterSlot={filterSlot} board={vesselBoard} onDone={() => { reloadVesselBoard(); window.dispatchEvent(new Event("treasury:refresh")); }} />}
+          {branchId && <VesselCountsTable branchId={branchId} view={view} shared={barValue} onShared={applyShared} filterSlot={filterSlot} board={vesselBoard} onDone={() => { reloadVesselBoard(); window.dispatchEvent(new Event("treasury:refresh")); }} />}
         </TabsContent>
       </Tabs>
 
       {(() => {
-        const avail = canSeeBalances ? Number(walletBalances[`${tPayment.method}_balance` as keyof WalletBalances] ?? 0) : null;
+        const avail = canSeeBalances ? (spendableOf(spendMap, tPayment.method) ?? Number(walletBalances[`${tPayment.method}_balance` as keyof WalletBalances] ?? 0)) : null;
         const amt = Number(tForm.amount) || 0;
         const toName = branches.find((b) => b.id === tForm.to)?.name;
         const tProblem = !tForm.to ? "اختر الفرع المستهدف" : !(amt > 0) ? "اكتب المبلغ" : null;
@@ -1183,7 +1187,7 @@ export default function Treasury() {
             description="تُخصم الأموال من خزينتك مباشرة، ولا تدخل خزينة الفرع الآخر إلا عندما يؤكد الاستلام. وما دام لم يُستلم يمكنك تعديله أو إلغاؤه."
             chips={[
               { label: "الوعاء", value: vesselWordOf(tPayment.method) },
-              ...(avail !== null ? [{ label: "المتاح فيه", value: formatEGP(avail) }, { label: "الإجمالي في خزنتك", value: formatEGP(walletBalances.total_balance) }] : []),
+              ...(avail !== null ? [{ label: spendMap?.[tPayment.method]?.shared ? "المتاح في المحفظة المشتركة" : "المتاح فيه", value: formatEGP(avail) }, { label: "الإجمالي في خزنتك", value: formatEGP(walletBalances.total_balance) }] : []),
               ...(toName ? [{ label: "إلى", value: toName }] : []),
             ]}
             top={fulfillReq ? (

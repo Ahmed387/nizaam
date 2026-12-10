@@ -1,3 +1,4 @@
+import { fetchSpendable, spendNumbers, spendTotal } from "@/lib/spendable";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { useCountDocLink } from "@/lib/countDocLink";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
@@ -477,18 +478,15 @@ export default function NewShipment() {
   const [treasuryBalance, setTreasuryBalance] = useState<number | null>(null);
   const fetchTreasuryBalance = async (): Promise<number | null> => {
     if (!branchId) return null;
-    // The till of the branch (treasury rows incl. opening cash) — the same source the server checks.
-    const { data, error } = await (supabase.rpc as any)("get_branch_wallet_balances", { p_branch_id: branchId });
-    if (error) return null;
-    const row = Array.isArray(data) ? data[0] : data;
-    const bal = Number(row?.total_balance ?? 0);
-    setTreasuryBalance(bal);
-    if (row) {
-      const out: Record<string, number> = {};
-      for (const [k, v] of Object.entries(row)) if (k.endsWith("_balance")) out[k.slice(0, -8)] = Number(v) || 0;
-      setWallets(out);
-    }
-    return bal;
+    // What the branch may pay from now — the same rule the server checks (0363: a shared wallet = its whole balance,
+    // cash and dedicated numbers = the branch's own money).
+    try {
+      const m = await fetchSpendable(branchId);
+      const bal = spendTotal(m);
+      setTreasuryBalance(bal);
+      setWallets(spendNumbers(m));
+      return bal;
+    } catch { return null; }
   };
   useEffect(() => { fetchTreasuryBalance(); }, [branchId]);
 

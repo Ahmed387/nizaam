@@ -109,6 +109,10 @@ async function open(browser, db, me) {
       if (name === "set_vessel_access") return json(3);
       if (name === "get_branch_wallet_balances") return json([{ cash_balance: 1000, vodafone_balance: 500, instapay_balance: 0, bank_balance: 0, other_balance: 700, total_balance: 2200 }]);
       if (name === "vessel_account_balances") return json(db.vab);
+      // 0363: the shared wallet = one balance for every branch
+      if (name === "branch_spendable") return json([
+        { payment_method: "cash", shared: false, spendable: 1000, branch_part: 1000 },
+        { payment_method: "vodafone", shared: true, spendable: 25000, branch_part: 500 }]);
       if (name === "vessel_account_usage" || name === "vessel_accounts_usage") return json(db.usage);
       if (name === "vessel_account_last_moves") return json(db.moves);
       if (name === "vessel_account_branch_parts") return json((body.p_ids || []).flatMap((id) => [
@@ -161,6 +165,11 @@ const txt = (loc) => loc.first().innerText().catch(() => "");
   check("after: every vessel, also an empty one (خصومات / عروض الشركات)", await page.getByTestId("card-channel-company_offers").isVisible().catch(() => false)
     && await page.getByTestId("card-channel-vodafone").isVisible().catch(() => false));
   check("the button now says «إخفاء الباقي»", (await txt(tog)).includes("إخفاء الباقي"));
+  // 0363 (owner «طبق» 2026-12-10): a shared vessel shows the WHOLE wallet, with this branch's own part under it
+  const vb = (await txt(page.getByTestId("vessel-balance-vodafone"))).replace(/\s+/g, " ");
+  check("shared vessel: whole wallet 25,000 + «مشتركة — منها في الفرع 500»", vb.includes("25,000") && vb.includes("مشتركة") && vb.includes("500"), vb);
+  check("cash keeps the branch's own balance, no shared line", (await page.getByTestId("vessel-shared-cash").count()) === 0);
+  await page.getByTestId("vessels-card").screenshot({ path: `${OUT}/shared-wallet-card.png` }).catch(() => {});
   check("closed vessel shows no numbers table", !(await page.getByTestId("numbers-table").isVisible().catch(() => false)));
   await page.getByTestId("vessel-toggle-vodafone").click(); await page.waitForTimeout(500);
   const table = page.getByTestId("numbers-table");

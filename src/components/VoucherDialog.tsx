@@ -1,3 +1,4 @@
+import { fetchSpendable, spendableOf, sharedNote, type SpendMap } from "@/lib/spendable";
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
@@ -73,7 +74,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
   const __me = useCurrentUserName();
   useEffect(() => { if (!editRef.current && __me && recipient !== __me) setRecipient(__me); }, [__me, recipient]);
   const [editReason, setEditReason] = useState("");
-  const [wallets, setWallets] = useState<Record<string, number> | null>(null);
+  const [wallets, setWallets] = useState<SpendMap | null>(null);
   const [form, setForm] = useState({
     category_id: "",
     amount: "",
@@ -98,13 +99,12 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
   useEffect(() => {
     if (!open || type !== "payment" || !branchId) { setWallets(null); return; }
     (async () => {
-      const { data } = await supabase.rpc("get_branch_wallet_balances" as any, { p_branch_id: branchId });
-      const row = Array.isArray(data) ? (data as any[])[0] : (data as any);
-      setWallets(row ?? null);
+      // 0363: a shared wallet is one balance for every branch — the server checks the same number
+      try { setWallets(await fetchSpendable(branchId)); } catch { setWallets(null); }
     })();
   }, [open, type, branchId]);
 
-  const availableForMethod = wallets ? Number((wallets as any)[`${pm.method}_balance`] ?? 0) : null;
+  const availableForMethod = spendableOf(wallets, pm.method);
 
 
   // عزل حالة النموذج: التهيئة تحصل مرة واحدة عند فتح النافذة فقط،
@@ -293,8 +293,8 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     if (!amt || amt <= 0) return toast.error("أدخل مبلغ صحيح");
     const vErr = validateTransferPayment(pm);
     if (!isEdit && type === "payment" && availableForMethod !== null && amt + Number(pm.fee_amount || 0) > availableForMethod) {
-      return toast.error("الأموال التي في الخزينة غير مكفية", {
-        description: `تصرف من خزينة ${branchName} — وعاء ${PAYMENT_METHOD_LABELS[pm.method]} فيه ${formatEGP(availableForMethod)} فقط، وإنت طالب ${formatEGP(amt + Number(pm.fee_amount || 0))} (بالعمولة).`,
+      return toast.error("الأموال التي في الخزينة غير كافية", {
+        description: `تصرف من خزينة ${branchName} — وعاء ${PAYMENT_METHOD_LABELS[pm.method] ?? pm.method}${sharedNote(wallets, pm.method)} فيه ${formatEGP(availableForMethod)} فقط، والمطلوب ${formatEGP(amt + Number(pm.fee_amount || 0))} (بالعمولة).`,
         duration: 8000,
       });
     }
@@ -519,7 +519,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
             </h3>
             {type === "payment" && !isEdit && (
               <div className="rounded-lg border-r-4 border-primary bg-primary/5 p-3 text-sm leading-7">
-                تصرف من <b>خزينة {branchName}</b> — وعاء <b>{PAYMENT_METHOD_LABELS[pm.method]}</b> المتاح فيه:{" "}
+                تصرف من <b>خزينة {branchName}</b> — وعاء <b>{PAYMENT_METHOD_LABELS[pm.method] ?? pm.method}</b>{sharedNote(wallets, pm.method)} المتاح فيه:{" "}
                 <b className="tabular-nums">{availableForMethod === null ? "..." : formatEGP(availableForMethod)}</b>
                 {availableForMethod !== null && Number(form.amount) + Number(pm.fee_amount || 0) > availableForMethod && (
                   <div className="text-xs text-destructive font-semibold mt-1">

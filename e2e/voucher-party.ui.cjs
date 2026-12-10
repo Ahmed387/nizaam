@@ -101,6 +101,10 @@ async function open(browser, db, me) {
       if (name === "create_manual_voucher") return json("v-new");
       if (name === "ledger_contact_side_balances" || name === "contact_side_balances") return json([]);
       if (name === "get_branch_wallet_balances") return json([{ cash_balance: 1000, vodafone_balance: 500, instapay_balance: 0, bank_balance: 0, other_balance: 700, total_balance: 2200 }]);
+      // 0363: what the branch may pay from (the voucher's «المتاح فيه» reads it)
+      if (name === "branch_spendable") return json([
+        { payment_method: "cash", shared: false, spendable: 1234, branch_part: 1234 },
+        { payment_method: "vodafone", shared: true, spendable: 18000, branch_part: 0 }]);
       if (name === "vessel_account_balances") return json(db.vab);
       if (name === "vessel_account_usage" || name === "vessel_accounts_usage") return json([]);
       if (name === "treasury_balance_after") return json((body.p_ids || []).map((id, i) => ({ id, balance_after: 100000 - i })));
@@ -169,7 +173,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   check("1. أقساط: نوع الحساب اتقفل على «عميل»", (await partyTypeText()).includes("عميل") && await t("party-type").isDisabled());
   check("1. أقساط: مكتوب «إجباري مع التصنيف ده»", await vis(t("party-required")));
   let sent = await save();
-  check("1. أقساط من غير عميل: ما اتبعتش، ورسالة واضحة", !sent && (await toastText()).includes("لازم تختار له العميل"), await toastText());
+  check("1. أقساط من غير عميل: ما اتبعتش، ورسالة واضحة", !sent && (await toastText()).includes("يجب أن تختار له العميل"), await toastText());
   await page.getByRole("dialog").getByRole("combobox").filter({ hasText: "اختر..." }).first().click();
   await page.getByText("كريم عاطف").first().click(); await page.waitForTimeout(300);
   sent = await save();
@@ -182,7 +186,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   await pickCategory("مقبوضات من موردين"); await amount(300);
   check("2. مقبوضات موردين: النوع «مورد» ومقفول", (await partyTypeText()).includes("مورد") && await t("party-type").isDisabled());
   sent = await save();
-  check("2. مقبوضات موردين من غير مورد: اترفض", !sent && (await toastText()).includes("لازم تختار له المورد"));
+  check("2. مقبوضات موردين من غير مورد: اترفض", !sent && (await toastText()).includes("يجب أن تختار له المورد"));
   await page.getByRole("dialog").getByRole("combobox").filter({ hasText: "اختر..." }).first().click();
   await page.getByText("ولاد محمود").first().click(); await page.waitForTimeout(300);
   sent = await save(); b = created().pop() || {};
@@ -193,7 +197,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   await pickCategory("رد سلف موظفين"); await amount(200);
   check("3. رد سلف: النوع «موظف» ومقفول", (await partyTypeText()).includes("موظف") && await t("party-type").isDisabled());
   sent = await save();
-  check("3. رد سلف من غير موظف: اترفض", !sent && (await toastText()).includes("الموظفين الشغالين"));
+  check("3. رد سلف من غير موظف: اترفض", !sent && (await toastText()).includes("الموظفين النشطين"));
   await t("party-pick").click(); await page.waitForTimeout(300);
   const opts = await page.locator('[data-testid^="party-opt-"]').allInnerTexts();
   check("3. القايمة فيها الشغالين بس (المفصول مش ظاهر)", opts.some((x) => x.includes("مينا عادل")) && opts.some((x) => x.includes("حسن موظف عبدالمنعم")) && !opts.some((x) => x.includes("سيد مفصول")), opts.join(" / "));
@@ -218,15 +222,17 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   await newVoucher("payment");
   await pickCategory("مدفوعات موردين"); await amount(100);
   sent = await save();
-  check("5. مدفوعات موردين من غير مورد (زي PV-7650): اترفض", !sent && (await toastText()).includes("لازم تختار له المورد"));
+  check("5. مدفوعات موردين من غير مورد (زي PV-7650): اترفض", !sent && (await toastText()).includes("يجب أن تختار له المورد"));
   await pickCategory("رواتب موظفين");
   check("5. لما غيرت التصنيف لرواتب: النوع بقى «موظف»", (await partyTypeText()).includes("موظف"));
   sent = await save();
-  check("5. رواتب من غير موظف: اترفض", !sent && (await toastText()).includes("الموظفين الشغالين"));
+  check("5. رواتب من غير موظف: اترفض", !sent && (await toastText()).includes("الموظفين النشطين"));
   await t("party-pick").click(); await page.waitForTimeout(200); await t("party-opt-e2").click(); await page.waitForTimeout(200);
   sent = await save(); b = created().pop() || {};
   check("5. رواتب لحسن (فرع تاني): اتبعت", sent && b.p_party_type === "employee" && b.p_party_id === "e2");
   await newVoucher("payment");
+  const avail = (await page.getByRole("dialog").innerText().catch(() => "")).replace(/\s+/g, " ");
+  check("0363: «المتاح فيه» comes from branch_spendable (cash 1,234)", /المتاح فيه:?\s*1,234/.test(avail), avail.match(/تصرف من[^]{0,120}/)?.[0] ?? "");
   await pickCategory("نثريات"); await amount(20);
   sent = await save();
   check("5. نثريات من غير جهة: اتحفظ", sent);

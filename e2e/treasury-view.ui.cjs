@@ -143,6 +143,10 @@ async function open(browser, db, me) {
     if (path.startsWith("/rest/v1/rpc/")) {
       const name = path.split("/").pop(); let body = {}; try { body = req.postDataJSON() || {}; } catch {}
       db.calls.push({ rpc: name, body });
+      if (name === "vessel_count_board") return json({ can_count: true, is_owner: true, mode: "owner", vessels: [{ method: "cash", label: "النقد", balance: 1000 }], counts: [
+        { id: "vc1", number: "VC-OK", method: "cash", label: "النقد", date: TODAY, system: 100, actual: 90, difference: -10, status: "applied", treatment: "prior_years", counted_by: "x" },
+        { id: "vc2", number: "VC-CAN", method: "cash", label: "النقد", date: TODAY, system: 100, actual: 80, difference: -20, status: "cancelled", treatment: "prior_years", counted_by: "x", cancel_reason: "غلط" },
+        { id: "vc3", number: "VC-REJ", method: "cash", label: "النقد", date: TODAY, system: 100, actual: 70, difference: -30, status: "rejected", treatment: null, counted_by: "x", reason: "العد غلط" }] });
       if (name === "get_branch_wallet_balances") return json([{ cash_balance: 1300, vodafone_balance: 0, instapay_balance: 0, bank_balance: 0, other_balance: 0, total_balance: 1300 }]);
       if (name === "treasury_balance_after") return json((body.p_ids || []).map((id, i) => ({ id, balance_after: 1000 - i })));
       if (name === "treasury_row_links") return json((body.p_ids || []).map((id) => ({ id, account_name: "حساب", src_type: null,
@@ -219,6 +223,17 @@ const tableText = async (page) => (await page.locator("table tbody").allInnerTex
   await page.getByTestId("treasury-view-cancelled").click(); await settle(page);
   t = await tableText(page);
   check("transfers in «الملغاة»: the rejected one only", t.includes("TT-NO") && !t.includes("TT-OK"), t.slice(0, 300));
+
+  // «تسويات الأوعية» follows the same switch (owner 2026-12-10 «الشكل العام واحد»)
+  await page.goto(`${BASE}/branch/${B1}/treasury`); await settle(page);
+  await page.getByTestId("treasury-view-active").click(); await settle(page);
+  await page.getByRole("tab", { name: /تسويات الأوعية/ }).first().click(); await settle(page);
+  const panel = () => page.locator("body").innerText().catch(() => "");
+  t = await panel();
+  check("counts in «النشطة»: the done one only", t.includes("VC-OK") && !t.includes("VC-CAN") && !t.includes("VC-REJ"), (t.match(/VC-[A-Z]+/g) || []).join(",") + " | " + (t.match(/تسويات الأوعية[^]{0,200}/)?.[0] ?? "").replace(/\s+/g, " "));
+  await page.getByTestId("treasury-view-cancelled").click(); await settle(page);
+  t = await panel();
+  check("counts in «الملغاة»: cancelled + refused", t.includes("VC-CAN") && t.includes("VC-REJ") && !t.includes("VC-OK"), (t.match(/VC-[A-Z]+/g) || []).join(","));
 
   // the old link to the reversals tab
   await page.goto(`${BASE}/branch/${B1}/treasury?tab=reversals`); await settle(page);

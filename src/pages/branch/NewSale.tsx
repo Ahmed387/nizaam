@@ -1,3 +1,4 @@
+import { fetchSpendable, spendNumbers } from "@/lib/spendable";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { useCountDocLink } from "@/lib/countDocLink";
 import { HINTS } from "@/lib/optionHintTexts";
@@ -956,13 +957,8 @@ export default function NewSale() {
   }, [items.length]);
   useEffect(() => {
     if (!branchId) return;
-    supabase.rpc("get_branch_wallet_balances" as any, { p_branch_id: branchId }).then(({ data }) => {
-      const row = Array.isArray(data) ? (data as any[])[0] : (data as any);
-      if (!row) return;
-      const out: Record<string, number> = {};
-      for (const [k, v] of Object.entries(row)) if (k.endsWith("_balance")) out[k.slice(0, -8)] = Number(v) || 0;
-      setWallets(out);
-    });
+    // 0363: a shared wallet shows its whole balance (every branch pays from and receives on it)
+    fetchSpendable(branchId).then((m) => setWallets(spendNumbers(m))).catch(() => {});
   }, [branchId]);
 
   /** «حفظ وجديد» / «جديد»: an empty invoice for the next customer (the stock held for this one is already released). */

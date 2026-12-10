@@ -265,7 +265,8 @@ const COUNTS = [
   await page.goto(`${BASE}/branch/${B1}/treasury?tab=vessel_counts`); await settle(page);
   const tab = await page.locator("body").innerText();
   check("4. التبويب «تسويات الأوعية» فيه 1 مستنية", tab.includes("تسويات الأوعية") && tab.includes("(1 مستنية)"));
-  check("4. الجدول فيه التلاتة بحالاتهم", tab.includes("VC00007") && tab.includes("مستنية موافقة المالك") && tab.includes("اتسوّت") && tab.includes("مرفوضة — العد غلط"));
+  // 0363 (owner 2026-12-10 «الشكل العام واحد»): a refused / cancelled count lives in «الحركات الملغاة»
+  check("4. «النشطة» فيها المستنية والمتسوّية، والمرفوضة مش فيها", tab.includes("VC00007") && tab.includes("مستنية موافقة المالك") && tab.includes("اتسوّت") && !tab.includes("مرفوضة — العد غلط"));
   check("4. المعالجة ظاهرة (على السنين اللي فاتت + رقم السند)", tab.includes("على السنين اللي فاتت") && tab.includes("RV-8001"));
   await shot(page, "vessel-count-4-tab");
   await rowAct("VC00007", "وافق / ارفض"); await dlg().waitFor();
