@@ -12,6 +12,7 @@ const REF = "kkfiplnucefytutlwaiz";
 const T = "5316fbfe-b862-4c91-b48b-1d81c8aa5a71";
 const OWNER = "85c76e60-3d27-4a99-8cd7-c8f8b39d914a";
 const B1 = "1329f6cc-0000-0000-0000-000000000001";
+const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
 const ACC1 = "4830d903-00ed-4a79-b64a-fec7cc465bb2", ACC2 = "c7925658-c4c8-4244-b69c-1808c2001fdc", ACC3 = "d1d1d1d1-0000-4000-8000-000000000003";
 const B2 = "f2b47364-0000-0000-0000-000000000002";
 const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -109,6 +110,13 @@ async function open(browser, db, me) {
       if (name === "set_vessel_access") return json(3);
       if (name === "get_branch_wallet_balances") return json([{ cash_balance: 1000, vodafone_balance: 500, instapay_balance: 0, bank_balance: 0, other_balance: 700, total_balance: 2200 }]);
       if (name === "vessel_account_balances") return json(db.vab);
+      // 0364: «كشف حركة الرقم» with the number's balance after every row (owner's chain of 10/12)
+      if (name === "vessel_account_statement") {
+        const row = (vn, br, type, amount, bal, hh) => ({ id: vn, transaction_date: TODAY, created_at: `${TODAY}T${hh}:00+02:00`, moved_at: `${TODAY}T${hh}:00+02:00`,
+          branch_name: br, type, category: type === "income" ? "تحصيل" : "مدفوعات", amount, is_fee: false, description: null, reference_number: null, other_account: null, voucher_number: vn, balance_after: bal });
+        return json([row("PV-9726", "عبدالمنعم", "expense", 3000, 5238.58, "15:14"), row("PV-9727", "سكة", "expense", 5000, 238.58, "15:15"),
+          row("RV-7995", "شلبى", "income", 8000, 8238.58, "15:44"), row("PV-9728", "سكة", "expense", 1840, 6398.58, "15:45"), row("PV-9730", "شلبى", "expense", 525, 5873.58, "15:48")]);
+      }
       // 0363: the shared wallet = one balance for every branch
       if (name === "branch_spendable") return json([
         { payment_method: "cash", shared: false, spendable: 1000, branch_part: 1000 },
@@ -200,6 +208,15 @@ const txt = (loc) => loc.first().innerText().catch(() => "");
   // owner 2026-12-09 «لما ندخل بالتفاصيل نعرف الفرع دة له اية وعليه اية»: the card lists every branch's part (له / عليه)
   const parts = (await txt(page.getByTestId(`number-parts-${ACC1}`))).replace(/\s+/g, " ");
   check("card: each branch له / عليه and the whole wallet", /معرض سكة تلة 7,000.*له/.test(parts) && /عبدالمنعم.*1,661.5.*عليه/.test(parts) && /المحفظة كلها 18,338.5/.test(parts), parts);
+  // 0364 (owner «نفذ» 2026-12-10): «كشف حركة الرقم» — the balance after every row, line by line
+  await page.getByTestId(`number-statement-${ACC1}`).click(); await page.waitForTimeout(800);
+  const sum = (await txt(page.getByTestId("number-statement-summary"))).replace(/\s+/g, " ");
+  check("statement: opening 8,238.58 and closing 5,873.58", sum.includes("8,238.58") && sum.includes("5,873.58"), sum);
+  const chain = [];
+  for (const vn of ["PV-9726", "PV-9727", "RV-7995", "PV-9728", "PV-9730"]) chain.push((await txt(page.getByTestId(`ns-bal-${vn}`))).replace(/\s+/g, ""));
+  check("statement: balance after each row 5,238.58 → 238.58 → 8,238.58 → 6,398.58 → 5,873.58", chain.join("|").replace(/ج\.م/g, "") === "5,238.58|238.58|8,238.58|6,398.58|5,873.58", chain.join(" | "));
+  await page.getByRole("dialog").screenshot({ path: `${OUT}/number-statement.png` }).catch(() => {});
+  await page.keyboard.press("Escape"); await page.waitForTimeout(300);
   const wraps = await table.locator("tbody tr").first().evaluate((tr) => [...tr.querySelectorAll("td")].some((td) => td.getClientRects().length && td.innerText.includes("\n") && !td.querySelector("[data-testid=number-share]") && !td.querySelector(".block")));
   check("cells do not wrap (one line each)", !wraps);
   const fit = await table.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));

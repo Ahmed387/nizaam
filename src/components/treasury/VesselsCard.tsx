@@ -18,6 +18,7 @@ import { VesselAccountsPdfDialog } from "./VesselAccountBalances";
 import { AccountLimitRow, byAvailable, limitBind, vesselIcon, vesselTint, type AccountPeriod } from "./AccountLimits";
 import { isShared, loadNumberMoves, numberPeriod, numberUsage, type NumberMove } from "@/lib/sharedNumbers";
 import { NumberBranchParts } from "@/components/treasury/NumberBranchParts";
+import { NumberStatementButton } from "@/components/treasury/NumberStatement";
 import { NumbersTable, type NumberRow } from "./NumbersTable";
 import { usePeriodTotals, type PeriodTransaction, type TreasuryChannel, type TreasuryPick } from "./TreasuryMetricsGrid";
 
@@ -302,7 +303,8 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                               icon={vesselIcon(v.method, name)} tint={vesselTint(v.method, name)} period={row.period}
                               active={row.active} testId={`vessel-row-${row.key}`}
                               onPick={onPickAccount ? () => onPickAccount({ method: v.method, methodLabel: labels[v.method] ?? name, accountId: id, accountName: acc }) : undefined} />
-                              {row.shared && id && <NumberBranchParts accountId={id} />}</>;
+                              {row.shared && id && <NumberBranchParts accountId={id} />}
+                              {id && <NumberStatementButton accountId={id} title={acc} from={from} to={to} />}</>;
                           }} />
                       </td>
                     </tr>

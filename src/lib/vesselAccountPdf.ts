@@ -7,7 +7,20 @@ export type StatementRow = {
   id: string; transaction_date: string; created_at: string; branch_name: string | null; type: "income" | "expense";
   category: string | null; amount: number; is_fee: boolean; description: string | null; reference_number: string | null;
   other_account: string | null;
+  /** 0364: the row's voucher and the number's WHOLE balance after it (every branch) */
+  voucher_number?: string | null; balance_after?: number | string | null;
 };
+
+/** 0364: rows → opening (before the first row), money in / out and closing — the chain the owner checks line by line */
+export function statementChain(rows: StatementRow[]): { opening: number | null; inSum: number; outSum: number; closing: number | null } {
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const sig = (r: StatementRow) => (r.type === "income" ? 1 : -1) * Number(r.amount);
+  const inSum = r2(rows.filter((r) => r.type === "income").reduce((s, r) => s + Number(r.amount), 0));
+  const outSum = r2(rows.filter((r) => r.type === "expense").reduce((s, r) => s + Number(r.amount), 0));
+  const first = rows[0], last = rows[rows.length - 1];
+  if (!first || first.balance_after == null || last.balance_after == null) return { opening: null, inSum, outSum, closing: null };
+  return { opening: r2(Number(first.balance_after) - sig(first)), inSum, outSum, closing: r2(Number(last.balance_after)) };
+}
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 const lim = (n: number | null) => (n == null ? "مفتوح" : formatEGP(n));
@@ -25,8 +38,11 @@ export function accountSectionHtml(u: AccountUsage, vesselLabel: string, rows: S
         <td>${esc(r.description ?? "")}${r.is_fee ? " (عمولة)" : ""}</td>
         <td dir="ltr">${esc(r.other_account ?? "")}</td><td dir="ltr">${esc(r.reference_number ?? "")}</td>
         <td class="num">${r.type === "income" ? formatEGP(r.amount) : ""}</td>
-        <td class="num">${r.type === "expense" ? formatEGP(r.amount) : ""}</td></tr>`).join("")
-    : `<tr><td colspan="7" style="text-align:center">لا توجد حركات في الفترة</td></tr>`;
+        <td class="num">${r.type === "expense" ? formatEGP(r.amount) : ""}</td>
+        <td class="num">${r.balance_after == null ? "" : formatEGP(Number(r.balance_after))}</td></tr>`).join("")
+    : `<tr><td colspan="8" style="text-align:center">لا توجد حركات في الفترة</td></tr>`;
+  const chain = statementChain(rows);
+  const openRow = chain.opening == null ? "" : `<tr><td colspan="7"><b>رصيد أول الفترة</b></td><td class="num"><b>${formatEGP(chain.opening)}</b></td></tr>`;
   return `<section style="page-break-inside:avoid;margin-bottom:18px">
     <h2 style="margin:0 0 4px">${esc(u.holder_name)} — <span dir="ltr">${esc(u.account_number)}</span></h2>
     <div style="color:#555;margin-bottom:6px">${esc(vesselLabel)}${u.is_active ? "" : " (موقوف)"} — الرصيد الحالي: <b>${formatEGP(u.balance)}</b></div>
@@ -36,9 +52,9 @@ export function accountSectionHtml(u: AccountUsage, vesselLabel: string, rows: S
     </tbody></table>
     <div style="margin:4px 0 8px">المسموح يُرسل الآن: <b>${left == null ? "مفتوح" : formatEGP(left)}</b></div>
     <h3 style="margin:6px 0">كشف الحركات من ${esc(from)} إلى ${esc(to)}</h3>
-    <table><thead><tr><th>التاريخ</th><th>الفرع</th><th>البيان</th><th>الطرف الآخر</th><th>رقم العملية</th><th>وارد</th><th>صادر</th></tr></thead>
-      <tbody>${body}</tbody>
-      <tfoot><tr><th colspan="5">الإجمالي</th><th class="num">${formatEGP(inn)}</th><th class="num">${formatEGP(out)}</th></tr></tfoot></table>
+    <table><thead><tr><th>التاريخ</th><th>الفرع</th><th>البيان</th><th>الطرف الآخر</th><th>رقم العملية</th><th>وارد</th><th>صادر</th><th>الرصيد بعدها</th></tr></thead>
+      <tbody>${openRow}${body}</tbody>
+      <tfoot><tr><th colspan="5">الإجمالي</th><th class="num">${formatEGP(inn)}</th><th class="num">${formatEGP(out)}</th><th class="num">${chain.closing == null ? "" : formatEGP(chain.closing)}</th></tr></tfoot></table>
   </section>`;
 }
 
