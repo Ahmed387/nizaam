@@ -52,13 +52,21 @@ if (BIG) {
     }
   }
 }
+const STORIES = process.env.STORYFILE ? JSON.parse(require("fs").readFileSync(process.env.STORYFILE, "utf8")) : {};
 const COSTS = process.env.COSTFILE ? JSON.parse(require("fs").readFileSync(process.env.COSTFILE, "utf8")) : {};
 const items = lines.filter((l) => l.branch_id === SH).map((l, i) => ({ id: `it-${i}`, session_id: S_SH, product_name: l.name, product_code: l.code, unit: "قطعة",
   system_quantity: l.system, actual_quantity: l.actual, difference: l.actual - l.system, reason: null, not_counted: l.not_counted }));
 function makeDb(me) {
   return {
     calls: [],
-    products: Object.entries(COSTS).map(([id, c]) => ({ id, avg_cost: c, cost_price: c, tenant_id: T })),
+    products: (() => {
+      // every product of the counts with its code and branch; cost from COSTFILE, plus the real other-branch costs of 1788
+      const extra = { "1788": { [SK]: 21100, [SH]: 20500 } };
+      const seen = new Map();
+      for (const l of lines) if (l.product_id && !seen.has(l.product_id)) seen.set(l.product_id, { id: l.product_id, sku: l.code, branch_id: l.branch_id, tenant_id: T,
+        avg_cost: COSTS[l.product_id] ?? extra[l.code]?.[l.branch_id] ?? 0, cost_price: COSTS[l.product_id] ?? extra[l.code]?.[l.branch_id] ?? 0 });
+      return [...seen.values()];
+    })(),
     profiles: [{ id: OWNER, name: "احمد ناصر", username: "an", tenant_id: T, is_active: true }, { id: MANAGER, name: "د/نور ناصر", username: "nour", tenant_id: T, is_active: true }],
     user_roles: [{ user_id: OWNER, role: "owner", tenant_id: T }, { user_id: OWNER, role: "admin", tenant_id: T }, { user_id: MANAGER, role: "admin", tenant_id: T }],
     branch_users: [SH, SK, AB].map((b) => ({ user_id: MANAGER, branch_id: b, tenant_id: T, access_level: "full_access" })),
@@ -75,6 +83,10 @@ function makeDb(me) {
         { branch_id: AB, branch_name: "معرض عبدالمنعم الغربى", session_id: S_AB, status: "counting", made_at: "2026-12-10T12:18:00Z", counted: 938, total: 938, selectable: true, reason: "ما زال قيد العدّ — قد تتغير الأرقام" },
       ],
       count_compare_lines: () => lines,
+      product_document_movements: (b) => {
+        const st = Object.values(STORIES).find((x) => x.pid === b.p_product);
+        return (st?.docs ?? []).map((x, i) => ({ line_no: i, line_date: x.d, kind: x.k, doc_number: x.no, contact_name: x.c, qty_in: x.i, qty_out: x.o, balance: x.b, unit_price: x.u }));
+      },
       count_compare_act: (b) => (me === OWNER ? { status: "done", id: "a1" } : { status: "pending", id: "a2" }),
       count_compare_moves: (b) => b.p_code === "1999" ? [
         { branch_id: SK, branch_name: "معرض سكة تلة", last_count_at: "2026-12-02", day: "2026-12-03", kind: "sale", doc: "IN48394", qty: -1 },
@@ -207,7 +219,24 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
         await shot(page, `${tag}-bulk-1`, page.getByRole("dialog"));
         await page.getByTestId(`cc-bulk-open-${SK}`).click(); await page.waitForTimeout(400);
         await shot(page, `${tag}-bulk-2-sekka`, page.getByRole("dialog"));
-        await page.getByTestId(`cc-bulk-open-${SK}`).click();
+        if (process.env.STORYFILE) {
+          const dialog = page.getByRole("dialog");
+          const showStory = async (code, name) => {
+            await page.getByTestId(`cc-story-open-${code}`).first().click(); await page.waitForTimeout(700);
+            await page.getByTestId("cc-story").scrollIntoViewIfNeeded();
+            await shot(page, name, dialog);
+            console.log("STORY", code, (await page.getByTestId("cc-story-line").innerText()).replace(/\s+/g, " "), "|", await page.getByTestId("cc-story-hint").innerText().catch(() => ""));
+          };
+          await showStory("1999", `${tag}-story-1999`);
+          await page.getByTestId("cc-story-open-1999").first().click();
+          await showStory("183", `${tag}-story-183`);
+          await page.getByTestId("cc-story-open-183").first().click();
+          await page.getByTestId(`cc-bulk-open-${SK}`).click();
+          await page.getByTestId(`cc-bulk-open-${AB}`).click(); await page.waitForTimeout(400);
+          await showStory("1788", `${tag}-story-1788`);
+          await page.getByTestId("cc-story-open-1788").first().click();
+          await page.getByTestId(`cc-bulk-open-${AB}`).click();
+        } else await page.getByTestId(`cc-bulk-open-${SK}`).click();
         await page.getByTestId("cc-bulk-mode-approve").click(); await page.getByTestId("cc-bulk-reason").fill("جرد ديسمبر — بعد مراجعة المديرين");
         await page.getByTestId("cc-bulk-mode").scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
         await shot(page, `${tag}-bulk-3-approve`, page.getByRole("dialog"));

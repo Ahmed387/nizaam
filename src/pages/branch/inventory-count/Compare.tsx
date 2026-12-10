@@ -198,7 +198,7 @@ export default function CountCompare() {
 
       {bulk && lines && (
         <BulkSettleDialog rows={rows} branches={branches.map((b) => ({ id: b.id, name: b.name }))} isOwner={isOwner} onClose={() => setBulk(false)}
-          productOf={productOf} />
+          productOf={productOf} countDayOf={(b) => (branches.find((x) => x.id === b)?.at ?? "").slice(0, 10)} />
       )}
       {act && (
         <FormShell open onOpenChange={(v) => !v && setAct(null)} testId="cc-act" icon={act.kind === "transfer" ? <ArrowLeftRight className="h-5 w-5" /> : <Scale className="h-5 w-5" />}
