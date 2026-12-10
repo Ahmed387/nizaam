@@ -15,6 +15,8 @@ import type { BulkKind } from "@/lib/bulkDocs";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { fetchDocMeta, movementMatches, MOVEMENT_PAYMENT_OPTIONS, type DocMeta } from "@/lib/docMeta";
 import { useDocUsers, docUserOptions } from "@/lib/docUsers";
+import { useCanViewNetProfit } from "@/lib/netProfitAccess";
+import { fetchProductLineCosts, lineCostKey, type LineCost } from "@/lib/productLineCosts";
 
 /**
  * «حركة الصنف من المستندات» (owner 2026-11-11, migration 0200): every row is a real document of the item — sale / purchase
@@ -54,6 +56,16 @@ export function ProductDocMovements({ product, reloadKey }: { product: any; relo
   const [openLine, setOpenLine] = useState<number | null>(null);
   const [view, setView] = useState<ProductDocLine[] | null>(null);
   const productId: string | undefined = product?.id;
+  // «سعر البيع بعد الخصم» / «تكلفة القطعة وقت البيع» (owner 2026-12-10) — same permission as the profit (cost is sensitive)
+  const canCost = useCanViewNetProfit();
+  const [costs, setCosts] = useState<Map<string, LineCost>>(new Map());
+  useEffect(() => {
+    if (!productId || !canCost) { setCosts(new Map()); return; }
+    let alive = true;
+    fetchProductLineCosts(productId).then((m) => { if (alive) setCosts(m); }).catch(() => { if (alive) setCosts(new Map()); });
+    return () => { alive = false; };
+  }, [productId, reloadKey, canCost]);
+  const costOf = (l: ProductDocLine): LineCost | undefined => (isSaleSide(l) ? costs.get(lineCostKey(l.src_table, l.src_id)) : undefined);
 
   useEffect(() => {
     if (!productId) return;
@@ -107,7 +119,9 @@ export function ProductDocMovements({ product, reloadKey }: { product: any; relo
   const flat = (list: ProductDocLine[]) => list.slice().reverse().map((l) => ({
     "التاريخ": l.line_date ? formatDate(l.line_date) : "", "الوقت": l.line_time ? timeText(l.line_time) : "", "رقم الفاتورة": l.doc_number ?? "", "الحركة": l.kind,
     "الحساب": l.contact_name ?? "", "الرصيد": l.balance, "المخزن": l.branch_name ?? "", "الوارد": l.qty_in || "", "الصادر": l.qty_out || "",
-    "سعر البيع": isSaleSide(l) && l.unit_price != null ? l.unit_price : "", "متوسط سعر الشراء": avg, "اخر سعر الشراء": !isSaleSide(l) && l.unit_price != null ? l.unit_price : "", "الوحدة": unit,
+    "سعر البيع": isSaleSide(l) && l.unit_price != null ? l.unit_price : "",
+    ...(canCost ? { "سعر البيع بعد الخصم": costOf(l)?.net ?? "", "تكلفة القطعة وقت البيع": costOf(l)?.cost ?? "" } : {}),
+    "متوسط سعر الشراء": avg, "اخر سعر الشراء": !isSaleSide(l) && l.unit_price != null ? l.unit_price : "", "الوحدة": unit,
   }));
   const exportList = (list: ProductDocLine[]) => exportToExcel(`حركة_${product?.name ?? "صنف"}`, [{ name: "حركة الصنف", rows: flat(list) }]);
   const printList = (list: ProductDocLine[]) => {
@@ -155,7 +169,7 @@ export function ProductDocMovements({ product, reloadKey }: { product: any; relo
       )}
       {error && <div className="card-elevated p-3 text-sm text-destructive">تعذر تحميل حركة الصنف: {error}</div>}
       <DataTable
-        loading={loading} rows={rows} onView={setView as any} indexColumn pageSize={50} permTable="pdocs" minTableWidth="1300px"
+        loading={loading} rows={rows} onView={setView as any} indexColumn pageSize={50} permTable="pdocs" minTableWidth={canCost ? "1560px" : "1300px"}
         getRowKey={(l: ProductDocLine) => String(l.line_no)} empty="لا توجد حركات"
         isRowExpanded={(l: ProductDocLine) => openLine === l.line_no}
         renderExpandedRow={(l: ProductDocLine) => { const k = subKindOfTable(l.src_table); return k && l.src_id ? <DocLinesPanel kind={k} docId={l.src_id} /> : null; }}
@@ -180,6 +194,14 @@ export function ProductDocMovements({ product, reloadKey }: { product: any; relo
           { key: "in", header: "الوارد", render: (l: ProductDocLine) => (l.qty_in ? <span className="font-semibold text-success tabular-nums">{l.qty_in}</span> : "—") },
           { key: "out", header: "الصادر", render: (l: ProductDocLine) => (l.qty_out ? <span className="font-semibold text-destructive tabular-nums">{l.qty_out}</span> : "—") },
           { key: "sell", header: "سعر البيع", total: false, render: (l: ProductDocLine) => (isSaleSide(l) && l.unit_price != null ? formatEGP(l.unit_price) : "—") },
+          ...(canCost ? [
+            { key: "net", header: "سعر البيع بعد الخصم", total: false, render: (l: ProductDocLine) => { const v = costOf(l)?.net; return v == null ? "—" : <span className="tabular-nums">{formatEGP(v)}</span>; } },
+            { key: "cost_at", header: "تكلفة القطعة وقت البيع", total: false, render: (l: ProductDocLine) => {
+              const c = costOf(l); if (c?.cost == null) return "—";
+              const loss = c.net != null && l.src_table === "invoices" && c.net < c.cost;
+              return <span className={`tabular-nums ${loss ? "text-destructive font-semibold" : ""}`} title={loss ? "التكلفة يوم البيع أعلى من سعر البيع بعد الخصم" : undefined}>{formatEGP(c.cost)}</span>;
+            } },
+          ] : []),
           { key: "avg", header: "متوسط سعر الشراء", total: false, render: () => formatEGP(avg) },
           { key: "last", header: "اخر سعر الشراء", total: false, render: (l: ProductDocLine) => (!isSaleSide(l) && l.unit_price != null ? formatEGP(l.unit_price) : "—") },
           { key: "unit", header: "الوحدة", render: () => unit },

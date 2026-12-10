@@ -32,7 +32,9 @@ export async function loadDocLines(kind: SubKind, docId: string): Promise<SubLin
     if (error) throw error;
     return (data ?? []).map((r: any) => {
       const qty = Number(r.quantity); const total = Number(r.total);
-      return { id: r.id, productId: r.product_id, name: r.product_name ?? "—", qty, price: Number(r.final_price ?? r.selling_price ?? 0), total, profit: lineProfit("sale", total, qty, r.unit_cost_at_sale), after: a(r.product_id) };
+      const cost = r.unit_cost_at_sale == null ? null : Number(r.unit_cost_at_sale);
+      return { id: r.id, productId: r.product_id, name: r.product_name ?? "—", qty, price: Number(r.final_price ?? r.selling_price ?? 0), total, profit: lineProfit("sale", total, qty, cost), after: a(r.product_id),
+        net: qty ? total / qty : null, unitCost: cost };
     });
   }
 
@@ -59,7 +61,9 @@ export async function loadDocLines(kind: SubKind, docId: string): Promise<SubLin
     }
     return (it.data ?? []).map((r: any) => {
       const qty = Number(r.quantity); const total = Number(r.refund);
-      return { id: r.id, productId: r.product_id, name: r.products?.name ?? "—", attrs: attrsOf(r), qty, price: qty ? total / qty : null, total, profit: lineProfit("sale_return", total, qty, r.product_id ? cost.get(r.product_id) : null), after: a(r.product_id) };
+      const c = r.product_id ? cost.get(r.product_id) ?? null : null;
+      return { id: r.id, productId: r.product_id, name: r.products?.name ?? "—", attrs: attrsOf(r), qty, price: qty ? total / qty : null, total, profit: lineProfit("sale_return", total, qty, c), after: a(r.product_id),
+        net: qty ? total / qty : null, unitCost: c };
     });
   }
 

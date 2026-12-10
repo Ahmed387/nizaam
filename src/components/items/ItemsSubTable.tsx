@@ -26,7 +26,8 @@ interface Props {
 
 /**
  * The sub-table under an expandable document row — the same eight columns everywhere (owner 2026-12-02):
- * # | تحديد | الصنف / المنتج | الكمية | الربح | الكمية المتاحة بعد | السعر | الإجمالي.
+ * # | تحديد | الصنف / المنتج | الكمية | سعر البيع بعد الخصم | تكلفة القطعة وقت البيع | الربح | الكمية المتاحة بعد | السعر | الإجمالي.
+ * (the two price columns, owner 2026-12-10, go with the profit: same permission, same «—» for purchases)
  * - the profit column is REMOVED (table, print, Excel, selection total) for a person without «net_profit.view»;
  * - every column header gets the eye of «افتح الصفحة وظبطها» through PermTable (the owner hides a column per person);
  * - ticked lines → print / Excel / sum of the ticked; nothing ticked → print / Excel of all lines.
@@ -40,7 +41,7 @@ export function ItemsSubTable({ lines, title, withProfit = true, withAfter = tru
 
   const showProfit = withProfit && canProfit;
   const cols: SubColId[] = useMemo(
-    () => ["idx", "sel", "name", "qty", ...(showProfit ? (["profit"] as SubColId[]) : []), ...(withAfter ? (["after"] as SubColId[]) : []), "price", "total"],
+    () => ["idx", "sel", "name", "qty", ...(showProfit ? (["net", "cost", "profit"] as SubColId[]) : []), ...(withAfter ? (["after"] as SubColId[]) : []), "price", "total"],
     [showProfit, withAfter],
   );
 
@@ -77,6 +78,8 @@ export function ItemsSubTable({ lines, title, withProfit = true, withAfter = tru
             </th>
             <th className={cn(cell, "text-right")}>{SUB_COL_LABEL.name}</th>
             <th className={cn(cell, "text-center")}>{SUB_COL_LABEL.qty}</th>
+            {showProfit && <th className={cn(cell, "text-center")}>{SUB_COL_LABEL.net}</th>}
+            {showProfit && <th className={cn(cell, "text-center")}>{SUB_COL_LABEL.cost}</th>}
             {showProfit && <th className={cn(cell, "text-center")}>{SUB_COL_LABEL.profit}</th>}
             {withAfter && <th className={cn(cell, "text-center")}>{SUB_COL_LABEL.after}</th>}
             <th className={cn(cell, "text-center")}>{SUB_COL_LABEL.price}</th>
@@ -95,6 +98,8 @@ export function ItemsSubTable({ lines, title, withProfit = true, withAfter = tru
                 {l.attrs && <div className="text-xs text-muted-foreground">{l.attrs}</div>}
               </td>
               <td className={cn(cell, "text-center tabular-nums")}>{l.qty}</td>
+              {showProfit && <td className={cn(cell, "text-center tabular-nums")} dir="ltr">{l.net == null ? "—" : formatEGP(l.net)}</td>}
+              {showProfit && <td className={cn(cell, "text-center tabular-nums")} dir="ltr">{l.unitCost == null ? "—" : formatEGP(l.unitCost)}</td>}
               {showProfit && (
                 <td className={cn(cell, "text-center tabular-nums", l.profit != null && (l.profit < 0 ? "text-destructive" : "text-emerald-600"))} dir="ltr">
                   {l.profit == null ? "—" : formatEGP(l.profit)}

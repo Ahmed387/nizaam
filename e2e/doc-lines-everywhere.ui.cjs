@@ -78,7 +78,7 @@ function contactLines() {
 function productLines() {
   return Array.from({ length: 6 }, (_, i) => ({
     line_no: i + 1, line_date: `2026-11-0${i + 1}`, line_time: "10:00:00", kind: "فاتورة بيع", doc_number: `IN0${5000 + i}`,
-    contact_name: i % 2 ? "جارحي" : "اسامة الراعى الصالح", qty_in: 0, qty_out: 1, balance: 10 - i, unit_price: 18000,
+    contact_name: i % 2 ? "جارحي" : "اسامة الراعى الصالح", qty_in: 0, qty_out: 1, balance: 10 - i, unit_price: 5600,
     src_table: "invoices", src_id: uuid("a0000001", i + 1), branch_id: B1, branch_name: "معرض سكة تلة",
   }));
 }
@@ -100,7 +100,7 @@ function makeDb() {
     treasury: makeTreasury(),
     contacts: [{ id: CONTACT, name: "اسامة الراعى الصالح", phone: "01000000001", type: "customer", branch_id: B1, tenant_id: T, opening_balance: 0 }],
     products: [
-      { id: PRODUCT, name: "ثلاجة توشيبا 16 قدم", sku: "1001", branch_id: B1, tenant_id: T, quantity: 3, avg_cost: 15000, cost_price: 15000, selling_price: 18000, low_stock_alert: 1, initial_stock_date: "2026-01-01" },
+      { id: PRODUCT, name: "شاشة 32 فريش 32LH223", sku: "1520", branch_id: B1, tenant_id: T, quantity: 3, avg_cost: 5600, cost_price: 5600, selling_price: 5600, low_stock_alert: 1, initial_stock_date: "2026-01-01" },
       { id: uuid("e0000001", 2), name: "سخان اوليمبيك 50 لتر", sku: "1002", branch_id: B1, tenant_id: T, quantity: 5, avg_cost: 4000, cost_price: 4000, selling_price: 5200, low_stock_alert: 1, initial_stock_date: "2026-01-01" },
       { id: uuid("e0000001", 3), name: "غسالة فريش 8 ك", sku: "1003", branch_id: B1, tenant_id: T, quantity: 2, avg_cost: 9000, cost_price: 9000, selling_price: 11500, low_stock_alert: 1, initial_stock_date: "2026-01-01" },
     ],
@@ -235,7 +235,8 @@ const heads = (loc) => loc.locator("thead th").allInnerTexts().then((t) => t.map
   const db = makeDb();
   const INV = uuid("a0000001", 1), SHIP = "51000001-0000-4000-8000-000000000001";
   db.invoice_items = [
-    { id: "ii1", invoice_id: INV, product_id: PRODUCT, product_name: "بوتاجاز ريال تك بلس", quantity: 1, final_price: 8800, selling_price: 8800, total: 8800, unit_cost_at_sale: 7000 },
+    // IN47513 (owner 2026-12-10): listed 5,600, sold 5,589.30 after its share of the 350 discount, cost on 1/9 = 5,754.78
+    { id: "ii1", invoice_id: INV, product_id: PRODUCT, product_name: "شاشة 32 فريش 32LH223", quantity: 1, final_price: 5600, selling_price: 5600, total: 5589.3, unit_cost_at_sale: 5754.7834 },
     { id: "ii2", invoice_id: INV, product_id: "p-x", product_name: "بوتاجاز ريال تك دراجون", quantity: 2, final_price: 5400, selling_price: 5400, total: 10800, unit_cost_at_sale: 5000 },
   ];
   db.shipment_items = [{ id: "si1", shipment_id: SHIP, product_id: PRODUCT, product_name: "بوتاجاز ريال تك بلس", quantity: 3, cost_price: 7000, total: 21000 }];
@@ -255,25 +256,31 @@ const heads = (loc) => loc.locator("thead th").allInnerTexts().then((t) => t.map
   await rowOf("IN05000").getByRole("button", { name: "عرض أصناف المستند" }).click(); await settle(page);
   const panel = page.locator('[data-testid="doc-lines-panel"]').first();
   const h = await heads(panel);
-  check("فاتورة بيع: الأعمدة الـ8 بالترتيب", h.join("|") === "#|تحديد|الصنف / المنتج|الكمية|الربح|الكمية المتاحة بعد|السعر|الإجمالي", h.join("|"));
+  check("فاتورة بيع: الأعمدة بالترتيب (بعد الخصم + التكلفة قبل الربح)", h.join("|") === "#|تحديد|الصنف / المنتج|الكمية|سعر البيع بعد الخصم|تكلفة القطعة وقت البيع|الربح|الكمية المتاحة بعد|السعر|الإجمالي", h.join("|"));
   const r1 = (await panel.locator("tbody tr").first().innerText()).replace(/\s+/g, " ");
-  check("فاتورة بيع: ربح السطر والرصيد بعدها", /1,800/.test(r1) && /\b4\b/.test(r1), r1);
+  check("فاتورة بيع: بعد الخصم 5,589.30 والتكلفة 5,754.78 والربح −165.48 والرصيد بعدها", /5,589\.30/.test(r1) && /5,754\.78/.test(r1) && /165\.48/.test(r1) && /\b4\b/.test(r1), r1);
   await panel.locator("tbody tr").nth(1).getByRole("checkbox").check();
   check("فاتورة بيع: جمع المحدد بالربح", /المحدد: 1 — الكمية 2 — الإجمالي .*10,800.* — الربح .*800/.test(await panel.innerText()), (await page.getByTestId("sub-sum").innerText().catch(() => "")));
   await page.screenshot({ path: `${OUT}/doclines-contact-sale.png` });
   await rowOf("IN05000").getByRole("button", { name: "عرض أصناف المستند" }).click(); await settle(page);
   await rowOf("PO09001").getByRole("button", { name: "عرض أصناف المستند" }).click(); await settle(page);
   const hp = await heads(page.locator('[data-testid="doc-lines-panel"]').first());
-  check("فاتورة شراء: مفيش عمود ربح", !hp.includes("الربح") && hp.includes("الكمية المتاحة بعد"), hp.join("|"));
+  check("فاتورة شراء: مفيش عمود ربح ولا تكلفة البيع", !hp.includes("الربح") && !hp.includes("تكلفة القطعة وقت البيع") && hp.includes("الكمية المتاحة بعد"), hp.join("|"));
 
   // ===== item page
   await page.goto(`${BASE}/branch/${B1}/inventory/${PRODUCT}/movements`); await settle(page);
   const pm = page.locator('[data-testid="product-doc-movements"]');
   const prow = pm.locator("tbody tr", { hasText: "IN05000" }).first();
+  const ph = await heads(pm.locator("table").first());
+  check("حركة المخزون: عمودين بعد «سعر البيع»", ph.join("|").includes("سعر البيع|سعر البيع بعد الخصم|تكلفة القطعة وقت البيع|متوسط سعر الشراء"), ph.join("|"));
+  const pr = (await prow.innerText()).replace(/\s+/g, " ");
+  check("حركة المخزون: IN05000 بعد الخصم 5,589.30 وتكلفة يوم البيع 5,754.78", /5,589\.30/.test(pr) && /5,754\.78/.test(pr), pr);
+  check("حركة المخزون: فاتورة من غير سطر للصنف = «—»", /—/.test((await pm.locator("tbody tr", { hasText: "IN05002" }).first().innerText())));
+  await page.screenshot({ path: `${OUT}/stock-movements-cost.png` });
   check("صفحة الصنف: سهم جنب رقم الفاتورة", await vis(prow.getByRole("button", { name: "عرض أصناف المستند" })));
   await prow.getByRole("button", { name: "عرض أصناف المستند" }).click(); await settle(page);
   const h2 = await heads(page.locator('[data-testid="doc-lines-panel"]').first());
-  check("صفحة الصنف: نفس الجدول الفرعي", h2.join("|") === "#|تحديد|الصنف / المنتج|الكمية|الربح|الكمية المتاحة بعد|السعر|الإجمالي", h2.join("|"));
+  check("صفحة الصنف: نفس الجدول الفرعي", h2.join("|") === "#|تحديد|الصنف / المنتج|الكمية|سعر البيع بعد الخصم|تكلفة القطعة وقت البيع|الربح|الكمية المتاحة بعد|السعر|الإجمالي", h2.join("|"));
   await page.screenshot({ path: `${OUT}/doclines-product.png` });
 
   const errs = db.calls.filter((c) => c.pageerror).map((c) => c.pageerror);

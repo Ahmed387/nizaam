@@ -1,4 +1,4 @@
-// «قارن مع جرد فرع آخر» — live pictures of the PROTOTYPE (owner 2026-12-10 «عاوز صور حية»), real numbers of 9–10/12.
+// «قارن مع جرد فرع آخر» (0365) — screens with real numbers of 9–10/12; EXAMPLE=1 also presses the button (owner / manager).
 // Nothing is saved: the database is faked in the browser. Run after a build + preview: node e2e/count-compare.ui.cjs
 const { chromium } = require("playwright");
 const OUT = process.env.OUT_DIR || __dirname;
@@ -52,6 +52,7 @@ function makeDb(me) {
         { branch_id: AB, branch_name: "معرض عبدالمنعم الغربى", session_id: S_AB, status: "counting", made_at: "2026-12-10T12:18:00Z", counted: 938, total: 938, selectable: true, reason: "ما زال قيد العدّ — قد تتغير الأرقام" },
       ],
       count_compare_lines: () => lines,
+      count_compare_act: (b) => (me === OWNER ? { status: "done", id: "a1" } : { status: "pending", id: "a2" }),
       count_compare_moves: (b) => b.p_code === "1999" ? [
         { branch_id: SK, branch_name: "معرض سكة تلة", last_count_at: "2026-12-02", day: "2026-12-03", kind: "sale", doc: "IN48394", qty: -1 },
         { branch_id: SK, branch_name: "معرض سكة تلة", last_count_at: "2026-12-02", day: "2026-12-06", kind: "sale", doc: "IN48426", qty: -1 },
@@ -125,6 +126,8 @@ async function open(browser, db, me) {
   return { ctx, page };
 }
 
+const results = [];
+const check = (name, ok, extra = "") => results.push(`${ok ? "✅" : "❌"} ${name}${extra ? " — " + extra : ""}`);
 const settle = async (page) => { await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(1500); };
 const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.png` }) : page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true })).catch((e) => console.log("shot", name, String(e).slice(0, 120)));
 (async () => {
@@ -148,6 +151,18 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
       await page.getByTestId("cc-move-1105").first().click(); await page.waitForTimeout(500);
       await page.getByTestId("cc-reason").fill("اتنقلوا يوم المعرض ومحدش عمل تحويل"); await page.waitForTimeout(200);
       await shot(page, `${tag}-5-${who}`, page.getByRole("dialog"));
+      // the button really calls count_compare_act (0365) with the transfer FROM the short branch TO the over one
+      await page.getByRole("dialog").getByRole("button", { name: me === OWNER ? "نفّذ النقل" : "أرسل لصاحب الشركة للموافقة" }).click();
+      await page.waitForTimeout(1200);
+      const call = db.calls.find((c) => c.rpc === "count_compare_act");
+      check(`${who}: الزرار بيبعت count_compare_act`, !!call, JSON.stringify(call?.body ?? {}));
+      check(`${who}: نقل 2 من سكة لشلبى بالسبب`, call?.body?.p_kind === "transfer" && call?.body?.p_from === SK && call?.body?.p_to === SH && call?.body?.p_qty === 2 && /المعرض/.test(call?.body?.p_reason ?? ""), JSON.stringify(call?.body ?? {}));
+      check(`${who}: الحركات بتتبعت مع الطلب`, Array.isArray(call?.body?.p_moves) && call.body.p_moves.length === 2, JSON.stringify(call?.body?.p_moves));
+      const body = await page.locator("body").innerText();
+      check(`${who}: الرسالة بعد التنفيذ`, me === OWNER ? /تم النقل/.test(body) : /أُرسل إلى صاحب الشركة/.test(body));
+      check(`${who}: المقارنة اتحملت تاني بعد التنفيذ`, db.calls.filter((c) => c.rpc === "count_compare_lines").length >= 2);
+      check(`${who}: النافذة اتقفلت`, !(await page.getByRole("dialog").isVisible().catch(() => false)));
+      await shot(page, `${tag}-6-${who}-after`);
     } else {
       await shot(page, `${tag}-3-transfer`);
       await page.getByTestId("cc-tab-shortage").click(); await page.waitForTimeout(400);
@@ -157,9 +172,11 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
       await shot(page, `${tag}-4b-surplus`);
     }
     const errs = db.calls.filter((c) => c.pageerror);
-    console.log(who, "errors:", JSON.stringify(errs.slice(0, 3)));
+    check(`${who}: لا أخطاء في الصفحة`, !errs.length, JSON.stringify(errs.slice(0, 3)));
     await page.context().close();
   }
   await browser.close();
-  console.log("done");
+  console.log(`pass=${results.filter((r) => r.startsWith("✅")).length} fail=${results.filter((r) => r.startsWith("❌")).length}`);
+  console.log(results.join("\n"));
+  process.exit(results.some((r) => r.startsWith("❌")) ? 1 : 0);
 })();

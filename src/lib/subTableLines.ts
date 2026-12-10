@@ -1,8 +1,10 @@
 import type { TableSheet } from "@/lib/tableExport";
 
 /**
- * Shared model of the expandable «أصناف المستند» sub-table (owner 2026-12-02): # | تحديد | الصنف | الكمية | الربح |
- * الكمية المتاحة بعد | السعر | الإجمالي — one set of rules for the home page, the invoices page and the pickers.
+ * Shared model of the expandable «أصناف المستند» sub-table (owner 2026-12-02): # | تحديد | الصنف | الكمية |
+ * [سعر البيع بعد الخصم | تكلفة القطعة وقت البيع] | الربح | الكمية المتاحة بعد | السعر | الإجمالي — one set of rules for the
+ * home page, the invoices page and the pickers. The two bracketed columns (owner 2026-12-10) sit right before the profit,
+ * so «بعد الخصم − التكلفة = الربح» reads on one line; they follow the profit's permission (the cost is sensitive).
  */
 export type SubKind = "sale" | "purchase" | "sale_return" | "purchase_return";
 
@@ -18,14 +20,20 @@ export interface SubLine {
   profit: number | null;
   /** stock balance of the product right after this operation; null → «—» */
   after: number | null;
+  /** sale / sale return: the piece's price after its share of the bill discount (total ÷ quantity) — owner 2026-12-10 */
+  net?: number | null;
+  /** sale / sale return: the cost of one piece at the moment of the sale (moving average then, not today) */
+  unitCost?: number | null;
 }
 
-export type SubColId = "idx" | "sel" | "name" | "qty" | "profit" | "after" | "price" | "total";
+export type SubColId = "idx" | "sel" | "name" | "qty" | "net" | "cost" | "profit" | "after" | "price" | "total";
 export const SUB_COL_LABEL: Record<SubColId, string> = {
   idx: "#",
   sel: "تحديد",
   name: "الصنف / المنتج",
   qty: "الكمية",
+  net: "سعر البيع بعد الخصم",
+  cost: "تكلفة القطعة وقت البيع",
   profit: "الربح",
   after: "الكمية المتاحة بعد",
   price: "السعر",
@@ -68,6 +76,8 @@ export function buildSheet(lines: SubLine[], picked: Set<string>, cols: SubColId
       case "idx": return String(lines.indexOf(l) + 1 || i + 1);
       case "name": return l.attrs ? `${l.name} — ${l.attrs}` : l.name;
       case "qty": return num(l.qty);
+      case "net": return l.net == null ? "—" : num(l.net);
+      case "cost": return l.unitCost == null ? "—" : num(l.unitCost);
       case "profit": return l.profit == null ? "—" : num(l.profit);
       case "after": return l.after == null ? "—" : num(l.after);
       case "price": return l.price == null ? "—" : num(l.price);

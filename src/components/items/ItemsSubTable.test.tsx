@@ -22,10 +22,20 @@ const lines: SubLine[] = [
 beforeEach(() => { canProfit = true; });
 
 describe("ItemsSubTable", () => {
-  it("shows the eight columns in order for someone allowed to see profit", () => {
+  it("shows the columns in order for someone allowed to see profit", () => {
     render(<ItemsSubTable lines={lines} title="t" />);
     const heads = screen.getAllByRole("columnheader").map((h) => h.textContent?.trim());
-    expect(heads).toEqual(["#", "تحديد", "الصنف / المنتج", "الكمية", "الربح", "الكمية المتاحة بعد", "السعر", "الإجمالي"]);
+    expect(heads).toEqual(["#", "تحديد", "الصنف / المنتج", "الكمية", "سعر البيع بعد الخصم", "تكلفة القطعة وقت البيع", "الربح", "الكمية المتاحة بعد", "السعر", "الإجمالي"]);
+  });
+
+  it("IN47513: the screen sold after its share of the 350 discount, against the cost of 1/9 — the loss reads on one line", () => {
+    const tv: SubLine[] = [{ id: "s", productId: "p", name: "شاشة 32 فريش 32LH223", qty: 1, price: 5600, total: 5589.3, profit: -165.48, after: 3, net: 5589.3, unitCost: 5754.78 }];
+    render(<ItemsSubTable lines={tv} title="t" />);
+    const row = screen.getAllByRole("row")[1];
+    const cells = Array.from(row.querySelectorAll("td")).map((c) => c.textContent ?? "");
+    expect(cells[4]).toContain("5,589.30");
+    expect(cells[5]).toContain("5,754.78");
+    expect(cells[6]).toContain("165.48");
   });
 
   it("removes the profit column entirely without net_profit.view (no «غير مصرح» text)", () => {
@@ -33,6 +43,8 @@ describe("ItemsSubTable", () => {
     render(<ItemsSubTable lines={lines} title="t" />);
     expect(screen.queryByText("الربح")).toBeNull();
     expect(screen.queryByText("غير مصرح")).toBeNull();
+    expect(screen.queryByText("تكلفة القطعة وقت البيع")).toBeNull();
+    expect(screen.queryByText("سعر البيع بعد الخصم")).toBeNull();
     expect(screen.getAllByRole("columnheader")).toHaveLength(7);
   });
 
