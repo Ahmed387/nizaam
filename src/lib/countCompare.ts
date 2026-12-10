@@ -15,9 +15,12 @@ export interface CompareRow {
   code: string; name: string; unit: string;
   cells: Record<string, Cell | "not_counted" | null>;
   transfers: Move[]; shortages: Rest[]; surpluses: Rest[];
+  /** every counted branch equals its system number — listed only on «إظهار الكل» (owner 2026-12-10) */
+  matched?: boolean;
 }
 
-export function compareCounts(lines: CountLine[], branches: string[]): CompareRow[] {
+/** `keepMatched`: also return the items with no difference anywhere (`matched: true`), for «إظهار الكل» */
+export function compareCounts(lines: CountLine[], branches: string[], opts: { keepMatched?: boolean } = {}): CompareRow[] {
   const by = new Map<string, CompareRow>();
   for (const l of lines) {
     if (!branches.includes(l.branch_id)) continue;
@@ -36,7 +39,10 @@ export function compareCounts(lines: CountLine[], branches: string[]): CompareRo
       if (!c || c === "not_counted" || c.diff === 0) continue;
       (c.diff < 0 ? short : over).push({ branch: b, qty: Math.abs(c.diff) });
     }
-    if (!short.length && !over.length) continue;
+    if (!short.length && !over.length) {
+      if (opts.keepMatched && Object.values(r.cells).some((c) => c && c !== "not_counted")) out.push({ ...r, matched: true });
+      continue;
+    }
     // biggest first, so one transfer covers as much as it can
     short.sort((a, b) => b.qty - a.qty); over.sort((a, b) => b.qty - a.qty);
     for (const s of short) {
@@ -54,6 +60,9 @@ export function compareCounts(lines: CountLine[], branches: string[]): CompareRo
   return out.sort((a, b) => a.code.localeCompare(b.code, "en", { numeric: true }));
 }
 
-export type CompareTab = "transfer" | "shortage" | "surplus";
+export type CompareTab = "transfer" | "shortage" | "surplus" | "matched";
 export const inTab = (r: CompareRow, t: CompareTab) =>
-  t === "transfer" ? r.transfers.length > 0 : t === "shortage" ? r.shortages.length > 0 : r.surpluses.length > 0;
+  t === "matched" ? !!r.matched : t === "transfer" ? r.transfers.length > 0 : t === "shortage" ? r.shortages.length > 0 : r.surpluses.length > 0;
+
+/** a cell with no difference — hidden in a problem row until «إظهار الكل» (owner 2026-12-10 «تظهر اللي فيه مشاكل فقط») */
+export const isMatchedCell = (c: Cell | "not_counted" | null): boolean => !!c && c !== "not_counted" && c.diff === 0;

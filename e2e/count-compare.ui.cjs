@@ -31,6 +31,27 @@ for (const [code, name, ss, sa, ks, ka] of REAL) {
   if (ks !== null) lines.push({ branch_id: SK, branch_name: "معرض سكة تلة", made_at: "2026-12-09T15:38:00Z", code, name, unit: "قطعة", system: ks, actual: ka, not_counted: false });
 }
 lines.push({ branch_id: SH, branch_name: "مكتب ومخزن شلبى", made_at: "2026-12-10T14:31:00Z", code: "1613", name: "غسالة فريش 8 ك الشبح اليجانت", unit: "قطعة", system: 15, actual: 0, not_counted: true });
+// BIG=1 (owner 2026-12-10 video «شلبى مش موجود»): ≈ 2,814 lines like the real three counts, شلبى's LAST — the fake server
+// answers 1,000 rows per call like the real one, so the page must read every page or شلبى disappears.
+// REALFILE=<json of count_compare_lines> runs the same page on the real lines and prints its counts.
+const BIG = process.env.BIG === "1" || !!process.env.REALFILE;
+const BIG_EXPECT = { transfer: 10, shortage: 10, surplus: 5, matched: 939 - 25 }; // codes 26–939 (سكة has 939)
+if (BIG) {
+  lines.length = 0;
+  if (process.env.REALFILE) lines.push(...JSON.parse(require("fs").readFileSync(process.env.REALFILE, "utf8")));
+  else {
+    const mk = (b, name, at, code, sys, act) => ({ branch_id: b, branch_name: name, made_at: at, session_id: b, product_id: `${b}-${code}`, code, name: `صنف ${code}`, unit: "قطعة", system: sys, actual: act, not_counted: false });
+    for (const [b, name, at, n] of [[SK, "معرض سكة تلة", "2026-12-09T15:38:00Z", 939], [AB, "معرض عبدالمنعم الغربى", "2026-12-10T12:18:00Z", 938], [SH, "مكتب ومخزن شلبى", "2026-12-10T14:31:00Z", 937]]) {
+      for (let c = 1; c <= n; c++) {
+        let sys = 5, act = 5;
+        if (c <= 10) { if (b === SH) act = 4; if (b === SK) act = 6; }      // 1–10: one piece short in شلبى, over in سكة → transfer
+        else if (c <= 20) { if (b === SK) act = 3; }                          // 11–20: سكة short 2 → shortage
+        else if (c <= 25) { if (b === AB) act = 8; }                          // 21–25: عبدالمنعم over 3 → surplus
+        lines.push(mk(b, name, at, String(c), sys, act));
+      }
+    }
+  }
+}
 const items = lines.filter((l) => l.branch_id === SH).map((l, i) => ({ id: `it-${i}`, session_id: S_SH, product_name: l.name, product_code: l.code, unit: "قطعة",
   system_quantity: l.system, actual_quantity: l.actual, difference: l.actual - l.system, reason: null, not_counted: l.not_counted }));
 function makeDb(me) {
@@ -103,7 +124,15 @@ async function open(browser, db, me) {
     if (path.startsWith("/rest/v1/rpc/")) {
       const name = path.split("/").pop(); let body = {}; try { body = req.postDataJSON() || {}; } catch {}
       db.calls.push({ rpc: name, body });
-      if (db.rpc[name]) return json(db.rpc[name](body));
+      if (db.rpc[name]) {
+        let out = db.rpc[name](body);
+        if (Array.isArray(out)) { // like PostgREST: offset / limit, and never more than 1,000 rows in one answer
+          const off = Number(url.searchParams.get("offset") ?? 0), lim = Math.min(Number(url.searchParams.get("limit") ?? 1000), 1000);
+          db.calls.push({ rpcPage: name, off, lim });
+          out = out.slice(off, off + lim);
+        }
+        return json(out);
+      }
       return json(null);
     }
     if (path.startsWith("/rest/v1/")) {
@@ -132,21 +161,46 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
 const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.png` }) : page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true })).catch((e) => console.log("shot", name, String(e).slice(0, 120)));
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-  const tag = EXAMPLE ? "cc-ex" : "cc";
+  const tag = BIG ? (process.env.REALFILE ? "cc-real" : "cc-big") : EXAMPLE ? "cc-ex" : "cc";
   for (const me of EXAMPLE ? [OWNER, MANAGER] : [OWNER]) {
     const db = makeDb(me);
     const { page } = await open(browser, db, me);
     await page.setViewportSize({ width: 1440, height: 900 });
     const who = me === OWNER ? "owner" : "manager";
-    if (!EXAMPLE) {
+    if (!EXAMPLE && !BIG) {
       await page.goto(`${BASE}/branch/${SH}/inventory-count/${S_SH}/review`); await settle(page);
       await shot(page, `${tag}-1-review`);
       await page.getByTestId("count-compare-btn").click(); await settle(page);
       await page.getByTestId(`cc-branch-${SK}`).click(); await page.waitForTimeout(300);
       await shot(page, `${tag}-2-pick`, page.getByRole("dialog"));
     }
-    await page.goto(`${BASE}/branch/${SH}/inventory-count/${S_SH}/compare?with=${SK}`); await settle(page);
-    if (EXAMPLE) {
+    if (!BIG) { await page.goto(`${BASE}/branch/${SH}/inventory-count/${S_SH}/compare?with=${SK}`); await settle(page); }
+    if (BIG) {
+      await page.goto(`${BASE}/branch/${SH}/inventory-count/${S_SH}/compare?with=${SK},${AB}`); await settle(page);
+      const heads = (await page.locator("[data-testid=cc-table] thead th").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+      const pages = db.calls.filter((c) => c.rpcPage === "count_compare_lines");
+      const tabCount = async (k) => Number(((await page.getByTestId(`cc-tab-${k}`).innerText()).match(/\((\d+)\)/) ?? [])[1]);
+      const got = { transfer: await tabCount("transfer"), shortage: await tabCount("shortage"), surplus: await tabCount("surplus") };
+      check("التلات فروع ظاهرين (شلبى كمان)", ["شلبى", "سكة تلة", "عبدالمنعم"].every((n) => heads.some((h) => h.includes(n))), heads.join(" | "));
+      check("الصفحة قرأت كل الدفعات (1,000 ورا 1,000)", pages.length >= 3 && pages.every((p) => p.lim <= 1000), JSON.stringify(pages));
+      if (process.env.REALFILE) console.log("REAL COUNTS", JSON.stringify(got));
+      else check("أعداد القوايم صح: نقل 10 / عجز 10 / زيادة 5", got.transfer === 10 && got.shortage === 10 && got.surplus === 5, JSON.stringify(got));
+      check("المطابق مخفي في الأول", (await page.getByTestId("cc-tab-matched").count()) === 0 && (await page.getByTestId("cc-hidden-note").isVisible()));
+      if (!process.env.REALFILE) {
+        const r1 = page.locator("[data-testid=cc-table] tbody tr").first();
+        check("خانة «مطابق» فاضية لحد «إظهار الكل»", !(await r1.innerText()).includes("مطابق") && (await r1.locator("[data-testid=cc-cell-hidden]").count()) >= 1, await r1.innerText());
+      }
+      await shot(page, `${tag}-big-1-problems`);
+      await page.getByTestId("cc-show-all").click(); await page.waitForTimeout(400);
+      const matched = await tabCount("matched");
+      if (process.env.REALFILE) console.log("REAL MATCHED", matched);
+      else check(`«إظهار الكل»: قايمة مطابق (${BIG_EXPECT.matched})`, matched === BIG_EXPECT.matched, String(matched));
+      if (!process.env.REALFILE) check("«إظهار الكل»: خانة «مطابق» بتظهر في الصف", (await page.locator("[data-testid=cc-table] tbody tr").first().innerText()).includes("مطابق"));
+      await page.getByTestId("cc-tab-matched").click(); await page.waitForTimeout(300);
+      await shot(page, `${tag}-big-2-matched`);
+      await page.getByTestId("cc-show-all").click(); await page.waitForTimeout(300);
+      check("«إخفاء المطابق» يرجّع القايمة", (await page.getByTestId("cc-tab-matched").count()) === 0 && (await page.getByTestId("cc-tab-transfer").getAttribute("class")).includes("bg-primary"));
+    } else if (EXAMPLE) {
       await shot(page, `${tag}-3-transfer`);
       await page.getByTestId("cc-move-1105").first().click(); await page.waitForTimeout(500);
       await page.getByTestId("cc-reason").fill("اتنقلوا يوم المعرض ومحدش عمل تحويل"); await page.waitForTimeout(200);

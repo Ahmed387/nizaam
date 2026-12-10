@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeftRight, ArrowRight, ChevronDown, ChevronLeft, Scale, Send } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, ChevronDown, ChevronLeft, Eye, EyeOff, Scale, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { FormShell, EffectBox, EffectLine, ShellField } from "@/components/forms/FormShell";
 import { toast } from "sonner";
 import { rpcErrorText } from "@/lib/rpcError";
-import { compareCounts, inTab, type CompareRow, type CompareTab, type CountLine } from "@/lib/countCompare";
+import { fetchAllRows } from "@/lib/fetchAll";
+import { compareCounts, inTab, isMatchedCell, type CompareRow, type CompareTab, type CountLine } from "@/lib/countCompare";
 
 /** «مقارنة الجرد» (owner 2026-12-10): the counts of the picked branches side by side, in three lists. */
 interface Move { branch_id: string; branch_name: string; last_count_at: string | null; day: string; kind: string; doc: string | null; qty: number }
@@ -34,10 +35,13 @@ export default function CountCompare() {
   const [act, setAct] = useState<Act | null>(null);
   const [reason, setReason] = useState("");
 
-  const load = () => (supabase.rpc as any)("count_compare_lines", { p_session: sessionId, p_with: withIds }).then(({ data, error }: any) => {
-    if (error) { toast.error(rpcErrorText(error)); setLines([]); return; }
-    setLines(data ?? []);
-  });
+  // the server answers at most 1,000 rows per call and three branches are ≈ 2,800 lines: read them ALL, page by page,
+  // in a stable order (owner 2026-12-10 video: شلبى vanished because only the first 1,000 came back)
+  const load = () => fetchAllRows<Line>(() => (supabase.rpc as any)("count_compare_lines", { p_session: sessionId, p_with: withIds })
+      .order("session_id").order("product_id"))
+    .then((rows) => setLines(rows))
+    .catch((error) => { toast.error(rpcErrorText(error)); setLines([]); });
+  const [showAll, setShowAll] = useState(false);
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [sessionId, sp.get("with")]);
   /** a settlement already decided / waiting for the owner, per branch and code */
   const stateOf = (branch: string, code: string) => (lines ?? []).find((l) => l.branch_id === branch && l.code === code && !l.not_counted);
@@ -51,9 +55,10 @@ export default function CountCompare() {
   const nameOf = (id: string) => branches.find((b) => b.id === id)?.name ?? "";
   /** «معرض سكة تلة» → «سكة تلة», «مكتب ومخزن شلبى» → «شلبى» — short enough for a button */
   const shortOf = (id: string) => nameOf(id).replace(/^(معرض|مكتب ومخزن|مخزن|فرع)\s+/, "").split(/\s+/).slice(0, 2).join(" ");
-  const rows = useMemo(() => compareCounts(lines ?? [], branches.map((b) => b.id)), [lines, branches]);
+  const rows = useMemo(() => compareCounts(lines ?? [], branches.map((b) => b.id), { keepMatched: true }), [lines, branches]);
   const shown = rows.filter((r) => inTab(r, tab));
-  const counts = { transfer: rows.filter((r) => inTab(r, "transfer")).length, shortage: rows.filter((r) => inTab(r, "shortage")).length, surplus: rows.filter((r) => inTab(r, "surplus")).length };
+  const counts = { transfer: rows.filter((r) => inTab(r, "transfer")).length, shortage: rows.filter((r) => inTab(r, "shortage")).length,
+    surplus: rows.filter((r) => inTab(r, "surplus")).length, matched: rows.filter((r) => inTab(r, "matched")).length };
 
   const loadMoves = async (code: string): Promise<Move[]> => {
     if (moves[code]) return moves[code];
@@ -92,6 +97,7 @@ export default function CountCompare() {
   const sub = branches.map((b) => `${b.name} ${day(b.at?.slice(0, 10))}`).join(" · ") + " — الأصناف التي «لم تُعد» خارج المقارنة";
 
   const actionCell = (r: CompareRow) => {
+    if (tab === "matched") return null;
     if (tab === "transfer") return r.transfers.map((m) => (
       <Button key={`${m.from}-${m.to}`} size="sm" className="h-auto gap-1 whitespace-normal py-1.5 text-start leading-5" data-testid={`cc-move-${r.code}`}
         onClick={() => { setReason(""); setAct({ row: r, kind: "transfer", from: m.from, to: m.to, qty: m.qty }); }}>
@@ -115,19 +121,26 @@ export default function CountCompare() {
     <ConditionalLayout title={title} subtitle={sub}
       actions={<Button variant="outline" className="gap-2" onClick={() => navigate(`/branch/${branchId}/inventory-count/${sessionId}/review`)}><ArrowRight className="h-4 w-4" /> رجوع</Button>}>
       <div className="mb-3 flex flex-wrap gap-2" data-testid="cc-tabs">
-        {([["transfer", "تنقل بين الفروع"], ["shortage", "عجز"], ["surplus", "زيادة"]] as const).map(([k, l]) => (
+        {([["transfer", "تنقل بين الفروع"], ["shortage", "عجز"], ["surplus", "زيادة"], ...(showAll ? [["matched", "مطابق"]] : [])] as [CompareTab, string][]).map(([k, l]) => (
           <button key={k} onClick={() => { setTab(k); setOpen(null); }} data-testid={`cc-tab-${k}`}
             className={`rounded-full px-4 py-1.5 text-sm ${tab === k ? "bg-primary text-primary-foreground" : "border bg-card"}`}>
             {l} ({counts[k]})
           </button>
         ))}
+        <Button size="sm" variant={showAll ? "secondary" : "outline"} className="ms-auto gap-1.5" data-testid="cc-show-all"
+          onClick={() => { setShowAll((v) => { if (v && tab === "matched") setTab("transfer"); return !v; }); }}>
+          {showAll ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          {showAll ? "إخفاء المطابق" : "إظهار الكل"}
+        </Button>
       </div>
+      {!showAll && lines !== null && <div className="mb-2 text-xs text-muted-foreground" data-testid="cc-hidden-note">
+        يظهر هنا ما فيه فرق فقط — {counts.matched} صنف مطابق في كل الفروع وخانات «مطابق» مخفية. اضغط «إظهار الكل» لعرضها.</div>}
       <div className="card-elevated overflow-x-auto">
         <PermTable permTable="count_compare" data-testid="cc-table" className="w-full min-w-[1150px]">
           <thead><tr>
             <th className="w-8"></th><th>الكود</th><th>الصنف</th>
             {branches.map((b) => <th key={b.id} className="whitespace-nowrap">{shortOf(b.id)}<span className="block text-[11px] font-normal text-muted-foreground">نظام ← فعلي</span></th>)}
-            <th className="min-w-[250px]">الإجراء</th>
+            <th className="min-w-[250px]">الإجراءات</th>
           </tr></thead>
           <tbody>
             {lines === null && <tr><td colSpan={4 + branches.length} className="p-6 text-center text-muted-foreground">جارٍ التحميل…</td></tr>}
@@ -144,6 +157,7 @@ export default function CountCompare() {
                     const c = r.cells[b.id];
                     if (c === "not_counted") return <td key={b.id} className="text-muted-foreground">لم يُعد</td>;
                     if (!c) return <td key={b.id} className="text-muted-foreground">—</td>;
+                    if (!showAll && isMatchedCell(c)) return <td key={b.id} data-testid="cc-cell-hidden"></td>;
                     return <td key={b.id} className="tabular-nums whitespace-nowrap">{c.system} ← {c.actual}{" "}
                       <b className={c.diff < 0 ? "text-destructive" : c.diff > 0 ? "text-success" : "text-muted-foreground"}>{c.diff === 0 ? "مطابق" : c.diff > 0 ? `+${c.diff}` : c.diff}</b></td>;
                   })}

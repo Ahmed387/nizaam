@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { compareCounts, inTab } from "./countCompare";
+import { compareCounts, inTab, isMatchedCell } from "./countCompare";
 
 const SH = "shalaby", SK = "sekka", AB = "abdelmonem";
 const line = (branch_id: string, code: string, system: number, actual: number, not_counted = false) =>
@@ -37,5 +37,20 @@ describe("compare counts of several branches", () => {
   it("only the branches picked; matching items are left out", () => {
     const rows = compareCounts([line(SH, "1", 3, 3), line(AB, "2", 1, 0)], [SH, SK]);
     expect(rows).toEqual([]);
+  });
+  it("«إظهار الكل»: matched items come back flagged, only in the «مطابق» list", () => {
+    const rows = compareCounts([line(SH, "1", 3, 3), line(SK, "1", 2, 2), line(SH, "2", 1, 0)], [SH, SK], { keepMatched: true });
+    const m = rows.find((r) => r.code === "1")!;
+    expect(m.matched).toBe(true);
+    expect(inTab(m, "matched")).toBe(true);
+    expect(inTab(m, "shortage") || inTab(m, "surplus") || inTab(m, "transfer")).toBe(false);
+    expect(inTab(rows.find((r) => r.code === "2")!, "matched")).toBe(false);
+  });
+  it("a «مطابق» cell is hidden; a difference, «لم يُعد» and a missing item are not", () => {
+    const [r] = compareCounts([line(SH, "5", 4, 4), line(SK, "5", 0, 2)], [SH, SK]);
+    expect(isMatchedCell(r.cells[SH])).toBe(true);
+    expect(isMatchedCell(r.cells[SK])).toBe(false);
+    expect(isMatchedCell("not_counted")).toBe(false);
+    expect(isMatchedCell(null)).toBe(false);
   });
 });
