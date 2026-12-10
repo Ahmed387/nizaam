@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { saveCompanySetting } from "@/lib/companySettings";
 import { isActive, withPeriod, type FilterState } from "@/lib/tableFilter";
+import { setAmountDecimals } from "@/lib/format";
 
 export type PeriodKey = "today" | "yesterday" | "last7" | "this_month" | "last_month" | "this_year" | "all";
 export type PageKey = "treasury" | "documents" | "statement" | "journal" | "shifts";
@@ -18,6 +19,16 @@ export interface DisplaySettings {
   remember: boolean;
   /** «استبعاد الصفر» ticked by default on the accounts and stock lists */
   hideZero: boolean;
+  /** rows per page of the long lists (till, documents, accounts, statement, main till) */
+  pageSize: 25 | 50 | 100;
+  /** the filter box of the lists opens open */
+  filtersOpen: boolean;
+  /** amounts: «auto» = 1,500 ج.م and 1,500.50 ج.م; «always» = 1,500.00 ج.م */
+  decimals: "auto" | "always";
+  /** the general search starts after 1 or 2 letters */
+  searchMin: 1 | 2;
+  /** the size the print button offers first */
+  print: "a4" | "thermal";
 }
 
 export const PERIOD_LABEL: Record<PeriodKey, string> = {
@@ -27,7 +38,8 @@ export const PERIOD_LABEL: Record<PeriodKey, string> = {
 export const PAGE_LABEL: Record<PageKey, string> = {
   treasury: "الخزينة", documents: "الفواتير والمستندات", statement: "كشف الحساب", journal: "القيود وسجل المستندات", shifts: "الورديات",
 };
-export const DEFAULT_DISPLAY: DisplaySettings = { period: "this_month", pages: {}, remember: true, hideZero: true };
+export const DEFAULT_DISPLAY: DisplaySettings = { period: "this_month", pages: {}, remember: true, hideZero: true,
+  pageSize: 50, filtersOpen: false, decimals: "auto", searchMin: 2, print: "a4" };
 
 const PERIODS = Object.keys(PERIOD_LABEL) as PeriodKey[];
 const PAGES = Object.keys(PAGE_LABEL) as PageKey[];
@@ -43,6 +55,11 @@ export function normDisplay(raw: unknown): DisplaySettings {
     pages,
     remember: typeof v.remember === "boolean" ? v.remember : DEFAULT_DISPLAY.remember,
     hideZero: typeof v.hideZero === "boolean" ? v.hideZero : DEFAULT_DISPLAY.hideZero,
+    pageSize: [25, 50, 100].includes(v.pageSize) ? v.pageSize : DEFAULT_DISPLAY.pageSize,
+    filtersOpen: typeof v.filtersOpen === "boolean" ? v.filtersOpen : DEFAULT_DISPLAY.filtersOpen,
+    decimals: v.decimals === "always" ? "always" : "auto",
+    searchMin: v.searchMin === 1 ? 1 : 2,
+    print: v.print === "thermal" ? "thermal" : "a4",
   };
 }
 
@@ -76,6 +93,9 @@ export function startPeriodState(stored: FilterState, s: DisplaySettings, page: 
   return withPeriod(stored, column, r.from, r.to);
 }
 
+/** the two print sizes, the company's default first */
+export const printFormatsFirst = (): ("a4" | "thermal")[] => (getDisplaySettings().print === "thermal" ? ["thermal", "a4"] : ["a4", "thermal"]);
+
 /* ---------------- read / save ---------------- */
 const CACHE = "ds:v1";
 let current: DisplaySettings | null = null;
@@ -85,10 +105,12 @@ const listeners = new Set<(s: DisplaySettings) => void>();
 export function getDisplaySettings(): DisplaySettings {
   if (current) return current;
   try { current = normDisplay(JSON.parse(localStorage.getItem(CACHE) ?? "null")); } catch { current = DEFAULT_DISPLAY; }
+  setAmountDecimals(current.decimals);
   return current;
 }
 function put(s: DisplaySettings) {
   current = s;
+  setAmountDecimals(s.decimals);
   try { localStorage.setItem(CACHE, JSON.stringify(s)); } catch { /* private mode */ }
   listeners.forEach((f) => f(s));
 }

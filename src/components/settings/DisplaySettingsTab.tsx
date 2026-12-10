@@ -63,7 +63,7 @@ export function DisplaySettingsTab() {
                 if (v === "inherit") delete pages[p]; else pages[p] = v as PeriodKey;
                 setS({ ...s, pages });
               }}>
-                <SelectTrigger className="w-44" data-testid={`ds-page-${p}`}><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-64" data-testid={`ds-page-${p}`}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="inherit">مثل كل الصفحات ({PERIOD_LABEL[s.period]})</SelectItem>
                   {PERIODS.map((k) => <SelectItem key={k} value={k}>{PERIOD_LABEL[k]}</SelectItem>)}
@@ -83,6 +83,47 @@ export function DisplaySettingsTab() {
           <span className="block text-xs text-muted-foreground">قوائم العملاء والموردين والمخزون تخفي الأرصدة والكميات الصفرية ما لم يغيّرها المستخدم.</span></span>
         <Switch checked={s.hideZero} onCheckedChange={(v) => setS({ ...s, hideZero: v })} data-testid="ds-hide-zero" />
       </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label>عدد الصفوف في الصفحة</Label>
+          <Select value={String(s.pageSize)} onValueChange={(v) => setS({ ...s, pageSize: Number(v) as DisplaySettings["pageSize"] })}>
+            <SelectTrigger data-testid="ds-page-size"><SelectValue /></SelectTrigger>
+            <SelectContent>{[25, 50, 100].map((n) => <SelectItem key={n} value={String(n)}>{n} صف</SelectItem>)}</SelectContent>
+          </Select>
+          <div className="text-xs text-muted-foreground">الخزينة، المستندات، الحسابات، كشف الحساب، الخزينة الرئيسية.</div>
+        </div>
+        <div className="space-y-1.5">
+          <Label>مقاس الطباعة الافتراضي</Label>
+          <Select value={s.print} onValueChange={(v) => setS({ ...s, print: v as DisplaySettings["print"] })}>
+            <SelectTrigger data-testid="ds-print"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="a4">A4</SelectItem><SelectItem value="thermal">حراري 80 مم</SelectItem></SelectContent>
+          </Select>
+          <div className="text-xs text-muted-foreground">يظهر أولًا في زر الطباعة و«طباعة الكل».</div>
+        </div>
+        <div className="space-y-1.5">
+          <Label>الكسور في المبالغ</Label>
+          <Select value={s.decimals} onValueChange={(v) => setS({ ...s, decimals: v as DisplaySettings["decimals"] })}>
+            <SelectTrigger data-testid="ds-decimals"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="auto">عند وجودها فقط (1,500 و 1,500.50)</SelectItem>
+              <SelectItem value="always">دائمًا رقمان (1,500.00)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label>البحث العام يبدأ من</Label>
+          <Select value={String(s.searchMin)} onValueChange={(v) => setS({ ...s, searchMin: Number(v) as DisplaySettings["searchMin"] })}>
+            <SelectTrigger data-testid="ds-search-min"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="1">حرف واحد</SelectItem><SelectItem value="2">حرفين</SelectItem></SelectContent>
+          </Select>
+        </div>
+      </div>
+      <label className="flex items-start justify-between gap-3">
+        <span><span className="font-medium text-sm">صندوق الفلتر مفتوح عند فتح الصفحة</span>
+          <span className="block text-xs text-muted-foreground">إذا كان مقفولًا: يظهر شريط البحث فقط، والفلتر يُفتح بالسهم.</span></span>
+        <Switch checked={s.filtersOpen} onCheckedChange={(v) => setS({ ...s, filtersOpen: v })} data-testid="ds-filters-open" />
+      </label>
+      <p className="text-xs text-muted-foreground">بعض الاختيارات (عدد الصفوف، الكسور، البحث) تظهر على الأجهزة الأخرى بعد تحديث الصفحة.</p>
       <div className="flex justify-end">
         <Button onClick={save} disabled={busy || !changed} data-testid="ds-save">
           {busy ? <Loader2 className="w-4 h-4 ml-1 animate-spin" /> : <Save className="w-4 h-4 ml-1" />} حفظ

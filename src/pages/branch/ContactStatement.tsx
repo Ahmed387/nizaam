@@ -1,4 +1,5 @@
 import { addDaysDay, cairoTodayDay, monthStartDay } from "@/lib/cairoDate";
+import { getDisplaySettings } from "@/lib/displaySettings";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { PermCard } from "@/contexts/PermCustomize";
 import { PermTable } from "@/components/PermTable";
@@ -32,7 +33,8 @@ import { EMPTY_STATE, type ColumnFilter, type ListColumn } from "@/lib/tableFilt
  *             Balance + = we owe him, − = our advance with him.
  * Branch scope: that branch's documents and money; money that crossed branches shows as its own line.
  */
-const PAGE_SIZE = 50;
+// rows per page: settings ← «البحث والعرض» (owner 2026-12-10)
+const PAGE_SIZE = getDisplaySettings().pageSize;
 type KindFilter = "all" | "documents" | "money" | "returns" | "cross";
 const kindOf = (l: StatementLine): KindFilter =>
   l.doc_type ? "documents"

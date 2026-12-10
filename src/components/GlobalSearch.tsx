@@ -1,6 +1,7 @@
 // «بحث في السيستم كله» (Ctrl+K / ⌘K, owner 2026-11-16): one box on every page — an invoice / purchase / return /
 // voucher number, an account name / phone / account number, an item code / name — Enter opens it. Reads
 // `global_search` (migration 0235, the user's own RLS); shapes in src/lib/globalSearch.ts.
+import { getDisplaySettings } from "@/lib/displaySettings";
 import { useEffect, useRef, useState } from "react";
 import { confirmLeave } from "@/lib/leaveGuard";
 import { useNavigate } from "react-router-dom";
@@ -33,6 +34,8 @@ export function GlobalSearchButton() {
 
 /** The dialog + Ctrl+K, mounted ONCE in App.tsx (two copies would open and close each other). */
 export function GlobalSearch() {
+  // the search starts after 1 or 2 letters: settings ← «البحث والعرض» (owner 2026-12-10)
+  const minLetters = getDisplaySettings().searchMin;
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
@@ -57,7 +60,7 @@ export function GlobalSearch() {
 
   useEffect(() => {
     const term = q.trim();
-    if (term.length < 2) { setHits([]); setLoading(false); setError(null); return; }
+    if (term.length < minLetters) { setHits([]); setLoading(false); setError(null); return; }
     const my = ++seq.current;
     setLoading(true);
     const t = setTimeout(async () => {
@@ -97,9 +100,9 @@ export function GlobalSearch() {
               {loading && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground shrink-0" />}
             </div>
             <CommandPrimitive.List className="max-h-[60vh] overflow-y-auto p-1">
-              {q.trim().length < 2 && <div className="p-4 text-center text-xs text-muted-foreground">اكتب حرفين على الأقل. ↑↓ للتنقل و Enter للفتح.</div>}
+              {q.trim().length < minLetters && <div className="p-4 text-center text-xs text-muted-foreground">{minLetters === 1 ? "اكتب حرفًا على الأقل." : "اكتب حرفين على الأقل."} ↑↓ للتنقل و Enter للفتح.</div>}
               {error && <div className="p-4 text-center text-sm text-destructive">{error}</div>}
-              {!loading && !error && q.trim().length >= 2 && hits.length === 0 && (
+              {!loading && !error && q.trim().length >= minLetters && hits.length === 0 && (
                 <div className="p-4 text-center text-sm text-muted-foreground">لا يوجد نتائج لـ «{q.trim()}»</div>
               )}
               {groups.map((g) => (

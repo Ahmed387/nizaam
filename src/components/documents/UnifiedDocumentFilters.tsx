@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type InputHTMLAttributes, type FormEvent } from "react";
+import { getDisplaySettings } from "@/lib/displaySettings";
 import { Search, X, Calendar as CalendarIcon, ChevronDown, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { exportShownExcel, exportShownPdf } from "@/lib/tableExport";
@@ -124,7 +125,8 @@ export function UnifiedDocumentFilters(p: Props) {
     finally { setExporting(false); }
   };
   // owner 2026-11-30: closed at first — a search pill like Google's + an arrow that opens the SAME full filter below
-  const [open, setOpen] = useState(false);
+  // closed or open at first: settings ← «البحث والعرض» (owner 2026-12-10)
+  const [open, setOpen] = useState(() => getDisplaySettings().filtersOpen);
   const chips = filterChips(p.value, p);
   const count = filterCount(p.value);
   const searchOn = p.showSearch !== false;

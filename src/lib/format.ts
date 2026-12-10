@@ -119,10 +119,14 @@ export const treasuryCategoryLabel = (category?: string | null, type?: string | 
   return isStoredCode(value) ? "حركة أخرى" : value;
 };
 
+/** settings ← «البحث والعرض» (owner 2026-12-10): «always» shows .00 on whole amounts too (set by lib/displaySettings) */
+let amountDecimals: "auto" | "always" = "auto";
+export const setAmountDecimals = (d: "auto" | "always") => { amountDecimals = d; };
+
 export const formatEGP = (n: number | string | null | undefined) => {
   const v = Number(n ?? 0);
   const txt = new Intl.NumberFormat(AR, {
-    minimumFractionDigits: Number.isInteger(v) ? 0 : 2,
+    minimumFractionDigits: amountDecimals === "always" || !Number.isInteger(v) ? 2 : 0,
     maximumFractionDigits: 2,
   }).format(v);
   return `${txt} ج.م`;

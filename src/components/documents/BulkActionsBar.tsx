@@ -1,4 +1,5 @@
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
+import { getDisplaySettings, printFormatsFirst } from "@/lib/displaySettings";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useSelectionTools } from "@/components/table/selectionTools";
 import { PermTable } from "@/components/PermTable";
@@ -147,8 +148,10 @@ function PrintDialog({ open, onOpenChange, count, onPick }: { open: boolean; onO
           <DialogDescription>كل مستند سيظهر في صفحة تلقائياً، في ملف واحد.</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3">
-          <Button variant="outline" className="h-20 flex-col gap-1" onClick={() => onPick("a4")}><Printer className="h-5 w-5" />A4</Button>
-          <Button variant="outline" className="h-20 flex-col gap-1" onClick={() => onPick("thermal")}><Printer className="h-5 w-5" />حراري (ريسيت 80مم)</Button>
+          {printFormatsFirst().map((f) => (
+            <Button key={f} variant={f === getDisplaySettings().print ? "default" : "outline"} className="h-20 flex-col gap-1" onClick={() => onPick(f)}>
+              <Printer className="h-5 w-5" />{f === "a4" ? "A4" : "حراري (ريسيت 80مم)"}</Button>
+          ))}
         </div>
       </DialogContent>
     </Dialog>

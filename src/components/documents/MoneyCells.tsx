@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getDisplaySettings, printFormatsFirst } from "@/lib/displaySettings";
 import { InternalBranchBadge } from "@/components/contact/InternalBranchBadge";
 import { useNavigate } from "react-router-dom";
 import { Printer } from "lucide-react";
@@ -54,8 +55,11 @@ export function PrintDocButton({ kind, id, title = "طباعة" }: { kind: BulkK
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-40 p-1" align="center" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="w-full rounded px-2 py-1.5 text-right text-sm hover:bg-muted" onClick={() => go("a4")}>A4</button>
-        <button type="button" className="w-full rounded px-2 py-1.5 text-right text-sm hover:bg-muted" onClick={() => go("thermal")}>حراري 80mm</button>
+        {/* the default size first: settings ← «البحث والعرض» (owner 2026-12-10) */}
+        {printFormatsFirst().map((f) => (
+          <button key={f} type="button" className={`w-full rounded px-2 py-1.5 text-right text-sm hover:bg-muted ${f === getDisplaySettings().print ? "font-bold" : ""}`}
+            onClick={() => go(f)} data-testid={`print-${f}`}>{f === "a4" ? "A4" : "حراري 80mm"}{f === getDisplaySettings().print ? " (الافتراضي)" : ""}</button>
+        ))}
       </PopoverContent>
     </Popover>
   );

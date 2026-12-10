@@ -1,4 +1,5 @@
 import { OwnerAccountActions } from "@/components/contact/OwnerAccountActions";
+import { getDisplaySettings } from "@/lib/displaySettings";
 import { PermGate } from "@/components/ProtectedRoute";
 import { useHiddenContactIds } from "@/components/contact/HideContactButton";
 import { useInternalAccounts } from "@/components/contact/InternalBranchBadge";
@@ -141,7 +142,8 @@ export default function Contacts() {
   const hiddenIds = useHiddenContactIds(hiddenTick);
   const internalAccounts = useInternalAccounts();
 
-  const PAGE_SIZE = 50;
+  // rows per page: settings ← «البحث والعرض» (owner 2026-12-10)
+  const PAGE_SIZE = getDisplaySettings().pageSize;
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
   const [counts, setCounts] = useState({ all: 0, customer: 0, supplier: 0, both: 0 });

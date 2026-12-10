@@ -1,4 +1,5 @@
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
+import { getDisplaySettings } from "@/lib/displaySettings";
 import { ContactLookup } from "@/components/ContactLookup";
 import { useDocUsers, docUserOptions } from "@/lib/docUsers";
 import { canEditDoc } from "@/lib/docEditAccess";
@@ -219,7 +220,8 @@ export default function Invoices() {
 
 
   // ===== Server-side pagination engine =====
-  const PAGE_SIZE = 50;
+  // rows per page: settings ← «البحث والعرض» (owner 2026-12-10)
+  const PAGE_SIZE = getDisplaySettings().pageSize;
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const tableTopRef = useRef<HTMLDivElement>(null);

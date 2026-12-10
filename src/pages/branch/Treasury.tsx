@@ -1,4 +1,5 @@
 import { OptionHint } from "@/components/ui/OptionHint";
+import { getDisplaySettings } from "@/lib/displaySettings";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { HINTS } from "@/lib/optionHintTexts";
 import { ActionsMenu } from "@/components/table/ActionsMenu";
@@ -17,7 +18,8 @@ import { PermNeed, PermPart, usePartVisible, usePermCustomize } from "@/contexts
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 import { NumberedPagination } from "@/components/NumberedPagination";
 
-const PAGE_SIZE = 50;
+// rows per page: settings ← «البحث والعرض» (owner 2026-12-10)
+const PAGE_SIZE = getDisplaySettings().pageSize;
 /** Strip PostgREST or()/ilike metacharacters from free text. */
 const safeLike = (s: string) => s.replace(/[,()%*\\]/g, " ").trim();
 import { useEffect, useState, useMemo, useRef, type ReactNode } from "react";

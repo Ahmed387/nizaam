@@ -1,4 +1,5 @@
 import { applyCairoRange, cairoTodayDay, addDaysDay, monthStartDay } from "@/lib/cairoDate";
+import { getDisplaySettings } from "@/lib/displaySettings";
 import { useDisabledVessels } from "@/hooks/useDisabledVessels";
 import { shownTillTotal } from "@/lib/shownTill";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
@@ -52,7 +53,8 @@ type TxRow = {
 };
 type ViewBal = { branch_id: string; current_balance: number };
 
-const PAGE_SIZE = 50;
+// rows per page: settings ← «البحث والعرض» (owner 2026-12-10)
+const PAGE_SIZE = getDisplaySettings().pageSize;
 const safeLike = (s: string) => s.replace(/[,()%*_\\]/g, " ").trim();
 const defaultFrom = () => addDaysDay(cairoTodayDay(), -29);
 const TYPE_LABEL: Record<"income" | "expense", string> = { income: "وارد ↓", expense: "صادر ↑" };
