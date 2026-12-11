@@ -670,7 +670,7 @@ export default function NewShipment() {
           ...(plan.splits as any[]).filter((sp) => Number(sp.amount) > 0).map((sp) => ({ label: `مدفوع ${mLabel(sp.method)}`, value: formatEGP(Number(sp.amount)) })),
           grandTotal - plannedPaidNow > 0.009 && { label: "آجل علينا", value: formatEGP(grandTotal - plannedPaidNow) },
           { label: "ملاحظات", value: notes.trim() }],
-        amount: grandTotal, amountLabel: "إجمالي الفاتورة",
+        amount: grandTotal, amountLabel: "إجمالي الفاتورة", day: invoiceDate,
         effects: [{ label: "المخزن", after: `+${lines.reduce((t, l) => t + (Number(l.quantity) || 0), 0)} قطعة` },
           grandTotal - plannedPaidNow > 0.009 && { label: `حساب ${supName}`, after: `+${formatEGP(grandTotal - plannedPaidNow)} دائن` }].filter(Boolean) as any,
       });

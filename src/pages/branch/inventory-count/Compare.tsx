@@ -13,6 +13,7 @@ import { rpcErrorText } from "@/lib/rpcError";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { BulkSettleDialog } from "@/components/inventory/BulkSettleDialog";
 import { RefreshSystemButton } from "@/components/inventory/RefreshSystemButton";
+import type { StoryDoc } from "@/lib/itemStory";
 import { compareCounts, inTab, isMatchedCell, type CompareRow, type CompareTab, type CountLine } from "@/lib/countCompare";
 
 /** «مقارنة الجرد» (owner 2026-12-10): the counts of the picked branches side by side, in three lists. */
@@ -82,10 +83,25 @@ export default function CountCompare() {
     setMoves((m) => ({ ...m, [code]: list }));
     return list;
   };
+  // owner «تمام» 2026-12-11 «سهم المستندات»: the arrow lists the DOCUMENTS of each branch since its last count — date, kind,
+  // number, account, in / out and the balance after (product_document_movements, the item page's own list)
+  const [docs, setDocs] = useState<Record<string, Record<string, StoryDoc[]>>>({});
+  const loadDocs = async (code: string) => {
+    if (docs[code]) return;
+    const per: Record<string, StoryDoc[]> = {};
+    await Promise.all(branches.map(async (b) => {
+      const pid = productOf(b.id, code);
+      if (!pid) return;
+      const { data } = await (supabase.rpc as any)("product_document_movements", { p_product: pid });
+      per[b.id] = ((data ?? []) as any[]).map((m) => ({ d: m.line_date, k: m.kind ?? "", no: m.doc_number, c: m.contact_name,
+        i: Number(m.qty_in ?? 0), o: Number(m.qty_out ?? 0), b: Number(m.balance ?? 0), u: m.unit_price == null ? null : Number(m.unit_price) }));
+    }));
+    setDocs((m) => ({ ...m, [code]: per }));
+  };
   const toggle = (code: string) => {
     if (open === code) return setOpen(null);
     setOpen(code);
-    loadMoves(code);
+    loadMoves(code); loadDocs(code);
   };
   /** «حركات من آخر جرد» as short lines for the owner's request */
   const movesText = (list: Move[]) => branches.map((b) => {
@@ -199,18 +215,23 @@ export default function CountCompare() {
                 </tr>
                 {open === r.code && (
                   <tr className="bg-muted/30" data-testid={`cc-moves-${r.code}`}><td></td><td colSpan={3 + branches.length} className="py-2 text-sm text-start" dir="rtl">
-                    <div className="mb-1 font-semibold">حركاته من آخر جرد</div>
-                    {!moves[r.code] && <div className="text-muted-foreground">جارٍ التحميل…</div>}
-                    {branches.map((b) => {
-                      const ms = (moves[r.code] ?? []).filter((m) => m.branch_id === b.id);
-                      if (!moves[r.code]) return null;
-                      const last = ms[0]?.last_count_at ?? null;
-                      return <div key={b.id} className="leading-7"><b>{b.name}</b> <span className="text-muted-foreground">({last ? `آخر جرد ${day(last)}` : "لا يوجد جرد معتمد سابق — آخر 30 يوم"})</span>:{" "}
-                        {ms.filter((m) => m.kind).length ? ms.filter((m) => m.kind).map((m, i) => (
-                          <span key={i} className="me-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-background px-2 py-0.5">
-                            <span className="tabular-nums">{day(m.day)}</span> {KIND[m.kind] ?? m.kind} <bdi className="tabular-nums">{m.doc ?? ""}</bdi>
-                            <b className={`tabular-nums ${m.qty < 0 ? "text-destructive" : "text-success"}`} dir="ltr">{m.qty > 0 ? `+${m.qty}` : m.qty}</b></span>))
-                          : <span className="text-muted-foreground">لا توجد حركات</span>}
+                    <div className="mb-1 font-semibold">مستنداته من آخر جرد</div>
+                    {(!moves[r.code] || !docs[r.code]) && <div className="text-muted-foreground">جارٍ التحميل…</div>}
+                    {moves[r.code] && docs[r.code] && branches.map((b) => {
+                      const last = (moves[r.code] ?? []).find((m) => m.branch_id === b.id)?.last_count_at ?? null;
+                      const from = (last ?? "").slice(0, 10);
+                      const list = (docs[r.code][b.id] ?? []).filter((x) => x.d && (!from || x.d > from) && !x.k.startsWith("رصيد أول المدة"));
+                      return <div key={b.id} className="mb-2" data-testid={`cc-docs-${r.code}-${b.id}`}>
+                        <div><b>{b.name}</b> <span className="text-muted-foreground">({last ? `آخر جرد ${day(last)}` : "لا يوجد جرد معتمد سابق — كل المستندات"})</span></div>
+                        {list.length ? <PermTable className="mt-1 w-full text-xs" noFilter><thead className="text-muted-foreground"><tr>
+                          <th className="p-1 text-start">التاريخ</th><th className="p-1 text-start">المستند</th><th className="p-1 text-start">رقمه</th><th className="p-1 text-start">الحساب</th>
+                          <th className="p-1">داخل</th><th className="p-1">خارج</th><th className="p-1">الرصيد بعده</th></tr></thead>
+                          <tbody>{list.map((x, i) => <tr key={i} className="border-t">
+                            <td className="p-1 tabular-nums">{day(x.d)}</td><td className="p-1">{x.k}</td><td className="p-1 tabular-nums"><bdi>{x.no ?? ""}</bdi></td>
+                            <td className="max-w-[200px] truncate p-1" title={x.c ?? ""}>{x.c ?? ""}</td>
+                            <td className="p-1 text-center tabular-nums text-success">{x.i || ""}</td><td className="p-1 text-center tabular-nums text-destructive">{x.o || ""}</td>
+                            <td className="p-1 text-center font-semibold tabular-nums">{x.b}</td></tr>)}</tbody></PermTable>
+                          : <div className="text-muted-foreground">لا توجد مستندات</div>}
                       </div>;
                     })}
                   </td></tr>

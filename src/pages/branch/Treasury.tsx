@@ -1220,7 +1220,7 @@ export default function Treasury() {
                 fulfillReq && { label: "تنفيذ طلب", value: `${fulfillReq.request_number} (المطلوب ${formatEGP(Number(fulfillReq.amount))})` },
                 { label: "السبب", value: tForm.reason.trim() },
                 (tPayment.proof_files?.length ?? 0) > 0 && { label: "المرفقات", value: (tPayment.proof_files ?? []).map((f: File) => f.name).join("، ") }],
-              amount: amt,
+              amount: amt, day: tForm.date,
               effects: [
                 avail !== null && { label: vesselWordOf(tPayment.method), before: avail, after: avail - amt - (Number(tPayment.fee_amount) || 0), warn: avail - amt < 0 },
                 { label: toName ?? "الفرع الآخر", after: `يصله ${formatEGP(amt)} بعد تأكيد الاستلام` },

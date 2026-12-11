@@ -65,9 +65,11 @@ export function ReviewHost() {
   useEffect(() => {
     if (!p) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" && e.key !== "Enter") return;
       e.preventDefault();
       e.stopPropagation();
+      // Enter = «تأكيد وتنفيذ», Esc = «رجوع للتعديل» (owner 2026-12-12)
+      if (e.key === "Enter") { p.resolve(true); setP(null); return; }
       p.resolve(false);
       setP(null);
     };
@@ -78,6 +80,9 @@ export function ReviewHost() {
   const done = (ok: boolean) => { p.resolve(ok); setP(null); };
   const rows = cleanRows(p.rows);
   const effects = (p.effects ?? []).filter((e) => e && e.label);
+  // a document on an earlier day: say what that means (owner 2026-12-12 «لو السند قبل التسوية … لو قبل الجرد»)
+  const today = cairoTodayDay();
+  const old = p.day && p.day < today ? p.day : null;
 
   return createPortal(
     <div dir="rtl" className="fixed inset-0 z-[210] flex items-start justify-center bg-background/70 backdrop-blur-sm px-3 pt-6 sm:pt-10 overflow-y-auto pointer-events-auto"
@@ -114,7 +119,7 @@ export function ReviewHost() {
           )}
           {(effects.length > 0 || p.effectsNode) && (
             <div>
-              <div className="text-xs text-muted-foreground mb-1.5">ما سيحدث</div>
+              <div className="text-xs text-muted-foreground mb-1.5">ما سيتم تنفيذه</div>
               <div className="rounded-lg border px-3 py-2 text-sm leading-7" data-testid="review-effects">
                 {effects.map((e, i) => (
                   <div key={i} className={e.warn ? "text-destructive" : undefined}>
@@ -125,6 +130,12 @@ export function ReviewHost() {
                 ))}
                 {p.effectsNode}
               </div>
+            </div>
+          )}
+          {old && (
+            <div className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-6" data-testid="review-old-day">
+              <b>بتاريخ قديم ({old.slice(8, 10)}/{old.slice(5, 7)}):</b> يُسجَّل في يومه، فأرصدة الأيام التي بعده تتغير بقيمته.
+              لو بعد هذا اليوم اتعملت <b>تسوية للوعاء</b> أو <b>جرد</b> أو اتقفلت <b>وردية</b>، أرقامهم المسجلة لا تتغير — والفرق يظهر في التسوية أو الجرد أو الوردية التالية.
             </div>
           )}
           {p.note && <div className="text-xs text-muted-foreground leading-5" data-testid="review-note">{p.note}</div>}

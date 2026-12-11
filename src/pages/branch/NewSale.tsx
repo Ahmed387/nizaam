@@ -1224,7 +1224,7 @@ export default function NewSale() {
           ...payments.filter((p) => Number(p.amount) > 0).map((p) => ({ label: `مدفوع ${mLabel(p.payment_method)}`, value: formatEGP(Number(p.amount)) })),
           creditRemaining > 0 && { label: "آجل على حسابه", value: formatEGP(creditRemaining) },
           { label: "ملاحظات", value: invoiceNotes.trim() }],
-        amount: total, amountLabel: "إجمالي الفاتورة",
+        amount: total, amountLabel: "إجمالي الفاتورة", day: invoiceDate,
         effects: [{ label: "المخزن", after: `−${items.reduce((t, i) => t + Number(i.quantity), 0)} قطعة (${items.length} صنف)` },
           creditRemaining > 0 && customerId && { label: `حساب ${custName}`, after: `+${formatEGP(creditRemaining)} مدين` }].filter(Boolean) as any,
       });

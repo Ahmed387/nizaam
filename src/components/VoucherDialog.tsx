@@ -1,4 +1,5 @@
 import { fetchSpendable, spendableOf, sharedNote, type SpendMap } from "@/lib/spendable";
+import { fetchBranchOpenShift } from "@/lib/shiftClosingDiff";
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
@@ -292,6 +293,12 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
   const contactParty = form.party_type === "customer" || form.party_type === "supplier" ? form.party_id : null;
   const accountNet = useAccountNet(open ? contactParty : null, branchId);
   const review = useReview(branchId);
+  // the open shift's drawer, for «ما سيتم تنفيذه» (owner 2026-12-12 «درج النقدية هيحصل كذا»)
+  const [shiftNow, setShiftNow] = useState<{ name: string | null; expected: number | null } | null>(null);
+  useEffect(() => {
+    if (!open || !branchId) { setShiftNow(null); return; }
+    fetchBranchOpenShift(branchId).then((s) => setShiftNow(s ? { name: s.cashier_name, expected: s.expected } : null)).catch(() => setShiftNow(null));
+  }, [open, branchId]);
 
   const formatDiffValue = (v: any) => {
     if (v === null || v === undefined || v === "") return "—";
@@ -342,9 +349,11 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
         files.length > 0 && { label: "المرفقات", value: files.map((f) => f.name).join("، ") },
         isEdit && { label: "سبب التعديل", value: editReason.trim() },
       ],
-      amount: amt,
+      amount: amt, day: form.voucher_date,
       effects: [
         !isEdit && availableForMethod !== null && type === "payment" && { label: `${vesselName} في خزينة ${branchName}`, before: availableForMethod, after: Math.round((availableForMethod - amt - fee) * 100) / 100 },
+        !isEdit && pm.method === "cash" && shiftNow?.expected != null && { label: `درج وردية ${shiftNow.name ?? "أمين الصندوق"}`, before: shiftNow.expected, after: Math.round((shiftNow.expected + (type === "receipt" ? amt : -(amt + fee))) * 100) / 100 },
+        !isEdit && pm.method === "cash" && shiftNow && shiftNow.expected == null && { label: `درج وردية ${shiftNow.name ?? "أمين الصندوق"}`, after: type === "receipt" ? `+${formatEGP(amt)}` : `−${formatEGP(amt + fee)}` },
         !isEdit && accountNet && contactParty && { label: `حساب ${form.party_name.trim()}`, before: netText(accountNet.net), after: netText(netAfter(accountNet.net, type === "receipt" ? "receipt" : "payment", amt)) },
       ].filter(Boolean) as any,
       note: isEdit && !isOwner ? "التعديل يُرسل للمالك للموافقة قبل أن يُنفَّذ." : undefined,
@@ -782,7 +791,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
 
         <DialogFooter className="px-6 py-4 border-t shrink-0 bg-background/95 backdrop-blur">
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>إلغاء</Button>
-          <Button onClick={submit} disabled={busy} className="gap-2 min-w-32">
+          <Button onClick={submit} data-primary="" disabled={busy} className="gap-2 min-w-32">
             {busy && <Loader2 className="w-4 h-4 animate-spin" />}
             {isEdit ? "حفظ التعديلات" : "حفظ السند"}
           </Button>

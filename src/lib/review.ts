@@ -12,6 +12,8 @@ export type ReviewSpec = {
   effectsNode?: ReactNode;
   note?: string;
   confirmLabel?: string;
+  /** the document's day (YYYY-MM-DD): an earlier day adds the «بتاريخ قديم» explanation */
+  day?: string | null;
 };
 
 /** drops rows with nothing in them (an empty field is not shown on the page) */

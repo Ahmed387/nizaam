@@ -195,7 +195,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
         { label: "السبب", value: reason.trim() },
         { label: "المستلم", value: recipientName.trim() },
         { label: "ملاحظات", value: transferNotes.trim() }],
-      amount: `${cleaned.length} صنف — ${cleaned.reduce((t, i) => t + i.quantity, 0)} قطعة`, amountLabel: "الإجمالي",
+      amount: `${cleaned.length} صنف — ${cleaned.reduce((t, i) => t + i.quantity, 0)} قطعة`, amountLabel: "الإجمالي", day: transferDate,
       note: "تخرج من مخزنك الآن، ولا تدخل مخزن الفرع الآخر إلا عندما يؤكد الاستلام.",
     });
     if (!okReview) return;

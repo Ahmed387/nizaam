@@ -122,7 +122,7 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
             { label: "العمولة", value: fee > 0 ? `${formatEGP(fee)} (مصروف «عمولات تحويل» من ${label(from)})` : "من غير عمولة" },
             { label: "ملاحظات", value: notes.trim() },
             proofs.length > 0 && { label: "المرفقات", value: proofs.map((f) => f.name).join("، ") }],
-          amount: Number(amount) || 0,
+          amount: Number(amount) || 0, day: date,
           effects: [
             { label: label(from), after: `− ${formatEGP((Number(amount) || 0) + fee)}` },
             { label: label(to), after: `+ ${formatEGP(Number(amount) || 0)}` },

@@ -134,7 +134,7 @@ export function FormShell({
         </DialogHeader>
         <div className="px-6 py-5 space-y-5 overflow-y-auto min-w-0">{children}</div>
         <div className="flex flex-wrap items-center gap-2 border-t bg-background px-6 py-3">
-          <Button onClick={press} disabled={busy || blocked} className={`h-10 px-6 ${problem ? "opacity-60" : ""}`} data-testid={primaryTestId}>
+          <Button onClick={press} data-primary="" disabled={busy || blocked} className={`h-10 px-6 ${problem ? "opacity-60" : ""}`} data-testid={primaryTestId}>
             {busy ? "جاري الحفظ…" : primaryLabel}
           </Button>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>{backLabel}</Button>
