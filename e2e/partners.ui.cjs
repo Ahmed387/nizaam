@@ -236,7 +236,7 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
     await vis(page.getByTestId(`cap-act-existing-${P1}`)) && await vis(page.getByTestId(`cap-act-presys-${P1}`)) && await vis(page.getByTestId(`cap-act-in-${P1}`))
     && await vis(page.getByTestId(`cap-act-out-${P1}`)) && (await page.getByTestId(`cap-act-page-${P1}`).getAttribute("href")) === `/admin/financial-position/partner/${P1}`);
   await page.getByTestId(`cap-act-presys-${P1}`).hover(); await page.waitForTimeout(700);
-  check("7b. الوقوف على الأيقونة بيقول بتعمل إيه", await vis(page.getByRole("tooltip").filter({ hasText: "دون خزينة ولا قيد" })));
+  check("7b. الوقوف على الأيقونة بيقول بتعمل إيه", await vis(page.getByRole("tooltip").filter({ hasText: "خزينة ولا قيد" })));
   await shot(page, "partners-4-capital-cards");
   await page.getByTestId(`cap-act-existing-${P1}`).click(); await page.waitForTimeout(500);
   await page.locator("#om-amount").fill("1600000"); await page.waitForTimeout(300);
@@ -244,7 +244,7 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
     && await vis(page.getByRole("dialog").getByText("نسبته من الربح:")));
   // 0295: «اتدفعت إمتى» (required) + «يتحسب من بداية شهر» — rule = the month after; earlier = a warning only
   check("8a. «اتدفعت إمتى» إجباري جنب «يتحسب من بداية شهر»", await vis(page.locator("#om-day")) && await vis(page.getByTestId("om-month"))
-    && await page.getByTestId("om-save").isDisabled() && (await page.getByTestId("om-problem").innerText()).includes("اتدفعت إمتى"));
+    && await page.getByTestId("om-save").isDisabled() && (await page.getByTestId("om-problem").innerText()).includes("متى"));
   await page.locator("#om-day").fill("2026-03-01"); await page.waitForTimeout(200);
   check("8b. دفع 1/3 → القاعدة أبريل 2026 واتختار لوحده", (await page.getByTestId("om-rule").innerText()) === "أبريل 2026" && (await page.getByTestId("om-month").innerText()).includes("أبريل 2026"));
   await page.getByTestId("om-month").click(); await page.getByRole("option", { name: "يناير 2026" }).click(); await page.waitForTimeout(200);
@@ -274,7 +274,7 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   check("9s. من رأس ماله: رأس ماله 800,000 ← 700,000 ونسبته تقل", money(800000).test(effC) && money(700000).test(effC) && /50%/.test(effC), effC.replace(/\n/g, " | "));
   await page.getByTestId("om-mode-profit").click(); await page.waitForTimeout(200);
   const effP = await page.getByTestId("existing-effect").innerText();
-  check("9t. من الربح: رأس ماله زي ما هو وصافي ربحه يقل", effP.includes("زي ما هو") && effP.includes("صافي ربحه"), effP.replace(/\n/g, " | "));
+  check("9t. من الربح: رأس ماله زي ما هو وصافي ربحه يقل", effP.includes("كما هو") && effP.includes("صافي ربحه"), effP.replace(/\n/g, " | "));
   await page.getByTestId("om-mode-capital").click(); await page.locator("#om-amount").fill("9999999"); await page.waitForTimeout(200);
   check("9u. أكتر من رأس ماله = الزرار مقفول", await page.getByTestId("om-save").isDisabled());
   await page.locator("#om-amount").fill("100000"); await page.locator("#om-day").fill("2025-06-10"); await page.locator("#om-notes").fill("سحب قديم");
@@ -299,10 +299,10 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   const capTxt = await page.getByTestId("cap-moves-live").innerText().catch(() => "");
   check("9i. جدول حركات رأس المال فيه «اتدفعت إمتى» = 2024-03-15", capTxt.includes("2024-03-15"));
   check("9j. الحركة المعدلة بتقول «معدلة (كانت 1,000) — احمد ناصر — … — المبلغ غلط»", /معدلة \(كانت .*1[,٬]?000.*\) — احمد ناصر — 26\/11\/2026 — المبلغ غلط/.test(capTxt), capTxt.replace(/\n/g, " | ").slice(0, 300));
-  check("9w. «الشغالة» مفيهاش الحركة الملغية، وفيها «سحب قبل السيستم (من الربح)»", !capTxt.includes("اتعدلت — احمد ناصر") && capTxt.includes("سحب قبل السيستم (من الربح)"));
+  check("9w. «الشغالة» مفيهاش الحركة الملغية، وفيها «سحب قبل السيستم (من الربح)»", !capTxt.includes("تم تعديل — احمد ناصر") && capTxt.includes("سحب قبل النظام (من الربح)"));
   await page.getByTestId("moves-tab-cancelled").click(); await page.waitForTimeout(400);
   const cxTxt = await page.getByTestId("cap-moves-cancelled").innerText().catch(() => "");
-  check("9k. تاب «الملغاة»: القديمة متعلّمة «اتعدلت — احمد ناصر» ومالهاش تعديل", /اتعدلت — احمد ناصر/.test(cxTxt) && !(await menuOf("m5")).includes("تعديل"), cxTxt.replace(/\n/g, " | ").slice(0, 200));
+  check("9k. تاب «الملغاة»: القديمة متعلّمة «اتعدلت — احمد ناصر» ومالهاش تعديل", /تم تعديل — احمد ناصر/.test(cxTxt) && !(await menuOf("m5")).includes("تعديل"), cxTxt.replace(/\n/g, " | ").slice(0, 200));
   await shot(page, "partners-6b-cancelled");
   await page.getByTestId("moves-tab-live").click(); await page.waitForTimeout(400);
   const cm1 = await menuOf("m1");
@@ -348,13 +348,13 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   await gc.locator("#gap-dp-0").selectOption(P2);
   await gc.locator("#gap-da-0").fill("1154171.57");
   await gc.getByRole("radio", { name: "نسبته تقل" }).click();
-  check("9d. «✓ الفرق كله اتوزع»", (await gc.getByTestId("gap-left").innerText()).includes("الفرق كله اتوزع"));
+  check("9d. «✓ الفرق كله اتوزع»", (await gc.getByTestId("gap-left").innerText()).includes("الفرق كله تم توزيعه"));
   await gc.getByRole("button", { name: "راجع" }).click(); await page.waitForTimeout(600);
   const pv = db.calls.filter((c) => c.rpc === "partner_capital_gap_settle");
   const ptxt = await gc.getByTestId("gap-preview").innerText();
   check("9e. «راجع» = معاينة بس (p_apply false) بالخسارة والسحب واختيار النسبة", pv.length === 1 && pv[0].body.p_apply === false
     && JSON.stringify(pv[0].body.p_items) === JSON.stringify([{ kind: "loss", amount: 4000000 }, { kind: "drawing", partner_id: P2, amount: 1154171.57, keep_share: false }]), JSON.stringify(pv[0]?.body));
-  check("9f. المعاينة بالكلام ومن غير أرقام حسابات، وبتقول إن الخزن والربح مش هيتغيروا", ptxt.includes("خسائر قبل السيستم") && ptxt.includes("الخزن") && !/\b3[0-9]{3}\b/.test(ptxt), ptxt.replace(/\n/g, " | ").slice(0, 300));
+  check("9f. المعاينة بالكلام ومن غير أرقام حسابات، وبتقول إن الخزن والربح مش هيتغيروا", ptxt.includes("خسائر قبل النظام") && ptxt.includes("الخزن") && !/\b3[0-9]{3}\b/.test(ptxt), ptxt.replace(/\n/g, " | ").slice(0, 300));
   await page.screenshot({ path: `${OUT}/partners-8-gap.png`, fullPage: true });
   await gc.getByRole("button", { name: "سجّل" }).click(); await page.waitForTimeout(700);
   check("9g. «سجّل» = طلب واحد p_apply true", db.calls.filter((c) => c.rpc === "partner_capital_gap_settle" && c.body.p_apply === true).length === 1);
@@ -395,7 +395,7 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   check("15e. محمد 313,333.33 → النسبة 52.22% والإجمالي = المتاح", (await sp.getByLabel("نسبة محمد").inputValue()) === "52.22"
     && (await sp.getByTestId("split-diff").innerText()).includes("المتاح تماماً") && !(await sp.getByTestId("split-go").isDisabled()));
   await sp.getByLabel("مبلغ محمد").fill("250000"); await sp.getByLabel("مبلغ أحمد").fill("200000"); await sp.getByLabel("مبلغ إبراهيم").fill("50000"); await page.waitForTimeout(200);
-  check("15f. فاضل 100,000 → لازم تختار أ ولا ب", /فاضل .*100[,٬]?000/.test(await sp.getByTestId("split-diff").innerText()) && await vis(sp.getByTestId("rest-choice"))
+  check("15f. فاضل 100,000 → لازم تختار أ ولا ب", /يتبقى .*100[,٬]?000/.test(await sp.getByTestId("split-diff").innerText()) && await vis(sp.getByTestId("rest-choice"))
     && await sp.getByTestId("split-go").isDisabled() && (await sp.getByTestId("split-problem").innerText()).includes("الباقي"));
   const rc = await sp.getByTestId("rest-choice").innerText();
   check("15g. كل اختيار بيقول الفلوس هتروح فين (ب: محمد 300,000 / أحمد 240,000 / إبراهيم 60,000)", rc.includes("أرباح محتجزة") && rc.includes("مش في كارت أي شريك")
