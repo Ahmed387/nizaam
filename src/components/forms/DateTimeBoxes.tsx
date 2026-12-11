@@ -22,9 +22,9 @@ export function DateTimeBoxes({ date, onDate, time = "", onTime, dateDisabled, t
   return (
     <div className={className} data-testid={testId}>
       <div className="flex gap-2">
-        <Input type="date" value={date} min={min} max={max ?? today} disabled={dateDisabled}
+        <Input type="date" dir="ltr" value={date} min={min} max={max ?? today} disabled={dateDisabled}
           onChange={(e) => e.target.value && onDate(e.target.value)} className={`h-11 flex-1 min-w-0 ${dateClassName}`} aria-label="التاريخ" id={dateId} data-testid={`${testId}-day`} />
-        <Input type="time" value={time || (date && date !== today ? "" : clock)} disabled={!canTime} onChange={(e) => onTime?.(e.target.value)}
+        <Input type="time" dir="ltr" value={time || (date && date !== today ? "" : clock)} disabled={!canTime} onChange={(e) => onTime?.(e.target.value)}
           className="h-11 w-32" aria-label="الساعة" data-testid={`${testId}-time`}
           title={!canTime ? "تُسجَّل بساعة الحفظ" : time ? "الساعة التي كتبتها" : date && date !== today ? "فارغة = آخر اليوم" : "الساعة الآن — تتغير مع الوقت حتى تكتب غيرها"} />
       </div>
