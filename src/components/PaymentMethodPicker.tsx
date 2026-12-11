@@ -21,6 +21,7 @@ import { feeOf, type FeeMode } from "@/lib/paymentFee";
 import { FeeField } from "@/components/payments/FeeField";
 import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
 import { VesselAccountSelect } from "@/components/payments/VesselAccountSelect";
+import { DrawerChoice } from "@/components/shifts/DrawerChoice";
 
 export interface PaymentMethodValue {
   method: PaymentMethod;
@@ -58,6 +59,8 @@ interface Props {
   /** 0244: which side is the company's account — "in" (money received → «المستلم») / "out" (paid → «المرسل»);
    *  "both" = both sides are company accounts (money between two branches, 0245); "none" = both free text. */
   direction?: "in" | "out" | "none" | "both";
+  /** 0368: the branch of the cash movement (default: the route's branch) — asks «من الدرج؟» while another person's shift is open */
+  branchId?: string;
 }
 
 export function PaymentMethodPicker({
@@ -73,6 +76,7 @@ export function PaymentMethodPicker({
   disabled = false,
   direction = "in",
   otherSide,
+  branchId,
 }: Props) {
   const [fees, setFees] = useState<TransferFee[]>([]);
   // 0139: every enabled vessel of the company (built-ins + PayMob, «خصومات / عروض الشركات», …), not only the four built-ins
@@ -126,6 +130,8 @@ export function PaymentMethodPicker({
 
         </Select>
       </div>
+
+      <DrawerChoice branchId={branchId} direction={direction} method={value.method} />
 
       {requiresRef && (
         <>

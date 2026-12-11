@@ -528,7 +528,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                 )}
               </div>
             )}
-            <PaymentMethodPicker amount={Number(form.amount) || 0} value={pm} onChange={setPm} showTransferFrom direction={type === "receipt" ? "in" : "out"} />
+            <PaymentMethodPicker amount={Number(form.amount) || 0} value={pm} onChange={setPm} showTransferFrom direction={type === "receipt" ? "in" : "out"} branchId={branchId} />
 
           </section>
 

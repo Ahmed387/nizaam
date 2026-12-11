@@ -17,6 +17,7 @@ import { AmountField, ShellField, EffectBox, EffectLine, ShellChips } from "@/co
 import { rememberOpen } from "@/lib/shiftGate";
 import { REASONS, openingDiff, hasDiff, diffWord, type OpeningReason } from "@/lib/shiftOpeningDiff";
 import { fetchBranchOpenShift, fetchClosingDiff, isShiftTakenError, openFormProblem, takeoverShift, type OpenShiftInfo } from "@/lib/shiftClosingDiff";
+import { ShiftPendingCard } from "@/components/shifts/ShiftPendingCard";
 import { blindResultText, blindStep, fetchShiftCountView, shiftCountCheck } from "@/lib/shiftBlind";
 
 /**
@@ -41,7 +42,8 @@ export default function ShiftOpen() {
   const [offReason, setOffReason] = useState<string | null>(null);
   const [expectedCash, setExpectedCash] = useState(0);
   const [shiftSchedule, setShiftSchedule] = useState<ShiftSchedule | null>(null);
-  const [counted, setCounted] = useState("0");
+  // 0368 (owner 2026-12-11): the count is ALWAYS typed — never prefilled, never negative
+  const [counted, setCounted] = useState("");
   const [notes, setNotes] = useState("");
   const [reason, setReason] = useState<OpeningReason | null>(null);
   const [reasonNote, setReasonNote] = useState("");
@@ -53,7 +55,7 @@ export default function ShiftOpen() {
 
   const loadOther = async () => {
     const o = await fetchBranchOpenShift(branchId).catch(() => null);
-    if (o && !o.mine) { setOther(o); setCounted(o.expected == null ? "" : String(o.expected)); setPrevMismatch(null); return true; }
+    if (o && !o.mine) { setOther(o); setCounted(""); setPrevMismatch(null); return true; }
     return false;
   };
 
@@ -75,9 +77,7 @@ export default function ShiftOpen() {
         setOffReason(offDayReason(scheds[branchId], closures));
         setExpectedCash(Number(exp ?? 0));
         setShiftSchedule(cur);
-        if (view.blind) setCounted("");
-        else if (o && !o.mine) setCounted(String(o.expected ?? 0));
-        else setCounted(String(exp ?? 0));
+        setCounted("");
         if (o && !o.mine) setOther(o);
       } catch (e: any) {
         toast.error(e.message ?? "خطأ في قراءة الوردية");
@@ -89,7 +89,7 @@ export default function ShiftOpen() {
 
   const base = other ? Number(other.expected ?? 0) : expectedCash;
   // blind: the screen does not know the difference; after a mismatch the reason is asked
-  const diff = blind ? (prevMismatch !== null ? 1 : 0) : openingDiff(Number(counted), base);
+  const diff = blind ? (prevMismatch !== null ? 1 : 0) : counted.trim() === "" ? 0 : openingDiff(Number(counted), base);
   const problem = openFormProblem({ counted, diff, reason: other ? "takeover" : reason });
 
   /** blind: ask the server; false = stop here (count again) */
@@ -192,7 +192,7 @@ export default function ShiftOpen() {
     <EffectBox testId="shift-effect" note={other
       ? "ورديته تُقفل على ما عددته، وأي فرق يُسجَّل على ورديته وينتظر قرار المالك. ورديتك تبدأ بلا فرق."
       : hasDiff(diff) ? "تُفتح الوردية والبيع مستمر. يصل إشعار للمالك، والفرق ينتظر قراره." : "العهدة مطابقة — تُفتح الوردية ويُسجَّل حضورك."}>
-      <EffectLine label="المتوقع في الدرج" before={formatEGP(base)} />
+      <EffectLine label="المتوقع في الدرج" before={formatEGP(base)} warn={base < 0} />
       <EffectLine label="عددت" before={formatEGP(Number(counted) || 0)} />
       <EffectLine label="الفرق" before={hasDiff(diff) ? `${diffWord(diff)} ${formatEGP(Math.abs(diff))}` : "لا يوجد"} warn={hasDiff(diff)} />
     </EffectBox>
@@ -212,9 +212,15 @@ export default function ShiftOpen() {
         </Band>
         <div className="px-6 py-5 space-y-5">
           {offDay}
+          <ShiftPendingCard branchId={branchId} />
           <AmountField id="shift-counted" label="المبلغ الموجود في الدرج فعلياً" value={counted} onChange={setCounted} testId="shift-counted" autoFocus required
-            hint={blind ? "اكتب ما عددته. من يُقر بالمبلغ مسؤول عنه." : "كُتب فيه المبلغ المتوقع — عدّ الدرج وعدّله إذا اختلف. من يُقر بالمبلغ مسؤول عنه."} />
+            hint="عدّ الدرج واكتب ما فيه فعلًا — لا يُقبل رقم سالب. من يُقر بالمبلغ مسؤول عنه." />
           {diffLine}
+          {!blind && base < 0 && (
+            <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" data-testid="shift-negative-expected">
+              المتوقع في الدرج بالسالب ({formatEGP(base)}) — أي أنه سُجِّل صرف من الدرج أكثر مما كان فيه. اكتب ما في الدرج فعلًا، والفرق يصل للمالك ليراجعه.
+            </div>
+          )}
           {!other && (blind ? prevMismatch !== null : hasDiff(diff)) && (
             <ShellField label={blind ? "إذا تأكدت من المبلغ — ما سبب الاختلاف؟" : `يوجد ${diffWord(diff)} ${formatEGP(Math.abs(diff))} — ما السبب؟`} required>
               <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 space-y-2" role="radiogroup" aria-label="سبب الفرق">

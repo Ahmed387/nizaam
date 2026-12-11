@@ -18,11 +18,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { fetchShiftExpectedCash } from "@/lib/shiftClosingDiff";
 import { blindResultText, blindStep, fetchShiftCountView, shiftCountCheck } from "@/lib/shiftBlind";
 import { ShiftDaySummaryCard } from "@/components/shifts/ShiftDaySummaryCard";
-import { getOpenShift, closeShift, shiftCashSales, shiftPaymentBreakdown, fetchShiftHandovers, fetchHandoverManagers, recordMidShiftHandover, CashierShift, ShiftPaymentLine, ShiftHandover, HandoverManager } from "@/lib/shifts";
-import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
+import { getOpenShift, closeShift, shiftCashSales, fetchShiftHandovers, fetchHandoverManagers, recordMidShiftHandover, CashierShift, ShiftHandover, HandoverManager } from "@/lib/shifts";
+import { ShiftCashLedger } from "@/components/shifts/ShiftCashLedger";
+import { ShiftPendingCard } from "@/components/shifts/ShiftPendingCard";
+import { countProblem } from "@/lib/shiftDrawer";
 import { formatEGP } from "@/lib/format";
-
-const PREPAID_METHODS = ["credit_balance", "credit_applied"];
 
 export default function ShiftClose() {
   const { id: branchId = "" } = useParams();
@@ -34,7 +34,7 @@ export default function ShiftClose() {
   // «قفل الوردية وخروج» (0352, owner 2026-12-09): ?logout=1 → the day summary first, then the count, then close + sign out
   const logout = sp.get("logout") === "1" && !otherShiftId;
   const [step, setStep] = useState<"summary" | "count">(logout ? "summary" : "count");
-  const { isAdmin, user, signOut } = useAuth();
+  const { isAdmin, isOwner, user, signOut } = useAuth();
   const [cashierName, setCashierName] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
@@ -42,9 +42,9 @@ export default function ShiftClose() {
   const [shift, setShift] = useState<CashierShift | null>(null);
   const [serverExpected, setServerExpected] = useState<number | null>(null);
   const [cashSales, setCashSales] = useState<number>(0);
-  const [breakdown, setBreakdown] = useState<ShiftPaymentLine[]>([]);
   const [handovers, setHandovers] = useState<ShiftHandover[]>([]);
-  const [closingCash, setClosingCash] = useState<number>(0);
+  // 0368 (owner 2026-12-11): the count is ALWAYS typed — never prefilled with what the system expects
+  const [closingCash, setClosingCash] = useState<string>("");
   // 0345 «إخفاء المتوقع عن الكاشير»: blind = the box starts empty, no expected / difference on screen
   const [blind, setBlind] = useState(false);
   const [typed, setTyped] = useState("");
@@ -63,7 +63,7 @@ export default function ShiftClose() {
   const [hoBusy, setHoBusy] = useState(false);
 
   const openHandover = async () => {
-    setHoAmount(Number(closingCash) || 0);
+    setHoAmount(0);
     setHoNotes("");
     setHoOpen(true);
     try {
@@ -116,21 +116,18 @@ export default function ShiftClose() {
           return;
         }
         setShift(s);
-        const [sales, lines, hos, exp, view] = await Promise.all([
+        const [sales, hos, exp, view] = await Promise.all([
           shiftCashSales(s.id),
-          shiftPaymentBreakdown(s.id),
           fetchShiftHandovers(s.id).catch(() => []),
           fetchShiftExpectedCash(s.id).catch(() => null),
           otherShiftId ? Promise.resolve({ blind: false }) : fetchShiftCountView(branchId).catch(() => ({ blind: false })),
         ]);
         setBlind(view.blind);
         setCashSales(sales);
-        setBreakdown(lines);
         setHandovers(hos);
         // 0343: the same «المتوقع» the server uses for the variance (opening + every cash movement of the shift)
         const e = exp ?? Number(s.opening_cash) + sales;
         setServerExpected(e);
-        setClosingCash(e);
       } catch (e: any) {
         toast.error(e.message ?? "خطأ");
       } finally {
@@ -140,12 +137,14 @@ export default function ShiftClose() {
   }, [branchId, nav, otherShiftId, isAdmin]);
 
   const expected = shift ? (serverExpected ?? Number(shift.opening_cash) + cashSales) : 0;
+  const typedCount = blind ? typed : closingCash;
+  const countErr = countProblem(typedCount);
   const variance = Number(closingCash) - expected;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!shift) return;
-    if (blind && !typed.trim()) return toast.error("اكتب المبلغ الذي عددته في الدرج");
+    if (countErr) return toast.error(countErr);
     setBusy(true);
     try {
       if (blind) {
@@ -153,7 +152,7 @@ export default function ShiftClose() {
         const d = blindStep(n, await shiftCountCheck("close", branchId, shift.id, n), prevMismatch);
         if (d.go === false) { setPrevMismatch(d.first); toast.warning(d.message, { duration: 6000 }); return; }
       }
-      const amount = blind ? Number(typed) : Number(closingCash) || 0;
+      const amount = Number(typedCount);
       const closed = await closeShift(shift.id, amount, notes || undefined, autoCheckout);
       markClean();
       if (!otherShiftId && user) rememberOpen(user.id, branchId, false);   // «الوردية قبل أي حاجة»: the next page asks again
@@ -191,8 +190,8 @@ export default function ShiftClose() {
           </div>
         </Card>
       ) : (
-      <Card className="p-6 max-w-2xl mx-auto space-y-5">
-        {!logout && <details className="rounded-lg border p-3 text-sm"><summary className="cursor-pointer font-semibold">ملخص الوردية</summary><div className="mt-3"><ShiftDaySummaryCard shiftId={shift.id} blind={blind} /></div></details>}
+      <Card className="p-6 max-w-5xl mx-auto space-y-5">
+        {!logout && <div className="rounded-lg border p-3 text-sm"><ShiftDaySummaryCard shiftId={shift.id} blind={blind} /></div>}
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div><div className="text-muted-foreground">فُتحت في</div><div className="font-semibold">{new Date(shift.opened_at).toLocaleString("ar-EG")}</div></div>
           <div><div className="text-muted-foreground">الرصيد الافتتاحي</div><div className="font-semibold">{formatEGP(shift.opening_cash)}</div></div>
@@ -200,40 +199,8 @@ export default function ShiftClose() {
           {!blind && <div><div className="text-muted-foreground">المتوقع في الصندوق</div><div className="font-bold text-primary text-lg">{formatEGP(expected)}</div></div>}
         </div>
 
-        <div className="rounded-lg border border-border p-3">
-          <div className="font-bold text-sm mb-2">تحصيل الوردية حسب وسيلة الدفع</div>
-          {breakdown.length === 0 ? (
-            <div className="text-xs text-muted-foreground">لا توجد تحصيلات في هذه الوردية حتى الآن</div>
-          ) : (
-            <div className="space-y-1.5">
-              {breakdown.filter((b) => !PREPAID_METHODS.includes(b.payment_method)).map((b) => (
-                <div key={b.payment_method} className="flex items-center justify-between text-sm">
-                  <span>
-                    {(PAYMENT_METHOD_LABELS as Record<string, string>)[b.payment_method] ?? b.payment_method}
-                    <span className="text-muted-foreground text-xs"> ({b.payments_count} عملية)</span>
-                  </span>
-                  <span className="font-semibold">{formatEGP(b.total)}</span>
-                </div>
-              ))}
-              <div className="flex items-center justify-between text-sm border-t pt-1.5 font-bold">
-                <span>إجمالي المقبوض الفعلي</span>
-                <span>{formatEGP(breakdown.filter((b) => !PREPAID_METHODS.includes(b.payment_method)).reduce((s, b) => s + b.total, 0))}</span>
-              </div>
-              {(() => {
-                const onAccount = breakdown.filter((b) => PREPAID_METHODS.includes(b.payment_method)).reduce((s, b) => s + b.total, 0);
-                return onAccount > 0 ? (
-                  <div className="flex items-center justify-between text-sm rounded bg-muted/60 px-2 py-1" title="مبالغ خُصمت من الرصيد المسبق للعميل المودع لدى الإدارة، ولا تمثل نقدية داخل عهدة أمين الصندوق ولا تدخل في الإقفال">
-                    <span>للعلم: من تحت حساب العميل <span className="text-[11px] text-muted-foreground">(ليست نقدية في الصندوق)</span></span>
-                    <span className="font-semibold">{formatEGP(onAccount)}</span>
-                  </div>
-                ) : null;
-              })()}
-              <div className="text-[11px] text-muted-foreground pt-1">
-يُحتسب النقد فقط في الصندوق — وتذهب بقية الوسائل إلى محفظتها الخاصة.
-              </div>
-            </div>
-          )}
-        </div>
+        <ShiftCashLedger shiftId={shift.id} canToggle={isOwner || isAdmin} onExpected={(n) => setServerExpected(n)} />
+        <ShiftPendingCard branchId={branchId} shiftId={shift.id} show="pending" />
 
         {handovers.length > 0 && (
           <div className="rounded-lg border border-warning/40 bg-warning/10 p-3">
@@ -273,9 +240,9 @@ export default function ShiftClose() {
           <div>
             <Label>الرصيد الفعلي في الصندوق (جنيه)</Label>
             <Input
-              type="number" min={0} step="0.01" required data-testid="close-counted"
+              type="number" min={0} step="0.01" required data-testid="close-counted" placeholder="عدّ الدرج واكتب المبلغ"
               value={blind ? typed : closingCash}
-              onChange={(e) => (blind ? setTyped(e.target.value) : setClosingCash(Number(e.target.value)))}
+              onChange={(e) => (blind ? setTyped(e.target.value) : setClosingCash(e.target.value))}
               className="mt-1.5 text-lg"
               autoFocus
             />
@@ -286,8 +253,10 @@ export default function ShiftClose() {
               عدّ الدرج واكتب المبلغ الموجود فعلاً. إذا اختلف عن المسجّل سيُطلب منك العدّ مرة أخرى.
               {prevMismatch !== null && <div className="mt-1 font-bold text-destructive">المبلغ غير مطابق — عدّ الدرج مرة أخرى. إذا تأكدت اكتب نفس الرقم واضغط الزر.</div>}
             </div>
+          ) : countErr ? (
+            <div className="text-xs text-muted-foreground" data-testid="close-count-hint">{countErr}</div>
           ) : (<>
-          <div className={`p-3 rounded-lg border font-semibold flex items-center gap-2 ${
+          <div data-testid="close-variance" className={`p-3 rounded-lg border font-semibold flex items-center gap-2 ${
             Math.abs(variance) < 0.01 ? "bg-success/10 border-success text-success"
               : variance > 0 ? "bg-warning/10 border-warning text-warning-foreground"
               : "bg-destructive/10 border-destructive text-destructive"
@@ -318,7 +287,7 @@ export default function ShiftClose() {
             </span>
           </label>
 
-          <Button type="submit" disabled={busy} className="w-full h-11">
+          <Button type="submit" disabled={busy || !!countErr} className="w-full h-11" data-testid="close-submit">
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : (<><DoorClosed className="w-4 h-4 me-2" />{logout ? "قفل الوردية وتسجيل الخروج" : "إغلاق الوردية"}</>)}
           </Button>
           {logout && <p className="text-center text-xs text-muted-foreground">بعد القفل يتم تسجيل خروجك من النظام.</p>}
