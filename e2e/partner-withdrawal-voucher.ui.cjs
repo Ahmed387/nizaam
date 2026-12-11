@@ -74,6 +74,7 @@ async function open(browser, db, me) {
         return json(body.p_rows.length);
       }
       if (db.rpc && name in db.rpc) { const v = db.rpc[name]; return json(typeof v === "function" ? v(body) : v); }
+      if (name === "get_branch_wallet_balances") return json([{ cash_balance: 100000, vodafone_balance: 0, instapay_balance: 0, bank_balance: 0, other_balance: 0, total_balance: 100000 }]);
       if (name === "get_open_shift") return json({ id: "shift-e2e", status: "open", opening_status: "accepted", opening_diff_state: "none", opened_at: new Date().toISOString(), opening_cash: 0 });
       if (name === "branch_limit_status") return json({ limit: 3, used: 2, at_limit: false, pending: null });
       return json(null);

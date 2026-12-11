@@ -187,7 +187,7 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   check("2. كارت كل شريك بالأرقام الخمسة", await vis(page.getByText("شريك تجربة")) && await vis(page.getByText("مسحوب من رأس المال").first()));
   const sharesTxt = await page.getByTestId("partner-share").allInnerTexts();
   check("3. نصيب كل واحد من الربح على كارته (800 ألف + 800 ألف → 50% / 50%)", sharesTxt.length === 2 && sharesTxt.every((t) => t.trim() === "50%"), sharesTxt.join(","));
-  check("3b. مرتبه على الكارت: «مالوش مرتب»", (await page.getByTestId("partner-pay").first().innerText()).includes("مالوش مرتب"));
+  check("3b. مرتبه على الكارت: «مالوش مرتب»", (await page.getByTestId("partner-pay").first().innerText()).includes("ليس له مرتب"));
   check("3c. زراير الويزارد و«حصص التشغيل» القديمة اتشالت", !(await vis(page.getByRole("button", { name: /ظبّط رأس مال|حصص التشغيل/ }))));
   await shot(page, "partners-1-list");
 
@@ -216,7 +216,7 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   check("6b. دخلت 15/10 → القاعدة نوفمبر 2026 والشهر اتحط لوحده", (await page.getByTestId("pm-rule").innerText()) === "نوفمبر 2026"
     && (await page.getByTestId("pm-month").innerText()).includes("نوفمبر 2026"));
   await page.getByTestId("pm-month").click(); await page.getByRole("option", { name: "أكتوبر 2026" }).click(); await page.waitForTimeout(300);
-  check("6c. شهر قبل القاعدة = تنبيه أصفر بس", await vis(page.getByTestId("pm-warning")) && (await page.getByTestId("pm-warning").innerText()).includes("قبل ما الفلوس تدخل"));
+  check("6c. شهر قبل القاعدة = تنبيه أصفر بس", await vis(page.getByTestId("pm-warning")) && (await page.getByTestId("pm-warning").innerText()).includes("قبل أن الأموال تدخل"));
   await page.getByTestId("pm-branch").click(); await page.getByRole("option", { name: "معرض عبدالمنعم" }).click(); await page.waitForTimeout(200);
   const peff = await page.getByTestId("pm-effect").innerText();
   check("6d. اللي هيحصل: رأس ماله يزيد من أكتوبر 2026", money(810000).test(peff) && peff.includes("أكتوبر 2026"), peff.replace(/\n/g, " | "));
@@ -236,7 +236,7 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
     await vis(page.getByTestId(`cap-act-existing-${P1}`)) && await vis(page.getByTestId(`cap-act-presys-${P1}`)) && await vis(page.getByTestId(`cap-act-in-${P1}`))
     && await vis(page.getByTestId(`cap-act-out-${P1}`)) && (await page.getByTestId(`cap-act-page-${P1}`).getAttribute("href")) === `/admin/financial-position/partner/${P1}`);
   await page.getByTestId(`cap-act-presys-${P1}`).hover(); await page.waitForTimeout(700);
-  check("7b. الوقوف على الأيقونة بيقول بتعمل إيه", await vis(page.getByRole("tooltip").filter({ hasText: "من غير خزنة ولا قيد" })));
+  check("7b. الوقوف على الأيقونة بيقول بتعمل إيه", await vis(page.getByRole("tooltip").filter({ hasText: "دون خزينة ولا قيد" })));
   await shot(page, "partners-4-capital-cards");
   await page.getByTestId(`cap-act-existing-${P1}`).click(); await page.waitForTimeout(500);
   await page.locator("#om-amount").fill("1600000"); await page.waitForTimeout(300);
