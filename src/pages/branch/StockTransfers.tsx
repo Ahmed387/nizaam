@@ -1,4 +1,5 @@
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
+import { useReview, useReviewBase } from "@/components/review/ReviewBeforeSave";
 import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { useCountDocLink } from "@/lib/countDocLink";
 import { EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
@@ -159,6 +160,8 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
   useEffect(() => { load(); }, [branchId]);
   useRealtimeRefresh(["stock_transfers"], load);
 
+  const review = useReview(branchId);
+  const reviewBase = useReviewBase(branchId);
   const resetForm = () => {
     setToBranch(""); setReason(""); setRecipientName(""); setTransferNotes(""); setItems([{ product_id: "", quantity: "" }]); setTransferDate(cairoToday());
     setFulfillReq(null);
@@ -182,6 +185,20 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
     }
 
     if (transferDate && transferDate > cairoToday()) return toast.error("لا يمكن تسجيل تحويل بتاريخ في المستقبل");
+    // owner 2026-12-11: «راجع قبل التنفيذ»
+    const toName = branches.find((b: any) => b.id === toBranch)?.name ?? "";
+    const okReview = await review({
+      title: `تحويل بضاعة إلى ${toName}`,
+      rows: [...reviewBase(transferDate, ""),
+        { label: "إلى فرع", value: toName },
+        ...cleaned.map((it) => { const p = products.find((x) => x.id === it.product_id); return { label: `${p?.name ?? "—"}${p?.sku ? ` (${p.sku})` : ""}`, value: `${it.quantity} — عندك ${p?.quantity ?? "—"} ← ${(p?.quantity ?? 0) - it.quantity}` }; }),
+        { label: "السبب", value: reason.trim() },
+        { label: "المستلم", value: recipientName.trim() },
+        { label: "ملاحظات", value: transferNotes.trim() }],
+      amount: `${cleaned.length} صنف — ${cleaned.reduce((t, i) => t + i.quantity, 0)} قطعة`, amountLabel: "الإجمالي",
+      note: "تخرج من مخزنك الآن، ولا تدخل مخزن الفرع الآخر إلا عندما يؤكد الاستلام.",
+    });
+    if (!okReview) return;
 
     // التاريخ يُمرَّر مع التحويل نفسه: الرصيد التاريخي بيتحقق منه داخل نفس المعاملة
     // ولو الرصيد في اليوم المختار مش كافي التحويل بيترفض تمامًا (بدون تجاوز).
@@ -799,6 +816,8 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
             primaryLabel={rejecting ? "تأكيد الرفض" : "تأكيد الاستلام"} primaryTestId={rejecting ? "stock-reject-confirm" : "stock-receive-confirm"}
             problem={rejecting && !rejReason.trim() ? "اكتب سبب الرفض" : null}
             onPrimary={() => (rejecting ? (rejReason.trim() ? submitReject() : toast.error("اكتب سبب الرفض")) : submitReceive())}
+            review={{ rows: [...rows.map((r: any) => { const got = rejecting ? 0 : Number(recvQty[r.id] ?? r.quantity); return { label: r.products?.name ?? "—", value: `أُرسل ${r.quantity} — ${rejecting ? "يعود كله للمرسل" : `وصل ${got}${Number(r.quantity) - got > 0 ? ` ويعود ${Number(r.quantity) - got} للمرسل` : ""}`}` }; }),
+              rejecting && { label: "سبب الرفض", value: rejReason.trim() }] }}
             footerExtra={rejecting
               ? <Button variant="outline" disabled={busy} onClick={() => { setRejOpen(false); openReceive(rows, from); }} data-testid="stock-receive-back">رجوع للاستلام</Button>
               : <Button variant="outline" disabled={busy} className="text-destructive border-destructive/40" onClick={() => { setRecvOpen(false); openReject(rows, from, groupOf(rows)); }} data-testid="stock-reject"><X className="w-4 h-4 ml-1" /> رفض</Button>}>

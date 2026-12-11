@@ -83,7 +83,10 @@ export function BranchRequestDialog({ open, onOpenChange, kind, toBranchId, onDo
         ...(isGoods && lines.length ? [{ label: "الأصناف", value: lines.length }] : []),
       ]}
       primaryLabel="إرسال الطلب" onPrimary={submit} primaryTestId="br-submit" backLabel="إلغاء"
-      problem={problem} showProblem={!!from || amount !== "" || lines.length > 0}>
+      problem={problem} showProblem={!!from || amount !== "" || lines.length > 0}
+      review={{ rows: [{ label: "من فرع", value: branches.find((b) => b.id === from)?.name ?? "" },
+        ...(kind === "goods" ? lines.map((l) => ({ label: `${l.name}${l.sku ? ` (${l.sku})` : ""}`, value: `${l.quantity} قطعة — عندهم ${l.have}` })) : []),
+        { label: "السبب", value: reason.trim() }], amount: kind === "money" ? Number(amount) || 0 : undefined }}>
       <ShellField label="تطلب من فرع" htmlFor="br-from" required hint="الفرع الذي سيرسل لك">
         <select id="br-from" value={from} onChange={(e) => { setFrom(e.target.value); setLines([]); }} data-testid="br-from"
           className="h-11 w-full rounded-md border border-border bg-background px-3 text-sm">

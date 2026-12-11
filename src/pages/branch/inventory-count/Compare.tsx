@@ -193,7 +193,40 @@ export default function CountCompare() {
           title={act.kind === "transfer" ? `نقل ${act.qty} — ${act.row.name}` : `تسوية ${act.kind === "shortage" ? "عجز" : "زيادة"} ${act.qty} — ${act.row.name}`}
           subtitle={`كود ${act.row.code}`}
           primaryLabel={isOwner ? (act.kind === "transfer" ? "نفّذ النقل" : "تأكيد التسوية") : "أرسل لصاحب الشركة للموافقة"}
-          onPrimary={run} busy={busy} problem={reason.trim() ? null : "اكتب السبب"} showProblem={false} backLabel="رجوع">
+          onPrimary={run} busy={busy} problem={reason.trim() ? null : "اكتب السبب"} showProblem={false} backLabel="رجوع"
+          reviewBranchId={act.kind === "transfer" ? act.from : act.branch}
+          review={() => {
+            const sys = (b: string) => { const c = act.row.cells[b]; return c && c !== "not_counted" ? c.system : null; };
+            const cnt = (b: string) => { const c = act.row.cells[b]; return c && c !== "not_counted" ? c.actual : null; };
+            return act.kind === "transfer" ? {
+              title: `نقل ${act.qty} ${act.row.unit} — ${act.row.name}`,
+              rows: [
+                { label: "الصنف", value: `${act.row.name} (كود ${act.row.code})` },
+                { label: "من", value: nameOf(act.from) }, { label: "إلى", value: nameOf(act.to) },
+                { label: "الكمية", value: `${act.qty} ${act.row.unit}` },
+                { label: "التاريخ", value: "بتاريخ الجرد" },
+                { label: "السبب", value: reason.trim() },
+              ],
+              effects: [
+                { label: `${nameOf(act.from)} في النظام`, before: sys(act.from) ?? "—", after: sys(act.from) === null ? undefined : `${(sys(act.from) as number) - act.qty} (الفعلي ${cnt(act.from)})` },
+                { label: `${nameOf(act.to)} في النظام`, before: sys(act.to) ?? "—", after: sys(act.to) === null ? undefined : `${(sys(act.to) as number) + act.qty} (الفعلي ${cnt(act.to)})` },
+              ],
+              note: isOwner ? undefined : "يُرسل لصاحب الشركة للموافقة — لا يتحرك شيء قبل موافقته.",
+              confirmLabel: isOwner ? "تأكيد وتنفيذ" : "تأكيد وإرسال",
+            } : {
+              title: `تسوية ${act.kind === "shortage" ? "عجز" : "زيادة"} ${act.qty} ${act.row.unit} — ${act.row.name}`,
+              rows: [
+                { label: "الصنف", value: `${act.row.name} (كود ${act.row.code})` },
+                { label: "الفرع", value: nameOf(act.branch) },
+                { label: "النوع", value: act.kind === "shortage" ? "عجز (خسارة في «فروقات الجرد»)" : "زيادة (مكسب في «فروقات الجرد»)" },
+                { label: "الكمية", value: `${act.qty} ${act.row.unit}` },
+                { label: "السبب", value: reason.trim() },
+              ],
+              effects: [{ label: `${nameOf(act.branch)} في النظام`, before: sys(act.branch) ?? "—", after: cnt(act.branch) ?? undefined, warn: act.kind === "shortage" }],
+              note: isOwner ? "يُعتمد جرد الفرع لهذا الصنف مع التسوية." : "يُرسل لصاحب الشركة للموافقة — لا يتحرك شيء قبل موافقته.",
+              confirmLabel: isOwner ? "تأكيد وتنفيذ" : "تأكيد وإرسال",
+            };
+          }}>
           <div className="space-y-4">
             <section className="rounded-xl border p-4 space-y-2 text-sm">
               <div className="font-semibold text-xs text-muted-foreground">ما وجده الجرد</div>

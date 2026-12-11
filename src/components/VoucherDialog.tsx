@@ -20,7 +20,7 @@ import { fetchVoucherCategories, isManualVoucherCategory, VoucherCategory, Vouch
 import { supabase } from "@/integrations/supabase/client";
 import { submitDocumentEdit, submitMessage } from "@/lib/documentEdit";
 import { CurrentBalance, useAccountNet } from "@/components/contact/CurrentBalance";
-import { netAfter } from "@/lib/netBalance";
+import { netAfter, netText } from "@/lib/netBalance";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatEGP } from "@/lib/format";
 import { toast } from "sonner";
@@ -30,6 +30,8 @@ import { cn } from "@/lib/utils";
 import { ContactLookup } from "@/components/ContactLookup";
 import { useFollowClock } from "@/lib/liveMoment";
 import { cairoTodayDay } from "@/lib/cairoDate";
+import { useReview } from "@/components/review/ReviewBeforeSave";
+import { momentText } from "@/lib/review";
 
 const ATT_BUCKET = "record-attachments";
 const ATT_MAX_SIZE = 5 * 1024 * 1024;
@@ -289,6 +291,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
   // owner PDF 2.1: the account's current balance and «الرصيد بعد السند» (an edit already counts this voucher: no «بعد»)
   const contactParty = form.party_type === "customer" || form.party_type === "supplier" ? form.party_id : null;
   const accountNet = useAccountNet(open ? contactParty : null, branchId);
+  const review = useReview(branchId);
 
   const formatDiffValue = (v: any) => {
     if (v === null || v === undefined || v === "") return "—";
@@ -321,6 +324,32 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     }
     if (salaryWarn && !salaryOk) return toast.error("هذا المرتب تم صرفه من قبل", { description: "علّم «متأكد» تحت اسم الموظف لو هذا السند غير نفس المرتب." });
     if (isEdit && !editReason.trim()) return toast.error("سبب التعديل مطلوب");
+    // owner 2026-12-11: «راجع قبل التنفيذ» — everything typed, then the balances before ← after
+    const fee = Number(pm.fee_amount || 0);
+    const files = [...attachFiles, ...(pm.method !== "cash" ? pm.proof_files ?? [] : [])];
+    const vesselName = PAYMENT_METHOD_LABELS[pm.method] ?? pm.method;
+    const ok = await review({
+      title: `${isEdit ? "تعديل " : ""}${type === "receipt" ? "سند قبض" : "سند صرف"}${isEdit && (editingVoucher as any)?.voucher_number ? ` ${(editingVoucher as any).voucher_number}` : ""}`,
+      rows: [
+        { label: "التاريخ والوقت", value: momentText(form.voucher_date, isEdit ? "" : (canTime && timeTouched ? voucherTime : cairoNowTime()), cairoTodayDay()), testId: "review-moment" },
+        { label: "الفرع", value: branchName },
+        { label: type === "receipt" ? "المستلم (أمين الصندوق)" : "الصارف (أمين الصندوق)", value: recipient || __me },
+        { label: "طريقة الدفع", value: `${vesselName}${pm.reference_number ? ` — رقم العملية ${pm.reference_number}` : ""}${pm.transfer_to_account ? ` — إلى ${pm.transfer_to_account}` : ""}${pm.transfer_from_account ? ` — من ${pm.transfer_from_account}` : ""}` },
+        fee > 0 && { label: "العمولة", value: formatEGP(fee) },
+        { label: type === "receipt" ? "المدفوع منه" : "المستلم", value: form.party_name.trim() ? `${form.party_name.trim()}${form.party_type ? ` (${PARTY_TYPE_LABEL[form.party_type as VoucherPartyType] ?? ""})` : ""}` : "" },
+        { label: "التصنيف", value: categoryName },
+        { label: "البيان", value: form.description.trim() },
+        files.length > 0 && { label: "المرفقات", value: files.map((f) => f.name).join("، ") },
+        isEdit && { label: "سبب التعديل", value: editReason.trim() },
+      ],
+      amount: amt,
+      effects: [
+        !isEdit && availableForMethod !== null && type === "payment" && { label: `${vesselName} في خزينة ${branchName}`, before: availableForMethod, after: Math.round((availableForMethod - amt - fee) * 100) / 100 },
+        !isEdit && accountNet && contactParty && { label: `حساب ${form.party_name.trim()}`, before: netText(accountNet.net), after: netText(netAfter(accountNet.net, type === "receipt" ? "receipt" : "payment", amt)) },
+      ].filter(Boolean) as any,
+      note: isEdit && !isOwner ? "التعديل يُرسل للمالك للموافقة قبل أن يُنفَّذ." : undefined,
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       let voucherId: string | null = null;

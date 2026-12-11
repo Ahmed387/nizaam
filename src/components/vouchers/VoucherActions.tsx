@@ -117,7 +117,8 @@ export function useVoucherActions(onDone: () => void) {
           title={`تغيير تصنيف السند ${catTarget.voucher_number ?? ""}`}
           description="المبلغ والتاريخ والخزينة لا يتغيرون. لو التصنيف الجديد على حساب مختلف، يُسجَّل قيد إعادة تبويب بتاريخ السند، ويتغير ربح شهر السند."
           chips={[{ label: "التصنيف الحالي", value: catList.find((c) => c.id === catTarget.category_id)?.name ?? "—" }, { label: "المبلغ", value: formatEGP(Number(catTarget.amount ?? 0)) }]}
-          primaryLabel="تغيير التصنيف" onPrimary={doChangeCategory} problem={catNew ? null : "اختر التصنيف الجديد"} showProblem={false} primaryTestId="voucher-category-save">
+          primaryLabel="تغيير التصنيف" onPrimary={doChangeCategory} problem={catNew ? null : "اختر التصنيف الجديد"} showProblem={false} primaryTestId="voucher-category-save"
+          review={{ rows: [{ label: "السند", value: `${catTarget.voucher_number ?? ""} — ${(catTarget as any).party_name ?? (catTarget as any).description ?? ""}` }, { label: "التصنيف الجديد", value: catList.find((c) => c.id === catNew)?.name ?? "" }, { label: "السبب", value: catReason.trim() }] }}>
           <ShellField label="التصنيف الجديد" required>
             <Select value={catNew} onValueChange={setCatNew}>
               <SelectTrigger className="h-11"><SelectValue placeholder="اختر التصنيف" /></SelectTrigger>
@@ -141,7 +142,8 @@ export function useVoucherActions(onDone: () => void) {
           title={`إلغاء السند ${cancelTarget.voucher_number ?? ""}`} subtitle={formatEGP(Number(cancelTarget.amount ?? 0))}
           description="إلغاء السند ليس حذفًا: يبقى ظاهرًا بحالة «ملغي» مع السبب واسم من ألغاه، وأثره على الخزينة يعود على يوم السند نفسه. لو السند دفعة على فاتورة أو قسط، تُلغى الدفعة معه وتعود الفاتورة مفتوحة بهذا المبلغ؛ ولو سند رد أموال فاتورة ملغاة، تعود الأموال تحت حساب العميل."
           primaryLabel="تأكيد الإلغاء" onPrimary={confirmCancel} problem={cancelReason.trim() ? null : "اكتب سبب الإلغاء"} showProblem={false} primaryTestId="voucher-cancel-save"
-          backLabel="تراجع">
+          backLabel="تراجع" review={{ rows: [{ label: "السند", value: `${cancelTarget.voucher_number ?? ""}${(cancelTarget as any).party_name ? ` — ${(cancelTarget as any).party_name}` : ""}` }, { label: "سبب الإلغاء", value: cancelReason.trim() }],
+            amount: Number(cancelTarget.amount ?? 0), effects: preview ? cancelEffectLines(preview).map((l: any) => (typeof l === "string" ? { label: l } : { label: String(l.label ?? l.text ?? ""), before: l.before, after: l.after })) : [] }}>
           {preview && (cancelEffectLines(preview).length > 0 || preview.fee) && (
             <section aria-label="أثر الإلغاء" data-testid="cancel-effect" className="rounded-lg border p-3 text-sm space-y-1">
               <div className="font-bold">بعد الإلغاء:</div>

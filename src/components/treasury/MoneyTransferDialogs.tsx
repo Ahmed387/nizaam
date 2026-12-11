@@ -107,7 +107,8 @@ export function EditMoneyTransferDialog({ row, branchId, branches, vesselName, i
             : "تُلغى الحركة القديمة في يومها ويُسجَّل الجديد في يوم التحويل نفسه، والفرع الآخر يُبلَّغ."}
       chips={[{ label: "الحالة", value: MONEY_TRANSFER_STATE_LABEL[moneyTransferState(row)] }, { label: "التاريخ", value: row.transfer_date ?? "—" }]}
       primaryLabel={mode === "request" ? "إرسال طلب التعديل" : "حفظ التعديل"} onPrimary={save} problem={problem}
-      showProblem={diff.length > 0 || reason !== ""} primaryTestId="edit-transfer-save">
+      showProblem={diff.length > 0 || reason !== ""} primaryTestId="edit-transfer-save"
+      review={{ rows: [{ label: "سبب التعديل", value: reason.trim() }], effects: diff.map((d) => ({ label: d.label, before: d.before, after: d.after })) }}>
       <ShellField label="الفرع المستلم" htmlFor="et-to" required hint={to !== row.to_branch_id ? "فرع جديد — يستلمه من جديد ويخرج من الفرع القديم" : "يمكن تغييره"}>
         <select id="et-to" className="h-11 w-full rounded-md border border-border bg-background px-3 text-sm" value={to} onChange={(e) => setTo(e.target.value)} data-testid="edit-transfer-to">
           {branches.filter((b) => b.id !== branchId).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -198,7 +199,7 @@ export function CancelMoneyTransferDialog({ row, onClose, onDone }: { row: any |
         ? `التحويل تم استلامه — يُعكس من الجهتين في يوم التحويل: يخرج ${formatEGP(Number(row.received_amount ?? row.amount))} من خزنة ${row.to_branch?.name ?? "الفرع المستلم"} ويعود ${formatEGP(Number(row.amount))}${Number(row.fee_amount) > 0 ? ` والعمولة ${formatEGP(Number(row.fee_amount))}` : ""} لخزنة ${row.from_branch?.name ?? "المرسل"}.`
         : `الـ ${formatEGP(Number(row.amount))}${Number(row.fee_amount) > 0 ? ` والعمولة ${formatEGP(Number(row.fee_amount))}` : ""} يعودون لخزنتك في يوم التحويل نفسه، والفرع الآخر يتم إبلاغه.`}
       primaryLabel="تأكيد الإلغاء" onPrimary={save} problem={reason.trim() ? null : "اكتب سبب الإلغاء"} showProblem={false}
-      primaryTestId="cancel-transfer-save">
+      primaryTestId="cancel-transfer-save" review={{ rows: [{ label: "سبب الإلغاء", value: reason.trim() }], amount: Number(row.amount) }}>
       <ShellField label="سبب الإلغاء" required>
         <CancelReasonChips value={reason} onChange={setReason} />
         <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" data-testid="cancel-transfer-reason" />

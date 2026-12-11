@@ -37,6 +37,8 @@ const LAYOUT: { id: string; label: string; tab: CardTab; keys: string[] }[] = [
   { id: "o_owner", label: "تعديل بموافقة المالك", tab: "owner", keys: ["doc_edit_sales", "doc_edit_purchases", "doc_edit_returns", "doc_edit_vouchers", "voucher_category", "sell_below_cost", "contact_opening", "contact_transfer"] },
   // 0330 (owner 2026-12-05 «التاريخ والوقت وما يخصهما في الصلاحيات افعلها للموظفين»)
   { id: "o_datetime", label: "التاريخ والوقت", tab: "owner", keys: ["doc_backdate", "doc_time", "move_time", "count_backdate"] },
+  // 0371 (owner 2026-12-11 «مع اقتراحك تمام بالإعداد»)
+  { id: "o_review", label: "المراجعة قبل التنفيذ", tab: "owner", keys: ["review_skip"] },
 ];
 
 /** a page's words inside its card: the card's own page is «الصفحة»; «المبيعات» stays «المبيعات» */

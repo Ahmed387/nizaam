@@ -32,6 +32,7 @@ import { SlipActions } from "@/components/treasury/SlipActions";
 import { AttachmentsDialogButton } from "@/components/AttachmentsDialogButton";
 import { useAttachmentCounts } from "@/hooks/useAttachmentCounts";
 import { toast } from "sonner";
+import { useReviewBase } from "@/components/review/ReviewBeforeSave";
 import { countSplitLines, countSplitOf, countSplitProblem, editVesselCountSplit, fetchCountNumbers, fetchCountNumbersEdit, fetchSharedUnassigned, isSharedCount, lineBalance, sharedMoves, SPLIT_MODES, splitPartsToSend, splitShares, submitVesselCountSplit, type CountNumber, type Unassigned } from "@/lib/vesselCountSplit";
 import type { SplitMode } from "@/lib/vesselCount";
 
@@ -223,6 +224,7 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
   const systemNow = ownNow === null ? null : Math.round((ownNow + movesTotal) * 100) / 100;
   const diff = vessel && systemNow !== null && actual.trim() !== "" && Number(actual) >= 0 ? countDifference(systemNow, Number(actual)) : null;
   const pending = (board?.counts ?? []).some((c) => c.method === method && c.status === "pending" && c.id !== edit?.id);
+  const reviewBase = useReviewBase(branchId);
   const split = vessel && numbers.length ? countSplitOf(numbers, typed, actual) : null;
   const askSplit = shared && branches.length > 1 && (isOwner || isEdit) && (!edit || edit.status === "applied")
     && diff !== null && Math.abs(diff) >= 0.01 && (treatment === "loss" || treatment === "gain");
@@ -290,7 +292,21 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
       primaryLabel={edit ? "حفظ التعديل" : isOwner ? "سجّل التسوية" : "أرسل للمالك"} primaryTestId={edit ? "vc-edit-go" : "vc-submit"} blocked={pending}
       onPrimary={() => (pending ? toast.error("توجد تسوية للوعاء هذا مستنية موافقة المالك") : submit())}
       problem={problemNow}
-      showProblem={!!method}>
+      showProblem={!!method}
+      reviewBranchId={branchId} review={() => ({
+        title: edit ? `تعديل التسوية ${edit.number}` : "تسوية الوعاء",
+        rows: [...reviewBase(date, time),
+          { label: "الوعاء", value: vessel?.label ?? method },
+          { label: "في النظام", value: systemNow === null ? "—" : formatEGP(systemNow) },
+          { label: "الموجود فعلاً", value: formatEGP(Number(actual) || 0) },
+          diff !== null && Math.abs(diff) >= 0.01 && { label: "الفرق", value: `${fmtSigned(diff)} (${diff < 0 ? "عجز" : "زيادة"})` },
+          treatment && { label: "يُسجَّل كـ", value: `${TREATMENT_LABEL[treatment as Treatment]}${treatment === "employee" && employeeId ? " — على الموظف" : ""}` },
+          { label: "السبب", value: reason.trim() },
+          { label: "ملاحظات", value: note.trim() }],
+        amount: Number(actual) || 0, amountLabel: "الموجود فعلاً",
+        effects: systemNow === null ? [] : [{ label: vessel?.label ?? method, before: systemNow, after: isOwner || isEdit ? Number(actual) || 0 : undefined, warn: (diff ?? 0) < 0 }],
+        note: !isOwner && !isEdit ? "تُرسل للمالك — لا يتغير الوعاء إلا بعد موافقته." : edit ? `تُلغى ${edit.number} في يومها وتُسجَّل تسوية جديدة بالبيانات الجديدة.` : undefined,
+      })}>
       <ShellField label="الوعاء" required hint={edit && numbers.length ? "وعاء التسوية — لتغييره ألغِ التسوية وسجّل واحدة جديدة" : "الوعاء الذي عددت أمواله"}>
         <Select value={method} onValueChange={(v) => { setMethod(v); setTreatment(""); setTyped({}); }} disabled={!!edit && numbers.length > 0}>
           <SelectTrigger className="h-11" data-testid="vc-method"><SelectValue placeholder="اختر الوعاء" /></SelectTrigger>

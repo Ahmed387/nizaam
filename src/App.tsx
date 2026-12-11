@@ -56,6 +56,7 @@ import { CardGridFill } from "@/components/CardGridFill";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { ConfirmDialogHost } from "@/components/ConfirmDialog";
+import { ReviewHost } from "@/components/review/ReviewBeforeSave";
 import ShiftAlertBar from "@/components/ShiftAlertBar";
 import { PresenceCheck } from "@/components/shifts/PresenceCheck";
 import DesktopNotifications from "@/components/DesktopNotifications";
@@ -282,6 +283,7 @@ const App = () => (
         <ScrollArrow />
         <CardGridFill />
         <ConfirmDialogHost />
+        <ReviewHost />
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <AuthProvider>
           <PresenceTracker />

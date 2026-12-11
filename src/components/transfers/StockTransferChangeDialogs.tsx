@@ -76,7 +76,8 @@ export function EditStockTransferDialog({ row, branchId, branches, isOwner, grac
         : "يتغير التحويل في يومه نفسه، والفرع الآخر يُبلَّغ."}
       chips={[{ label: "الحالة", value: received ? `مستلم ${row.received_quantity ?? row.quantity}` : "لم يُستلم بعد" }]}
       primaryLabel={mode === "request" ? "إرسال طلب التعديل" : "حفظ التعديل"} onPrimary={save} problem={problem}
-      showProblem={diff.length > 0 || reason !== ""} primaryTestId="edit-stock-save">
+      showProblem={diff.length > 0 || reason !== ""} primaryTestId="edit-stock-save"
+      review={{ rows: [{ label: "سبب التعديل", value: reason.trim() }], effects: diff.map((d: any) => ({ label: d.label, before: d.before, after: d.after })) }}>
       <ShellField label="الكمية" required htmlFor="est-qty">
         <Input id="est-qty" type="number" min={1} step={1} value={qty} onChange={(e) => setQty(e.target.value)} className="h-11 tabular-nums" data-testid="edit-stock-qty" />
       </ShellField>
@@ -124,7 +125,8 @@ export function CancelStockTransferDialog({ target, onClose, onDone }: {
       description={after
         ? `التحويل تم استلامه — ترجع ${target.received} قطعة من ${target.to ?? "الفرع المستلم"} إلى ${target.from ?? "الفرع المرسل"} في يوم التحويل نفسه، وتُعاد تكلفة المبيعات التي بعده.`
         : "الكمية تعود لمخزنك في يوم التحويل نفسه، والفرع الآخر يتم إبلاغه."}
-      primaryLabel="تأكيد الإلغاء" onPrimary={save} problem={reason.trim() ? null : "اكتب سبب الإلغاء"} showProblem={false} primaryTestId="cancel-stock-save">
+      primaryLabel="تأكيد الإلغاء" onPrimary={save} problem={reason.trim() ? null : "اكتب سبب الإلغاء"} showProblem={false} primaryTestId="cancel-stock-save"
+      review={{ rows: [{ label: "سبب الإلغاء", value: reason.trim() }] }}>
       <ShellField label="سبب الإلغاء" required>
         <CancelReasonChips value={reason} onChange={setReason} />
         <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" data-testid="cancel-stock-reason" />

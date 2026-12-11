@@ -28,6 +28,8 @@ import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
 import { loadAllPaymentMethods, choosable, type PaymentMethodOption } from "@/lib/paymentMethods";
 import { uploadRecordAttachment } from "@/lib/attachmentUpload";
 import { toast } from "sonner";
+import { useReview, useReviewBase } from "@/components/review/ReviewBeforeSave";
+import { netText as netTextR } from "@/lib/netBalance";
 import { hawalaNeedsApproval } from "@/lib/internalBranches";
 
 interface Row {
@@ -93,6 +95,8 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   };
   const branchName = (id: string | null) => allBranches.find((b) => b.id === id)?.name ?? "";
 
+  const review = useReview(branchId);
+  const reviewBase = useReviewBase(branchId);
   const reset = () => {
     setFromId(null); setToId(null); setFrom(null); setTo(null); setAmount(""); setNotes(""); setNets(null);
     setMethod(""); setFromAcc(""); setToAcc(""); setReference(""); setFiles([]);
@@ -144,6 +148,22 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
     const problem = transferProblem({ fromId, toId, amount, date, time: tm, method }, cairoTodayDay(), cairoNowTime());
     if (problem) return toast.error(problem);
     if (cross && (!toBranch || toBranch === branchId)) return toast.error("اختر فرع الحساب المستلِم");
+    const ok = await review({
+      title: "حوالة بين حسابين",
+      rows: [...reviewBase(cross ? null : date, cross ? "" : tm),
+        { label: "من حساب", value: `${from?.name ?? ""} (${fromSide === "customer" ? "عميل" : "مورد"})` },
+        { label: "إلى حساب", value: `${to?.name ?? ""} (${toSide === "customer" ? "عميل" : "مورد"})${cross ? ` — فرع ${branchName(toBranch)}` : ""}` },
+        { label: "طريقة الدفع", value: `${methods.find((m) => m.value === method)?.label ?? method}${fromAcc.trim() ? ` — من ${fromAcc.trim()}` : ""}${toAcc.trim() ? ` — إلى ${toAcc.trim()}` : ""}${reference.trim() ? ` — رقم العملية ${reference.trim()}` : ""}` },
+        { label: "ملاحظات", value: notes.trim() },
+        files.length > 0 && { label: "المرفقات", value: files.map((f) => f.name).join("، ") }],
+      amount: amt,
+      effects: effect && nets ? [
+        { label: `حساب ${from?.name ?? ""}`, before: netTextR(nets.from), after: netTextR(effect.fromAfter) },
+        { label: `حساب ${to?.name ?? ""}`, before: netTextR(nets.to), after: netTextR(effect.toAfter) },
+      ] : [],
+      note: needsOk ? "تُرسل للفرع الآخر — لا يتغير شيء حتى يوافق." : "الخزينة والمحافظ لا تتأثر — يتغير رصيد الحسابين فقط.",
+    });
+    if (!ok) return;
     setSaving(true);
     const common = {
       p_from: fromId, p_from_side: fromSide, p_to: toId, p_to_side: toSide, p_amount: amt,

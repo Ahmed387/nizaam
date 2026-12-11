@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatEGP } from "@/lib/format";
+import { useReview } from "@/components/review/ReviewBeforeSave";
+import type { ReviewSpec } from "@/lib/review";
 
 export type ShellTone = "primary" | "success" | "warning" | "info";
 const TONE: Record<ShellTone, { band: string; icon: string }> = {
@@ -87,15 +89,34 @@ export function EffectBox({ children, note, testId }: { children: ReactNode; not
 
 export function FormShell({
   open, onOpenChange, icon, tone = "primary", title, subtitle, description, chips = [], top, children,
-  primaryLabel, onPrimary, busy, problem, showProblem = true, backLabel = "رجوع", primaryTestId, testId, wide, footerExtra, blocked,
+  primaryLabel, onPrimary, busy, problem, showProblem = true, backLabel = "رجوع", primaryTestId, testId, wide, footerExtra, blocked, review, reviewBranchId,
 }: {
   open: boolean; onOpenChange: (v: boolean) => void; icon: ReactNode; tone?: ShellTone; title: ReactNode; subtitle?: ReactNode;
   description?: ReactNode; chips?: ShellChip[]; top?: ReactNode; children: ReactNode;
   primaryLabel: ReactNode; onPrimary: () => void; busy?: boolean; problem?: string | null; showProblem?: boolean; backLabel?: string;
   primaryTestId?: string; testId?: string; wide?: boolean; footerExtra?: ReactNode;
   /** the button cannot be pressed at all (e.g. a request is still waiting) */ blocked?: boolean;
+  /** «راجع قبل التنفيذ» (owner 2026-12-11): built when the button is pressed on a complete form; null = no page */
+  review?: (() => ReviewSpec | null) | { rows: ReviewSpec["rows"]; amount?: ReviewSpec["amount"]; effects?: ReviewSpec["effects"] };
+  reviewBranchId?: string | null;
 }) {
   const t = TONE[tone];
+  const askReview = useReview(reviewBranchId);
+  const press = async () => {
+    if (!problem && review) {
+      // a plain object = the page is built from this window's own title, line under it, chips and description
+      const spec = typeof review === "function" ? review() : {
+        title: typeof title === "string" ? title : typeof subtitle === "string" ? subtitle : "تأكيد",
+        rows: [...(typeof subtitle === "string" && typeof title === "string" ? [{ label: "التفاصيل", value: subtitle }] : []),
+          ...chips.map((c) => ({ label: c.label, value: c.value })), ...review.rows],
+        amount: review.amount, effects: review.effects,
+        note: typeof description === "string" ? description : undefined,
+        confirmLabel: typeof primaryLabel === "string" ? primaryLabel : undefined,
+      };
+      if (spec && !(await askReview(spec))) return;
+    }
+    onPrimary();
+  };
   return (
     <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
       <DialogContent dir="rtl" className={`${wide ? "max-w-2xl" : "max-w-xl"} w-[calc(100vw-2rem)] p-0 gap-0 overflow-hidden max-h-[92vh] flex flex-col text-right`} data-testid={testId}>
@@ -113,7 +134,7 @@ export function FormShell({
         </DialogHeader>
         <div className="px-6 py-5 space-y-5 overflow-y-auto min-w-0">{children}</div>
         <div className="flex flex-wrap items-center gap-2 border-t bg-background px-6 py-3">
-          <Button onClick={onPrimary} disabled={busy || blocked} className={`h-10 px-6 ${problem ? "opacity-60" : ""}`} data-testid={primaryTestId}>
+          <Button onClick={press} disabled={busy || blocked} className={`h-10 px-6 ${problem ? "opacity-60" : ""}`} data-testid={primaryTestId}>
             {busy ? "جاري الحفظ…" : primaryLabel}
           </Button>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>{backLabel}</Button>

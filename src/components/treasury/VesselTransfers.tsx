@@ -29,6 +29,7 @@ import { loadAllPaymentMethods, vesselTransferFee, type PaymentMethodOption } fr
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { AmountField, EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
 import { Repeat } from "lucide-react";
+import { useReviewBase } from "@/components/review/ReviewBeforeSave";
 import { FilterPortal } from "@/components/documents/FilterPortal";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { amountIn, dayIn, hasAny, searchHas } from "@/lib/listFilter";
@@ -70,6 +71,7 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
 
   useEffect(() => { if (open) loadAllPaymentMethods(true).then((m) => setMethods(m.filter((x) => x.is_enabled && (x.access ?? "use") === "use"))); }, [open]);
   const label = (k: string) => methods.find((m) => m.value === k)?.label ?? k;
+  const base = useReviewBase(branchId);
   const fee = vesselTransferFee(Number(amount) || 0, feeMode, Number(feeValue) || 0);
   const problem = !(Number(amount) > 0) ? "اكتب المبلغ" : fromHasAcc && !fromAcc ? "اختر الحساب الذي سيتم تحويله منه"
     : toHasAcc && !toAcc ? "اختر الحساب الذي سيتم تحويله عليه" : sameSide ? "اختر وعاءين مختلفين أو حسابين مختلفين في نفس الوعاء" : null;
@@ -111,7 +113,22 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
         icon={<Repeat className="h-5 w-5" />} title="تحويل بين أوعية الفرع"
         description="الأموال تنتقل بين وعاءين في نفس الفرع (نقدي ↔ محفظة ↔ بنك …). العمولة — لو وُجدت — تُسجَّل مصروف «عمولات تحويل»."
         chips={[{ label: "من", value: label(from) }, { label: "إلى", value: label(to) }, ...(fee > 0 ? [{ label: "العمولة", value: formatEGP(fee) }] : [])]}
-        primaryLabel="تحويل" onPrimary={submit} primaryTestId="vessel-transfer-save" problem={problem} showProblem={amount !== ""}>
+        primaryLabel="تحويل" onPrimary={submit} primaryTestId="vessel-transfer-save" problem={problem} showProblem={amount !== ""}
+        reviewBranchId={branchId} review={() => ({
+          title: "تحويل بين الأوعية",
+          rows: [...base(date, canTime ? time : ""),
+            { label: "من", value: `${label(from)}${fromAcc ? ` — ${fromAcc}` : ""}` },
+            { label: "إلى", value: `${label(to)}${toAcc ? ` — ${toAcc}` : ""}` },
+            { label: "العمولة", value: fee > 0 ? `${formatEGP(fee)} (مصروف «عمولات تحويل» من ${label(from)})` : "من غير عمولة" },
+            { label: "ملاحظات", value: notes.trim() },
+            proofs.length > 0 && { label: "المرفقات", value: proofs.map((f) => f.name).join("، ") }],
+          amount: Number(amount) || 0,
+          effects: [
+            { label: label(from), after: `− ${formatEGP((Number(amount) || 0) + fee)}` },
+            { label: label(to), after: `+ ${formatEGP(Number(amount) || 0)}` },
+          ],
+          note: "إجمالي الخزينة يقل بالعمولة فقط.",
+        })}>
         <section className="grid gap-4 sm:grid-cols-2">
           <ShellField label="من" hint="الوعاء الذي ستخرج منه الأموال">
             <Select value={from} onValueChange={(v) => { setFrom(v); setFromAcc(""); }}>

@@ -219,7 +219,7 @@ const SECTION_OF: Record<string, SectionId> = {
   admin_main_treasury: "money", admin_finance: "money", admin_financial_position: "money",
   admin_reports_hub: "money", admin_monthly_profit: "money", admin_historical_analytics: "money", net_profit: "money",
   doc_edit_sales: "ops", sell_below_cost: "ops", contact_opening: "ops", doc_edit_purchases: "ops", doc_edit_returns: "ops", doc_edit_vouchers: "money", voucher_category: "money",
-  doc_backdate: "ops", doc_time: "money", move_time: "money", count_backdate: "money", contact_transfer: "money",
+  doc_backdate: "ops", doc_time: "money", move_time: "money", count_backdate: "money", contact_transfer: "money", review_skip: "money",
   admin_system_health: "admin", admin_approvals: "admin", admin_settings: "admin",
 };
 

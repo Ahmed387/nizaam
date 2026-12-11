@@ -111,7 +111,8 @@ export function HawalasTable({ branchId, view, vesselName }: { branchId: string;
           icon={<Ban className="h-5 w-5" />} title={`إلغاء الحوالة ${target.transfer_number}`}
           subtitle={`${target.from_contact?.name ?? "—"} ← ${target.to_contact?.name ?? "—"} — ${formatEGP(Number(target.amount))}`}
           description={`يرجع رصيد «${target.from_contact?.name ?? "—"}» و«${target.to_contact?.name ?? "—"}» كما كان قبلها، ويُلغى السندان في يومهما الأصلي. لا تتحرك أي خزنة.`}
-          primaryLabel="تأكيد الإلغاء" onPrimary={cancel} problem={why.trim() ? null : "اكتب سبب الإلغاء"} showProblem={false} primaryTestId="hawala-cancel-save">
+          primaryLabel="تأكيد الإلغاء" onPrimary={cancel} problem={why.trim() ? null : "اكتب سبب الإلغاء"} showProblem={false} primaryTestId="hawala-cancel-save"
+          review={{ rows: [{ label: "سبب الإلغاء", value: why.trim() }], amount: Number(target.amount) }}>
           <ShellField label="سبب الإلغاء" required>
             <CancelReasonChips value={why} onChange={setWhy} />
             <Textarea rows={2} value={why} onChange={(e) => setWhy(e.target.value)} className="mt-1.5" data-testid="hawala-cancel-reason" />

@@ -60,6 +60,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { accountShown, loadHiddenAccountCategories } from "@/lib/voucherAccountHide";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { useAuth } from "@/contexts/AuthContext";
+import { useReviewBase } from "@/components/review/ReviewBeforeSave";
 import { formatDate, formatEGP, formatDateTime, resolveTreasuryOperationNumber, sanitizeOperationalDescription, treasuryCategoryLabel } from "@/lib/format";
 import { TreasuryMovementDialog, TreasuryMovement } from "@/components/TreasuryMovementDialog";
 import { DetailsChevron } from "@/components/DetailsChevron";
@@ -174,6 +175,7 @@ export default function Treasury() {
   // tabs with a filter of their own: the movements filter is hidden there and the cards follow THAT filter's period
   const ownFilter = onVoucherTab || initialTab === "transfers" || (initialTab as string) === "vessel_transfers" || (initialTab as string) === "vessel_counts" || (initialTab as string) === "hawalas";
   const { user, profile, branches, isAdmin, hasRole, canInBranch, isOwner, can } = useAuth();
+  const reviewBase = useReviewBase(branchId);
   /** «سند قبض / صرف جديد» in the page header (owner 2026-12-02) */
   const [newVoucher, setNewVoucher] = useState<"receipt" | "payment" | null>(null);
   // 0294: «تسوية الوعاء» — the board says who may count (owner / approval mode) and lists the counts
@@ -1198,7 +1200,23 @@ export default function Treasury() {
               </div>
             ) : undefined}
             primaryLabel="تحويل" onPrimary={transfer} primaryTestId="branch-transfer-save" backLabel="إلغاء"
-            problem={tProblem} showProblem={tForm.amount !== "" || !!tForm.to}>
+            problem={tProblem} showProblem={tForm.amount !== "" || !!tForm.to}
+            reviewBranchId={branchId} review={() => ({
+              title: `تحويل لفرع ${toName ?? ""}`.trim(),
+              rows: [...reviewBase(tForm.date, canTransferTime ? tForm.time : ""),
+                { label: "إلى فرع", value: toName ?? "" },
+                { label: "طريقة التنفيذ", value: `${vesselWordOf(tPayment.method)}${tPayment.transfer_from_account ? ` — من ${tPayment.transfer_from_account}` : ""}${tPayment.transfer_to_account ? ` — إلى ${tPayment.transfer_to_account}` : ""}${tPayment.reference_number ? ` — رقم العملية ${tPayment.reference_number}` : ""}` },
+                Number(tPayment.fee_amount) > 0 && { label: "العمولة", value: formatEGP(Number(tPayment.fee_amount)) },
+                fulfillReq && { label: "تنفيذ طلب", value: `${fulfillReq.request_number} (المطلوب ${formatEGP(Number(fulfillReq.amount))})` },
+                { label: "السبب", value: tForm.reason.trim() },
+                (tPayment.proof_files?.length ?? 0) > 0 && { label: "المرفقات", value: (tPayment.proof_files ?? []).map((f: File) => f.name).join("، ") }],
+              amount: amt,
+              effects: [
+                avail !== null && { label: vesselWordOf(tPayment.method), before: avail, after: avail - amt - (Number(tPayment.fee_amount) || 0), warn: avail - amt < 0 },
+                { label: toName ?? "الفرع الآخر", after: `يصله ${formatEGP(amt)} بعد تأكيد الاستلام` },
+              ].filter(Boolean) as any,
+              note: needsOwnerApproval(amt, limits.money, isOwnerUser) ? "المبلغ فوق الحد — يذهب لصاحب الشركة يوافق عليه أولاً." : undefined,
+            })}>
             <ShellField label="الفرع المستهدف" htmlFor="tf-to" required hint="الفرع الذي سيستلم الأموال ويؤكد الاستلام">
               <select id="tf-to" className="h-11 w-full rounded-md border border-border bg-background px-3 text-sm" value={tForm.to} disabled={!!fulfillReq} onChange={(e) => setTForm({ ...tForm, to: e.target.value })}>
                 <option value="">— اختر —</option>
@@ -1260,6 +1278,20 @@ export default function Treasury() {
             ]}
             primaryLabel={rejecting ? "تأكيد الرفض" : "تأكيد الاستلام"} primaryTestId={rejecting ? "receive-reject-confirm" : "receive-confirm"}
             onPrimary={() => (problem ? toast.error(problem) : rejecting ? reject() : confirmReceive())} problem={problem}
+            reviewBranchId={branchId} review={() => ({
+              title: rejecting ? `رفض تحويل ${formatEGP(total)} من ${sender}` : `استلام تحويل من ${sender}`,
+              rows: [...reviewBase(),
+                { label: "من", value: sender },
+                { label: "أُرسل", value: `${formatEGP(total)} — ${vesselName(r.payment_method ?? "cash")}${r.transfer_from_account ? ` من ${r.transfer_from_account}` : ""}` },
+                !rejecting && got > 0 && { label: "وصل على", value: `${vesselName(receiveMethod)}${receiveAccount ? ` — ${receiveAccount}` : ""}` },
+                rejecting && { label: "سبب الرفض", value: rejectReason.trim() },
+                !rejecting && back > 0 && { label: "سبب الفرق", value: receiveNote.trim() }],
+              amount: rejecting ? total : got,
+              amountLabel: rejecting ? "يعود للمرسل" : "المبلغ الذي وصل",
+              effects: rejecting
+                ? [{ label: "يعود لخزينة " + sender, after: formatEGP(total) }, { label: "يدخل خزينتك", after: formatEGP(0) }]
+                : [{ label: `يدخل خزينتك (${vesselName(receiveMethod)})`, after: formatEGP(got) }, ...(back > 0 ? [{ label: "يعود لخزينة " + sender, after: formatEGP(back), warn: true }] : [])],
+            })}
             footerExtra={rejecting
               ? <Button variant="outline" onClick={() => setReceiveMode("receive")} data-testid="receive-back">رجوع للاستلام</Button>
               : <Button variant="outline" className="text-destructive border-destructive/40" onClick={() => setReceiveMode("reject")} data-testid="receive-reject"><XCircle className="w-4 h-4 ml-1" /> رفض</Button>}>

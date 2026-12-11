@@ -81,7 +81,9 @@ function ClosingSettleDialog({ open, onOpenChange, d, onDone }: { open: boolean;
     <FormShell open={open} onOpenChange={onOpenChange} icon={<Scale className="w-5 h-5" />} tone={d.variance < 0 ? "warning" : "success"}
       title={`قرار المالك: ${d.variance < 0 ? "عجز" : "زيادة"} ${formatEGP(amount)}`} subtitle={`وردية ${d.cashier.name ?? "—"} — ${d.branch_name ?? ""}`}
       chips={[{ label: "المتوقع", value: formatEGP(d.expected) }, { label: "المعدود", value: formatEGP(d.counted) }]}
-      primaryLabel="تأكيد القرار" onPrimary={save} busy={busy} problem={problem} primaryTestId="closing-save" testId="closing-dialog">
+      primaryLabel="تأكيد القرار" onPrimary={save} busy={busy} problem={problem} primaryTestId="closing-save" testId="closing-dialog"
+      review={{ rows: [{ label: "على من", value: target === "cashier" ? `على أمين الصندوق ${d.cashier.name ?? ""}${kind === "advance" ? ` — سلفة تُخصم ${formatEGP(m)} شهريًا` : ""}` : "على الشركة" },
+        { label: "ملاحظة", value: note.trim() }], amount }}>
       <ShellField label="على من يُحمَّل؟">
         <div role="radiogroup" aria-label="على من" className="space-y-1.5">
           {choices.map((c) => (

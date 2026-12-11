@@ -40,7 +40,8 @@ export function MovementTimeButton({ row, onDone }: { row: { id: string; transac
           title={`تعديل ساعة الحركة ${row.number ?? ""}`}
           description={`تبقى الحركة في يومها ${formatDate(row.transaction_date)} — تتغير الساعة فقط. تنتقل معها العمولة والطرف الآخر من التحويل. لا تتغير الأموال ولا الدفاتر، يتغير فقط ترتيب الحركة ورصيد الوعاء في تلك الساعة.`}
           chips={[{ label: "الساعة الآن", value: moveTimeText(row.moved_at) || "—" }]}
-          primaryLabel="حفظ الساعة" onPrimary={save} problem={time ? null : "اكتب الساعة"} showProblem={false} primaryTestId="move-time-save">
+          primaryLabel="حفظ الساعة" onPrimary={save} problem={time ? null : "اكتب الساعة"} showProblem={false} primaryTestId="move-time-save"
+          review={{ rows: [], effects: [{ label: "ساعة الحركة", before: moveTimeText(row.moved_at), after: time }] }}>
           <ShellField label="الساعة" required htmlFor="move-time-input">
             <Input id="move-time-input" type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-11" data-testid="move-time-input" />
           </ShellField>
