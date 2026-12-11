@@ -1,4 +1,6 @@
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
+import { formatEGP } from "@/lib/format";
+import { reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { HINTS } from "@/lib/optionHintTexts";
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
@@ -162,6 +164,16 @@ export default function FixedAssets() {
     }
     if (form.funding === "paid" && buyHasAcc && !buyAcc) { toast.error("اختر الحساب الذي الأموال تم تحويلها منه"); return; }
     if (!editing && form.funding === "paid") { const fq = feeQuestionCheck([{ method: form.method, mode: buyFee.mode }]); if (fq) { toast.error(fq); return; } }
+    if (!(await reviewBeforeSave({
+      title: editing ? `تعديل أصل — ${form.name}` : `أصل ثابت جديد — ${form.name}`,
+      rows: [{ label: "تاريخ الحصول عليه", value: form.acquisition_date }, { label: "الاسم", value: form.name }, { label: "الفئة", value: form.category ?? "" },
+        { label: "الطريقة", value: form.funding === "paid" ? `اشتريناه — دُفع ${form.method}${buyAcc ? ` من ${buyAcc}` : ""}` : "كان عندنا قبل النظام" },
+        { label: "قيمة الخردة", value: Number(form.salvage_value || 0) ? formatEGP(Number(form.salvage_value)) : "" },
+        { label: "العمر", value: `${form.useful_life_months} شهر — إهلاك ${formatEGP(monthly)} شهريًا` },
+        editing && { label: "سبب التعديل", value: editReason.trim() }, { label: "ملاحظات", value: form.notes ?? "" }],
+      amount: Number(form.cost), amountLabel: "التكلفة",
+      note: form.funding === "paid" ? "تخرج التكلفة من خزينة الفرع ويُسجَّل الأصل في الدفاتر." : "يُسجَّل في الدفاتر فقط — لا تتحرك أموال.",
+    }))) return;
     if (editing) {
       if (moneyChanged && !editReason.trim()) { toast.error("اكتب سبب التعديل"); return; }
       setSaving(true);
@@ -231,6 +243,9 @@ export default function FixedAssets() {
     if (!disposeOpen) return;
     if (Number(disposal.disposal_amount) > 0 && sellHasAcc && !sellAcc) { toast.error("اختر الحساب الذي الأموال وصلت عليه"); return; }
     if (Number(disposal.disposal_amount) > 0) { const fq = feeQuestionCheck([{ method: disposal.method, mode: sellFee.mode }]); if (fq) { toast.error(fq); return; } }
+    if (!(await reviewBeforeSave({ title: `بيع / استبعاد أصل — ${disposeOpen.name ?? ""}`,
+      rows: [{ label: "التاريخ", value: disposal.disposal_date }, Number(disposal.disposal_amount) > 0 && { label: "استلمنا على", value: `${disposal.method}${sellAcc ? ` — ${sellAcc}` : ""}` }],
+      amount: Number(disposal.disposal_amount || 0), amountLabel: "سعر البيع", note: "يُقفل الأصل ويُسجَّل المكسب أو الخسارة في الدفاتر." }))) return;
     const { error } = await supabase.rpc("dispose_fixed_asset" as any, {
       _asset_id: disposeOpen.id,
       _disposal_date: disposal.disposal_date,

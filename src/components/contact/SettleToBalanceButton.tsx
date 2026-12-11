@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
+import { momentText as momentTextR } from "@/lib/review";
 import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { TrendingUpDown } from "lucide-react";
 import { toast } from "sonner";
@@ -84,6 +86,14 @@ export function SettleToBalanceDialog({ contactId, contactName, side, sides, def
     const problem = toBalanceProblem({ branchId, net, target: sendTarget, date, reason }, cairoTodayDay());
     if (problem) return toast.error(problem);
     if (flips && !flip) return toast.error("الرصيد الذي كتبته في الناحية الأخرى — اختر: التصفير فقط أو المتابعة مع عكس الرصيد");
+    if (!(await reviewBeforeSave({
+      title: "تسوية الرصيد على رقم",
+      rows: [{ label: "التاريخ", value: momentTextR(date, "") }, { label: "الفرع", value: branchName(branchId ?? "") },
+        { label: "الحساب", value: sd === "customer" ? "عميل" : "مورد" }, { label: "السبب", value: reason.trim() }],
+      amount: effRes?.amount ?? 0, amountLabel: effRes?.result === "loss" ? "خسارة" : "ربح",
+      effects: [{ label: "رصيده في الفرع", before: formatEGP(Math.abs(net)), after: formatEGP(Math.abs(sendTarget)) }],
+      effectsNode: effect,
+    }))) return;
     setBusy(true);
     try {
       const r = await settleContactToBalance(contactId, { branchId: branchId!, side: sd, target: sendTarget, date, reason }, flips && flip === "flip");

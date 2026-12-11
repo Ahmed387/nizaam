@@ -14,6 +14,8 @@ import { formatEGP } from "@/lib/format";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { rpcErrorText } from "@/lib/rpcError";
 import { toast } from "sonner";
+import { useReview, useReviewBase, reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
+import { PAYMENT_METHOD_LABELS as PML } from "@/lib/paymentMethods";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
 
 /** What `employee_salary_preview` returns (migration 0074) — the server is the only place the absence deduction is computed. */
@@ -50,6 +52,8 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
   month: string; monthEditable?: boolean; onClose: () => void; onDone: () => void;
 }) {
   const { user, profile } = useAuth();
+  const review = useReview(employee.branch_id ?? null);
+  const reviewBase = useReviewBase(employee.branch_id ?? null);
   const [month, setMonth] = useState(initialMonth);
   const [pv, setPv] = useState<SalaryPreview | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -90,6 +94,22 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
     const { validateTransferPayment } = await import("@/lib/paymentMethods");
     const pErr = net > 0 ? validateTransferPayment(pm) ?? feeQuestionCheck([{ method: pm.method, mode: pm.fee_mode }]) : null;
     if (pErr) return toast.error(pErr);
+    const ok = await review({
+      title: `صرف مرتب ${employee.name} — ${month}`,
+      rows: [...reviewBase(),
+        { label: "الموظف", value: employee.name }, { label: "الشهر", value: month },
+        { label: "بعد الحضور والغياب", value: formatEGP(afterAttendance) },
+        recBonus > 0 && { label: "بونص مسجل", value: formatEGP(recBonus) },
+        recPenalty > 0 && { label: "جزاء مسجل", value: formatEGP(recPenalty) },
+        n(bonus) > 0 && { label: "بونص الآن", value: formatEGP(n(bonus)) },
+        n(extraDed) > 0 && { label: "خصم الآن", value: formatEGP(n(extraDed)) },
+        adv > 0 && { label: "قسط السلف", value: formatEGP(adv) },
+        net > 0 && { label: "طريقة الدفع", value: PML[pm.method] ?? pm.method },
+        { label: "ملاحظات", value: notes.trim() }],
+      amount: net, amountLabel: "الصافي",
+      effects: adv > 0 ? [{ label: "سلف الموظف", before: n(pv.advance_remaining), after: r2(n(pv.advance_remaining) - adv) }] : [],
+    });
+    if (!ok) return;
     setSaving(true);
     const since = proofClock();
     const { data: salaryId, error } = await supabase.rpc("pay_employee_salary" as any, {
@@ -222,6 +242,8 @@ export function CancelSalaryDialog({ salary, onClose, onDone }: { salary: any; o
   const [saving, setSaving] = useState(false);
   const submit = async () => {
     if (!reason.trim()) return toast.error("اكتب سبب الإلغاء");
+    if (!(await reviewBeforeSave({ title: "إلغاء صرف مرتب", rows: [{ label: "السبب", value: reason.trim() }], amount: n(salary.net_salary ?? salary.amount),
+      note: "الأموال ترجع الخزينة بسند عكسي، وقسط السلف يرجع على الموظف." }))) return;
     setSaving(true);
     const { error } = await supabase.rpc("cancel_salary_payment" as any, { p_salary_id: salary.id, p_reason: reason.trim() } as any);
     setSaving(false);
@@ -256,6 +278,8 @@ export function CancelAdvanceDialog({ advance, onClose, onDone }: { advance: any
   const [saving, setSaving] = useState(false);
   const submit = async () => {
     if (!reason.trim()) return toast.error("اكتب سبب الإلغاء");
+    if (!(await reviewBeforeSave({ title: "إلغاء سلفة", rows: [{ label: "السبب", value: reason.trim() }], amount: n(advance.amount),
+      note: "تعود للخزينة بحركة عكسية في نفس يوم الصرف، وسند الصرف يصبح «ملغي»." }))) return;
     setSaving(true);
     const { error } = await supabase.rpc("cancel_employee_advance" as any, { p_advance_id: advance.id, p_reason: reason.trim() } as any);
     setSaving(false);
@@ -295,6 +319,9 @@ export function AdjustmentDialog({ employee, kind: initialKind = "bonus", onClos
   const submit = async () => {
     if (!(n(amount) > 0)) return toast.error("اكتب مبلغ أكبر من صفر");
     if (!reason.trim()) return toast.error("اكتب السبب");
+    if (!(await reviewBeforeSave({ title: `${kind === "bonus" ? "بونص" : "جزاء"} — ${employee.name}`,
+      rows: [{ label: "اليوم", value: date }, { label: "الموظف", value: employee.name }, { label: "السبب", value: reason.trim() }], amount: n(amount),
+      note: kind === "bonus" ? "لا تتحرك أموال الآن — يُضاف لمرتب الشهر وقت الصرف." : "لا تتحرك أموال الآن — يُخصم من مرتب الشهر وقت الصرف." }))) return;
     setSaving(true);
     const { error } = await supabase.rpc("add_employee_adjustment" as any, {
       p_employee_id: employee.id, p_kind: kind, p_amount: n(amount), p_reason: reason.trim(), p_date: date || null,

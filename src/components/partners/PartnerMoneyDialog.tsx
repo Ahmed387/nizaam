@@ -1,4 +1,6 @@
 import { OptionHint } from "@/components/ui/OptionHint";
+import { reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
+import { momentText as momentTextR } from "@/lib/review";
 import { HINTS } from "@/lib/optionHintTexts";
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
 import { feeQuestionCheck, recordTillFee, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
@@ -93,6 +95,18 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
   const save = async () => {
     if (problem) return toast.error(problem);
+    if (!(await reviewBeforeSave({
+      title: `${isIn ? "مساهمة" : "سحب"} — ${name}`,
+      rows: [{ label: "التاريخ", value: momentTextR(date, "") }, { label: "الشريك", value: name },
+        { label: "الفرع", value: branches.find((b) => b.id === branchId)?.name ?? "" },
+        { label: "الوعاء", value: `${methods.find((m) => m.value === method)?.label ?? method}${account ? ` — ${account}` : ""}` },
+        !isIn && { label: "يُسحب من", value: `رأس المال ${formatEGP(split.capital)} — الربح ${formatEGP(split.profit ?? 0)}${split.advance > 0 ? ` — سلفة ${formatEGP(split.advance)}` : ""}` },
+        { label: "يُحتسب من بداية شهر", value: month }, { label: "ملاحظات", value: notes.trim() },
+        files.length > 0 && { label: "المرفقات", value: files.map((f) => f.name).join("، ") }],
+      amount: amt,
+      effects: [{ label: "رأس ماله", before: capNow, after: capAfter }, { label: "نسبته", before: `${(shareNow * 100).toFixed(2)}%`, after: `${(shareAfter * 100).toFixed(2)}%` },
+        makesAdvance && { label: "سلفه", before: advNow, after: advNow + split.advance, warn: true }].filter(Boolean) as any,
+    }))) return;
     setBusy(true);
     try {
       const r = await partnerMoney({ partnerId: cards.partner.id, kind, amount: amt, source, capitalPart: Number(capitalPart || 0),

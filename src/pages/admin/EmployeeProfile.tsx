@@ -1,4 +1,10 @@
 import { ActionsMenu } from "@/components/table/ActionsMenu";
+import { AmountField, EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
+import { momentText } from "@/lib/review";
+import { cairoTodayDay as __today } from "@/lib/cairoDate";
+import { cairoNowTime } from "@/lib/movementTime";
+import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
+import { HandCoins } from "lucide-react";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { deleteEmployee } from "@/lib/employeeDelete";
 import { useEffect, useState } from "react";
@@ -783,22 +789,45 @@ export default function EmployeeProfile() {
         </DialogContent>
       </Dialog>
 
-      {/* Advance dialog */}
-      <Dialog open={advOpen} onOpenChange={setAdvOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>صرف سلفة</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div><Label>المبلغ *</Label><Input type="number" value={advForm.amount} onChange={(e) => setAdvForm({ ...advForm, amount: e.target.value })} className="mt-1.5" /></div>
-            <div><Label>الخصم الشهري *</Label><Input type="number" value={advForm.monthly_deduct} onChange={(e) => setAdvForm({ ...advForm, monthly_deduct: e.target.value })} className="mt-1.5" /></div>
-            <div><Label>السبب</Label><Textarea rows={2} value={advForm.reason} onChange={(e) => setAdvForm({ ...advForm, reason: e.target.value })} className="mt-1.5" /></div>
-            <PaymentMethodPicker amount={Number(advForm.amount) || 0} value={advPm} onChange={setAdvPm} direction="out" otherSide="الموظف" />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAdvOpen(false)}>إلغاء</Button>
-            <Button onClick={submitAdvance}>صرف وخصم من الخزينة</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Advance dialog — the agreed form look (FormShell, owner 2026-12-11 «نماذج صرف سلفة») */}
+      {advOpen && (() => {
+        const amt = Number(advForm.amount) || 0; const md = Number(advForm.monthly_deduct) || 0;
+        const openNow = advances.filter((a: any) => a.status !== "cancelled").reduce((t: number, a: any) => t + (Number(a.remaining) || 0), 0);
+        const months = amt > 0 && md > 0 ? Math.ceil(amt / md) : 0;
+        const problem = !(amt > 0) ? "اكتب المبلغ" : !(md > 0) ? "اكتب الخصم الشهري" : md > amt ? "الخصم الشهري أكبر من السلفة" : null;
+        const branchName = branch?.name ?? "";
+        return (
+          <FormShell open onOpenChange={setAdvOpen} testId="advance-dialog" icon={<HandCoins className="h-5 w-5" />} tone="warning"
+            title={`صرف سلفة — ${emp.name}`} subtitle={branchName ? `فرع ${branchName}` : undefined}
+            description="تخرج الأموال من الخزينة الآن، وتُخصم من مرتبه كل شهر بالقسط الذي تكتبه حتى تنتهي."
+            chips={[{ label: "سلف مفتوحة عليه", value: formatEGP(openNow) }, ...(emp.base_salary ? [{ label: "المرتب الأساسي", value: formatEGP(Number(emp.base_salary)) }] : [])]}
+            primaryLabel="صرف السلفة" primaryTestId="advance-save" onPrimary={submitAdvance} problem={problem} showProblem={advForm.amount !== ""}
+            reviewBranchId={emp.branch_id} review={() => ({
+              title: `صرف سلفة — ${emp.name}`,
+              rows: [{ label: "التاريخ والوقت", value: momentText(__today(), cairoNowTime()) }, { label: "الفرع", value: branchName },
+                { label: "الموظف", value: emp.name }, { label: "الخصم الشهري", value: `${formatEGP(md)} — ${months} شهر` },
+                { label: "طريقة الدفع", value: PAYMENT_METHOD_LABELS[advPm.method] ?? advPm.method },
+                Number(advPm.fee_amount) > 0 && { label: "العمولة", value: formatEGP(Number(advPm.fee_amount)) },
+                { label: "السبب", value: advForm.reason.trim() },
+                (advPm.proof_files?.length ?? 0) > 0 && { label: "المرفقات", value: (advPm.proof_files ?? []).map((f: File) => f.name).join("، ") }],
+              amount: amt,
+              effects: [{ label: "سلفه المفتوحة", before: openNow, after: openNow + amt }],
+            })}>
+            <section className="grid gap-4 sm:grid-cols-2">
+              <AmountField id="adv-amount" label="مبلغ السلفة" required value={advForm.amount} onChange={(v) => setAdvForm({ ...advForm, amount: v })} testId="advance-amount" hint="يخرج من الخزينة الآن" />
+              <AmountField id="adv-monthly" label="الخصم الشهري" required value={advForm.monthly_deduct} onChange={(v) => setAdvForm({ ...advForm, monthly_deduct: v })} testId="advance-monthly" hint={months ? `تنتهي في ${months} شهر` : "يُخصم من مرتبه كل شهر"} />
+            </section>
+            <ShellField label="السبب" hint="اختياري — يظهر في سجل السلف"><Textarea rows={2} value={advForm.reason} onChange={(e) => setAdvForm({ ...advForm, reason: e.target.value })} data-testid="advance-reason" /></ShellField>
+            <PaymentMethodPicker amount={amt} value={advPm} onChange={setAdvPm} direction="out" otherSide="الموظف" />
+            {amt > 0 && (
+              <EffectBox testId="advance-effect">
+                <EffectLine label="سلفه المفتوحة" before={formatEGP(openNow)} after={formatEGP(openNow + amt)} />
+                {md > 0 && <EffectLine label="من مرتبه كل شهر" before={formatEGP(md)} after={`${months} شهر`} />}
+              </EffectBox>
+            )}
+          </FormShell>
+        );
+      })()}
 
       {salOpen && emp && (
         <PaySalaryDialog employee={emp} month={monthKey()} monthEditable onClose={() => setSalOpen(false)}

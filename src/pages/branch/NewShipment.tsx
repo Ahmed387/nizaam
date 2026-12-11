@@ -1,4 +1,5 @@
 import { fetchSpendable, spendNumbers, spendTotal } from "@/lib/spendable";
+import { useReview, useReviewBase } from "@/components/review/ReviewBeforeSave";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { useCountDocLink } from "@/lib/countDocLink";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
@@ -98,6 +99,8 @@ export default function NewShipment() {
   const { id: branchId, shipmentId } = useParams<{ id: string; shipmentId?: string }>();
   const isEdit = !!shipmentId;
   const { user, profile, isAdmin, isOwner, hasRole, tenantId, canInBranch } = useAuth();
+  const review = useReview(branchId);
+  const reviewBase = useReviewBase(branchId);
   const isManager = hasRole("branch_manager");
   // payments of a purchase being edited: also whoever the owner gave «يعدل مباشرة» on purchases (not only by job title)
   const canEditPayments = isAdmin || isOwner || isManager || docEditMode(canInBranch, "shipment", branchId) === "direct";
@@ -655,6 +658,23 @@ export default function NewShipment() {
         setOpenSections((s) => ({ ...s, payment: true }));
         return;
       }
+    }
+    // owner 2026-12-11: «راجع قبل التنفيذ»
+    {
+      const supName = suppliers.find((x) => x.id === supplierId)?.name ?? "المورد";
+      const mLabel = (m: string) => (m === "cash" ? "نقدي" : methodOptions.find((o) => o.value === m)?.label ?? m).replace(/^[^\p{L}]+/u, "");
+      const ok = await review({
+        title: "فاتورة شراء",
+        rows: [...reviewBase(invoiceDate, ""), { label: "المورد", value: supName },
+          ...lines.filter((l) => l.product_name && Number(l.quantity) > 0).map((l) => ({ label: `${l.product_name}${l.sku ? ` (${l.sku})` : ""}`, value: `${l.quantity} × ${formatEGP(l.cost_price)}` })),
+          ...(plan.splits as any[]).filter((sp) => Number(sp.amount) > 0).map((sp) => ({ label: `مدفوع ${mLabel(sp.method)}`, value: formatEGP(Number(sp.amount)) })),
+          grandTotal - plannedPaidNow > 0.009 && { label: "آجل علينا", value: formatEGP(grandTotal - plannedPaidNow) },
+          { label: "ملاحظات", value: notes.trim() }],
+        amount: grandTotal, amountLabel: "إجمالي الفاتورة",
+        effects: [{ label: "المخزن", after: `+${lines.reduce((t, l) => t + (Number(l.quantity) || 0), 0)} قطعة` },
+          grandTotal - plannedPaidNow > 0.009 && { label: `حساب ${supName}`, after: `+${formatEGP(grandTotal - plannedPaidNow)} دائن` }].filter(Boolean) as any,
+      });
+      if (!ok) return;
     }
 
     setBusy(true);

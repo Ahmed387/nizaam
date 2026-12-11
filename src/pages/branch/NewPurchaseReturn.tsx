@@ -1,4 +1,5 @@
 import { OptionHint } from "@/components/ui/OptionHint";
+import { useReview, useReviewBase } from "@/components/review/ReviewBeforeSave";
 import { useCountDocLink } from "@/lib/countDocLink";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { HINTS } from "@/lib/optionHintTexts";
@@ -83,6 +84,8 @@ export default function NewPurchaseReturn() {
   const [params] = useSearchParams();
   const presetShipmentId = params.get("shipment");
   const { user, canInBranch } = useAuth();
+  const review = useReview(branchId);
+  const reviewBase = useReviewBase(branchId);
   // «تعديل المرتجع» (0131): ?edit=<return id> — saving cancels the old return and records the new one on its day
   const editId = params.get("edit");
   const [editOld, setEditOld] = useState<{ id: string; number: string; total: number; day: string; qty: Record<string, number>; balance?: number } | null>(null);
@@ -384,6 +387,21 @@ export default function NewPurchaseReturn() {
       const sb = (await fetchSideBalances([supplier.id], branchId).catch(() => new Map())).get(supplier.id) as any;
       const warn = onAccountWarning(balancePart, Number(sb?.supplier_balance ?? 0) + (editId && editOld ? Number(editOld.balance ?? 0) : 0));
       if (warn && !window.confirm(warn)) return;
+    }
+    if (!asDraft) {
+      const ok = await review({
+        title: editId ? "تعديل مرتجع شراء" : "مرتجع شراء",
+        rows: [...reviewBase(),
+          { label: "فاتورة الشراء", value: `${shipment?.shipment_number ?? ""}${supplier?.name ? ` — ${supplier.name}` : ""}` },
+          ...lines.filter((l) => l.quantity > 0).map((l) => ({ label: l.product_name, value: `${l.quantity} × ${formatEGP(l.unit_cost)}` })),
+          cashPart > 0 && { label: "المورد يرجّع نقدي", value: formatEGP(cashPart) },
+          transferPart > 0 && { label: `المورد يرجّع ${transferMethod}`, value: formatEGP(transferPart) },
+          balancePart > 0 && { label: "يُخصم من حسابه", value: formatEGP(balancePart) }],
+        amount: total, amountLabel: "قيمة المرتجع",
+        effects: [{ label: "المخزن", after: `−${lines.reduce((t, l) => t + (l.quantity || 0), 0)} قطعة` },
+          cashPart + transferPart > 0 && { label: "الخزينة", after: `+${formatEGP(cashPart + transferPart)}` }].filter(Boolean) as any,
+      });
+      if (!ok) return;
     }
     setBusy(true);
     try {

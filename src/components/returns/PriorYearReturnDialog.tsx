@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
+import { momentText as momentTextR } from "@/lib/review";
 import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { feeQuestionCheck, recordTillFee, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
 import { FeeField } from "@/components/payments/FeeField";
@@ -65,6 +67,17 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
     const problem = pyrProblem(lines, mode, contactId, date);
     if (problem) return toast.error(problem);
     if (mode === "refund") { const fq = feeQuestionCheck([{ method, mode: fee.mode }]); if (fq) return toast.error(fq); }
+    if (!(await reviewBeforeSave({
+      title: "مرتجع فاتورة قبل 2026",
+      rows: [{ label: "التاريخ", value: momentTextR(date, "") },
+        ...lines.filter((l) => l.product_id && l.quantity > 0).map((l) => ({ label: l.name, value: `${l.quantity} × ${formatEGP(l.price)} (تكلفة ${formatEGP(l.cost)})` })),
+        { label: "الأموال", value: mode === "refund" ? `يسترد فلوسه — ${methods.find((m) => m.value === method)?.label ?? method}` : "على حسابه" },
+        { label: "ملاحظات", value: notes.trim() }],
+      amount: t.price,
+      effects: [{ label: "المخزن", after: `+${lines.filter((l) => l.product_id && l.quantity > 0).reduce((x, l) => x + l.quantity, 0)} قطعة بتكلفة ${formatEGP(t.cost)}` },
+        { label: "أرباح السنين اللي فاتت", after: formatEGP(t.priorYears) }],
+      note: "تسوية لسنة 2025 — لا تدخل مبيعات أو ربح 2026.",
+    }))) return;
     setBusy(true);
     const { data, error } = await (supabase.rpc as any)("record_prior_year_return", {
       p_branch: branchId, p_contact: contactId, p_date: date,

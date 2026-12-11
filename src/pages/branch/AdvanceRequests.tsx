@@ -1,4 +1,5 @@
 import { RecordMoment } from "@/components/RecordMoment";
+import { reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useEffect, useMemo, useState } from "react";
 import { PermCard } from "@/contexts/PermCustomize";
@@ -205,7 +206,10 @@ export default function AdvanceRequests({ embedded = false }: { embedded?: boole
   };
 
   const disburse = async (row: any) => {
-    if (!(await confirmAlert({ title: `صرف السلفة بقيمة ${formatEGP(row.amount)}؟ سيتم خصم المبلغ من الخزينة.`, description: "سيتم خصم المبلغ من الخزينة مباشرة.", confirmLabel: "نعم، اصرفها", cancelLabel: "لا، اتركها", tone: "danger" }))) return;
+    if (!(await reviewBeforeSave({ title: `صرف سلفة — ${row.employees?.name ?? ""}`,
+      rows: [{ label: "الموظف", value: row.employees?.name ?? "" }, { label: "الخصم الشهري", value: row.monthly_deduct ? formatEGP(Number(row.monthly_deduct)) : "" },
+        { label: "السبب", value: row.reason ?? "" }],
+      amount: Number(row.amount), note: "يُخصم المبلغ من الخزينة مباشرة.", confirmLabel: "تأكيد وصرف" }))) return;
     setBusy(true);
     try {
       const { error } = await supabase.rpc("disburse_pending_advance", { p_request_id: row.id });

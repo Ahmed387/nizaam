@@ -1,4 +1,5 @@
 import { fetchSpendable, spendNumbers } from "@/lib/spendable";
+import { useReview, useReviewBase } from "@/components/review/ReviewBeforeSave";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { useCountDocLink } from "@/lib/countDocLink";
 import { HINTS } from "@/lib/optionHintTexts";
@@ -108,6 +109,8 @@ export default function NewSale() {
   const canViewNetProfit = useCanViewNetProfit();
   const { id: branchId } = useParams<{ id: string }>();
   const { user, profile, isAdmin, hasRole, tenantId, canInBranch } = useAuth();
+  const review = useReview(branchId);
+  const reviewBase = useReviewBase(branchId);
   const nav = useNavigate();
   const location = useLocation();
   const prefillAppliedRef = useRef(false);
@@ -1206,6 +1209,27 @@ export default function NewSale() {
 
     // owner 2026-11-14 «يتشال»: no «تخصم من تحت حسابه؟» — the invoice records only the money really paid on it; the
     // customer's current account nets his old credit by itself (creditToApply stays 0)
+
+    // owner 2026-12-11: «راجع قبل التنفيذ» (an employee the owner opened «الحفظ بدون صفحة المراجعة» for skips it)
+    {
+      const custName = customerId ? (customers.find((c) => c.id === customerId)?.name ?? "العميل") : "عميل نقدي";
+      const mLabel = (m: string) => (methodOptions.find((o) => o.value === m)?.label ?? m).replace(/^[^\p{L}]+/u, "");
+      const ok = await review({
+        title: "فاتورة بيع",
+        rows: [...reviewBase(invoiceDate, ""),
+          { label: "العميل", value: custName },
+          ...items.map((it) => ({ label: it.product_name, value: `${it.quantity} × ${formatEGP(it.selling_price)}${it.line_discount ? ` — خصم ${formatEGP(it.line_discount)}` : ""}` })),
+          invoiceDiscount > 0 && { label: "خصم الفاتورة", value: formatEGP(invoiceDiscount) },
+          vatAmount > 0 && { label: "الضريبة", value: formatEGP(vatAmount) },
+          ...payments.filter((p) => Number(p.amount) > 0).map((p) => ({ label: `مدفوع ${mLabel(p.payment_method)}`, value: formatEGP(Number(p.amount)) })),
+          creditRemaining > 0 && { label: "آجل على حسابه", value: formatEGP(creditRemaining) },
+          { label: "ملاحظات", value: invoiceNotes.trim() }],
+        amount: total, amountLabel: "إجمالي الفاتورة",
+        effects: [{ label: "المخزن", after: `−${items.reduce((t, i) => t + Number(i.quantity), 0)} قطعة (${items.length} صنف)` },
+          creditRemaining > 0 && customerId && { label: `حساب ${custName}`, after: `+${formatEGP(creditRemaining)} مدين` }].filter(Boolean) as any,
+      });
+      if (!ok) return;
+    }
 
     setBusy(true);
     try {

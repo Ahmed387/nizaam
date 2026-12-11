@@ -22,6 +22,11 @@ let emit: ((p: Pending | null) => void) | null = null;
 /** shows the page and waits for the answer (true = «تأكيد وتنفيذ») */
 export function reviewBeforeSave(spec: ReviewSpec): Promise<boolean> {
   if (!emit) return Promise.resolve(true);
+  // browser tests (navigator.webdriver) run the screens without the page unless a test asks for it (window.__E2E_REVIEW__)
+  if (typeof navigator !== "undefined" && navigator.webdriver && !(window as any).__E2E_REVIEW__) {
+    (window as any).__lastReview = spec;
+    return Promise.resolve(true);
+  }
   return new Promise<boolean>((resolve) => emit!({ ...spec, resolve }));
 }
 
@@ -49,7 +54,7 @@ export function useReviewBase(branchId?: string | null) {
   }, [branchName, me]);
 }
 
-const valueText = (v: ReactNode) => (typeof v === "number" ? formatEGP(v) : v);
+const valueText = (v: ReactNode) => (typeof v === "number" ? formatEGP(v) : typeof v === "string" ? v.replace(/\p{Extended_Pictographic}\uFE0F?\s*/gu, "") : v);
 
 export function ReviewHost() {
   const [p, setP] = useState<Pending | null>(null);
@@ -113,7 +118,7 @@ export function ReviewHost() {
               <div className="rounded-lg border px-3 py-2 text-sm leading-7" data-testid="review-effects">
                 {effects.map((e, i) => (
                   <div key={i} className={e.warn ? "text-destructive" : undefined}>
-                    {e.label}: {e.before !== undefined && <span className="tabular-nums">{valueText(e.before)}</span>}
+                    {valueText(e.label)}: {e.before !== undefined && <span className="tabular-nums">{valueText(e.before)}</span>}
                     {e.before !== undefined && e.after !== undefined && " ← "}
                     {e.after !== undefined && <span className="font-bold tabular-nums">{valueText(e.after)}</span>}
                   </div>

@@ -1,4 +1,5 @@
 import { OptionHint } from "@/components/ui/OptionHint";
+import { useReview, useReviewBase } from "@/components/review/ReviewBeforeSave";
 import { useCountDocLink } from "@/lib/countDocLink";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { HINTS } from "@/lib/optionHintTexts";
@@ -157,6 +158,8 @@ export default function NewSaleReturn() {
 
   // Return-window override
   const { user, profile, isOwner, canInBranch } = useAuth();
+  const review = useReview(branchId);
+  const reviewBase = useReviewBase(branchId);
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [overrideReason, setOverrideReason] = useState("");
   const [overrideMeta, setOverrideMeta] = useState<{ daysSince: number; windowDays: number } | null>(null);
@@ -419,6 +422,22 @@ export default function NewSaleReturn() {
           return;
         }
       }
+    }
+    if (!asDraft) {
+      const ok = await review({
+        title: editId ? "تعديل مرتجع بيع" : "مرتجع بيع",
+        rows: [...reviewBase(),
+          { label: "الفاتورة", value: `${invoice?.invoice_number ?? ""}${invoice?.contacts?.name ? ` — ${invoice.contacts.name}` : ""}` },
+          ...lines.filter((l) => l.quantity > 0).map((l) => ({ label: l.product_name, value: `${l.quantity} × ${formatEGP(l.unit_refund)}` })),
+          cashPart > 0 && { label: "يسترد نقدي", value: formatEGP(cashPart) },
+          transferPart > 0 && { label: `يسترد ${transferMethod}`, value: formatEGP(transferPart) },
+          balancePart > 0 && { label: "على حسابه", value: formatEGP(balancePart) },
+          { label: "السبب", value: finalReason }, { label: "ملاحظات", value: notes.trim() }],
+        amount: total, amountLabel: "قيمة المرتجع",
+        effects: [{ label: "المخزن", after: `+${lines.reduce((t, l) => t + (l.quantity || 0), 0)} قطعة` },
+          cashPart + transferPart > 0 && { label: "الخزينة", after: `−${formatEGP(cashPart + transferPart)}` }].filter(Boolean) as any,
+      });
+      if (!ok) return;
     }
 
     setBusy(true);

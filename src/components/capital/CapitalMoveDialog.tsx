@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
+import { momentText as momentTextR } from "@/lib/review";
 import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { recordTillFee, type FeeAnswer } from "@/lib/feeQuestion";
 import { FeeField } from "@/components/payments/FeeField";
@@ -76,6 +78,15 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
 
   const save = async () => {
     if (problem) return toast.error(problem);
+    if (!(await reviewBeforeSave({
+      title: mode === "allocate" ? "تخصيص رأس مال لفرع" : mode === "out" ? "إرجاع رأس مال لخزينة الشركاء" : "نقل رأس مال بين الفروع",
+      rows: [{ label: "التاريخ", value: momentTextR(date, "") }, { label: "من", value: `${nameOf(from)}${fromAcc ? ` — ${fromAcc}` : ""}` },
+        { label: "إلى", value: `${nameOf(to)}${toAcc ? ` — ${toAcc}` : ""}` },
+        { label: "الوعاء", value: methods.find((m) => m.value === method)?.label ?? method }, { label: "ملاحظات", value: notes.trim() }],
+      amount: amt,
+      effects: [balance !== null && { label: `${nameOf(from)} — المتاح في الوعاء`, before: balance, after: balance - amt, warn: balance - amt < 0 },
+        !fromIsPartners && from && { label: `رأس مال ${nameOf(from)}`, before: capital, after: capital - amt }].filter(Boolean) as any,
+    }))) return;
     setSaving(true);
     const acc = needsAccounts ? { p_from_account: fromAcc, p_to_account: toAcc } : {};
     const { error } = mode === "allocate"

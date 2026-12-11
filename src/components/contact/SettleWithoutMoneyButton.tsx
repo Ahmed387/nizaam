@@ -1,4 +1,6 @@
 import { OptionHint } from "@/components/ui/OptionHint";
+import { reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
+import { momentText as momentTextR } from "@/lib/review";
 import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { HINTS } from "@/lib/optionHintTexts";
 import { useEffect, useMemo, useState } from "react";
@@ -86,6 +88,16 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
     if (direction && !directionAllowed(sd, direction, net)) return toast.error("هذا الاتجاه عكس رصيده في هذا الفرع");
     if (isOver && !over) return toast.error("المبلغ أكبر من رصيده — اختر: حتى الصفر فقط أو المتابعة مع عكس الرصيد");
     const send = isOver && over === "zero" ? { ...input, amount: Math.abs(net) } : input;
+    if (!(await reviewBeforeSave({
+      title: `تسوية رصيد ${contactName} بدون أموال`,
+      rows: [{ label: "التاريخ", value: momentTextR(date, "") }, { label: "الفرع", value: branchName(branchId ?? "") },
+        { label: "الحساب", value: `${contactName} (${sd === "customer" ? "عميل" : "مورد"})` },
+        { label: "الاتجاه", value: settleDirections(sd).find((d) => d.value === direction)?.label ?? "" },
+        { label: "السبب", value: reason.trim() }],
+      amount: send.amount,
+      effectsNode: settleEffect(sd, direction, send.amount),
+      note: "الخزائن الحقيقية لا تتحرك — والربح في 2026 لا يتغير.",
+    }))) return;
     setBusy(true);
     try {
       const res = await settleContactWithoutMoney(contactId, send, isOver && over === "flip");
