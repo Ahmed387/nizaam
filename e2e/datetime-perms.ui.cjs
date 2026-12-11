@@ -159,15 +159,15 @@ async function look(browser, keys) {
   };
   await menuItem(/تحويل بين الأوعية/);
   let dlg = page.getByRole("dialog").last();
-  out.vtDate = await vis(dlg.locator('input[type="date"]'));
-  out.vtTime = await vis(dlg.getByTestId("vessel-transfer-time"));
+  out.vtDate = await vis(dlg.locator('input[type="date"]')) && await dlg.locator('input[type="date"]').first().isEnabled().catch(() => false);   // owner 2026-12-11: always shown, editable only with the key
+  out.vtTime = await vis(dlg.getByTestId("vessel-transfer-moment-time")) && await dlg.getByTestId("vessel-transfer-moment-time").first().isEnabled().catch(() => false);   // owner 2026-12-11: always shown, editable only with the key
   await page.keyboard.press("Escape"); await page.waitForTimeout(400);
   await menuItem(/تسوية الوعاء/);
-  out.vcDate = await vis(page.getByTestId("vc-date"));
-  out.vcTime = await vis(page.getByTestId("vc-time"));
+  out.vcDate = await vis(page.getByTestId("vc-day")) && await page.getByTestId("vc-day").first().isEnabled().catch(() => false);   // owner 2026-12-11: always shown, editable only with the key
+  out.vcTime = await vis(page.getByTestId("vc-time")) && await page.getByTestId("vc-time").first().isEnabled().catch(() => false);   // owner 2026-12-11: always shown, editable only with the key
   await page.keyboard.press("Escape"); await page.waitForTimeout(400);
   await page.getByTestId("new-payment-voucher").first().click(); await page.waitForTimeout(700);
-  out.vTime = await vis(page.getByTestId("voucher-time"));
+  out.vTime = await vis(page.getByTestId("voucher-time")) && await page.getByTestId("voucher-time").first().isEnabled().catch(() => false);   // owner 2026-12-11: always shown, editable only with the key
   await page.keyboard.press("Escape"); await page.waitForTimeout(400);
   out.move = await page.locator('[data-testid^="move-time-"]').count();
   out.errors = db.calls.filter((c) => c.pageerror).map((c) => c.pageerror);

@@ -1,4 +1,5 @@
 import { OptionHint } from "@/components/ui/OptionHint";
+import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { HINTS } from "@/lib/optionHintTexts";
 import { useEffect, useMemo, useState } from "react";
 import { Scale } from "lucide-react";
@@ -155,7 +156,7 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
                   </div>
                   <div>
                     <Label>التاريخ</Label>
-                    <Input type="date" className="mt-1" value={date} min="2026-01-01" max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} />
+                    <DateTimeBoxes className="mt-1" date={date} onDate={setDate} min="2026-01-01" testId="settle-moment" />
                   </div>
                 </div>
                 {isOver && (

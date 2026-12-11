@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { toast } from "sonner";
 import { ArrowLeft, CalendarDays, Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,10 +18,7 @@ export function DayField({ id, label, value, max, min, onChange, hint }: {
   return (
     <div>
       <Label htmlFor={id} className="text-sm font-semibold">{label}</Label>
-      <Input id={id} type="date" lang="ar-EG" value={value} min={min} max={max} onChange={(e) => onChange(e.target.value)} className="h-11 tabular-nums mt-1.5" />
-      <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-foreground/80 min-h-4">
-        {value ? <><CalendarDays className="w-3.5 h-3.5" /><span>{formatDate(value)}</span></> : <span className="font-normal text-muted-foreground">غير متحدد</span>}
-      </div>
+      <DateTimeBoxes className="mt-1.5" date={value} onDate={onChange} min={min} max={max} testId={id} />
       {hint && <div className="text-[11px] leading-4 text-muted-foreground mt-0.5">{hint}</div>}
     </div>
   );

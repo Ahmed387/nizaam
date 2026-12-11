@@ -1,4 +1,5 @@
 import { fetchSpendable, spendableOf, sharedNote, type SpendMap } from "@/lib/spendable";
+import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { getDisplaySettings } from "@/lib/displaySettings";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
@@ -1213,8 +1214,10 @@ export default function Treasury() {
             )}
             {(canTransferDate || canTransferTime) && (
               <section className="grid gap-4 sm:grid-cols-2">
-                {canTransferDate && <ShellField label="تاريخ التحويل" hint="اليوم الذي خرجت فيه الأموال فعلاً"><Input type="date" value={tForm.date} max={cairoTodayDay()} onChange={(e) => setTForm({ ...tForm, date: e.target.value })} className="h-11" /></ShellField>}
-                {canTransferTime && <ShellField label="الساعة" hint="فارغة = الآن"><Input type="time" value={tForm.time} onChange={(e) => setTForm({ ...tForm, time: e.target.value })} className="h-11" data-testid="transfer-time" /></ShellField>}
+                <ShellField label="تاريخ ووقت التحويل" hint="اليوم والساعة التي خرجت فيها الأموال فعلاً">
+                  <DateTimeBoxes date={tForm.date} onDate={(d) => setTForm((x: any) => ({ ...x, date: d }))} time={tForm.time} onTime={(t) => setTForm((x: any) => ({ ...x, time: t }))}
+                    dateDisabled={!canTransferDate} timeDisabled={!canTransferTime} testId="transfer-moment" />
+                </ShellField>
               </section>
             )}
             <ShellField label="السبب" hint="يظهر للفرع الآخر مع التحويل"><Textarea value={tForm.reason} onChange={(e) => setTForm({ ...tForm, reason: e.target.value })} rows={2} /></ShellField>

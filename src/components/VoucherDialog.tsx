@@ -28,6 +28,7 @@ import { tenantStoragePath } from "@/lib/attachmentPath";
 import { Loader2, Check, ChevronsUpDown, Paperclip, Upload, X, FileText, Image as ImageIcon, ArrowDownCircle, ArrowUpCircle, Wallet, Receipt, User as UserIcon, StickyNote, CalendarDays, Tag, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ContactLookup } from "@/components/ContactLookup";
+import { useFollowClock } from "@/lib/liveMoment";
 import { cairoTodayDay } from "@/lib/cairoDate";
 
 const ATT_BUCKET = "record-attachments";
@@ -65,9 +66,16 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
   const { user, branches, isOwner, isAdmin, canInBranch } = useAuth();
   // 0328: the hour of a new voucher (owner / manager) — empty: today = the moment of saving, an old day = its end
   const [voucherTime, setVoucherTime] = useState("");
+  // owner 2026-12-11: date and hour open on NOW and follow the clock until changed; the hour is sent only when typed
+  const [dayTouched, setDayTouched] = useState(false);
+  const [timeTouched, setTimeTouched] = useState(false);
   // 0330: the hour — owner / manager, or «تحديد ساعة السند أو التحويل» opened by the owner in this branch
   const canTime = isOwner || isAdmin || canInBranch("doc_time.create", branchId);
   const isEdit = !!editingVoucher;
+  useFollowClock(!open || isEdit || (dayTouched && timeTouched), (day, time) => {
+    if (!dayTouched) setForm((f) => (f.voucher_date === day ? f : { ...f, voucher_date: day }));
+    if (!timeTouched) setVoucherTime(time);
+  });
   const [cats, setCats] = useState<VoucherCategory[]>([]);
   const [busy, setBusy] = useState(false);
   const [recipient, setRecipient] = useState("");
@@ -174,7 +182,8 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
         description: "",
         voucher_date: cairoTodayDay(),
       });
-      setVoucherTime("");
+      setVoucherTime(cairoNowTime());
+      setDayTouched(false); setTimeTouched(false);
       setPm(emptyPaymentValue());
     }
     setPartyOptions([]);
@@ -353,10 +362,11 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
           { description: lines.join("\n"), duration: 8000 }
         );
       } else {
-        const tp = moveTimeProblem(form.voucher_date, canTime ? voucherTime : "", cairoTodayDay(), cairoNowTime());
+        const typedTime = canTime && timeTouched ? voucherTime : "";
+        const tp = moveTimeProblem(form.voucher_date, typedTime, cairoTodayDay(), cairoNowTime());
         if (tp) throw new Error(tp);
-        const { data: newId, error } = await supabase.rpc((canTime && voucherTime ? "create_manual_voucher_at" : "create_manual_voucher") as any, {
-          ...(canTime && voucherTime ? { p_time: voucherTime } : {}),
+        const { data: newId, error } = await supabase.rpc((typedTime ? "create_manual_voucher_at" : "create_manual_voucher") as any, {
+          ...(typedTime ? { p_time: typedTime } : {}),
           p_branch_id: branchId,
           p_type: type,
           p_category_id: form.category_id,
@@ -501,13 +511,21 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
               <div>
                 <Label className="text-xs font-medium flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" /> تاريخ السند</Label>
                 <div className="mt-1.5 flex gap-2">
-                  <Input type="date" autoFocus={focusDate} value={form.voucher_date}
-                    onChange={(e) => setForm({ ...form, voucher_date: e.target.value })} className="h-11 flex-1" />
-                  {((!isEdit && canTime) || (isEdit && !!voucherTime)) && (
-                    <Input type="time" value={voucherTime} onChange={(e) => setVoucherTime(e.target.value)} className="h-11 w-32" disabled={isEdit}
-                      aria-label="الساعة" title={voucherTime ? "ساعة السند" : form.voucher_date === cairoTodayDay() ? "فارغة = وقت الحفظ" : "فارغة = آخر اليوم"} data-testid="voucher-time" />
-                  )}
+                  <Input type="date" autoFocus={focusDate} value={form.voucher_date} max={cairoTodayDay()}
+                    onChange={(e) => { setDayTouched(true); setForm({ ...form, voucher_date: e.target.value }); }} className="h-11 flex-1" data-testid="voucher-day" />
+                  <Input type="time" value={voucherTime} onChange={(e) => { setTimeTouched(true); setVoucherTime(e.target.value); }} className="h-11 w-32"
+                    disabled={isEdit || !canTime} aria-label="الساعة" data-testid="voucher-time"
+                    title={isEdit ? "ساعة السند" : !canTime ? "تُسجَّل بساعة الحفظ" : timeTouched ? "الساعة التي كتبتها" : "الساعة الآن — تتغير مع الوقت حتى تكتب غيرها"} />
                 </div>
+                {!isEdit && (
+                  <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground" data-testid="voucher-moment-note">
+                    <span>{dayTouched || timeTouched ? "التاريخ والوقت كما كتبتهما" : "التاريخ والوقت الآن — يتغيّران مع الساعة حتى تغيّرهما"}</span>
+                    {(dayTouched || timeTouched) && (
+                      <button type="button" className="text-primary hover:underline" data-testid="voucher-moment-now"
+                        onClick={() => { setDayTouched(false); setTimeTouched(false); setForm((f) => ({ ...f, voucher_date: cairoTodayDay() })); setVoucherTime(cairoNowTime()); }}>الآن</button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </section>

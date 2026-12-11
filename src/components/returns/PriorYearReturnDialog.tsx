@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { feeQuestionCheck, recordTillFee, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
 import { FeeField } from "@/components/payments/FeeField";
 import { History, Plus, Trash2 } from "lucide-react";
@@ -90,7 +91,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><Label>العميل</Label><ContactLookup branchId={branchId} kind="customer" value={contactId} onChange={(id) => setContactId(id || null)} placeholder="عميل نقدي" emptyLabel="عميل نقدي" /></div>
-          <div><Label>تاريخ المرتجع</Label><Input type="date" value={date} min="2026-01-01" max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} /></div>
+          <div><Label>تاريخ ووقت المرتجع</Label><DateTimeBoxes className="mt-1" date={date} onDate={setDate} min="2026-01-01" testId="prior-return-moment" /></div>
         </div>
         <div className="space-y-2">
           <Label>الأصناف التي عادت</Label>

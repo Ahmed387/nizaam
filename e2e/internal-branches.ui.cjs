@@ -159,10 +159,10 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   check("«مع فرع آخر» lists only the other branches", opts.length === 1 && opts[0].includes("معرض عبدالمنعم"), opts.join(" | "));
   await page.getByTestId("ct-to-branch").selectOption(B2); await page.waitForTimeout(300);
   const note = await page.getByTestId("ct-cross-note").innerText().catch(() => "");
-  check("other branch picked → note «تُنفَّذ فوراً لأنك صاحب الشركة» and the date locked", note.includes("تُنفَّذ فوراً") && await page.getByTestId("ct-date").isDisabled(), note);
+  check("other branch picked → note «تُنفَّذ فوراً لأنك صاحب الشركة» and the date locked", note.includes("تُنفَّذ فوراً") && await page.getByTestId("ct-day").isDisabled(), note);
   await shot(page, "ib-5-dialog");
   await page.getByTestId("ct-tab-same").click(); await page.waitForTimeout(300);
-  check("back to «في نفس الفرع»: date open again, no note", !(await page.getByTestId("ct-date").isDisabled()) && (await page.getByTestId("ct-cross-note").count()) === 0);
+  check("back to «في نفس الفرع»: date open again, no note", !(await page.getByTestId("ct-day").isDisabled()) && (await page.getByTestId("ct-cross-note").count()) === 0);
   await shot(page, "ib-6-same");
   // 6) the other till forms share the same look (owner 2026-12-09 «زي اللي في السفر»)
   await page.keyboard.press("Escape"); await page.waitForTimeout(300);

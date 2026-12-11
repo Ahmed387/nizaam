@@ -199,9 +199,9 @@ async function pick(page, box, text) {
       await openMenu(page);
       check("2 بعد ما المالك فتحها: الزرار ظاهر", await vis(menuItem(page)));
       await menuItem(page).first().click(); await page.waitForTimeout(800);
-      const dateLocked = await page.getByTestId("ct-date").isDisabled().catch(() => false);
+      const dateLocked = await page.getByTestId("ct-day").isDisabled().catch(() => false);
       const timeLocked = await page.getByTestId("ct-time").isDisabled().catch(() => false);
-      const dateVal = await page.getByTestId("ct-date").inputValue().catch(() => "");
+      const dateVal = await page.getByTestId("ct-day").inputValue().catch(() => "");
       check("2 التاريخ والساعة ظاهرين ومقفولين (مفيش صلاحية «التاريخ والوقت»)", dateLocked && timeLocked && /^\d{4}-\d{2}-\d{2}$/.test(dateVal), dateVal);
       await ctx.close();
     }
@@ -211,7 +211,7 @@ async function pick(page, box, text) {
       const { ctx, page } = await open(browser, db, OWNER);
       await page.goto(`${BASE}/branch/${B1}/treasury`); await settle(page);
       await openMenu(page); await menuItem(page).first().click(); await page.waitForTimeout(800);
-      check("3 المالك: التاريخ والساعة مفتوحين", !(await page.getByTestId("ct-date").isDisabled()) && !(await page.getByTestId("ct-time").isDisabled()));
+      check("3 المالك: التاريخ والساعة مفتوحين", !(await page.getByTestId("ct-day").isDisabled()) && !(await page.getByTestId("ct-time").isDisabled()));
       await pick(page, "ct-from", "زبون التجربة");
       await pick(page, "ct-to", "مورد التجربة");
       await page.getByTestId("ct-amount").fill("3000"); await page.waitForTimeout(400);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { recordTillFee, type FeeAnswer } from "@/lib/feeQuestion";
 import { FeeField } from "@/components/payments/FeeField";
 import { toast } from "sonner";
@@ -145,7 +146,7 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
             </div>
             <div>
               <Label>التاريخ</Label>
-              <Input type="date" className="mt-1.5" value={date} onChange={(e) => setDate(e.target.value)} />
+              <DateTimeBoxes className="mt-1.5" date={date} onDate={setDate} testId="capital-moment" />
             </div>
           </div>
           <div>

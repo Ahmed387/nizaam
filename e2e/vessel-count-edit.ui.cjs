@@ -214,7 +214,7 @@ const menuOf = async (page, num) => {
   db.edited = null;
   const YDAY = new Date(Date.parse(TODAY + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
   await rowAct(page, "VC00006", "تعديل");
-  await t(page, "vc-date").fill(YDAY); await t(page, "vc-time").fill("16:00"); await page.waitForTimeout(700);
+  await t(page, "vc-day").fill(YDAY); await t(page, "vc-time").fill("16:00"); await page.waitForTimeout(700);
   const pv = db.calls.filter((c) => c.rpc === "vessel_count_edit_preview").pop();
   check("10b. نقل يوم وساعة: المعاينة اتطلبت باليوم والساعة الجداد", pv?.body?.p_date === YDAY && pv?.body?.p_time === "16:00", JSON.stringify(pv?.body ?? {}));
   await t(page, "vc-actual").fill("55165"); await page.waitForTimeout(200);

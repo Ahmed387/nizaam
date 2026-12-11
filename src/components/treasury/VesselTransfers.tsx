@@ -1,4 +1,5 @@
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
+import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { HINTS } from "@/lib/optionHintTexts";
 import { vesselTransferInView } from "@/lib/treasuryView";
@@ -143,8 +144,9 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
         </ShellField>
         {(canBackdate || canTime) && (
           <section className="grid gap-4 sm:grid-cols-2">
-            {canBackdate && <ShellField label="التاريخ" hint="اليوم الذي تم فيه التحويل فعلاً"><Input type="date" value={date} max={cairoTodayDay()} onChange={(e) => setDate(e.target.value)} className="h-11" /></ShellField>}
-            {canTime && <ShellField label="الساعة" hint="فارغة = الآن"><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-11" data-testid="vessel-transfer-time" /></ShellField>}
+            <ShellField label="التاريخ والوقت" hint="اليوم والساعة التي تم فيها التحويل فعلاً" className="sm:col-span-2">
+              <DateTimeBoxes date={date} onDate={setDate} time={time} onTime={setTime} dateDisabled={!canBackdate} timeDisabled={!canTime} testId="vessel-transfer-moment" />
+            </ShellField>
           </section>
         )}
         <ShellField label="ملاحظات"><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></ShellField>

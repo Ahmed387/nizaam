@@ -2,6 +2,7 @@
 // الاوعية ولا ليمت ولا اي حاجة غير الدفاتر» — every customer / supplier of the company is searchable, both directions.
 // 0341 (owner «نفذ» 2026-12-09): the receiver may be in ANOTHER branch → a request the other branch approves / refuses
 // (`contact_transfer.approve`), the owner's runs at once; dated the request day; the receipt sits on the hawala itself.
+import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -257,14 +258,10 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
             </section>
 
             <section className="grid gap-4 md:grid-cols-2">
-              <div>
-                <Label htmlFor="ct-date" className="text-sm font-semibold">تم التحويل متى</Label>
-                <Input id="ct-date" type="date" value={date} max={cairoTodayDay()} disabled={!canBackdate || cross} onChange={(e) => setDate(e.target.value)} className="mt-1.5 h-11" data-testid="ct-date" />
-                <div className="mt-1 text-[11px] text-muted-foreground">{cross ? "بين فرعين: تاريخ يوم الطلب" : canBackdate ? "اليوم الذي حوّل فيه فعلاً" : "تاريخ قديم يحتاج صلاحية من صاحب الشركة"}</div>
-              </div>
-              <div>
-                <Label htmlFor="ct-time" className="text-sm font-semibold">الساعة</Label>
-                <Input id="ct-time" type="time" value={time} disabled={!canTime || cross} onChange={(e) => setTime(e.target.value)} className="mt-1.5 h-11" data-testid="ct-time" />
+              <div className="md:col-span-2">
+                <Label className="text-sm font-semibold">تم التحويل متى</Label>
+                <DateTimeBoxes className="mt-1.5" date={date} onDate={setDate} time={time} onTime={setTime} dateDisabled={!canBackdate || cross} timeDisabled={!canTime || cross} testId="ct" />
+                <div className="mt-0.5 text-[11px] text-muted-foreground">{cross ? "بين فرعين: تاريخ يوم الطلب" : canBackdate ? "اليوم الذي حوّل فيه فعلاً" : "تاريخ قديم يحتاج صلاحية من صاحب الشركة"}</div>
               </div>
             </section>
 

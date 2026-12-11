@@ -1,4 +1,5 @@
 import { vesselCountInView, type TreasuryView } from "@/lib/treasuryView";
+import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FilterPortal } from "@/components/documents/FilterPortal";
@@ -417,13 +418,10 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
           <CancelReasonChips value={reason} onChange={setReason} kind="edit" />
         </ShellField>
       )}
-      {canBackCount && (
+      {(
         <section className="grid gap-4 sm:grid-cols-2">
-          <ShellField label={edit ? "تاريخ العدّ" : "التاريخ"} hint="اليوم الذي عددت فيه">
-            <Input type="date" value={date} max={cairoTodayDay()} min="2026-01-01" onChange={(e) => setDate(e.target.value)} className="h-11" data-testid="vc-date" />
-          </ShellField>
-          <ShellField label={edit ? "ساعة العدّ" : "الساعة"} hint={time ? "" : date === cairoTodayDay() ? "فارغة = الآن" : "فارغة = آخر اليوم"}>
-            <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-11" data-testid="vc-time" />
+          <ShellField label={edit ? "تاريخ ووقت العدّ" : "التاريخ والوقت"} hint={canBackCount ? "اليوم والساعة التي عددت فيها" : "يُسجَّل العدّ بتاريخ وساعة الحفظ"} className="sm:col-span-2">
+            <DateTimeBoxes date={date} onDate={setDate} time={time} onTime={setTime} min="2026-01-01" testId="vc" dateDisabled={!canBackCount} timeDisabled={!canBackCount} />
           </ShellField>
         </section>
       )}

@@ -1,4 +1,5 @@
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
+import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { useCountDocLink } from "@/lib/countDocLink";
 import { EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
@@ -897,12 +898,10 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
             <div className="min-w-0"><Label>السبب</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5 w-full" /></div>
             <div className="min-w-0"><Label>المستلم</Label><LockedRecipientInput value={recipientName} className="mt-1.5 w-full" /></div>
             <div className="min-w-0"><Label>الملاحظات</Label><Textarea rows={2} value={transferNotes} onChange={(e) => setTransferNotes(e.target.value)} className="mt-1.5 w-full" /></div>
-            {canTransferDate && (
-              <div className="min-w-0">
-                <Label>تاريخ التحويل</Label>
-                <Input type="date" value={transferDate} max={cairoToday()} onChange={(e) => setTransferDate(e.target.value)} className="mt-1.5 w-44" />
-              </div>
-            )}
+            <div className="min-w-0">
+              <Label>تاريخ ووقت التحويل</Label>
+              <DateTimeBoxes className="mt-1.5" date={transferDate} onDate={setTransferDate} max={cairoToday()} dateDisabled={!canTransferDate} testId="stock-transfer-moment" />
+            </div>
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>

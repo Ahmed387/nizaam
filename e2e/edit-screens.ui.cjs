@@ -147,7 +147,7 @@ async function saleInvoice(browser) {
   const s = await snapshot(page);
   const L = "تعديل فاتورة بيع";
   check(`${L}: العميل`, shows(s, CUST.name));
-  check(`${L}: التاريخ والوقت`, has(s, "2026-11-20T11:30"), s.inputs.filter((x) => /2026/.test(x)).join(" | "));
+  check(`${L}: التاريخ والوقت`, has(s, "2026-11-20") && has(s, "11:30"), s.inputs.filter((x) => /2026/.test(x)).join(" | "));
   check(`${L}: البند الأول (الصنف، الكمية، السعر، خصم البند)`, has(s, "غسالة تجربة") || shows(s, "غسالة تجربة"));
   check(`${L}: الكميات`, has(s, "2") && has(s, "1"));
   check(`${L}: الأسعار`, has(s, "1500") && has(s, "9500"), s.inputs.join(" | "));
@@ -202,7 +202,7 @@ async function purchaseInvoice(browser) {
   }
   const L = "تعديل فاتورة شراء";
   check(`${L}: المورد`, shows(s, SUPP.name));
-  check(`${L}: تاريخ الفاتورة`, has(s, "2026-11-18T10:15") , s.inputs.filter((x) => /2026/.test(x)).join(" | "));
+  check(`${L}: تاريخ الفاتورة`, has(s, "2026-11-18") && has(s, "10:15") , s.inputs.filter((x) => /2026/.test(x)).join(" | "));
   check(`${L}: المستلم`, has(s, "علي المخزن"));
   check(`${L}: الأصناف والكميات والأسعار`, shows(s, "غسالة تجربة") || has(s, "غسالة تجربة"));
   check(`${L}: الكميات / الأسعار`, has(s, "4") && has(s, "1100") && has(s, "8200"), s.inputs.join(" | "));

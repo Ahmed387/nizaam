@@ -1,4 +1,5 @@
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
+import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { useEffect, useState } from "react";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { supabase } from "@/integrations/supabase/client";
@@ -314,7 +315,7 @@ export function AdjustmentDialog({ employee, kind: initialKind = "bonus", onClos
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div><Label>المبلغ *</Label><Input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1.5" /></div>
-            <div><Label>التاريخ (يحدد الشهر)</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1.5" /></div>
+            <div><Label>التاريخ والوقت (التاريخ يحدد الشهر)</Label><DateTimeBoxes className="mt-1.5" date={date} onDate={setDate} max="9999-12-31" testId="salary-moment" /></div>
           </div>
           <div><Label>السبب *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
           <p className="text-[11px] text-muted-foreground leading-5">
