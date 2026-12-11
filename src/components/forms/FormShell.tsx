@@ -119,7 +119,7 @@ export function FormShell({
   };
   return (
     <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
-      <DialogContent dir="rtl" className={`${wide ? "max-w-2xl" : "max-w-xl"} w-[calc(100vw-2rem)] p-0 gap-0 overflow-hidden max-h-[92vh] flex flex-col text-right`} data-testid={testId}>
+      <DialogContent dir="rtl" data-shell="" className={`${wide ? "max-w-2xl" : "max-w-xl"} w-[calc(100vw-2rem)] p-0 gap-0 overflow-hidden max-h-[92vh] flex flex-col text-right`} data-testid={testId}>
         <DialogHeader className={`px-6 pt-6 pb-4 border-b ${t.band}`}>
           <div className="flex items-start gap-3">
             <div className={`shrink-0 rounded-full p-2.5 ${t.icon}`}>{icon}</div>

@@ -675,3 +675,21 @@ th:has([data-xf-more]) [data-cr-more] { display: none !important; }
     text-align: center;
   }
 }
+
+
+/* ONE window look everywhere (owner 2026-12-12 «الشكل الموحّد لباقي النوافذ … التنسيق اهم شئ»): every plain dialog gets
+   FormShell's band on top and its footer line at the bottom, with the main button first (on the right) and «رجوع» after it.
+   FormShell windows (data-shell) draw their own. Only a header / footer that is a direct child of the window is styled. */
+[role="dialog"]:not([data-shell]):not(.p-0) > [data-dlg-header] {
+  margin: -1.5rem -1.5rem 0; padding: 1.25rem 1.5rem 1rem; padding-inline-end: 4rem; border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--primary) / 0.05); border-top-left-radius: inherit; border-top-right-radius: inherit;
+}
+[role="dialog"]:not([data-shell]):not(.p-0) > [data-dlg-header] h2 { font-size: 1.125rem; line-height: 1.6rem; }
+[role="dialog"]:not([data-shell]):not(.p-0) > [data-dlg-footer] {
+  margin: 0 -1.5rem -1.5rem; padding: 0.75rem 1.5rem; border-top: 1px solid hsl(var(--border));
+  border-bottom-left-radius: inherit; border-bottom-right-radius: inherit;
+}
+@media (min-width: 640px) {
+  [role="dialog"]:not([data-shell]):not(.p-0) > [data-dlg-footer] { flex-direction: row-reverse; justify-content: flex-end; }
+  [role="dialog"]:not([data-shell]):not(.p-0) > [data-dlg-footer] > button:last-child { min-width: 7.5rem; height: 2.5rem; }
+}

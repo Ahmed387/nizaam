@@ -499,7 +499,7 @@ export default function AllInventory({ embedded }: { embedded?: boolean } = {}) 
               </div>
             </div>
           )}
-          <DialogFooter className="px-6 py-4 border-t shrink-0 bg-background/95 backdrop-blur">
+          <DialogFooter className="px-6 py-3 border-t shrink-0 bg-background/95 backdrop-blur sm:flex-row-reverse sm:justify-end">
             <Button variant="outline" onClick={cancelEdit}>إلغاء</Button>
             <Button className="btn-gradient" onClick={saveEdit}>حفظ</Button>
           </DialogFooter>
@@ -701,7 +701,7 @@ function BulkEditDialog({ open, onClose, selectedIds, cats, onSaved }: {
             </div>
           </div>
         </div>
-        <DialogFooter className="px-6 py-4 border-t shrink-0 bg-background/95 backdrop-blur">
+        <DialogFooter className="px-6 py-3 border-t shrink-0 bg-background/95 backdrop-blur sm:flex-row-reverse sm:justify-end">
           <Button variant="outline" onClick={onClose}>إلغاء</Button>
           <Button className="btn-gradient" onClick={apply} disabled={saving || !anySelected}>
             {saving && <Loader2 className="w-4 h-4 animate-spin ml-1" />}
@@ -844,7 +844,7 @@ function AddProductDialog({ open, onClose, branches, cats, onSaved }: {
           <div><Label>تاريخ الكمية الأولية</Label><Input type="date" max={cairoToday()} value={form.initial_stock_date} onChange={(e) => setForm({ ...form, initial_stock_date: e.target.value })} className="mt-1.5" /></div>
           <div className="col-span-2"><Label>الحد التنبيهي</Label><Input type="number" value={form.low_stock_alert} onChange={(e) => setForm({ ...form, low_stock_alert: e.target.value })} className="mt-1.5" /></div>
         </div>
-        <DialogFooter className="px-6 py-4 border-t shrink-0 bg-background/95 backdrop-blur">
+        <DialogFooter className="px-6 py-3 border-t shrink-0 bg-background/95 backdrop-blur sm:flex-row-reverse sm:justify-end">
           <Button variant="outline" onClick={onClose}>إلغاء</Button>
           <Button className="btn-gradient" onClick={submit} disabled={saving}>
             {saving && <Loader2 className="w-4 h-4 animate-spin ml-1" />}

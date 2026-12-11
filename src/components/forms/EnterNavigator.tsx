@@ -11,7 +11,8 @@ export function nextFieldOrPrimary(from: HTMLElement): HTMLElement | null {
   const fields = Array.from(box.querySelectorAll<HTMLElement>(FIELD)).filter((el) => el.offsetParent !== null);
   const i = fields.indexOf(from);
   if (i >= 0 && i < fields.length - 1) return fields[i + 1];
-  return box.querySelector<HTMLElement>("[data-primary]:not([disabled])");
+  // a plain window: its footer's last button is the main one (the footer shows it first)
+  return box.querySelector<HTMLElement>("[data-primary]:not([disabled])") ?? box.querySelector<HTMLElement>("[data-dlg-footer] > button:last-child:not([disabled])");
 }
 
 export function EnterNavigator() {

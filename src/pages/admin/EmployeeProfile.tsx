@@ -780,7 +780,7 @@ export default function EmployeeProfile() {
             </div>
           </div>
 
-          <DialogFooter className="px-6 py-4 border-t shrink-0 bg-background/95 backdrop-blur gap-2">
+          <DialogFooter className="px-6 py-4 border-t shrink-0 bg-background/95 backdrop-blur gap-2 sm:flex-row-reverse sm:justify-end">
             <Button variant="outline" onClick={() => setEditOpen(false)}>إلغاء</Button>
             <Button onClick={submitEdit} className="gap-2">
               <Pencil className="w-4 h-4" /> حفظ التعديلات

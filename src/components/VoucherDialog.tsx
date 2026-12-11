@@ -789,7 +789,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
           )}
         </div>
 
-        <DialogFooter className="px-6 py-4 border-t shrink-0 bg-background/95 backdrop-blur">
+        <DialogFooter className="px-6 py-3 border-t shrink-0 bg-background/95 backdrop-blur sm:flex-row-reverse sm:justify-end">
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>إلغاء</Button>
           <Button onClick={submit} data-primary="" disabled={busy} className="gap-2 min-w-32">
             {busy && <Loader2 className="w-4 h-4 animate-spin" />}
