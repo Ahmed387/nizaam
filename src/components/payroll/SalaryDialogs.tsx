@@ -1,4 +1,6 @@
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
+import { AmountField, FormShell, ShellField } from "@/components/forms/FormShell";
+import { Ban, Gift } from "lucide-react";
 import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { useEffect, useState } from "react";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
@@ -252,22 +254,12 @@ export function CancelSalaryDialog({ salary, onClose, onDone }: { salary: any; o
     onDone();
   };
   return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle>إلغاء صرف مرتب {salary.month}</DialogTitle></DialogHeader>
-        <div className="space-y-3 text-sm">
-          <p className="text-muted-foreground leading-6">
-            سيعود {formatEGP(n(salary.net_salary))} للخزينة بسند عكسي{n(salary.advance_deduct) > 0 ? `، و${formatEGP(n(salary.advance_deduct))} قسط السلف سيعود على الموظف` : ""}.
-            الصرف القديم يبقى في السجل «ملغي» — وبعدها يمكنك أن تصرف الشهر مرة أخرى صح.
-          </p>
-          <div className="space-y-1.5"><Label>سبب الإلغاء *</Label><CancelReasonChips value={reason} onChange={setReason} /><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>رجوع</Button>
-          <Button variant="destructive" onClick={submit} disabled={saving}>{saving ? "..." : "إلغاء الصرف"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormShell open onOpenChange={(o) => { if (!o) onClose(); }} busy={saving} tone="warning" icon={<Ban className="h-5 w-5" />} testId="cancel-salary"
+      title={`إلغاء صرف مرتب ${salary.month}`} subtitle={formatEGP(n(salary.net_salary))}
+      description={`سيعود ${formatEGP(n(salary.net_salary))} للخزينة بسند عكسي${n(salary.advance_deduct) > 0 ? `، و${formatEGP(n(salary.advance_deduct))} قسط السلف سيعود على الموظف` : ""}. الصرف القديم يبقى في السجل «ملغي»، وبعدها يمكنك صرف الشهر مرة أخرى.`}
+      primaryLabel="إلغاء الصرف" onPrimary={submit} problem={reason.trim() ? null : "اكتب سبب الإلغاء"} showProblem={false}>
+      <ShellField label="سبب الإلغاء" required><CancelReasonChips value={reason} onChange={setReason} /><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></ShellField>
+    </FormShell>
   );
 }
 
@@ -288,22 +280,12 @@ export function CancelAdvanceDialog({ advance, onClose, onDone }: { advance: any
     onDone();
   };
   return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle>إلغاء سلفة {formatEGP(n(advance.amount))}</DialogTitle></DialogHeader>
-        <div className="space-y-3 text-sm">
-          <p className="text-muted-foreground leading-6">
-            سيعود {formatEGP(n(advance.amount))} للخزينة بحركة عكسية في نفس يوم الصرف، وسند الصرف سيصبح «ملغي».
-            السلفة تبقى في السجل «ملغية». لو المبلغ خطأ: الغي واعمل سلفة جديدة.
-          </p>
-          <div className="space-y-1.5"><Label>سبب الإلغاء *</Label><CancelReasonChips value={reason} onChange={setReason} /><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>رجوع</Button>
-          <Button variant="destructive" onClick={submit} disabled={saving}>{saving ? "..." : "إلغاء السلفة"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormShell open onOpenChange={(o) => { if (!o) onClose(); }} busy={saving} tone="warning" icon={<Ban className="h-5 w-5" />} testId="cancel-advance"
+      title={`إلغاء سلفة ${formatEGP(n(advance.amount))}`}
+      description={`سيعود ${formatEGP(n(advance.amount))} للخزينة بحركة عكسية في نفس يوم الصرف، وسند الصرف يصبح «ملغي». السلفة تبقى في السجل «ملغية». لو المبلغ خطأ: ألغِها وسجّل سلفة جديدة.`}
+      primaryLabel="إلغاء السلفة" onPrimary={submit} problem={reason.trim() ? null : "اكتب سبب الإلغاء"} showProblem={false}>
+      <ShellField label="سبب الإلغاء" required><CancelReasonChips value={reason} onChange={setReason} /><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></ShellField>
+    </FormShell>
   );
 }
 
@@ -332,29 +314,23 @@ export function AdjustmentDialog({ employee, kind: initialKind = "bonus", onClos
     onDone();
   };
   return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle>بونص / جزاء — {employee.name}</DialogTitle></DialogHeader>
-        <div className="space-y-3 text-sm">
-          <div className="grid grid-cols-2 gap-2">
-            <Button type="button" variant={kind === "bonus" ? "default" : "outline"} onClick={() => setKind("bonus")}>بونص (+)</Button>
-            <Button type="button" variant={kind === "penalty" ? "destructive" : "outline"} onClick={() => setKind("penalty")}>جزاء (−)</Button>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><Label>المبلغ *</Label><Input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1.5" /></div>
-            <div><Label>التاريخ والوقت (التاريخ يحدد الشهر)</Label><DateTimeBoxes className="mt-1.5" date={date} onDate={setDate} max="9999-12-31" testId="salary-moment" /></div>
-          </div>
-          <div><Label>السبب *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>
-          <p className="text-[11px] text-muted-foreground leading-5">
-            لا توجد أموال تخرج الآن. عندما تصرف مرتب هذا الشهر، المبلغ يتم إضافته (بونص) أو يتم خصمه (جزاء) داخل نفس الصرف — فبيظهر في سند الصرف والخزينة ومصروف المرتبات والتقارير.
-          </p>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>رجوع</Button>
-          <Button onClick={submit} disabled={saving}>{saving ? "..." : "تسجيل"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormShell open onOpenChange={(o) => { if (!o) onClose(); }} busy={saving} tone={kind === "bonus" ? "success" : "warning"} icon={<Gift className="h-5 w-5" />} testId="adjustment"
+      title={`بونص / جزاء — ${employee.name}`}
+      description="لا تخرج أموال الآن. عند صرف مرتب هذا الشهر يُضاف البونص أو يُخصم الجزاء داخل نفس الصرف، فيظهر في سند الصرف والخزينة ومصروف المرتبات والتقارير."
+      primaryLabel="تسجيل" onPrimary={submit}
+      problem={!(n(amount) > 0) ? "اكتب مبلغًا أكبر من صفر" : !reason.trim() ? "اكتب السبب" : null} showProblem={amount !== ""}>
+      <div className="grid grid-cols-2 gap-2">
+        {([["bonus", "بونص (+)"], ["penalty", "جزاء (−)"]] as const).map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={kind === k}
+            className={`rounded-lg border-2 px-3 py-2 text-sm font-semibold transition ${kind === k ? (k === "bonus" ? "border-success bg-success/10 text-success" : "border-destructive bg-destructive/10 text-destructive") : "border-border bg-background hover:border-primary/40"}`}>{l}</button>
+        ))}
+      </div>
+      <section className="grid gap-4 sm:grid-cols-2">
+        <AmountField id="adj-amount" required value={amount} onChange={setAmount} />
+        <ShellField label="التاريخ والوقت" hint="التاريخ يحدد شهر المرتب"><DateTimeBoxes date={date} onDate={setDate} max="9999-12-31" testId="salary-moment" /></ShellField>
+      </section>
+      <ShellField label="السبب" required><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></ShellField>
+    </FormShell>
   );
 }
 
