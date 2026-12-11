@@ -19,6 +19,7 @@ import { FileText, Link2, Scale, Truck } from "lucide-react";
 import { useRef } from "react";
 import { ArrowLeftRight } from "lucide-react";
 import { CountCompareDialog } from "@/components/inventory/CountCompareDialog";
+import { RefreshSystemButton } from "@/components/inventory/RefreshSystemButton";
 
 export default function Review() {
   const { id: branchId, sessionId } = useParams<{ id: string; sessionId: string }>();
@@ -132,6 +133,7 @@ export default function Review() {
       subtitle="أضف سبب الفرق ثم أرسل للاعتماد"
       actions={
         <div className="flex gap-2 flex-wrap">
+          {sessionId && sess && !["approved", "cancelled"].includes(sess.status) && <RefreshSystemButton sessionId={sessionId} branchName={branchName} onDone={load} />}
           <Button variant="outline" onClick={() => setCompareOpen(true)} disabled={loading} className="gap-2 border-primary text-primary" data-testid="count-compare-btn">
             <ArrowLeftRight className="w-4 h-4" /> قارن مع جرد فرع آخر
           </Button>

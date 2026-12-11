@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { rpcErrorText } from "@/lib/rpcError";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { BulkSettleDialog } from "@/components/inventory/BulkSettleDialog";
+import { RefreshSystemButton } from "@/components/inventory/RefreshSystemButton";
 import { compareCounts, inTab, isMatchedCell, type CompareRow, type CompareTab, type CountLine } from "@/lib/countCompare";
 
 /** «مقارنة الجرد» (owner 2026-12-10): the counts of the picked branches side by side, in three lists. */
@@ -171,7 +172,8 @@ export default function CountCompare() {
         <PermTable permTable="count_compare" data-testid="cc-table" className="w-full min-w-[1150px]">
           <thead><tr>
             <th className="w-8"></th><th>الكود</th><th>الصنف</th>
-            {branches.map((b) => <th key={b.id} className="whitespace-nowrap">{shortOf(b.id)}<span className="block text-[11px] font-normal text-muted-foreground">نظام ← فعلي</span></th>)}
+            {branches.map((b) => { const sid = (lines ?? []).find((l) => l.branch_id === b.id)?.session_id; return <th key={b.id} className="whitespace-nowrap">{shortOf(b.id)}<span className="block text-[11px] font-normal text-muted-foreground">نظام ← فعلي</span>
+              {sid && <div className="mt-1" data-no-xf><RefreshSystemButton small sessionId={sid} branchName={b.name} onDone={load} /></div>}</th>; })}
             <th className="min-w-[250px]">الإجراءات</th>
           </tr></thead>
           <tbody>
