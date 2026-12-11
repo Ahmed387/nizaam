@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  * A row marked «خارج الدرج» (money the owner paid from his pocket while the shift was open) does not count;
  * the owner / an admin can move a row in or out of the drawer while the shift is still open.
  */
-export function ShiftCashLedger({ shiftId, canToggle, onExpected }: { shiftId: string; canToggle?: boolean; onExpected?: (n: number) => void }) {
+export function ShiftCashLedger({ shiftId, canToggle, onExpected, compact }: { shiftId: string; canToggle?: boolean; onExpected?: (n: number) => void; compact?: boolean }) {
   const [d, setD] = useState<ShiftLedger | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -49,9 +49,9 @@ export function ShiftCashLedger({ shiftId, canToggle, onExpected }: { shiftId: s
           <TableHeader>
             <TableRow>
               <TableHead className="whitespace-nowrap">الوقت</TableHead>
-              <TableHead className="whitespace-nowrap">المستند</TableHead>
+              {!compact && <TableHead className="whitespace-nowrap">المستند</TableHead>}
               <TableHead>البيان</TableHead>
-              <TableHead className="whitespace-nowrap">بواسطة</TableHead>
+              {!compact && <TableHead className="whitespace-nowrap">بواسطة</TableHead>}
               <TableHead className="whitespace-nowrap text-center">داخل</TableHead>
               <TableHead className="whitespace-nowrap text-center">خارج</TableHead>
               <TableHead className="whitespace-nowrap text-center">الدرج بعدها</TableHead>
@@ -59,16 +59,16 @@ export function ShiftCashLedger({ shiftId, canToggle, onExpected }: { shiftId: s
           </TableHeader>
           <TableBody>
             <TableRow className="bg-muted/40">
-              <TableCell colSpan={6} className="font-semibold">رصيد الدرج عند فتح الوردية</TableCell>
+              <TableCell colSpan={compact ? 4 : 6} className="font-semibold">رصيد الدرج عند فتح الوردية</TableCell>
               <TableCell className="text-center font-bold tabular-nums">{formatEGP(d.opening)}</TableCell>
             </TableRow>
             {lines.length === 0 && (
-              <TableRow><TableCell colSpan={7} className="text-center text-sm text-muted-foreground py-6">لا توجد حركة نقدية في هذه الوردية</TableCell></TableRow>
+              <TableRow><TableCell colSpan={compact ? 5 : 7} className="text-center text-sm text-muted-foreground py-6">لا توجد حركة نقدية في هذه الوردية</TableCell></TableRow>
             )}
             {lines.map((l) => (
               <TableRow key={l.id} className={cn(!l.counted && "opacity-60")} data-testid={l.counted ? "ledger-row" : "ledger-row-outside"}>
                 <TableCell className="whitespace-nowrap tabular-nums text-xs">{shortDateTime(l.at)}</TableCell>
-                <TableCell className="whitespace-nowrap tabular-nums text-xs">{l.doc ?? "—"}</TableCell>
+                {!compact && <TableCell className="whitespace-nowrap tabular-nums text-xs">{l.doc ?? "—"}</TableCell>}
                 <TableCell className="text-sm">
                   <div className="truncate max-w-[200px]" title={`${l.category ?? ""}${l.description ? ` — ${l.description}` : ""}`}>{l.category ?? ""}{l.description ? ` — ${l.description}` : ""}</div>
                   <div className="flex flex-wrap items-center gap-2 mt-1 empty:hidden">
@@ -83,7 +83,7 @@ export function ShiftCashLedger({ shiftId, canToggle, onExpected }: { shiftId: s
                     )}
                   </div>
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-xs">{l.by ?? "—"}</TableCell>
+                {!compact && <TableCell className="whitespace-nowrap text-xs">{l.by ?? "—"}</TableCell>}
                 <TableCell className="text-center tabular-nums whitespace-nowrap text-success">{l.inAmt ? formatEGP(l.inAmt) : ""}</TableCell>
                 <TableCell className="text-center tabular-nums whitespace-nowrap text-destructive">{l.outAmt ? formatEGP(l.outAmt) : ""}</TableCell>
                 <TableCell className={cn("text-center tabular-nums whitespace-nowrap font-semibold", l.balance < 0 && "text-destructive")}>{formatEGP(l.balance)}</TableCell>
@@ -92,7 +92,7 @@ export function ShiftCashLedger({ shiftId, canToggle, onExpected }: { shiftId: s
           </TableBody>
           <TableFooter>
             <TableRow>
-              <TableCell colSpan={4} className="font-bold">المتوقع في الدرج الآن</TableCell>
+              <TableCell colSpan={compact ? 2 : 4} className="font-bold">المتوقع في الدرج الآن</TableCell>
               <TableCell className="text-center tabular-nums text-success">{formatEGP(t.in)}</TableCell>
               <TableCell className="text-center tabular-nums text-destructive">{formatEGP(t.out)}</TableCell>
               <TableCell className={cn("text-center tabular-nums font-bold", d.expected < 0 ? "text-destructive" : "text-primary")} data-testid="ledger-expected">{formatEGP(d.expected)}</TableCell>

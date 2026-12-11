@@ -182,3 +182,10 @@ export async function fetchLastUncounted(branchId: string): Promise<UncountedShi
 
 export const autoCloseWhy = (reason: string | null | undefined) =>
   reason === "presence" ? "لم يُرد على سؤال «هل أنت موجود؟» أو أُغلق الجهاز" : "مرّت مدة القفل التلقائي";
+
+/** 0370: the cashier says what the drawer held when his shift closed «بدون عدّ» */
+export async function settleUncounted(shiftId: string, count: number): Promise<{ variance: number; state: string }> {
+  const { data, error } = await (supabase.rpc as any)("shift_settle_uncounted", { p_shift: shiftId, p_count: count });
+  if (error) throw error;
+  return { variance: Number((data as any)?.variance ?? 0), state: (data as any)?.state ?? "none" };
+}

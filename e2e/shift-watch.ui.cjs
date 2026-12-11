@@ -257,8 +257,13 @@ const DEV = [
     await page.goto(`${BASE}/branch/${B2}/shifts/open`); await settle(page);
     check("C1. «ورديتك السابقة أُغلقت تلقائيًا بدون عدّ»", (await page.getByTestId("shift-uncounted").innerText().catch(() => "")).includes("ورديتك السابقة أُغلقت تلقائيًا بدون عدّ"));
     check("C2. مراجعة الوردية السابقة ظاهرة (الملخص وحركة الدرج)", await vis(page.getByTestId("shift-uncounted-review").getByTestId("shift-cash-ledger")));
+    check("C2b. سؤال «الدرج كان فيه كام؟» ظاهر بالاختيارين، والفتح مستني الإجابة", await vis(page.getByTestId("recall-yes")) && await vis(page.getByTestId("recall-no"))
+      && (await page.getByTestId("shell-problem").innerText().catch(() => "")).includes("أجب أولًا"));
+    await page.getByTestId("recall-yes").check(); await page.waitForTimeout(300);
+    await page.screenshot({ path: `${OUT}/watch-recall-yes.png`, fullPage: true });
+    await page.getByTestId("recall-no").check(); await page.waitForTimeout(300);
     await page.getByTestId("shift-counted").fill("4890"); await page.waitForTimeout(300);
-    check("C3. مفيش سؤال «ما السبب؟» — الفرق على الوردية القديمة", !(await vis(page.getByRole("radiogroup", { name: "سبب الفرق" }))));
+    check("C3. «لا أتذكر»: مفيش سؤال «ما السبب؟» — الفرق على الوردية القديمة", !(await vis(page.getByRole("radiogroup", { name: "سبب الفرق" }))));
     await page.screenshot({ path: `${OUT}/watch-open-after-auto.png`, fullPage: true });
     await page.getByTestId("shift-open-btn").click(); await page.waitForTimeout(2500);
     const op = db.calls.find((c) => c.rpc === "open_cashier_shift_secure");
@@ -266,6 +271,29 @@ const DEV = [
     const dv = db.calls.find((c) => c.rpc === "shift_device_report");
     check("C5. بيانات الجهاز والموقع اتبعتت مع الفتح", !!dv && dv.body.p_kind === "open" && dv.body.p.geo_status === "ok" && Math.abs(dv.body.p.lat - 27.18) < 0.001 && !!dv.body.p.ua, JSON.stringify(dv?.body?.p ?? {}).slice(0, 200));
     check("C6. لا أخطاء", !db.calls.some((c) => c.pageerror), db.calls.filter((c) => c.pageerror).map((c) => c.pageerror).join(" | "));
+    await ctx.close();
+  }
+
+  // ── D. «أتذكر المبلغ»: his number closes the old shift first, then the usual opening
+  {
+    const db = makeDb(); db.me = NOUR;
+    db.rpc = {
+      get_open_shift: null, branch_open_shift: null, expected_opening_cash: 1400, shift_count_view: { blind: false },
+      shift_last_uncounted: { id: "old1", cashier_id: NOUR, cashier_name: "د/نور ناصر", opened_at: iso(1900), closed_at: iso(940), reason: "hours", expected: 1500, mine: true },
+      shift_day_summary: { shift_id: "old1", status: "auto_closed", opened_at: iso(1900), until: iso(940), opening_cash: 0, expected_cash: 1500, sales: { count: 0, total: 0 }, money: [] },
+      shift_cash_ledger: { blind: false, opening: 0, expected: 1500, rows: [] },
+      shift_pending_items: { since: iso(3000), pending: [], answered: [] },
+      shift_settle_uncounted: (b) => ({ variance: b.p_count - 1500, state: b.p_count === 1500 ? "none" : "open" }),
+    };
+    const { ctx, page } = await open(browser, db, NOUR);
+    await page.goto(`${BASE}/branch/${B2}/shifts/open`); await settle(page);
+    await page.getByTestId("recall-yes").check(); await page.getByTestId("recall-amount").fill("1400");
+    await page.getByTestId("recall-save").click(); await page.waitForTimeout(1500);
+    const st = db.calls.find((c) => c.rpc === "shift_settle_uncounted");
+    check("D1. «أتذكر» يبعت الرقم ويقفل الوردية القديمة عليه", !!st && st.body.p_shift === "old1" && st.body.p_count === 1400, JSON.stringify(st?.body));
+    check("D2. بعدها الكارت الأحمر يختفي ويرجع الفتح العادي (المتوقع 1,400)", !(await vis(page.getByTestId("shift-uncounted"))) && (await page.getByTestId("chip-expected").innerText().catch(() => "")).includes("1,400"));
+    await page.screenshot({ path: `${OUT}/watch-recall-done.png`, fullPage: true });
+    check("D3. لا أخطاء", !db.calls.some((c) => c.pageerror), db.calls.filter((c) => c.pageerror).map((c) => c.pageerror).join(" | "));
     await ctx.close();
   }
 

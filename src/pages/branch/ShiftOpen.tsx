@@ -20,7 +20,7 @@ import { fetchBranchOpenShift, fetchClosingDiff, isShiftTakenError, openFormProb
 import { ShiftPendingCard } from "@/components/shifts/ShiftPendingCard";
 import { ShiftDaySummaryCard } from "@/components/shifts/ShiftDaySummaryCard";
 import { ShiftCashLedger } from "@/components/shifts/ShiftCashLedger";
-import { autoCloseWhy, collectDevice, fetchLastUncounted, reportShiftDevice, type DeviceInfo, type UncountedShift } from "@/lib/shiftWatch";
+import { autoCloseWhy, collectDevice, fetchLastUncounted, reportShiftDevice, settleUncounted, type DeviceInfo, type UncountedShift } from "@/lib/shiftWatch";
 import { blindResultText, blindStep, fetchShiftCountView, shiftCountCheck } from "@/lib/shiftBlind";
 
 /**
@@ -56,6 +56,23 @@ export default function ShiftOpen() {
   // 0369: the last shift closed «بدون عدّ» — this count closes it; device + location collected while he counts
   const [unc, setUnc] = useState<UncountedShift | null>(null);
   const device = useRef<Promise<DeviceInfo> | null>(null);
+  // 0370 (owner «نفذ» 2026-12-11): his own shift closed «بدون عدّ» — «فاكر» (he types what the drawer held) / «مش فاكر»
+  const [recall, setRecall] = useState<"yes" | "no" | null>(null);
+  const [recallAmount, setRecallAmount] = useState("");
+  const [recallBusy, setRecallBusy] = useState(false);
+  const saveRecall = async () => {
+    if (!unc) return;
+    if (recallAmount.trim() === "" || Number(recallAmount) < 0) return toast.error("اكتب المبلغ الذي كان في الدرج — لا يُقبل رقم سالب");
+    setRecallBusy(true);
+    try {
+      const res = await settleUncounted(unc.id, Number(recallAmount));
+      toast[res.state === "open" ? "warning" : "success"](res.state === "open"
+        ? `أُغلقت ورديتك السابقة على ${formatEGP(Number(recallAmount))} — ${res.variance < 0 ? "عجز" : "زيادة"} ${formatEGP(Math.abs(res.variance))} وصل للمالك ليقرر`
+        : "أُغلقت ورديتك السابقة بلا فرق", { duration: 8000 });
+      setExpectedCash(Number(await fetchExpectedOpeningCash(branchId).catch(() => 0)));
+      setUnc(null); setRecall(null);
+    } catch (e: any) { toast.error(e?.message ?? "تعذّر التسجيل"); } finally { setRecallBusy(false); }
+  };
   const shiftDirty = useDirtySnapshot({ counted, notes, reason, reasonNote }, !loading);
   const { markClean } = useUnsavedChanges(shiftDirty, "لم يتم فتح الوردية بعد. هل تريد المغادرة وفقدان ما أدخلته؟");
 
@@ -100,7 +117,9 @@ export default function ShiftOpen() {
   // blind: the screen does not know the difference; after a mismatch the reason is asked
   const diff = blind ? (prevMismatch !== null ? 1 : 0) : counted.trim() === "" ? 0 : openingDiff(Number(counted), base);
   // a difference against a shift closed «بدون عدّ» is booked on THAT shift: no reason asked here
-  const problem = openFormProblem({ counted, diff, reason: other || unc ? "takeover" : reason });
+  const problem = unc?.mine && !other && recall !== "no"
+    ? (recall === "yes" ? "سجّل أولًا ما كان في الدرج عند القفل" : "أجب أولًا: هل تتذكر ما كان في الدرج؟")
+    : openFormProblem({ counted, diff, reason: other || unc ? "takeover" : reason });
 
   /** blind: ask the server; false = stop here (count again) */
   const blindPass = async (kind: "open" | "takeover"): Promise<{ ok: boolean; matched: boolean }> => {
@@ -235,9 +254,29 @@ export default function ShiftOpen() {
                 السبب: {autoCloseWhy(unc.reason)}. عدّك الآن يُقفلها: أي فرق بين ما عددته والمتوقع يُسجَّل على تلك الوردية وينتظر قرار المالك، وورديتك تبدأ بلا فرق.
               </div>
               {unc.mine && (
+                <div className="rounded-md border bg-background p-3 space-y-2" data-testid="shift-recall">
+                  <div className="text-sm font-semibold">كم كان في الدرج عند إغلاق ورديتك؟</div>
+                  <div className="flex flex-wrap gap-4 text-sm" role="radiogroup" aria-label="هل تتذكر ما كان في الدرج؟">
+                    <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="recall" checked={recall === "yes"} onChange={() => setRecall("yes")} data-testid="recall-yes" />أتذكر المبلغ</label>
+                    <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="recall" checked={recall === "no"} onChange={() => setRecall("no")} data-testid="recall-no" />لا أتذكر — سأعدّ الدرج الآن</label>
+                  </div>
+                  {recall === "yes" && (
+                    <div className="flex flex-wrap items-end gap-2">
+                      <div className="flex-1 min-w-[180px]"><AmountField id="recall-amount" label="المبلغ الذي كان في الدرج" value={recallAmount} onChange={setRecallAmount} testId="recall-amount" /></div>
+                      <Button type="button" onClick={saveRecall} disabled={recallBusy} className="h-11" data-testid="recall-save">{recallBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : "سجّل وأغلق الوردية السابقة"}</Button>
+                    </div>
+                  )}
+                  <div className="text-[11px] text-muted-foreground">
+                    {recall === "yes" ? "يُغلق ورديتك السابقة على هذا المبلغ، وأي فرق عن المتوقع يصل للمالك. بعدها تعدّ الدرج الآن لتفتح ورديتك."
+                      : recall === "no" ? "عدّك الآن يُغلق ورديتك السابقة، وأي فرق يُسجَّل عليها ويصل للمالك. ورديتك الجديدة تبدأ بلا فرق."
+                      : "اختر أحد الاختيارين."}
+                  </div>
+                </div>
+              )}
+              {unc.mine && (
                 <details className="rounded-md border bg-background p-2" open data-testid="shift-uncounted-review">
                   <summary className="cursor-pointer text-sm font-semibold">راجع ما حدث في ورديتك السابقة</summary>
-                  <div className="mt-2 space-y-3"><ShiftDaySummaryCard shiftId={unc.id} /><ShiftCashLedger shiftId={unc.id} /></div>
+                  <div className="mt-2 space-y-3"><ShiftDaySummaryCard shiftId={unc.id} /><ShiftCashLedger shiftId={unc.id} compact /></div>
                 </details>
               )}
             </div>
