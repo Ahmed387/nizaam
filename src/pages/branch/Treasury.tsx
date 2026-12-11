@@ -1,4 +1,5 @@
 import { fetchSpendable, spendableOf, sharedNote, type SpendMap } from "@/lib/spendable";
+import { fetchBranchOpenShift } from "@/lib/shiftClosingDiff";
 import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { getDisplaySettings } from "@/lib/displaySettings";
@@ -222,6 +223,13 @@ export default function Treasury() {
   const [accountFilter, setAccountFilter] = useState<{ id: string | null } | null>(null);
   const [detailLabel, setDetailLabel] = useState("");
   const [openTransfer, setOpenTransfer] = useState(false);
+  // owner 2026-12-11 (محمود علاء's screenshot): with HIS OWN shift open, cash leaves the drawer — show what the drawer
+  // holds, not the whole branch cash (the server refuses more than the drawer: DRAWER_SHORT, 0368)
+  const [myDrawer, setMyDrawer] = useState<number | null>(null);
+  useEffect(() => {
+    if (!openTransfer || !branchId) { setMyDrawer(null); return; }
+    fetchBranchOpenShift(branchId).then((sh) => setMyDrawer(sh?.mine && sh.expected != null ? sh.expected : null)).catch(() => setMyDrawer(null));
+  }, [openTransfer, branchId]);
   const [openReject, setOpenReject] = useState<any | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [tForm, setTForm] = useState({ to: "", amount: "", reason: "", date: cairoTodayDay(), time: "" });
@@ -1180,7 +1188,9 @@ export default function Treasury() {
       </Tabs>
 
       {(() => {
-        const avail = canSeeBalances ? (spendableOf(spendMap, tPayment.method) ?? Number(walletBalances[`${tPayment.method}_balance` as keyof WalletBalances] ?? 0)) : null;
+        const branchAvail = canSeeBalances ? (spendableOf(spendMap, tPayment.method) ?? Number(walletBalances[`${tPayment.method}_balance` as keyof WalletBalances] ?? 0)) : null;
+        const fromDrawer = tPayment.method === "cash" && myDrawer !== null;
+        const avail = fromDrawer ? (branchAvail === null ? myDrawer : Math.min(branchAvail, myDrawer)) : branchAvail;
         const amt = Number(tForm.amount) || 0;
         const toName = branches.find((b) => b.id === tForm.to)?.name;
         const tProblem = !tForm.to ? "اختر الفرع المستهدف" : !(amt > 0) ? "اكتب المبلغ" : null;
@@ -1190,7 +1200,7 @@ export default function Treasury() {
             description="تُخصم الأموال من خزينتك مباشرة، ولا تدخل خزينة الفرع الآخر إلا عندما يؤكد الاستلام. وما دام لم يُستلم يمكنك تعديله أو إلغاؤه."
             chips={[
               { label: "الوعاء", value: vesselWordOf(tPayment.method) },
-              ...(avail !== null ? [{ label: spendMap?.[tPayment.method]?.shared ? "المتاح في المحفظة المشتركة" : "المتاح فيه", value: formatEGP(avail) }, { label: "الإجمالي في خزنتك", value: formatEGP(walletBalances.total_balance) }] : []),
+              ...(avail !== null ? [{ label: fromDrawer ? "في درج ورديتك" : spendMap?.[tPayment.method]?.shared ? "المتاح في المحفظة المشتركة" : "المتاح فيه", value: formatEGP(avail) }, { label: "الإجمالي في خزنتك", value: formatEGP(walletBalances.total_balance) }] : []),
               ...(toName ? [{ label: "إلى", value: toName }] : []),
             ]}
             top={fulfillReq ? (
@@ -1200,7 +1210,7 @@ export default function Treasury() {
               </div>
             ) : undefined}
             primaryLabel="تحويل" onPrimary={transfer} primaryTestId="branch-transfer-save" backLabel="إلغاء"
-            problem={tProblem} showProblem={tForm.amount !== "" || !!tForm.to}
+            problem={tProblem ?? (fromDrawer && avail !== null && amt > avail + 0.009 ? `الدرج فيه ${formatEGP(avail)} فقط — اكتب مبلغًا أقل أو اختر وعاءً آخر` : null)} showProblem={tForm.amount !== "" || !!tForm.to}
             reviewBranchId={branchId} review={() => ({
               title: `تحويل لفرع ${toName ?? ""}`.trim(),
               rows: [...reviewBase(tForm.date, canTransferTime ? tForm.time : ""),
@@ -1246,7 +1256,7 @@ export default function Treasury() {
             )}
             {amt > 0 && toName && (
               <EffectBox testId="branch-transfer-effect" note="تدخل خزينة الفرع الآخر عندما يؤكد الاستلام؛ لو استلم أقل يعود الفرق لك في يوم التحويل.">
-                {avail !== null && <EffectLine label={vesselWordOf(tPayment.method)} before={formatEGP(avail)} after={formatEGP(avail - amt)} warn={avail - amt < 0} />}
+                {avail !== null && <EffectLine label={fromDrawer ? "درج ورديتك (نقدي)" : vesselWordOf(tPayment.method)} before={formatEGP(avail)} after={formatEGP(avail - amt)} warn={avail - amt < 0} />}
                 <EffectLine label={toName} before={<>يصله {formatEGP(amt)} بعد تأكيد الاستلام</>} />
               </EffectBox>
             )}

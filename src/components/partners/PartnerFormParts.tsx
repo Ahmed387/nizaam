@@ -18,7 +18,7 @@ export function DayField({ id, label, value, max, min, onChange, hint }: {
   return (
     <div>
       <Label htmlFor={id} className="text-sm font-semibold">{label}</Label>
-      <DateTimeBoxes className="mt-1.5" date={value} onDate={onChange} min={min} max={max} testId={id} />
+      <DateTimeBoxes className="mt-1.5" date={value} onDate={onChange} min={min} max={max} testId={id} dateId={id} />
       {hint && <div className="text-[11px] leading-4 text-muted-foreground mt-0.5">{hint}</div>}
     </div>
   );
