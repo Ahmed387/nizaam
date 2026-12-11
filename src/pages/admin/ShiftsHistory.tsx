@@ -14,11 +14,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatEGP, formatDateTime } from "@/lib/format";
-import { Loader2, RefreshCw, AlarmClock, TrendingDown, Layers, ChevronDown, HandCoins, DoorClosed } from "lucide-react";
+import { Loader2, RefreshCw, AlarmClock, TrendingDown, Layers, ChevronDown, HandCoins, DoorClosed, Settings2, MonitorSmartphone } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ShiftDiffPanel } from "@/components/shifts/ShiftDiffPanel";
 import { ShiftClosingDiffPanel } from "@/components/shifts/ShiftClosingDiffPanel";
-import { ShiftBlindSettings } from "@/components/shifts/ShiftBlindSettings";
+import { ShiftSettingsDialog } from "@/components/shifts/ShiftSettingsDialog";
+import { ShiftDevicesDialog } from "@/components/shifts/ShiftDevicesDialog";
+import { ActionsMenu } from "@/components/table/ActionsMenu";
 import { SHIFT_DIFFS_OR, shiftDiffKinds } from "@/lib/shiftClosingDiff";
 import { toast } from "sonner";
 import { shiftPaymentBreakdown, ShiftPaymentLine, fetchShiftHandovers, recordMidShiftHandover, ShiftHandover } from "@/lib/shifts";
@@ -69,6 +71,9 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
   const [breakdowns, setBreakdowns] = useState<Record<string, ShiftPaymentLine[]>>({});
   const [handovers, setHandovers] = useState<Record<string, ShiftHandover[]>>({});
   const [hoShift, setHoShift] = useState<Row | null>(null);
+  // 0369: «إعدادات الورديات» and «الجهاز والموقع»
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [devShift, setDevShift] = useState<Row | null>(null);
   const [hoAmount, setHoAmount] = useState<number>(0);
   const [hoNotes, setHoNotes] = useState("");
   const [hoBusy, setHoBusy] = useState(false);
@@ -202,11 +207,18 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
 
   const statusBadge = (s: string) =>
     s === "open" ? <Badge className="bg-warning text-warning-foreground">مفتوحة</Badge>
+    : s === "uncounted" ? <Badge variant="destructive" title="أُغلقت تلقائيًا ولم يُعدّ الدرج بعد — يُعدّ عند فتح الوردية التالية">أُغلقت بدون عدّ</Badge>
     : s === "auto_closed" ? <Badge variant="destructive">إغلاق تلقائي</Badge>
     : <Badge className="bg-success text-success-foreground">مغلقة</Badge>;
 
   return (
-    <ConditionalLayout embedded={embedded} variant="admin" title="سجل الورديات" subtitle="كل الورديات والعجز/الزيادة لكل كاشير">
+    <ConditionalLayout embedded={embedded} variant="admin" title="سجل الورديات" subtitle="كل الورديات والعجز/الزيادة لكل كاشير"
+      actions={
+        <ActionsMenu testId="shifts-actions">
+          {(isOwner || isAdmin) && <Button variant="outline" onClick={() => setSettingsOpen(true)} data-testid="open-shift-settings"><Settings2 className="w-4 h-4 me-1" />إعدادات الورديات</Button>}
+          <Button variant="outline" onClick={load}><RefreshCw className="w-4 h-4 me-1" />تحديث</Button>
+        </ActionsMenu>
+      }>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
         <Card className="p-4">
@@ -223,7 +235,6 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
         </Card>
       </div>
 
-      {(isOwner || isAdmin) && <ShiftBlindSettings />}
 
       {(diffs.length > 0 || cancelledDiffs.length > 0) && (
         <Card className="p-4 mb-4 border-warning/40" id="opening-diffs">
@@ -292,7 +303,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
       )}
 
       <Card className="p-4 mb-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
           <div>
             <Label className="text-xs">الفرع</Label>
             <select className="mt-1.5 w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
@@ -302,7 +313,6 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
           </div>
           <div><Label className="text-xs">من</Label><Input type="date" className="mt-1.5" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div><Label className="text-xs">إلى</Label><Input type="date" className="mt-1.5" value={to} onChange={(e) => setTo(e.target.value)} /></div>
-          <Button variant="outline" onClick={load}><RefreshCw className="w-4 h-4 me-1" />تحديث</Button>
         </div>
       </Card>
 
@@ -370,7 +380,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
                     <td className="p-3 text-center tabular-nums">{money(f.closing_cash)}</td>
                     <td className={`p-3 text-center tabular-nums font-bold ${tone(f.variance)}`}>{money(f.variance)}</td>
                     <td className="p-3 text-center">
-                      {statusBadge(r.status)}
+                      {statusBadge(r.status === "auto_closed" && r.closing_cash == null ? "uncounted" : r.status)}
                       {f.live && <div className="text-[10px] text-muted-foreground mt-1">الأرقام حتى الآن</div>}
                     </td>
                     <td className="p-3">
@@ -383,6 +393,16 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
                           </TooltipTrigger>
                           <TooltipContent>وسائل الدفع في الوردية</TooltipContent>
                         </Tooltip>
+                        {(isOwner || isAdmin) && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="الجهاز والموقع" onClick={() => setDevShift(r)}>
+                                <MonitorSmartphone className="w-4 h-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>الجهاز والموقع عند فتح الوردية وقفلها</TooltipContent>
+                          </Tooltip>
+                        )}
                         {r.status === "open" && isAdmin && (
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -517,6 +537,8 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
         </Card>
       )}
 
+      {(isOwner || isAdmin) && <ShiftSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />}
+      <ShiftDevicesDialog shiftId={devShift?.id ?? null} title={devShift ? `${devShift.cashier_name ?? ""} — ${shortDateTime(devShift.opened_at)}` : undefined} onClose={() => setDevShift(null)} />
       <Dialog open={!!hoShift} onOpenChange={(o) => !hoBusy && !o && setHoShift(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>

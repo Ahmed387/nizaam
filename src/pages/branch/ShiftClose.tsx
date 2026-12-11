@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUnsavedChanges, useDirtySnapshot } from "@/hooks/useUnsavedChanges";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,6 +22,7 @@ import { getOpenShift, closeShift, shiftCashSales, fetchShiftHandovers, fetchHan
 import { ShiftCashLedger } from "@/components/shifts/ShiftCashLedger";
 import { ShiftPendingCard } from "@/components/shifts/ShiftPendingCard";
 import { countProblem } from "@/lib/shiftDrawer";
+import { collectDevice, reportShiftDevice, type DeviceInfo } from "@/lib/shiftWatch";
 import { formatEGP } from "@/lib/format";
 
 export default function ShiftClose() {
@@ -51,6 +52,7 @@ export default function ShiftClose() {
   const [prevMismatch, setPrevMismatch] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
   const [autoCheckout, setAutoCheckout] = useState(true);
+  const device = useRef<Promise<DeviceInfo> | null>(null);
   // «هل تريد مغادرة الصفحة؟» (owner 2026-12-05): only once something was typed over what the screen filled in
   const closeDirty = useDirtySnapshot({ closingCash, notes }, !loading);
   const { markClean } = useUnsavedChanges(closeDirty, "لم يتم إغلاق الوردية بعد. هل تريد المغادرة وفقدان ما أدخلته؟");
@@ -116,6 +118,7 @@ export default function ShiftClose() {
           return;
         }
         setShift(s);
+        if (!device.current) device.current = collectDevice();   // 0369: device + location while he counts
         const [sales, hos, exp, view] = await Promise.all([
           shiftCashSales(s.id),
           fetchShiftHandovers(s.id).catch(() => []),
@@ -155,6 +158,7 @@ export default function ShiftClose() {
       const amount = Number(typedCount);
       const closed = await closeShift(shift.id, amount, notes || undefined, autoCheckout);
       markClean();
+      await Promise.race([reportShiftDevice(shift.id, "close", device.current ?? undefined), new Promise((ok) => setTimeout(ok, 4000))]);
       if (!otherShiftId && user) rememberOpen(user.id, branchId, false);   // «الوردية قبل أي حاجة»: the next page asks again
       const v = Number(closed.variance ?? 0);
       const blindLine = blind ? blindResultText((closed as any).expected_cash, amount) : null;

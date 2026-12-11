@@ -57,6 +57,7 @@ import { GlobalSearch } from "@/components/GlobalSearch";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { ConfirmDialogHost } from "@/components/ConfirmDialog";
 import ShiftAlertBar from "@/components/ShiftAlertBar";
+import { PresenceCheck } from "@/components/shifts/PresenceCheck";
 import DesktopNotifications from "@/components/DesktopNotifications";
 import PageVisitTracker from "@/components/PageVisitTracker";
 import SubscriptionBanner from "@/components/SubscriptionBanner";
@@ -287,6 +288,7 @@ const App = () => (
           <PageWarmup />
           <PaidCelebration />
           <ShiftAlertBar />
+          <PresenceCheck />
           <DesktopNotifications />
           <PageVisitTracker />
           <SubscriptionBanner />

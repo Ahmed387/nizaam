@@ -73,6 +73,8 @@ export function ShiftAlertBar() {
       const sc = schedules[s.branch_id];
       const mine = s.cashier_id === user?.id;
       if (!mine && !isAdmin && !isOwner) continue;
+      // 0369: «من يرى الرسالة» — the owner may keep it to the cashier only
+      if (!mine && (sc as any)?.alert_audience === "cashier") continue;
       const who = mine ? "ورديتك" : `وردية أمين الصندوق`;
       const branch = names[s.branch_id] ? ` — فرع ${names[s.branch_id]}` : "";
       const hrs = hoursOpen(s.opened_at, now);
@@ -81,11 +83,14 @@ export function ShiftAlertBar() {
       const warnMins = sc?.pre_close_warn_minutes ?? 30;
       const mins = minutesToClose(sc?.close_time, now);
 
-      if (hrs >= autoAt - 1) {
+      // 0369: the server really closes it now; the message shows «قبل القفل بـ» the minutes the owner set
+      const leadH = Number((sc as any)?.alert_lead_minutes ?? 60) / 60;
+      const leftMin = Math.max(0, Math.ceil((autoAt - hrs) * 60));
+      if (hrs >= autoAt - leadH && longAlertOn(sc)) {
         out.push({
           id: s.id, level: "danger", branchId: s.branch_id, mine,
-          title: `${who} سيتم إغلاق تلقائيًا قريبًا${branch}`,
-          body: `مفتوحة من ${Math.floor(hrs)} ساعة — القفل التلقائي بعد ${Math.max(0, Math.ceil(autoAt - hrs))} ساعة.`,
+          title: `${who} ستُغلق تلقائيًا قريبًا${branch}`,
+          body: `مفتوحة من ${Math.floor(hrs)} ساعة — ${leftMin > 0 ? `القفل التلقائي بعد ${leftMin >= 60 ? `${Math.floor(leftMin / 60)} ساعة و${leftMin % 60} دقيقة` : `${leftMin} دقيقة`}` : "تُغلق خلال دقيقتين"} بدون عدّ. أغلقها الآن وعدّ الدرج.`,
         });
       } else if (mins !== null && mins <= 0 && mins > -(sc?.close_grace_minutes ?? 60) - 240) {
         out.push({
