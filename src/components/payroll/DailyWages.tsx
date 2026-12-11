@@ -57,7 +57,7 @@ export function DailyPendingList({ branchId, employeeId, canPay, onPaid }: {
   const [payFor, setPayFor] = useState<PendingRow | null>(null);
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc("daily_wage_pending" as any, { p_branch: branchId ?? null, p_employee: employeeId ?? null } as any);
-    if (error) { setErr(rpcErrorText(error, "اليوميات المستنية")); setRows([]); return; }
+    if (error) { setErr(rpcErrorText(error, "اليوميات المنتظرة")); setRows([]); return; }
     setErr(null); setRows((data as any[]) ?? []);
   }, [branchId, employeeId]);
   useEffect(() => { load(); }, [load]);

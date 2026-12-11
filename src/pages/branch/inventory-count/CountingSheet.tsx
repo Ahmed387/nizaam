@@ -15,7 +15,7 @@ import { VariantLine } from "@/components/VariantChips";
 import { rpcErrorText } from "@/lib/rpcError";
 import { FormShell } from "@/components/forms/FormShell";
 import { countSendSummary, emptyNotice } from "@/lib/countSend";
-import { ClipboardCheck, AlertTriangle } from "lucide-react";
+import { ClipboardCheck, AlertTriangle, CheckCircle2 } from "lucide-react";
 
 const PAGE_SIZE = 50;
 
@@ -30,6 +30,13 @@ export default function CountingSheet() {
   const [saving, setSaving] = useState(false);
   const [sess, setSess] = useState<any>(null);
   const [query, setQuery] = useState("");
+  const [show, setShow] = useState<"all" | "left" | "done">("all");
+  // the rows of «باقي» / «تم عدّها» are fixed when the tab is pressed, so a row does not vanish while its count is typed
+  const [showIds, setShowIds] = useState<Set<string> | null>(null);
+  const pick = (k: "all" | "left" | "done") => {
+    setShow(k);
+    setShowIds(k === "all" ? null : new Set(items.filter((it) => ((vals[it.id] ?? "") !== "") === (k === "done")).map((it) => it.id)));
+  };
   const [page, setPage] = useState(0);
   const [scannerOpen, setScannerOpen] = useState(false);
   // 0349: «إرسال للمراجعة» in two confirmations — the empty ones count as zero, then «متأكد من الكميات اللي دخلتها؟»
@@ -68,13 +75,13 @@ export default function CountingSheet() {
   useEffect(() => { load(); }, [sessionId]);
 
   const filtered = useMemo(() => {
-    if (!query.trim()) return items;
     return items.filter((it) =>
-      searchMatch(query, it.product_code, it.product_name, it.color, it.product_type, it.capacity, it.size, it.unit)
+      (!showIds || showIds.has(it.id))
+      && (!query.trim() || searchMatch(query, it.product_code, it.product_name, it.color, it.product_type, it.capacity, it.size, it.unit))
     );
-  }, [items, query]);
+  }, [items, query, showIds]);
 
-  useEffect(() => { setPage(0); }, [query]);
+  useEffect(() => { setPage(0); }, [query, show]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
@@ -211,42 +218,44 @@ export default function CountingSheet() {
         </div>
       )}
 
-      <div className="card-elevated p-4 mb-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm">
-            <span>التقدم: <b>{counted}</b> / {items.length}</span>
-            <span className="text-muted-foreground">•</span>
-            <span className="text-primary font-semibold">{progress}%</span>
-            {pendingChanges > 0 && (
-              <span className="ml-2 inline-flex items-center gap-1 text-xs bg-warning/15 text-warning px-2 py-0.5 rounded-full font-bold">
-                <Sparkles className="w-3 h-3" /> {pendingChanges} تعديل بانتظار الحفظ
-              </span>
-            )}
+      <div className="card-elevated mb-4 overflow-hidden" data-testid="count-progress">
+        <div className="grid grid-cols-3 divide-x divide-x-reverse divide-border border-b border-border">
+          {([["all", "كل الأصناف", items.length, "text-foreground"], ["done", "تم عدّها", counted, "text-success"], ["left", "باقي", items.length - counted, "text-warning"]] as const).map(([k, label, n, tone]) => (
+            <button key={k} type="button" onClick={() => pick(k)} aria-pressed={show === k} data-testid={`count-show-${k}`}
+              className={`px-4 py-3 text-right transition-colors ${show === k ? "bg-primary/5 shadow-[inset_0_-2px_0_hsl(var(--primary))]" : "hover:bg-muted/50"}`}>
+              <div className="text-xs font-semibold text-muted-foreground">{label}</div>
+              <div className={`text-2xl font-extrabold tabular-nums ${tone}`}>{n.toLocaleString("en-US")}</div>
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-3 p-4">
+          <div className="flex min-w-[12rem] flex-1 items-center gap-3">
+            <Progress value={progress} className="h-2.5" />
+            <span className="shrink-0 text-sm font-bold tabular-nums text-primary">{progress}%</span>
           </div>
-          <div className="relative w-full max-w-sm">
+          {pendingChanges > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-xs font-bold text-warning">
+              <Sparkles className="w-3 h-3" /> {pendingChanges} تعديل بانتظار الحفظ
+            </span>
+          )}
+          <div className="relative w-full sm:w-80">
             <Search className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="بحث بالكود، الاسم، اللون، النوع…"
-              className="pr-9"
-            />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="بحث بالكود، الاسم، اللون، النوع…" className="pr-9" />
           </div>
         </div>
-        <Progress value={progress} />
       </div>
 
       {loading ? (
         <div className="card-elevated p-12 flex justify-center"><Loader2 className="w-6 h-6 animate-spin" /></div>
       ) : (
         <div className="card-elevated overflow-hidden">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm table-fixed">
             <thead className="bg-surface-2">
               <tr>
-                <th className="px-3 py-2 text-right">الكود</th>
-                <th className="px-3 py-2 text-right">الاسم</th>
-                <th className="px-3 py-2 text-right">الوحدة</th>
-                <th className="px-3 py-2 text-right w-40">الكمية الفعلية</th>
+                <th className="px-4 py-3 text-right text-xs font-extrabold w-28">الكود</th>
+                <th className="px-4 py-3 text-right text-xs font-extrabold">الصنف</th>
+                <th className="px-4 py-3 text-right text-xs font-extrabold w-24">الوحدة</th>
+                <th className="px-4 py-3 text-right text-xs font-extrabold w-44">الكمية على الرف</th>
               </tr>
             </thead>
             <tbody>
@@ -260,8 +269,8 @@ export default function CountingSheet() {
                     key={it.id}
                     className={`border-t border-border transition-colors ${isFlash ? "bg-primary/10" : isDirty ? "bg-warning/5" : ""}`}
                   >
-                    <td className="px-3 py-2 font-mono text-xs">{it.product_code}</td>
-                    <td className="px-3 py-2">
+                    <td className="px-4 py-2.5 text-right text-xs tabular-nums text-muted-foreground">{it.product_code}</td>
+                    <td className="px-4 py-2.5 text-right">
                       <div className="font-medium">{it.product_name}</div>
                       <VariantLine attrs={it as any} />
                       {(it.color || it.product_type || it.capacity || it.size) && (
@@ -270,8 +279,9 @@ export default function CountingSheet() {
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2">{it.unit ?? "—"}</td>
-                    <td className="px-3 py-2">
+                    <td className="px-4 py-2.5 text-right text-muted-foreground">{it.unit ?? "—"}</td>
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-2">
                       <Input
                         ref={(el) => { rowRefs.current[it.id] = el; }}
                         type="number"
@@ -280,15 +290,17 @@ export default function CountingSheet() {
                         value={cur}
                         onChange={(e) => setVals((v) => ({ ...v, [it.id]: e.target.value }))}
                         disabled={sess?.status !== "counting"}
-                        placeholder="0"
-                        className={isDirty ? "border-warning focus-visible:ring-warning/40" : ""}
+                        placeholder="لم يُعَدّ"
+                        className={`h-9 text-center font-bold tabular-nums placeholder:font-normal placeholder:text-xs ${isDirty ? "border-warning focus-visible:ring-warning/40" : cur !== "" ? "border-success/50 bg-success/5" : ""}`}
                       />
+                      {cur !== "" ? <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-label="تم عدّه" /> : <span className="w-4 shrink-0" />}
+                      </div>
                     </td>
                   </tr>
                 );
               })}
               {pageItems.length === 0 && (
-                <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">لا نتائج مطابقة للبحث</td></tr>
+                <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">{show === "left" && !query.trim() ? "كل الأصناف تم عدّها" : show === "done" && !query.trim() ? "لم يُعَدّ أي صنف بعد" : "لا نتائج مطابقة للبحث"}</td></tr>
               )}
             </tbody>
           </table>

@@ -162,7 +162,7 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   check("1b. «إذن تحويل بين الفروع»: من، إلى، المبلغ، العمولة، اتستلم، رجع", !!slip && ["إذن تحويل بين الفروع", "من", "إلى", "المبلغ", "العمولة", "اتستلم", "رجع للمرسل"].every((x) => slipText.includes(x)), slipText.replace(/\s+/g, " ").slice(0, 100));
   if (slip) await slip.close().catch(() => {});
   check("1. المرسل: «تعديل» و«إلغاء» على تحويل لسه ما اتستلمش", await vis(row("1,000").getByRole("button", { name: "تعديل" })) && await vis(row("1,000").getByRole("button", { name: "إلغاء" })));
-  check("2. «مستني موافقة المالك» على التحويل الكبير وفيه تعديل / إلغاء", await vis(row("5,000").getByText(/مستني موافقة المالك/)) && await vis(row("5,000").getByRole("button", { name: "إلغاء" })));
+  check("2. «بانتظار موافقة المالك» على التحويل الكبير وفيه تعديل / إلغاء", await vis(row("5,000").getByText(/بانتظار موافقة المالك/)) && await vis(row("5,000").getByRole("button", { name: "إلغاء" })));
   check("3. الملغي: «اتلغى — غلط» ومفيش زراير", await vis(row("300").getByText(/اتلغى — غلط/)) && !(await vis(row("300").getByRole("button", { name: "تعديل" }))));
   check("4. اللي اتستلم: مفيش تعديل", !(await vis(row("200").getByRole("button", { name: "تعديل" }))));
   check("5. الوارد لفرعه: «تأكيد» و«رفض»", await vis(row("700").getByRole("button", { name: "تأكيد" })) && await vis(row("700").getByRole("button", { name: "رفض" })));
@@ -223,7 +223,7 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   await page.goto(`${BASE}/branch/${B1}/transfers`); await settle(page);
   await page.getByRole("tab", { name: /صادرة/ }).click(); await page.waitForTimeout(500);
   check("16. البضاعة الصادرة: «تعديل الكمية» و«إلغاء» و«إلغاء التحويل كله»", await vis(page.getByRole("button", { name: "تعديل الكمية" })) && await vis(page.getByRole("button", { name: "إلغاء التحويل كله" })));
-  check("17. «مستني موافقة المالك» على تحويل البضاعة الكبير", await vis(page.getByText(/مستني موافقة المالك/)));
+  check("17. «بانتظار موافقة المالك» على تحويل البضاعة الكبير", await vis(page.getByText(/بانتظار موافقة المالك/)));
   await page.getByRole("button", { name: "تعديل الكمية" }).first().click(); await page.waitForTimeout(400);
   dlg = page.getByRole("dialog");
   await dlg.locator('input[type="number"]').fill("1");

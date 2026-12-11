@@ -55,7 +55,7 @@ export function TenantOpsCard({ tenantId }: { tenantId: string }) {
       </div>
       <TenantTelegramSetup tenantId={tenantId} onChange={onTg} />
       <div className="text-xs text-muted-foreground">
-        آخر تقرير يومي: {ops.last_report ? `${ops.last_report.day} — ${ops.last_report.sent_at ? "تم إرساله" : ops.last_report.error === "no activity" ? "لا يوجد نشاط" : ops.last_report.error ?? "مستني"}` : "—"}
+        آخر تقرير يومي: {ops.last_report ? `${ops.last_report.day} — ${ops.last_report.sent_at ? "تم إرساله" : ops.last_report.error === "no activity" ? "لا يوجد نشاط" : ops.last_report.error ?? "بالانتظار"}` : "—"}
       </div>
       <div className="grid gap-4">
         <div className="rounded-lg border p-3 space-y-1">

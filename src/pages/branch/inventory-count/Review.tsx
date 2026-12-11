@@ -17,7 +17,7 @@ import { countActions, DOC_KIND_LABEL, type DocKind } from "@/lib/countDocLink";
 import { LinkCountDocDialog } from "@/components/inventory/LinkCountDocDialog";
 import { FileText, Link2, Scale, Truck } from "lucide-react";
 import { useRef } from "react";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, CheckCircle2, ListChecks, TrendingDown, TrendingUp } from "lucide-react";
 import { CountCompareDialog } from "@/components/inventory/CountCompareDialog";
 import { RefreshSystemButton } from "@/components/inventory/RefreshSystemButton";
 
@@ -32,6 +32,8 @@ export default function Review() {
   const [sess, setSess] = useState<any>(null);
   // 0349: items the counter left empty (sent as zero) — filter, and keep them on the system quantity or zero
   const [onlyUncounted, setOnlyUncounted] = useState(false);
+  // the cards above the table also filter it (owner «شكل قوائم الجرد الجديد»): الكل / مطابق / عجز / زيادة
+  const [kind, setKind] = useState<"all" | "match" | "shortage" | "surplus">("all");
   // 0353: «⋮ إجراءات» — the documents linked to each line, and the «اربط مستند» window
   const [links, setLinks] = useState<Record<string, { kind: DocKind; doc_number: string | null }[]>>({});
   const [linkFor, setLinkFor] = useState<{ item: any; only?: DocKind } | null>(null);
@@ -86,7 +88,10 @@ export default function Review() {
   }, [items]);
 
   const un = uncountedSummary(items);
-  const shown = onlyUncounted ? items.filter((i) => i.not_counted) : items;
+  const shown = items.filter((i) => {
+    const d = Number(i.difference);
+    return (!onlyUncounted || i.not_counted) && (kind === "all" || (kind === "match" ? d === 0 : kind === "shortage" ? d < 0 : d > 0));
+  });
   const canEdit = sess?.status === "reviewing" || sess?.status === "pending_approval";
   const setUncounted = async (mode: "keep" | "zero", ids: string[] | null) => {
     setSaving(true);
@@ -169,10 +174,20 @@ export default function Review() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-        <PermCard label="مطابق"><div className="card-elevated p-4"><div className="text-xs text-muted-foreground">مطابق</div><div className="text-2xl font-bold">{summary.match}</div></div></PermCard>
-        <PermCard label="عجز"><div className="card-elevated p-4"><div className="text-xs text-muted-foreground">عجز</div><div className="text-2xl font-bold text-red-500">{summary.shortage}</div></div></PermCard>
-        <PermCard label="زيادة"><div className="card-elevated p-4"><div className="text-xs text-muted-foreground">زيادة</div><div className="text-2xl font-bold text-emerald-500">{summary.surplus}</div></div></PermCard>
+      <div className="grid grid-cols-2 gap-3 mb-4 md:grid-cols-4" data-testid="review-tiles">
+        {([["all", "كل الأصناف", items.length, ListChecks, "text-foreground"], ["match", "مطابق", summary.match, CheckCircle2, "text-success"],
+          ["shortage", "عجز", summary.shortage, TrendingDown, "text-destructive"], ["surplus", "زيادة", summary.surplus, TrendingUp, "text-success"]] as const).map(([k, label, n, Icon, tone]) => (
+          <PermCard key={k} label={label}>
+            <button type="button" onClick={() => setKind(k)} aria-pressed={kind === k} data-testid={`review-tile-${k}`}
+              className={`card-elevated flex w-full items-center gap-3 p-4 text-right transition ${kind === k ? "ring-2 ring-primary" : "hover:border-primary/40"}`}>
+              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted ${tone}`}><Icon className="h-5 w-5" /></span>
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold text-muted-foreground">{label}</span>
+                <span className={`block text-2xl font-extrabold tabular-nums ${tone}`}>{n}</span>
+              </span>
+            </button>
+          </PermCard>
+        ))}
       </div>
 
       {loading ? (
@@ -182,16 +197,14 @@ export default function Review() {
           <PermTable className="w-full text-sm">
             <thead className="bg-surface-2">
               <tr>
-                <th className="px-3 py-2 text-right">الكود</th>
-                <th className="px-3 py-2 text-right">الاسم</th>
-                <th className="px-3 py-2 text-right">الوحدة</th>
-                <th className="px-3 py-2 text-right">كمية النظام</th>
-                <th className="px-3 py-2 text-right">الفعلي</th>
-                <th className="px-3 py-2 text-right">الفرق</th>
-                {un.total > 0 && <th className="px-3 py-2 text-right">لم يُعَدّ</th>}
-                <th className="px-3 py-2 text-right w-64">السبب</th>
-                {Object.keys(links).length > 0 && <th className="px-3 py-2 text-right">اتصلّح بـ</th>}
-                {canEdit && <th className="px-3 py-2 text-right">إجراءات</th>}
+                <th className="px-3 py-2 text-right w-20">الكود</th>
+                <th className="px-3 py-2 text-right">الصنف</th>
+                <th className="px-3 py-2 text-right w-20">النظام</th>
+                <th className="px-3 py-2 text-right w-32">الفعلي</th>
+                <th className="px-3 py-2 text-right w-20">الفرق</th>
+                <th className="px-3 py-2 text-right w-44">السبب</th>
+                {Object.keys(links).length > 0 && <th className="px-3 py-2 text-right w-32">رُبط بـ</th>}
+                {canEdit && <th className="px-3 py-2 text-right w-24">إجراءات</th>}
               </tr>
             </thead>
             <tbody>
@@ -200,16 +213,13 @@ export default function Review() {
                 const rowBg = d === 0 ? "" : d < 0 ? "bg-red-500/5" : "bg-emerald-500/5";
                 return (
                   <tr key={it.id} className={`border-t border-border ${rowBg}`}>
-                    <td className="px-3 py-2">{it.product_code}</td>
-                    <td className="px-3 py-2">{it.product_name}<VariantLine attrs={it as any} className="block mt-0.5" />
+                    <td className="px-3 py-2 text-xs tabular-nums text-muted-foreground">{it.product_code}</td>
+                    <td className="px-3 py-2"><span className="font-medium">{it.product_name}</span>{it.unit ? <span className="text-xs text-muted-foreground"> · {it.unit}</span> : null}<VariantLine attrs={it as any} className="block mt-0.5" />
                     </td>
-                    <td className="px-3 py-2">{it.unit ?? "—"}</td>
-                    <td className="px-3 py-2">{Number(it.system_quantity)}</td>
-                    <td className="px-3 py-2">{it.actual_quantity == null ? "—" : Number(it.actual_quantity)}
-                    </td>
-                    <td className={`px-3 py-2 ${diffColor(d)}`}>{d > 0 ? `+${d}` : d}</td>
-                    {un.total > 0 && (
-                      <td className="px-3 py-2" data-testid={it.not_counted ? `uncounted-${it.id}` : undefined}>
+                    <td className="px-3 py-2 tabular-nums">{Number(it.system_quantity)}</td>
+                    <td className="px-3 py-2 tabular-nums" data-testid={it.not_counted ? `uncounted-${it.id}` : undefined}>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="font-semibold">{it.actual_quantity == null ? "—" : Number(it.actual_quantity)}</span>
                         {it.not_counted ? (() => {
                           const kept = Number(it.actual_quantity) === Number(it.system_quantity) && Number(it.system_quantity) > 0;
                           const label = kept ? "كمية النظام" : "حُسب صفرًا";
@@ -220,15 +230,17 @@ export default function Review() {
                                 {label} ⇄
                               </button>
                             : <span className="whitespace-nowrap rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning">{label}</span>;
-                        })() : <span className="text-muted-foreground">—</span>}
-                      </td>
-                    )}
+                        })() : null}
+                      </span>
+                    </td>
+                    <td className={`px-3 py-2 font-bold tabular-nums ${diffColor(d)}`}><span dir="ltr">{d > 0 ? `+${d}` : d}</span></td>
                     <td className="px-3 py-2">
                       <Input
                         ref={(el) => { reasonRefs.current[it.id] = el; }}
                         value={reasons[it.id] ?? ""}
                         onChange={(e) => setReasons((r) => ({ ...r, [it.id]: e.target.value }))}
-                        placeholder={d === 0 ? "—" : "سبب الفرق..."}
+                        placeholder={d === 0 ? "لا يحتاج سببًا" : "سبب الفرق..."}
+                        className="h-8 w-full"
                         disabled={d === 0 || sess?.status !== "reviewing"}
                       />
                     </td>
@@ -246,9 +258,9 @@ export default function Review() {
                                   className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted"><FileText className="h-4 w-4" /></a>
                               : <Button key={a.kind} type="button" size="icon" variant="ghost" className="h-8 w-8" title={a.label} data-label={a.label}
                                   onClick={() => setLinkFor({ item: it, only: a.kind })}><Truck className="h-4 w-4" /></Button>)}
-                            <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title="اربط مستند اتعمل بالفعل" data-label="اربط مستند اتعمل بالفعل"
+                            <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title="اربط مستندًا سُجِّل بالفعل" data-label="اربط مستندًا سُجِّل بالفعل"
                               onClick={() => setLinkFor({ item: it })}><Link2 className="h-4 w-4" /></Button>
-                            <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title="تسوية (يتسجل فرق جرد)" data-label="تسوية (يتسجل فرق جرد)"
+                            <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title="تسوية (يُسجَّل فرق جرد)" data-label="تسوية (يُسجَّل فرق جرد)"
                               onClick={() => { reasonRefs.current[it.id]?.focus(); toast.info("اكتب سبب الفرق — يُسجَّل فرق جرد عند اعتماد الجرد"); }}><Scale className="h-4 w-4" /></Button>
                           </div>
                         ) : <span className="text-muted-foreground">—</span>}

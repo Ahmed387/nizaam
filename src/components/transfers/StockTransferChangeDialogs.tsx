@@ -16,7 +16,7 @@ export function StockTransferBadge({ status }: { status: string }) {
   const cls: Record<string, [string, string]> = {
     confirmed: ["border-success/30 bg-success/15 text-success", "مؤكد"],
     rejected: ["border-destructive/30 bg-destructive/15 text-destructive", "مرفوض"],
-    awaiting_approval: ["border-warning/40 bg-warning/15 text-warning", "⏳ مستني موافقة المالك"],
+    awaiting_approval: ["border-warning/40 bg-warning/15 text-warning", "⏳ بانتظار موافقة المالك"],
     refused: ["border-destructive/30 bg-destructive/15 text-destructive", "المالك رفضه"],
     cancelled: ["border-border bg-muted text-muted-foreground", "ملغى"],
   };

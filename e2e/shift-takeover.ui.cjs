@@ -170,7 +170,7 @@ const CL = (over = {}) => ({ id: "s2", branch_id: B1, branch_name: "معرض س�
     settlement: { target: b.p_target, kind: b.p_kind, employee_name: "mohayassr07", amount: 200, month: "2026-12", side: "shortage" } }) };
   ({ ctx, page } = await open(browser, db, OWNER));
   await page.goto(`${BASE}/admin/inbox?cat=shift_diffs`); await settle(page);
-  check("صندوق الوارد: «عجز عند قفل الوردية … مستني قرار المالك»", await vis(page.getByText(/عند قفل الوردية: .* مستني قرار المالك/)));
+  check("صندوق الوارد: «عجز عند قفل الوردية … بانتظار قرار المالك»", await vis(page.getByText(/عند قفل الوردية: .* بانتظار قرار المالك/)));
   check("بيقول مين عدّ الدرج عند الاستلام", await vis(page.getByText(/عدّ الدرج مدير الفرع عند استلام الوردية/)));
   await page.getByTestId("closing-decide").click(); await page.waitForTimeout(400);
   const dlg = page.getByTestId("closing-dialog");

@@ -23,9 +23,9 @@ export function countActions(status: CountStatus, r: CountRights): CountAction[]
 /** what the count is waiting for, in words */
 export function countWaitingFor(status: CountStatus): string {
   switch (status) {
-    case "counting": return "مستني العد (أمين المخزن أو المدير)";
-    case "reviewing": return "مستني مراجعة المدير";
-    case "pending_approval": return "مستني اعتماد صاحب الشركة";
+    case "counting": return "بانتظار العدّ (أمين المخزن أو المدير)";
+    case "reviewing": return "بانتظار مراجعة المدير";
+    case "pending_approval": return "بانتظار اعتماد صاحب الشركة";
     case "closed": return "اعتُمد";
     case "cancelled": return "ملغى";
     default: return "—";

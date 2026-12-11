@@ -28,7 +28,7 @@ export function ShiftClosingDiffPanel({ shiftId, owner = false, onChange }: { sh
         {waiting ? <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" /> : <CheckCircle2 className="w-5 h-5 text-success shrink-0 mt-0.5" />}
         <div className="flex-1 text-sm space-y-1">
           <div className="font-bold">
-            {waiting ? <>{word} عند قفل الوردية: <span className="tabular-nums">{formatEGP(Math.abs(d.variance))}</span> — مستني قرار المالك</>
+            {waiting ? <>{word} عند قفل الوردية: <span className="tabular-nums">{formatEGP(Math.abs(d.variance))}</span> — بانتظار قرار المالك</>
               : d.state === "cancelled" ? <>أُلغي فرق القفل بقرار المالك — بلا أي حركة أموال</>
               : <>تم البت في فرق القفل: {closingSettleText(d.settlement)}</>}
           </div>

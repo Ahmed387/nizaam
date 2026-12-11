@@ -27,7 +27,7 @@ export function moneyTransferState(r: {
   return "pending";
 }
 export const MONEY_TRANSFER_STATE_LABEL: Record<MoneyTransferState, string> = {
-  waiting: "مستني موافقة المالك", refused: "المالك رفضه", cancelled: "تم إلغاء من المرسل",
+  waiting: "بانتظار موافقة المالك", refused: "المالك رفضه", cancelled: "ألغاه المرسل",
   rejected: "مرفوض", confirmed: "مؤكد", pending: "بانتظار الاستلام",
 };
 /** the sender may still edit / cancel it (0285): not received, not refused, not cancelled */

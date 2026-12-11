@@ -1137,7 +1137,7 @@ export default function Treasury() {
                 if (st === "rejected") return <span className="text-xs px-2 py-1 rounded bg-destructive/15 text-destructive font-bold">✗ مرفوض</span>;
                 if (st === "cancelled") return <span className="text-xs px-2 py-1 rounded bg-muted text-muted-foreground font-bold" title={r.cancel_reason ?? ""}>🚫 تم إلغاؤه{r.cancel_reason ? ` — ${r.cancel_reason}` : ""}</span>;
                 if (st === "refused") return <span className="text-xs px-2 py-1 rounded bg-destructive/15 text-destructive font-bold">✗ المالك رفضه</span>;
-                if (st === "waiting") return <span className="text-xs px-2 py-1 rounded bg-warning/15 text-warning font-bold">⏳ مستني موافقة المالك</span>;
+                if (st === "waiting") return <span className="text-xs px-2 py-1 rounded bg-warning/15 text-warning font-bold">⏳ بانتظار موافقة المالك</span>;
                 return r.to_branch_id === branchId && canAck ? (
                   <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
                     <Button size="sm" variant="outline" onClick={() => acknowledge(r)}><CheckCircle2 className="w-3.5 h-3.5 ml-1" /> تأكيد</Button>

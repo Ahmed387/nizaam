@@ -404,7 +404,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
 
       {hasDaily && (
         <div className="card-elevated p-4" data-testid="daily-pending-card">
-          <div className="font-extrabold mb-1">اليوميات المستنية</div>
+          <div className="font-extrabold mb-1">اليوميات المنتظرة</div>
           <div className="text-xs text-muted-foreground mb-3">يقبض الموظفون اليوميون أجرهم في نهاية كل يوم عن الأيام التي حضروها (لا تُحتسب الإجازة ولا يوم الإجازة الأسبوعية إلا إذا حدّدت «يُحتسب يوم عمل إضافي»). واليوم الذي لم يُسجَّل حضوره يبقى معلّقاً ولا يُصرف.</div>
           <DailyPendingList branchId={branchId} canPay={canPay} onPaid={load} />
         </div>
