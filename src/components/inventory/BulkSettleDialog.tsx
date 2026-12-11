@@ -5,13 +5,15 @@ import { FormShell, EffectBox, EffectLine, ShellField } from "@/components/forms
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatEGP } from "@/lib/format";
+import { toast } from "sonner";
 import { bulkSummary, type CompareRow } from "@/lib/countCompare";
 import { storyHint, storyLine, storySummary, type StoryDoc } from "@/lib/itemStory";
 
 /**
  * «تسوية جماعية» (owner 2026-12-10 «تسوية جماعية وتحسبلي لكل فرع»): every shortage / surplus of the comparison, per
  * branch, valued at the branch row's average cost, with the transfers still to do listed first. PROTOTYPE for the
- * owner's pictures — the save is decided by him: (أ) record the decisions / (ب) record + approve the counts now.
+ * owner's pictures; «نفذ» 2026-12-11: (أ) records the decision of every line through `count_compare_act` (owner → settled,
+ * anybody else → a request to the owner), (ب) the same, then approves the chosen branches' counts (`approve_inventory_session`).
  */
 interface Props {
   rows: CompareRow[];
@@ -21,9 +23,16 @@ interface Props {
   countDayOf: (branch: string) => string;
   isOwner: boolean;
   onClose: () => void;
+  /** the count of each branch and the state a line already has (settled / waiting) — those are skipped */
+  sessionOf: (branch: string) => string | undefined;
+  stateOf: (branch: string, code: string) => "settled" | "pending" | null;
+  /** the comparison was opened from this count */
+  sessionId: string;
+  onDone: () => void;
 }
 
-export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwner, onClose }: Props) {
+export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwner, onClose, sessionOf, stateOf, sessionId, onDone }: Props) {
+  const [busy, setBusy] = useState(false);
   const [cost, setCost] = useState<Record<string, number> | null>(null);
   const [picked, setPicked] = useState<Record<string, boolean>>(() => Object.fromEntries(branches.map((b) => [b.id, true])));
   const [mode, setMode] = useState<"record" | "approve">("record");
@@ -68,7 +77,37 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
     <FormShell open onOpenChange={(v) => !v && onClose()} testId="cc-bulk" wide icon={<Layers className="h-5 w-5" />} tone="warning"
       title="تسوية جماعية" subtitle={`${branches.length} فروع — ${sum.branches.reduce((s, b) => s + b.shortages.length + b.surpluses.length, 0)} سطر فيه فرق`}
       primaryLabel={!isOwner ? "أرسل لصاحب الشركة للموافقة" : mode === "approve" ? "سوِّ واعتمد الجرد الآن" : "سجّل التسوية"}
-      onPrimary={onClose} problem={!chosen.length ? "اختر فرعًا واحدًا على الأقل" : reason.trim() ? null : "اكتب السبب"} showProblem={false} backLabel="رجوع">
+      busy={busy} onPrimary={async () => {
+        setBusy(true);
+        let done = 0, sent = 0, failed = 0, approved = 0;
+        for (const b of chosen) {
+          for (const x of [...b.shortages, ...b.surpluses]) {
+            if (stateOf(b.branch, x.code)) continue;
+            const { data, error } = await (supabase.rpc as any)("count_compare_act", {
+              p_session: sessionId, p_kind: "settle", p_code: x.code, p_from: null, p_to: null, p_branch: b.branch, p_qty: x.qty,
+              p_reason: reason.trim(), p_moves: "تسوية جماعية من مقارنة الجرد",
+            });
+            if (error) failed++; else if (data?.status === "pending") sent++; else done++;
+          }
+          if (isOwner && mode === "approve" && !failed) {
+            const sid = sessionOf(b.branch);
+            if (sid) { const { error } = await supabase.rpc("approve_inventory_session" as any, { p_session_id: sid } as any); if (error) failed++; else approved++; }
+          }
+        }
+        setBusy(false);
+        if (failed) toast.error(`لم يتم ${failed} — الباقي اتسجل. افتح الصنف وجرّبه لوحده لتعرف السبب.`);
+        toast.success([done && `تقرّر ${done} سطر`, sent && `أُرسل ${sent} لصاحب الشركة`, approved && `اعتُمد جرد ${approved} فرع`].filter(Boolean).join(" — ") || "لا جديد — كل السطور متقرر عليها من قبل");
+        onDone(); onClose();
+      }}
+      review={() => ({
+        title: "تسوية جماعية",
+        rows: [...chosen.map((b) => ({ label: nameOf(b.branch), value: `عجز ${b.shortages.length} صنف (−${formatEGP(b.shortValue)}) — زيادة ${b.surpluses.length} صنف (+${formatEGP(b.overValue)})` })),
+          { label: "الطريقة", value: !isOwner ? "تُرسل لصاحب الشركة للموافقة" : mode === "approve" ? "سجّل واعتمد الجرد الآن" : "سجّل القرار فقط" },
+          { label: "السبب", value: reason.trim() }],
+        amount: `${tot.o - tot.s < 0 ? "−" : "+"}${formatEGP(Math.abs(tot.o - tot.s))}`, amountLabel: "الصافي على الربح",
+        note: mode === "approve" && isOwner ? "تتعدل الكميات ويُسجَّل مستند التسوية لكل فرع مختار." : "لا تتغير الكميات ولا الأموال قبل اعتماد الجرد.",
+      })}
+      problem={!chosen.length ? "اختر فرعًا واحدًا على الأقل" : reason.trim() ? null : "اكتب السبب"} showProblem={false} backLabel="رجوع">
       <div className="space-y-4">
         {sum.moves.length > 0 && (
           <section className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="cc-bulk-moves">
@@ -133,15 +172,9 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
           </table>
         </section>
 
-        <section className="grid gap-2 sm:grid-cols-2" data-testid="cc-bulk-mode">
-          {([["record", "(أ) سجّل القرار فقط", "تُعلَّم كل الأصناف «تقرّر: تُسوّى مع الاعتماد». لا تتغير الكميات ولا الأموال إلا عند اعتماد جرد كل فرع."],
-             ["approve", "(ب) سجّل واعتمد الجرد الآن", "يُعتمد جرد الفروع المختارة الآن: تُعدَّل الكميات، ويُسجَّل مستند تسوية وقيد بتاريخ اليوم. لا يمكن التراجع."]] as const).map(([k, t, d]) => (
-            <button key={k} onClick={() => setMode(k)} data-testid={`cc-bulk-mode-${k}`}
-              className={`rounded-xl border p-3 text-start text-sm ${mode === k ? "border-primary bg-primary/5 ring-1 ring-primary" : "bg-card"}`}>
-              <div className="font-semibold">{t}</div><div className="mt-1 text-xs text-muted-foreground leading-5">{d}</div>
-            </button>
-          ))}
-        </section>
+        <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground" data-testid="cc-bulk-mode">
+          (أ) يُسجَّل القرار فقط (اختيار المالك 2026-12-11 «أأمن»): كل الأصناف تُعلَّم «تقرّر: تُسوّى مع الاعتماد»، ولا تتغير الكميات ولا الأموال حتى تضغط «اعتماد» في جرد كل فرع.
+        </div>
 
         <EffectBox testId="cc-bulk-effect">
           {chosen.map((b) => (

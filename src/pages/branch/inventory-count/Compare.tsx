@@ -28,6 +28,14 @@ export default function CountCompare() {
   const navigate = useNavigate();
   const { isOwner } = useAuth();
   const withIds = (sp.get("with") ?? "").split(",").filter(Boolean);
+  // owner «نفذ» 2026-12-11 «أزرار الفروع»: every other branch is a button on top — add it to the comparison or take it out
+  const [cands, setCands] = useState<{ branch_id: string; branch_name: string; selectable: boolean; reason: string | null }[]>([]);
+  useEffect(() => { (supabase.rpc as any)("count_compare_candidates", { p_session: sessionId }).then(({ data }: any) => setCands(data ?? [])); }, [sessionId]);
+  const toggleBranch = (id: string) => {
+    const next = withIds.includes(id) ? withIds.filter((x) => x !== id) : [...withIds, id];
+    if (!next.length) return toast.info("اترك فرعًا واحدًا على الأقل للمقارنة");
+    navigate(`/branch/${branchId}/inventory-count/${sessionId}/compare?with=${next.join(",")}`, { replace: true });
+  };
   const [lines, setLines] = useState<Line[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<CompareTab>("transfer");
@@ -100,7 +108,7 @@ export default function CountCompare() {
   };
 
   const title = `مقارنة الجرد: ${branches.map((b) => b.name).join(" ↔ ")}`;
-  const sub = branches.map((b) => `${b.name} ${day(b.at?.slice(0, 10))}`).join(" · ") + " — الأصناف التي «لم تُعد» خارج المقارنة";
+  const sub = `الأساس: جرد ${branches.find((b) => b.id === branchId)?.name ?? ""} — ` + branches.map((b) => `${b.name} ${day(b.at?.slice(0, 10))}`).join(" · ") + " — الأصناف التي «لم تُعد» خارج المقارنة";
 
   const actionCell = (r: CompareRow) => {
     if (tab === "matched") return null;
@@ -126,6 +134,21 @@ export default function CountCompare() {
   return (
     <ConditionalLayout title={title} subtitle={sub}
       actions={<Button variant="outline" className="gap-2" onClick={() => navigate(`/branch/${branchId}/inventory-count/${sessionId}/review`)}><ArrowRight className="h-4 w-4" /> رجوع</Button>}>
+      <div className="mb-3 flex flex-wrap items-center gap-2" data-testid="cc-branch-buttons">
+        <span className="text-xs text-muted-foreground">الفروع:</span>
+        <span className="rounded-full border-2 border-primary bg-primary/10 px-3 py-1 text-sm font-semibold" data-testid="cc-base">
+          ✓ {(lines ?? []).find((l) => l.branch_id === branchId)?.branch_name ?? cands.find((c) => c.branch_id === branchId)?.branch_name ?? "هذا الفرع"} (الأساس)</span>
+        {cands.filter((c) => c.branch_id !== branchId).map((c) => {
+          const on = withIds.includes(c.branch_id);
+          return (
+            <button key={c.branch_id} disabled={!on && !c.selectable} title={!c.selectable ? c.reason ?? "" : on ? "اضغط لإزالته من المقارنة" : "اضغط لإضافته للمقارنة"}
+              onClick={() => toggleBranch(c.branch_id)} data-testid={`cc-branch-${c.branch_id}`} aria-pressed={on}
+              className={`rounded-full px-3 py-1 text-sm ${on ? "bg-primary text-primary-foreground" : c.selectable ? "border bg-card hover:border-primary" : "border border-dashed opacity-50"}`}>
+              {on ? "✓" : "+"} {c.branch_name}
+            </button>
+          );
+        })}
+      </div>
       <div className="mb-3 flex flex-wrap gap-2" data-testid="cc-tabs">
         {([["transfer", "تنقل بين الفروع"], ["shortage", "عجز"], ["surplus", "زيادة"], ...(showAll ? [["matched", "مطابق"]] : [])] as [CompareTab, string][]).map(([k, l]) => (
           <button key={k} onClick={() => { setTab(k); setOpen(null); }} data-testid={`cc-tab-${k}`}
@@ -198,7 +221,10 @@ export default function CountCompare() {
 
       {bulk && lines && (
         <BulkSettleDialog rows={rows} branches={branches.map((b) => ({ id: b.id, name: b.name }))} isOwner={isOwner} onClose={() => setBulk(false)}
-          productOf={productOf} countDayOf={(b) => (branches.find((x) => x.id === b)?.at ?? "").slice(0, 10)} />
+          productOf={productOf} countDayOf={(b) => (branches.find((x) => x.id === b)?.at ?? "").slice(0, 10)}
+          sessionId={sessionId!} onDone={load}
+          sessionOf={(b) => (lines ?? []).find((l) => l.branch_id === b)?.session_id}
+          stateOf={(b, c) => stateOf(b, c)?.cmp_state ?? null} />
       )}
       {act && (
         <FormShell open onOpenChange={(v) => !v && setAct(null)} testId="cc-act" icon={act.kind === "transfer" ? <ArrowLeftRight className="h-5 w-5" /> : <Scale className="h-5 w-5" />}

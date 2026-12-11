@@ -232,10 +232,10 @@ export function RowActionsLayer({ table, uid, cols }: { table: HTMLTableElement;
         cols.forEach((k) => {
           const td = tr.children[k - 1] as HTMLTableCellElement | undefined;
           if (!td || td.tagName !== "TD" || (td.colSpan || 1) !== 1) return;
-          // ONE button stays as it is; two or more become the ⋮ menu
+          // owner 2026-12-11 «⋮ في كل الجداول حتى لو فيها زرار واحد» (choice ب): every row's buttons become the ⋮ menu
           const its = rowItems(td);
           its.forEach((it) => { const k = rowActionKey(it, page); if (k && !canRef.current(k)) it.el.setAttribute("data-ra-off", ""); else it.el.removeAttribute("data-ra-off"); });
-          if (its.length >= 2) { next.push(td); td.setAttribute("data-ra", ""); } else td.removeAttribute("data-ra");
+          if (its.length >= 1) { next.push(td); td.setAttribute("data-ra", ""); } else td.removeAttribute("data-ra");
         });
       });
       next.forEach((td) => holderOf(td, "data-ra-holder"));
