@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { AmountField, FormShell, ShellField } from "@/components/forms/FormShell";
 import { Ban, Gift } from "lucide-react";
@@ -8,7 +9,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PaymentMethodPicker, emptyPaymentValue, type PaymentMethodValue } from "@/components/PaymentMethodPicker";
@@ -155,7 +155,7 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
         <DialogHeader><DialogTitle>صرف مرتب {employee.name}</DialogTitle></DialogHeader>
         <div className="space-y-3 text-sm">
           <div>
-            <Label>الشهر</Label>
+            <FieldTitle>الشهر</FieldTitle>
             <Input type="month" value={month} disabled={!monthEditable} onChange={(e) => setMonth(e.target.value)} className="mt-1.5" />
           </div>
           {err && <div className="text-destructive">{err}</div>}
@@ -194,20 +194,20 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>بونص / حافز إضافي (+)</Label>
+                  <FieldTitle>بونص / حافز إضافي (+)</FieldTitle>
                   <Input type="number" min={0} value={bonus} onChange={(e) => setBonus(e.target.value)} className="mt-1.5" />
                 </div>
                 <div>
-                  <Label>خصم إضافي (−)</Label>
+                  <FieldTitle>خصم إضافي (−)</FieldTitle>
                   <Input type="number" min={0} value={extraDed} onChange={(e) => setExtraDed(e.target.value)} className="mt-1.5" />
                 </div>
               </div>
               <div>
-                <Label>قسط السلف (المستحق إجباري {formatEGP(required)} — رصيد السلف {formatEGP(pv.advance_remaining)})</Label>
+                <FieldTitle>قسط السلف (المستحق إجباري {formatEGP(required)} — رصيد السلف {formatEGP(pv.advance_remaining)})</FieldTitle>
                 <Input type="number" min={required} value={advDed} onChange={(e) => setAdvDed(e.target.value)} className="mt-1.5" />
               </div>
               <div>
-                <Label>سبب البونص / الخصم (اختياري)</Label>
+                <FieldTitle>سبب البونص / الخصم (اختياري)</FieldTitle>
                 <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" />
               </div>
 

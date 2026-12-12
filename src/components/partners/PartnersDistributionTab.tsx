@@ -1,10 +1,10 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { PermTable } from "@/components/PermTable";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatEGP } from "@/lib/format";
@@ -114,7 +114,7 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
         <CardHeader><CardTitle>إذا ربح الشهر كذا… فكم يستحق كل شريك؟</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-end gap-2">
-            <div><Label htmlFor="dist-example">ربح الشهر</Label><Input id="dist-example" type="number" value={profit} onChange={(e) => setProfit(e.target.value)} className="w-44" /></div>
+            <div><FieldTitle htmlFor="dist-example">ربح الشهر</FieldTitle><Input id="dist-example" type="number" value={profit} onChange={(e) => setProfit(e.target.value)} className="w-44" /></div>
             <span className="text-xs text-muted-foreground pb-2">بالمرتبات والنسب الحالية (اكتب بالسالب للشهر الخسران)</span>
           </div>
           <PayExampleTable example={example} profit={Number(profit || 0)} />
@@ -128,8 +128,8 @@ export function PartnersDistributionTab({ data }: { data: Data }) {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid grid-cols-2 gap-3 max-w-md">
-            <div><Label htmlFor="pay-from">من</Label><Input id="pay-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-            <div><Label htmlFor="pay-to">إلى</Label><Input id="pay-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+            <div><FieldTitle htmlFor="pay-from">من</FieldTitle><Input id="pay-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+            <div><FieldTitle htmlFor="pay-to">إلى</FieldTitle><Input id="pay-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
           </div>
           {preview && (
             <>

@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { fetchLastPurchaseCosts } from "@/lib/lastPurchaseCost";
 import { useHideZero } from "@/lib/hideZero";
 import { HideZeroToggle } from "@/components/HideZeroToggle";
@@ -477,22 +478,22 @@ export default function AllInventory({ embedded }: { embedded?: boolean } = {}) 
                   hint="الحذف يتم فعلياً بعد الضغط على حفظ."
                 />
               </div>
-              <div className="col-span-2"><Label>الاسم</Label><Input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className="mt-1.5" /></div>
+              <div className="col-span-2"><FieldTitle>الاسم</FieldTitle><Input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className="mt-1.5" /></div>
               <div className="col-span-2">
-                <Label>التصنيف</Label>
+                <FieldTitle>التصنيف</FieldTitle>
                 <Select value={editing.category_id || "none"} onValueChange={(v) => setEditing({ ...editing, category_id: v === "none" ? null : v })}>
-                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">— بدون —</SelectItem>
                     {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-              <div><Label>الكمية</Label><Input type="number" value={editing.quantity} onChange={(e) => setEditing({ ...editing, quantity: Number(e.target.value) })} className="mt-1.5" /></div>
-              <div><Label>الحد التنبيهي</Label><Input type="number" value={editing.low_stock_alert} onChange={(e) => setEditing({ ...editing, low_stock_alert: Number(e.target.value) })} className="mt-1.5" /></div>
-              <div><Label>سعر الشراء</Label><Input type="number" value={editing.cost_price} onChange={(e) => setEditing({ ...editing, cost_price: Number(e.target.value) })} className="mt-1.5" /></div>
-              <div><Label>سعر البيع</Label><Input type="number" value={editing.selling_price} onChange={(e) => setEditing({ ...editing, selling_price: Number(e.target.value) })} className="mt-1.5" /></div>
-              <div><Label>سعر السوق</Label><Input type="number" value={editing.market_price} onChange={(e) => setEditing({ ...editing, market_price: Number(e.target.value) })} className="mt-1.5" /></div>
+              <div><FieldTitle>الكمية</FieldTitle><Input type="number" value={editing.quantity} onChange={(e) => setEditing({ ...editing, quantity: Number(e.target.value) })} className="mt-1.5" /></div>
+              <div><FieldTitle>الحد التنبيهي</FieldTitle><Input type="number" value={editing.low_stock_alert} onChange={(e) => setEditing({ ...editing, low_stock_alert: Number(e.target.value) })} className="mt-1.5" /></div>
+              <div><FieldTitle>سعر الشراء</FieldTitle><Input type="number" value={editing.cost_price} onChange={(e) => setEditing({ ...editing, cost_price: Number(e.target.value) })} className="mt-1.5" /></div>
+              <div><FieldTitle>سعر البيع</FieldTitle><Input type="number" value={editing.selling_price} onChange={(e) => setEditing({ ...editing, selling_price: Number(e.target.value) })} className="mt-1.5" /></div>
+              <div><FieldTitle>سعر السوق</FieldTitle><Input type="number" value={editing.market_price} onChange={(e) => setEditing({ ...editing, market_price: Number(e.target.value) })} className="mt-1.5" /></div>
               <div className="col-span-2">
                 <Label>سبب تعديل السعر (مطلوب لو غيّرت أي سعر — 10 أحرف على الأقل)</Label>
                 <Input value={editPriceReason} onChange={(e) => setEditPriceReason(e.target.value)} placeholder="مثال: تحديث أسعار المورد لشهر أكتوبر" className="mt-1.5" />
@@ -648,9 +649,9 @@ function BulkEditDialog({ open, onClose, selectedIds, cats, onSaved }: {
           <div className="flex items-start gap-3 p-3 rounded-md border">
             <Checkbox checked={fields.use_category} onCheckedChange={(v) => setFields({ ...fields, use_category: !!v })} className="mt-2" />
             <div className="flex-1">
-              <Label>التصنيف</Label>
+              <FieldTitle>التصنيف</FieldTitle>
               <Select disabled={!fields.use_category} value={fields.category_id} onValueChange={(v) => setFields({ ...fields, category_id: v })}>
-                <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">— بدون —</SelectItem>
                   {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
@@ -668,7 +669,7 @@ function BulkEditDialog({ open, onClose, selectedIds, cats, onSaved }: {
             <div key={row.key} className="flex items-start gap-3 p-3 rounded-md border">
               <Checkbox checked={(fields as any)[row.useKey]} onCheckedChange={(v) => setFields({ ...fields, [row.useKey]: !!v })} className="mt-2" />
               <div className="flex-1">
-                <Label>{row.label}</Label>
+                <FieldTitle>{row.label}</FieldTitle>
                 <Input type="number" disabled={!(fields as any)[row.useKey]} value={(fields as any)[row.valueKey]}
                   onChange={(e) => setFields({ ...fields, [row.valueKey]: e.target.value })} className="mt-1.5" />
               </div>
@@ -812,11 +813,11 @@ function AddProductDialog({ open, onClose, branches, cats, onSaved }: {
               size="md"
             />
           </div>
-          <div className="col-span-2"><Label>اسم المنتج *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" /></div>
+          <div className="col-span-2"><FieldTitle required>اسم المنتج</FieldTitle><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" /></div>
           <div className="col-span-2">
-            <Label>التصنيف</Label>
+            <FieldTitle>التصنيف</FieldTitle>
             <Select value={form.category_id || "none"} onValueChange={(v) => setForm({ ...form, category_id: v === "none" ? "" : v })}>
-              <SelectTrigger className="mt-1.5"><SelectValue placeholder="بدون" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder="بدون" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">— بدون —</SelectItem>
                 {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
@@ -837,12 +838,12 @@ function AddProductDialog({ open, onClose, branches, cats, onSaved }: {
               ))}
             </div>
           </div>
-          <div><Label>سعر الشراء</Label><Input type="number" value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: e.target.value })} className="mt-1.5" /></div>
-          <div><Label>سعر البيع</Label><Input type="number" value={form.selling_price} onChange={(e) => setForm({ ...form, selling_price: e.target.value })} className="mt-1.5" /></div>
-          <div><Label>سعر السوق</Label><Input type="number" value={form.market_price} onChange={(e) => setForm({ ...form, market_price: e.target.value })} className="mt-1.5" /></div>
-          <div><Label>الكمية لكل فرع</Label><Input type="number" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} className="mt-1.5" /></div>
-          <div><Label>تاريخ الكمية الأولية</Label><Input type="date" max={cairoToday()} value={form.initial_stock_date} onChange={(e) => setForm({ ...form, initial_stock_date: e.target.value })} className="mt-1.5" /></div>
-          <div className="col-span-2"><Label>الحد التنبيهي</Label><Input type="number" value={form.low_stock_alert} onChange={(e) => setForm({ ...form, low_stock_alert: e.target.value })} className="mt-1.5" /></div>
+          <div><FieldTitle>سعر الشراء</FieldTitle><Input type="number" value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: e.target.value })} className="mt-1.5" /></div>
+          <div><FieldTitle>سعر البيع</FieldTitle><Input type="number" value={form.selling_price} onChange={(e) => setForm({ ...form, selling_price: e.target.value })} className="mt-1.5" /></div>
+          <div><FieldTitle>سعر السوق</FieldTitle><Input type="number" value={form.market_price} onChange={(e) => setForm({ ...form, market_price: e.target.value })} className="mt-1.5" /></div>
+          <div><FieldTitle>الكمية لكل فرع</FieldTitle><Input type="number" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} className="mt-1.5" /></div>
+          <div><FieldTitle>تاريخ الكمية الأولية</FieldTitle><Input type="date" max={cairoToday()} value={form.initial_stock_date} onChange={(e) => setForm({ ...form, initial_stock_date: e.target.value })} className="mt-1.5" /></div>
+          <div className="col-span-2"><FieldTitle>الحد التنبيهي</FieldTitle><Input type="number" value={form.low_stock_alert} onChange={(e) => setForm({ ...form, low_stock_alert: e.target.value })} className="mt-1.5" /></div>
         </div>
         <DialogFooter className="px-6 py-3 border-t shrink-0 bg-background/95 backdrop-blur sm:flex-row-reverse sm:justify-end">
           <Button variant="outline" onClick={onClose}>إلغاء</Button>

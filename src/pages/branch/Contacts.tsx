@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { OwnerAccountActions } from "@/components/contact/OwnerAccountActions";
 import { getDisplaySettings } from "@/lib/displaySettings";
 import { PermGate } from "@/components/ProtectedRoute";
@@ -733,9 +734,9 @@ export default function Contacts() {
           <div className="space-y-3">
             {!editing && (
               <div>
-                <Label>النوع *</Label>
+                <FieldTitle required>النوع</FieldTitle>
                 <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v as ContactType })}>
-                  <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="customer">عميل</SelectItem>
                     <SelectItem value="supplier">مورد</SelectItem>
@@ -745,16 +746,16 @@ export default function Contacts() {
               </div>
             )}
             <div>
-              <Label>الاسم *</Label>
+              <FieldTitle required>الاسم</FieldTitle>
               <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" />
             </div>
             <div>
-              <Label>المسؤول</Label>
+              <FieldTitle>المسؤول</FieldTitle>
               <Input value={form.contact_person} onChange={(e) => setForm({ ...form, contact_person: e.target.value })} className="mt-1.5" />
             </div>
             <div>
-              <Label>التليفون</Label>
-              <Input dir="ltr" className="text-right mt-1.5" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <FieldTitle>التليفون</FieldTitle>
+              <Input dir="ltr" className="text-right" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             </div>
             <div>
               <Label>البريد الإلكتروني <span className="text-xs text-muted-foreground">(اختياري — لإرسال الفواتير وكشف الحساب)</span></Label>
@@ -762,11 +763,11 @@ export default function Contacts() {
                 value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </div>
             <div>
-              <Label>العنوان</Label>
+              <FieldTitle>العنوان</FieldTitle>
               <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1.5" />
             </div>
             <div>
-              <Label>ملاحظات</Label>
+              <FieldTitle>ملاحظات</FieldTitle>
               <Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="mt-1.5" />
             </div>
             {canOpening && openingNow !== null && <OpeningBalanceFields value={opening} onChange={setOpening} current={openingNow} />}

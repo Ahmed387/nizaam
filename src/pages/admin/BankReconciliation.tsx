@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AdminLayout } from "@/components/layout/Layouts";
@@ -104,26 +105,26 @@ export default function BankReconciliation() {
               <DialogContent dir="rtl">
                 <DialogHeader><DialogTitle>إضافة حساب بنكي</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                  <div><Label>الاسم *</Label><Input value={acctForm.name} onChange={e => setAcctForm({ ...acctForm, name: e.target.value })} /></div>
+                  <div><FieldTitle required>الاسم</FieldTitle><Input value={acctForm.name} onChange={e => setAcctForm({ ...acctForm, name: e.target.value })} /></div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div><Label>البنك</Label><Input value={acctForm.bank_name} onChange={e => setAcctForm({ ...acctForm, bank_name: e.target.value })} /></div>
-                    <div><Label>رقم الحساب</Label><Input value={acctForm.account_number} onChange={e => setAcctForm({ ...acctForm, account_number: e.target.value })} /></div>
+                    <div><FieldTitle>البنك</FieldTitle><Input value={acctForm.bank_name} onChange={e => setAcctForm({ ...acctForm, bank_name: e.target.value })} /></div>
+                    <div><FieldTitle>رقم الحساب</FieldTitle><Input value={acctForm.account_number} onChange={e => setAcctForm({ ...acctForm, account_number: e.target.value })} /></div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div><Label>العملة</Label><Input value={acctForm.currency} onChange={e => setAcctForm({ ...acctForm, currency: e.target.value })} /></div>
-                    <div><Label>الرصيد الافتتاحي</Label><Input type="number" value={acctForm.opening_balance} onChange={e => setAcctForm({ ...acctForm, opening_balance: e.target.value })} /></div>
+                    <div><FieldTitle>العملة</FieldTitle><Input value={acctForm.currency} onChange={e => setAcctForm({ ...acctForm, currency: e.target.value })} /></div>
+                    <div><FieldTitle>الرصيد الافتتاحي</FieldTitle><Input type="number" value={acctForm.opening_balance} onChange={e => setAcctForm({ ...acctForm, opening_balance: e.target.value })} /></div>
                   </div>
                   <div className="grid grid-cols-2 gap-3 rounded border border-primary/30 p-2">
                     <div className="col-span-2 text-xs text-muted-foreground">وعاء النظام الذي هذا الكشف الخاص — المطابقة ستصبح مع حركات هذا الوعاء في هذا الفرع فقط (الأفضل).</div>
                     <div>
-                      <Label>الفرع</Label>
+                      <FieldTitle>الفرع</FieldTitle>
                       <Select value={acctForm.branch_id} onValueChange={v => setAcctForm({ ...acctForm, branch_id: v })}>
                         <SelectTrigger><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
                         <SelectContent>{branches.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div>
-                      <Label>الوعاء</Label>
+                      <FieldTitle>الوعاء</FieldTitle>
                       <Select value={acctForm.payment_method} onValueChange={v => setAcctForm({ ...acctForm, payment_method: v })}>
                         <SelectTrigger><SelectValue placeholder="اختر الوعاء" /></SelectTrigger>
                         <SelectContent>{VESSELS.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
@@ -195,20 +196,20 @@ export default function BankReconciliation() {
                   <DialogHeader><DialogTitle>إنشاء كشف حساب</DialogTitle></DialogHeader>
                   <div className="space-y-3">
                     <div>
-                      <Label>الحساب البنكي *</Label>
+                      <FieldTitle required>الحساب البنكي</FieldTitle>
                       <Select value={stmtForm.bank_account_id} onValueChange={v => setStmtForm({ ...stmtForm, bank_account_id: v })}>
                         <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
                         <SelectContent>{accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div><Label>تاريخ الكشف</Label><Input type="date" value={stmtForm.statement_date} onChange={e => setStmtForm({ ...stmtForm, statement_date: e.target.value })} /></div>
-                      <div><Label>من</Label><Input type="date" value={stmtForm.period_start} onChange={e => setStmtForm({ ...stmtForm, period_start: e.target.value })} /></div>
-                      <div><Label>إلى</Label><Input type="date" value={stmtForm.period_end} onChange={e => setStmtForm({ ...stmtForm, period_end: e.target.value })} /></div>
+                      <div><FieldTitle>تاريخ الكشف</FieldTitle><Input type="date" value={stmtForm.statement_date} onChange={e => setStmtForm({ ...stmtForm, statement_date: e.target.value })} /></div>
+                      <div><FieldTitle>من</FieldTitle><Input type="date" value={stmtForm.period_start} onChange={e => setStmtForm({ ...stmtForm, period_start: e.target.value })} /></div>
+                      <div><FieldTitle>إلى</FieldTitle><Input type="date" value={stmtForm.period_end} onChange={e => setStmtForm({ ...stmtForm, period_end: e.target.value })} /></div>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
-                      <div><Label>الرصيد الافتتاحي</Label><Input type="number" value={stmtForm.opening_balance} onChange={e => setStmtForm({ ...stmtForm, opening_balance: e.target.value })} /></div>
-                      <div><Label>الرصيد الختامي</Label><Input type="number" value={stmtForm.closing_balance} onChange={e => setStmtForm({ ...stmtForm, closing_balance: e.target.value })} /></div>
+                      <div><FieldTitle>الرصيد الافتتاحي</FieldTitle><Input type="number" value={stmtForm.opening_balance} onChange={e => setStmtForm({ ...stmtForm, opening_balance: e.target.value })} /></div>
+                      <div><FieldTitle>الرصيد الختامي</FieldTitle><Input type="number" value={stmtForm.closing_balance} onChange={e => setStmtForm({ ...stmtForm, closing_balance: e.target.value })} /></div>
                     </div>
                   </div>
                   <DialogFooter><Button onClick={saveStatement}>حفظ ومتابعة</Button></DialogFooter>

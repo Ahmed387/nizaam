@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { PermGate } from "@/components/ProtectedRoute";
 import { autoButtons } from "@/contexts/PermCustomize";
@@ -221,13 +222,13 @@ export default function Employees() {
           <DialogHeader><DialogTitle>موظف جديد</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>الاسم *</Label>
+              <FieldTitle required>الاسم</FieldTitle>
               <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" />
             </div>
             <div>
-              <Label>الوظيفة *</Label>
+              <FieldTitle required>الوظيفة</FieldTitle>
               <Select value={form.job_title} onValueChange={onPositionChange}>
-                <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر الوظيفة" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="اختر الوظيفة" /></SelectTrigger>
                 <SelectContent>
                   {POSITIONS.map((p) => (
                     <SelectItem key={p.value} value={p.value}>{p.value}</SelectItem>
@@ -238,38 +239,38 @@ export default function Employees() {
             {!isSimpleRole && (
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>البريد الإلكتروني *</Label>
-                  <Input dir="ltr" type="email" name="employee-email" autoComplete="off" data-lpignore="true" data-form-type="other" className="text-right mt-1.5" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                  <FieldTitle required>البريد الإلكتروني</FieldTitle>
+                  <Input dir="ltr" type="email" name="employee-email" autoComplete="off" data-lpignore="true" data-form-type="other" className="text-right" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
                 </div>
                 <div>
-                  <Label>التليفون *</Label>
-                  <Input dir="ltr" className="text-right mt-1.5" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                  <FieldTitle required>التليفون</FieldTitle>
+                  <Input dir="ltr" className="text-right" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
                 </div>
               </div>
             )}
             {isSimpleRole && (
               <div>
-                <Label>التليفون *</Label>
-                <Input dir="ltr" className="text-right mt-1.5" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                <FieldTitle required>التليفون</FieldTitle>
+                <Input dir="ltr" className="text-right" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
               </div>
             )}
             <div>
-              <Label>رقم البطاقة</Label>
-              <Input dir="ltr" className="text-right mt-1.5" value={form.national_id} onChange={(e) => setForm({ ...form, national_id: e.target.value })} />
+              <FieldTitle>رقم البطاقة</FieldTitle>
+              <Input dir="ltr" className="text-right" value={form.national_id} onChange={(e) => setForm({ ...form, national_id: e.target.value })} />
             </div>
             {!isSimpleRole && (
               <div>
-                <Label>العنوان</Label>
+                <FieldTitle>العنوان</FieldTitle>
                 <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1.5" />
               </div>
             )}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>الراتب الأساسي</Label>
+                <FieldTitle>الراتب الأساسي</FieldTitle>
                 <Input type="number" value={form.base_salary} onChange={(e) => setForm({ ...form, base_salary: e.target.value })} className="mt-1.5" />
               </div>
               <div>
-                <Label>تاريخ التعيين</Label>
+                <FieldTitle>تاريخ التعيين</FieldTitle>
                 <Input type="date" value={form.hire_date} onChange={(e) => setForm({ ...form, hire_date: e.target.value })} className="mt-1.5" />
               </div>
             </div>
@@ -278,9 +279,9 @@ export default function Employees() {
             {!isSimpleRole && (
               <>
                 <div>
-                  <Label>الصلاحية *</Label>
+                  <FieldTitle required>الصلاحية</FieldTitle>
                   <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
-                    <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="cashier">كاشير</SelectItem>
                       {!limitedRoles && <SelectItem value="branch_manager">مدير فرع</SelectItem>}

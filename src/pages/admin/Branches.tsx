@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { useNavigate } from "react-router-dom";
@@ -6,7 +7,6 @@ import { PageHeader } from "@/components/layout/AppShell";
 import { DataTable } from "@/components/DataTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
@@ -113,8 +113,8 @@ export default function Branches({ embedded }: { embedded?: boolean } = {}) {
             <>
               <p className="text-sm">تواصل مع صاحب المنصة لمناقشة طلبك. أرسل الطلب من هنا وسيصله مباشرة.</p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="grid gap-1"><Label htmlFor="rq-name">اسم الفرع الذي تريد تضيفه</Label><Input id="rq-name" value={req.branch_name} onChange={(e) => setReq({ ...req, branch_name: e.target.value })} placeholder="مثلاً: فرع المنصورة" /></div>
-                <div className="grid gap-1"><Label htmlFor="rq-note">رسالة لصاحب المنصة (اختياري)</Label><Input id="rq-note" value={req.note} onChange={(e) => setReq({ ...req, note: e.target.value })} /></div>
+                <div className="grid gap-1"><FieldTitle htmlFor="rq-name">اسم الفرع الذي تريد تضيفه</FieldTitle><Input id="rq-name" value={req.branch_name} onChange={(e) => setReq({ ...req, branch_name: e.target.value })} placeholder="مثلاً: فرع المنصورة" /></div>
+                <div className="grid gap-1"><FieldTitle htmlFor="rq-note">رسالة لصاحب المنصة (اختياري)</FieldTitle><Input id="rq-note" value={req.note} onChange={(e) => setReq({ ...req, note: e.target.value })} /></div>
               </div>
               <div><Button className="btn-gradient" disabled={sending} onClick={sendRequest}>أرسل الطلب</Button></div>
             </>
@@ -160,9 +160,9 @@ export default function Branches({ embedded }: { embedded?: boolean } = {}) {
 
           <DialogHeader><DialogTitle>{editing ? "تعديل الفرع" : "إضافة فرع جديد"}</DialogTitle></DialogHeader>
           <div className="space-y-4">
-            <div><Label>اسم الفرع *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" /></div>
-            <div><Label>العنوان</Label><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1.5" /></div>
-            <div><Label>التليفون</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="mt-1.5" dir="ltr" /></div>
+            <div><FieldTitle required>اسم الفرع</FieldTitle><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" /></div>
+            <div><FieldTitle>العنوان</FieldTitle><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1.5" /></div>
+            <div><FieldTitle>التليفون</FieldTitle><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="mt-1.5" dir="ltr" /></div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>

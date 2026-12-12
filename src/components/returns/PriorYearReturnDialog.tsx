@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
 import { momentText as momentTextR } from "@/lib/review";
@@ -103,8 +104,8 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><Label>العميل</Label><ContactLookup branchId={branchId} kind="customer" value={contactId} onChange={(id) => setContactId(id || null)} placeholder="عميل نقدي" emptyLabel="عميل نقدي" /></div>
-          <div><Label>تاريخ ووقت المرتجع</Label><DateTimeBoxes className="mt-1" date={date} onDate={setDate} min="2026-01-01" testId="prior-return-moment" /></div>
+          <div><FieldTitle>العميل</FieldTitle><ContactLookup branchId={branchId} kind="customer" value={contactId} onChange={(id) => setContactId(id || null)} placeholder="عميل نقدي" emptyLabel="عميل نقدي" /></div>
+          <div><FieldTitle>تاريخ ووقت المرتجع</FieldTitle><DateTimeBoxes date={date} onDate={setDate} min="2026-01-01" testId="prior-return-moment" /></div>
         </div>
         <div className="space-y-2">
           <Label>الأصناف التي عادت</Label>
@@ -134,9 +135,9 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
                   </div>
                 )}
                 <div className="grid grid-cols-3 gap-2">
-                  <div><Label>الكمية</Label><Input type="number" min={0} value={l.quantity} onChange={(e) => set(i, { quantity: Number(e.target.value) })} /></div>
-                  <div><Label>السعر الذي سيعود للعميل (للقطعة)</Label><Input type="number" min={0} value={l.price} onChange={(e) => set(i, { price: Number(e.target.value) })} /></div>
-                  <div><Label>التكلفة التي يرجع بيها المخزن</Label><Input type="number" min={0} value={l.cost} onChange={(e) => set(i, { cost: Number(e.target.value) })} /></div>
+                  <div><FieldTitle>الكمية</FieldTitle><Input type="number" min={0} value={l.quantity} onChange={(e) => set(i, { quantity: Number(e.target.value) })} /></div>
+                  <div><FieldTitle>السعر الذي سيعود للعميل (للقطعة)</FieldTitle><Input type="number" min={0} value={l.price} onChange={(e) => set(i, { price: Number(e.target.value) })} /></div>
+                  <div><FieldTitle>التكلفة التي يرجع بيها المخزن</FieldTitle><Input type="number" min={0} value={l.cost} onChange={(e) => set(i, { cost: Number(e.target.value) })} /></div>
                 </div>
                 {lines.length > 1 && (
                   <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
@@ -155,7 +156,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
             <Button size="sm" variant={mode === "account" ? "default" : "outline"} onClick={() => setMode("account")}>تبقى تحت حسابه</Button>
           </div>
           <div className="max-w-xs">
-            <Label>من / في أنهي وعاء</Label>
+            <FieldTitle>من / في أنهي وعاء</FieldTitle>
             <Select value={method} onValueChange={(v) => { setMethod(v); setFee(NO_FEE_ANSWER); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -173,7 +174,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
             للمخزن بتكلفة {formatEGP(t.cost)} • الفرق {formatEGP(t.priorYears)} على أرباح السنين التي فاتت
           </div>
         </div>
-        <div><Label>ملاحظات</Label><Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="مثلًا: فاتورة 2025 رقم …" /></div>
+        <div><FieldTitle>ملاحظات</FieldTitle><Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="مثلًا: فاتورة 2025 رقم …" /></div>
         <DialogFooter className="gap-2 sm:justify-start">
           <Button onClick={save} disabled={busy}>سجّل المرتجع</Button>
           <Button variant="ghost" onClick={onClose}>رجوع</Button>

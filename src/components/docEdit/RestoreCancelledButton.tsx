@@ -1,10 +1,10 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { HINTS } from "@/lib/optionHintTexts";
 import { useState } from "react";
 import { canEditDoc, type DocEditEntity } from "@/lib/docEditAccess";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -111,7 +111,7 @@ export function RestoreCancelledButton({ kind, doc, onDone }: {
           )}
           {!isOwner && (
             <div>
-              <Label>السبب (سيتم إرساله للمالك)</Label>
+              <FieldTitle>السبب (سيتم إرساله للمالك)</FieldTitle>
               <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} className="mt-1.5" />
             </div>
           )}

@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, MapPin, Save, Settings2 } from "lucide-react";
 import { toast } from "sonner";
@@ -5,7 +6,6 @@ import { EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { ShiftBlindSettings } from "@/components/shifts/ShiftBlindSettings";
 import { fetchShiftSettings, getLocation, saveShiftSettings, settingsProblem, type ShiftSettings } from "@/lib/shiftWatch";
@@ -66,8 +66,8 @@ export function ShiftSettingsDialog({ open, onOpenChange }: { open: boolean; onO
         {!list ? <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div> : (
           <div className="space-y-4">
             <div>
-              <Label>الفرع</Label>
-              <select className="mt-1.5 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={branch} onChange={(e) => setBranch(e.target.value)} data-testid="ss-branch">
+              <FieldTitle>الفرع</FieldTitle>
+              <select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={branch} onChange={(e) => setBranch(e.target.value)} data-testid="ss-branch">
                 {list.map((b) => <option key={b.branch_id} value={b.branch_id}>{b.name}</option>)}
               </select>
             </div>

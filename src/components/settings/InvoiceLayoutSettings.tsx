@@ -2,12 +2,12 @@
 // وسطر الشكر، والكود الـ QR وغيره) … وسطر آخر الفاتورة (الشكر وسياسة الاسترجاع) والخط و اية اللي يظهر واية اللي ميظهرش»):
 // one switch per part for each paper (A4 / ورق الكاشير 80 مم), the footer texts, the font and its size, and a live
 // preview of the paper that changes before anything is saved. Saved as the company setting `invoice_layout`.
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { toast } from "sonner";
 import { Loader2, RotateCcw, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -83,16 +83,16 @@ export function InvoiceLayoutSettings() {
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label>الخط</Label>
+            <FieldTitle>الخط</FieldTitle>
             <Select value={L[paper].font} onValueChange={(v) => setPaperField("font", v as FontKey)}>
-              <SelectTrigger className="mt-1.5" data-testid="layout-font"><SelectValue /></SelectTrigger>
+              <SelectTrigger data-testid="layout-font"><SelectValue /></SelectTrigger>
               <SelectContent>{FONTS.map((f) => <SelectItem key={f.key} value={f.key}>{f.label}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div>
-            <Label>حجم الخط</Label>
+            <FieldTitle>حجم الخط</FieldTitle>
             <Select value={L[paper].size} onValueChange={(v) => setPaperField("size", v as SizeKey)}>
-              <SelectTrigger className="mt-1.5" data-testid="layout-size"><SelectValue /></SelectTrigger>
+              <SelectTrigger data-testid="layout-size"><SelectValue /></SelectTrigger>
               <SelectContent>{SIZES.map((s) => <SelectItem key={s.key} value={s.key}>{s.label}</SelectItem>)}</SelectContent>
             </Select>
           </div>
@@ -101,17 +101,17 @@ export function InvoiceLayoutSettings() {
         <div className="space-y-3 pt-2 border-t border-border">
           <div className="text-sm font-bold">نصوص آخر الفاتورة (للورقين)</div>
           <div>
-            <Label>سطر الشكر</Label>
-            <Input className="mt-1.5" value={L.thanks_text} maxLength={200} onChange={(e) => setDraft({ ...L, thanks_text: e.target.value })} data-testid="text-thanks" />
+            <FieldTitle>سطر الشكر</FieldTitle>
+            <Input value={L.thanks_text} maxLength={200} onChange={(e) => setDraft({ ...L, thanks_text: e.target.value })} data-testid="text-thanks" />
           </div>
           <div>
-            <Label>سياسة الاسترجاع</Label>
-            <Textarea rows={2} className="mt-1.5" value={L.return_policy_text} maxLength={400} placeholder="الاسترجاع خلال 14 يوم بالفاتورة"
+            <FieldTitle>سياسة الاسترجاع</FieldTitle>
+            <Textarea rows={2} value={L.return_policy_text} maxLength={400} placeholder="الاسترجاع خلال 14 يوم بالفاتورة"
               onChange={(e) => setDraft({ ...L, return_policy_text: e.target.value })} data-testid="text-policy" />
           </div>
           <div>
-            <Label>سطر إضافي</Label>
-            <Textarea rows={2} className="mt-1.5" value={L.extra_text} maxLength={400} placeholder="مثال: الضمان من الوكيل"
+            <FieldTitle>سطر إضافي</FieldTitle>
+            <Textarea rows={2} value={L.extra_text} maxLength={400} placeholder="مثال: الضمان من الوكيل"
               onChange={(e) => setDraft({ ...L, extra_text: e.target.value })} data-testid="text-extra" />
           </div>
         </div>

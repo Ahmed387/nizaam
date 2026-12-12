@@ -1,8 +1,8 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -112,14 +112,14 @@ export function VesselNumbersSplit({ initialBranch, initialMethod }: { initialBr
         <CardContent className="p-4 space-y-4">
           <div className="flex flex-wrap items-end gap-4">
             <div className="space-y-1">
-              <Label>الفرع</Label>
+              <FieldTitle>الفرع</FieldTitle>
               <Select value={branchId} onValueChange={setBranchId}>
                 <SelectTrigger className="w-64" data-testid="split-branch"><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
                 <SelectContent>{board.branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>الوعاء</Label>
+              <FieldTitle>الوعاء</FieldTitle>
               <Select value={method} onValueChange={setMethod}>
                 <SelectTrigger className="w-64" data-testid="split-method"><SelectValue placeholder="اختر الوعاء" /></SelectTrigger>
                 <SelectContent>{vessels.map((v) => <SelectItem key={v.method} value={v.method}>{v.label}</SelectItem>)}</SelectContent>
@@ -203,7 +203,7 @@ export function VesselNumbersSplit({ initialBranch, initialMethod }: { initialBr
               )}
               <div className="flex flex-wrap items-end gap-3">
                 <div className="flex-1 min-w-60 space-y-1">
-                  <Label>ملاحظة (اختياري)</Label>
+                  <FieldTitle>ملاحظة (اختياري)</FieldTitle>
                   <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="تم عدّ الأرقام من الهواتف" />
                 </div>
                 <Button onClick={() => setConfirm(true)} disabled={!!problem || busy} data-testid="split-save">

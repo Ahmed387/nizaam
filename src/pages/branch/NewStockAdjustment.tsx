@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useNavigate, useParams } from "react-router-dom";
@@ -176,9 +177,9 @@ export default function NewStockAdjustment() {
       <div className="space-y-4 card-elevated p-5">
         <div className="grid md:grid-cols-2 gap-4">
           <div>
-            <Label>السبب *</Label>
+            <FieldTitle required>السبب</FieldTitle>
             <Select value={reason} onValueChange={setReason}>
-              <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر السبب" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder="اختر السبب" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="جرد دوري">جرد دوري</SelectItem>
                 <SelectItem value="بضاعة تالفة">بضاعة تالفة</SelectItem>
@@ -189,7 +190,7 @@ export default function NewStockAdjustment() {
             </Select>
           </div>
           <div>
-            <Label>ملاحظات</Label>
+            <FieldTitle>ملاحظات</FieldTitle>
             <Input value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" />
           </div>
         </div>
@@ -208,11 +209,11 @@ export default function NewStockAdjustment() {
                     <ProductCombobox products={products} value={l.product_id} onSelect={(v) => onProduct(i, v)} />
                   </div>
                   <div className="col-span-2">
-                    <Label>بالنظام</Label>
+                    <FieldTitle>بالنظام</FieldTitle>
                     <Input type="number" value={l.system_quantity} disabled />
                   </div>
                   <div className="col-span-2">
-                    <Label>الفعلي</Label>
+                    <FieldTitle>الفعلي</FieldTitle>
                     <Input type="number" value={l.actual_quantity} onChange={(e) => updateLine(i, { actual_quantity: Number(e.target.value) })} />
                   </div>
                   <div className="col-span-2 text-center">

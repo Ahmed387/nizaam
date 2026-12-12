@@ -4,6 +4,7 @@
  * it was transferred to, the moment it was paid. A renewal starts the day after the running period. The payments are listed; only
  * the last one can be cancelled (with a reason). «غير محدود (داخلي)», grace days and notes stay a plain setting.
  */
+import { FieldTitle } from "@/components/forms/Field";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { Button } from "@/components/ui/button";
@@ -140,13 +141,13 @@ export function TenantSubscriptionCard({ tenantId }: { tenantId: string }) {
       <div className="rounded-lg border-2 border-primary/30 p-4 grid gap-3" data-testid="sub-activate">
         <div className="font-extrabold">تفعيل / تجديد الاشتراك — بتسجيل الدفع</div>
         <div className="grid gap-3 md:grid-cols-4">
-          <div><Label>الباقة</Label>
+          <div><FieldTitle>الباقة</FieldTitle>
             <select className="w-full h-10 rounded-md border bg-background px-2" value={a.planId} onChange={(e) => setA({ ...a, planId: e.target.value })} data-testid="sub-plan">
               <option value="">اختر…</option>
               {plans.filter((p) => p.is_active && !p.name.includes("غير محدود")).map((p) => <option key={p.id!} value={p.id!}>{p.name}</option>)}
             </select>
           </div>
-          <div><Label>المدة</Label>
+          <div><FieldTitle>المدة</FieldTitle>
             <select className="w-full h-10 rounded-md border bg-background px-2" value={a.cycle} onChange={(e) => setA({ ...a, cycle: e.target.value as PayCycle })} data-testid="sub-cycle">
               <option value="monthly">شهري</option><option value="yearly">سنوي</option>
             </select>
@@ -154,19 +155,19 @@ export function TenantSubscriptionCard({ tenantId }: { tenantId: string }) {
           <div className="md:col-span-2"><Label>الفترة</Label>
             <div className="h-10 flex items-center text-sm font-bold" data-testid="sub-period">من {period.start} حتى {period.end ?? "—"}</div></div>
           <div><Label>سعر الباقة كاملاً</Label><div className="h-10 flex items-center text-lg font-extrabold" data-testid="sub-price">{money(price)} ج.م</div></div>
-          <div><Label>المبلغ المدفوع</Label><Input type="number" min={0} value={a.amount} onChange={(e) => setA({ ...a, amount: e.target.value })} data-testid="sub-amount" /></div>
-          <div><Label>طريقة الدفع</Label>
+          <div><FieldTitle>المبلغ المدفوع</FieldTitle><Input type="number" min={0} value={a.amount} onChange={(e) => setA({ ...a, amount: e.target.value })} data-testid="sub-amount" /></div>
+          <div><FieldTitle>طريقة الدفع</FieldTitle>
             <select className="w-full h-10 rounded-md border bg-background px-2" value={a.method} onChange={(e) => setA({ ...a, method: e.target.value as PayMethod })} data-testid="sub-method">
               <option value="">اختر…</option>
               {PAY_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
             </select>
           </div>
-          <div><Label>الرقم / الحساب الذي تم التحويل عليه</Label><Input dir="ltr" className="text-right" value={a.toAccount} disabled={a.method === "cash"}
+          <div><FieldTitle>الرقم / الحساب الذي تم التحويل عليه</FieldTitle><Input dir="ltr" className="text-right" value={a.toAccount} disabled={a.method === "cash"}
             onChange={(e) => setA({ ...a, toAccount: e.target.value })} placeholder={a.method === "cash" ? "نقدي" : "01xxxxxxxxx"} data-testid="sub-to" /></div>
-          <div><Label>رقم العملية (اختياري)</Label><Input dir="ltr" className="text-right" value={a.reference} onChange={(e) => setA({ ...a, reference: e.target.value })} /></div>
-          <div><Label>تاريخ الدفع</Label><Input type="date" value={a.paidDay} max={today()} onChange={(e) => setA({ ...a, paidDay: e.target.value })} data-testid="sub-day" /></div>
-          <div><Label>الساعة</Label><Input type="time" value={a.paidTime} onChange={(e) => setA({ ...a, paidTime: e.target.value })} data-testid="sub-time" /></div>
-          <div><Label>ملاحظة</Label><Input value={a.note} onChange={(e) => setA({ ...a, note: e.target.value })} /></div>
+          <div><FieldTitle>رقم العملية (اختياري)</FieldTitle><Input dir="ltr" className="text-right" value={a.reference} onChange={(e) => setA({ ...a, reference: e.target.value })} /></div>
+          <div><FieldTitle>تاريخ الدفع</FieldTitle><Input type="date" value={a.paidDay} max={today()} onChange={(e) => setA({ ...a, paidDay: e.target.value })} data-testid="sub-day" /></div>
+          <div><FieldTitle>الساعة</FieldTitle><Input type="time" value={a.paidTime} onChange={(e) => setA({ ...a, paidTime: e.target.value })} data-testid="sub-time" /></div>
+          <div><FieldTitle>ملاحظة</FieldTitle><Input value={a.note} onChange={(e) => setA({ ...a, note: e.target.value })} /></div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={activate} disabled={busy !== "" || !!problem} data-testid="sub-activate-btn">
@@ -201,9 +202,9 @@ export function TenantSubscriptionCard({ tenantId }: { tenantId: string }) {
 
       <div className="rounded-lg border p-3 grid gap-3 md:grid-cols-4 items-end">
         <div className="md:col-span-4 font-bold text-sm">إعدادات</div>
-        <div><Label>أيام السماح بعد النهاية</Label><Input type="number" min={0} max={60} value={cfg.grace_days} onChange={(e) => setCfg({ ...cfg, grace_days: e.target.value })} /></div>
+        <div><FieldTitle>أيام السماح بعد النهاية</FieldTitle><Input type="number" min={0} max={60} value={cfg.grace_days} onChange={(e) => setCfg({ ...cfg, grace_days: e.target.value })} /></div>
         <label className="flex items-center gap-2 text-sm md:col-span-2"><input type="checkbox" checked={cfg.unlimited} onChange={(e) => setCfg({ ...cfg, unlimited: e.target.checked })} /> غير محدود (داخلي — بدون دفع ولا حدود)</label>
-        <div className="md:col-span-4"><Label>ملاحظات</Label><Textarea rows={1} value={cfg.notes} onChange={(e) => setCfg({ ...cfg, notes: e.target.value })} /></div>
+        <div className="md:col-span-4"><FieldTitle>ملاحظات</FieldTitle><Textarea rows={1} value={cfg.notes} onChange={(e) => setCfg({ ...cfg, notes: e.target.value })} /></div>
         <div><Button variant="outline" onClick={saveCfg} disabled={busy !== "" || (!s && !cfg.unlimited)}>{busy === "cfg" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} حفظ الإعدادات</Button></div>
       </div>
 

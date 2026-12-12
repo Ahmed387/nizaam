@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { getDisplaySettings, printFormatsFirst } from "@/lib/displaySettings";
 import { useMemo, useRef, useState, type ReactNode } from "react";
@@ -214,7 +215,7 @@ function BulkEditDialog({ kind, rows, canDate, onClose, onFinished }: {
                 <label className="flex items-center gap-2 font-semibold"><Checkbox checked={dateOn} onCheckedChange={(v) => setDateOn(!!v)} />التاريخ</label>
                 {dateOn && (<>
                   <div className="flex items-center gap-2">
-                    <Label className="shrink-0">التاريخ الجديد</Label>
+                    <FieldTitle>التاريخ الجديد</FieldTitle>
                     <Input type="date" className="w-48" max={today} value={day} onChange={(e) => setDay(e.target.value)} />
                   </div>
                   <p className="text-xs text-muted-foreground">

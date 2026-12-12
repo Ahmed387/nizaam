@@ -1,10 +1,10 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Plus, Check, ChevronsUpDown, Tag, X, Trash2, Pencil } from "lucide-react";
 import { useTextLookup } from "@/hooks/useTextLookup";
 import { useAuth } from "@/contexts/AuthContext";
@@ -211,7 +211,7 @@ export function AttributePicker({
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>إضافة جديد</DialogTitle></DialogHeader>
           <div className="py-2">
-            <Label>الاسم</Label>
+            <FieldTitle>الاسم</FieldTitle>
             <Input value={newName} onChange={(e) => setNewName(e.target.value)} className="mt-1.5" autoFocus />
           </div>
           <DialogFooter>
@@ -225,7 +225,7 @@ export function AttributePicker({
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>تعديل {TABLE_LABEL[table]}</DialogTitle></DialogHeader>
           <div className="py-2">
-            <Label>الاسم</Label>
+            <FieldTitle>الاسم</FieldTitle>
             <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="mt-1.5" autoFocus />
           </div>
           <DialogFooter>

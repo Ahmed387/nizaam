@@ -1,3 +1,5 @@
+import { EditChangesBox, EditReasonField, changeLine } from "@/components/forms/EditWindow";
+import { FieldTitle } from "@/components/forms/Field";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
 import { momentText as momentTextR } from "@/lib/review";
@@ -10,7 +12,6 @@ import { toast } from "sonner";
 import { ArrowDownCircle, ArrowUpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -22,7 +23,7 @@ import { formatEGP } from "@/lib/format";
 import { choosable, loadAllPaymentMethods, type PaymentMethodOption } from "@/lib/paymentMethods";
 import {
   advanceLimitProblem, fetchMoneyBranches, fetchPartnersOverview, monthLabel, repayProblem, setPartnerAdvanceRepay, type RepayMode, partnerMoney, partnerMoneyProblem, pct, splitWithdrawal, suggestCountsFrom,
-  withdrawalSentence, type PartnerCards, type WithdrawSource,
+  withdrawalSentence, type PartnerCards, type WithdrawSource, editPartnerCapitalMove, TX_LABEL, type PartnerMovement,
 } from "@/lib/partners";
 import { CountsFromFields, EffectRow, PartnerChips, ProofPicker } from "@/components/partners/PartnerFormParts";
 import { RepayModeFields } from "@/components/partners/PartnerAdvancesPanel";
@@ -33,9 +34,14 @@ import { RepayModeFields } from "@/components/partners/PartnerAdvancesPanel";
  * month; another month = a warning only). A withdrawal is «من الربح» / «من رأس ماله» / «جزء وجزء»; above his profit it becomes
  * an advance by itself. Proof files are uploaded to the partner movement right after saving.
  */
-export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onDone }: {
+export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onDone, editing }: {
   kind: "contribution" | "withdrawal";
   cards: PartnerCards;
+  /**
+   * owner 2026-12-12 «أي تعديل يفتح الشاشة الأصلية»: a till contribution / capital withdrawal is edited HERE, filled with
+   * it (amount, day, month, notes); its branch and vessel stay (the old one is cancelled on its day, the new one written)
+   */
+  editing?: PartnerMovement | null;
   /** every active partner (for his % before → after); read here when not given */
   active?: PartnerCards[];
   onClose: () => void;
@@ -53,11 +59,13 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
   const [fee, setFee] = useState<FeeAnswer>(NO_FEE_ANSWER);
   const [account, setAccount] = useState("");
   const hasAccounts = useHasVesselAccounts(method);
-  const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(today);
-  const [month, setMonth] = useState(suggestCountsFrom(isIn ? "in" : "out", today));
-  const [touched, setTouched] = useState(false);
-  const [source, setSource] = useState<WithdrawSource>("profit");
+  const oldMonth = editing ? (editing.counts_from ?? suggestCountsFrom("in", editing.date)) : "";
+  const [amount, setAmount] = useState(editing ? String(editing.amount) : "");
+  const [date, setDate] = useState(editing?.date ?? today);
+  const [month, setMonth] = useState(editing ? oldMonth : suggestCountsFrom(isIn ? "in" : "out", today));
+  const [touched, setTouched] = useState(!!editing);
+  const [source, setSource] = useState<WithdrawSource>(editing ? "capital" : "profit");
+  const [editReason, setEditReason] = useState("");
   const [capitalPart, setCapitalPart] = useState("");
   const [notes, setNotes] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -66,6 +74,10 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
   const [repayMode, setRepayMode] = useState<RepayMode>("profit");
   const [monthly, setMonthly] = useState("");
 
+  useEffect(() => {
+    if (editing) { setBranchId(editing.branch_id); setMethod(editing.method ?? "cash"); setNotes(editing.description ?? ""); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing?.id]);
   useEffect(() => {
     fetchMoneyBranches().then(setBranches).catch(() => setBranches([]));
     loadAllPaymentMethods().then((m) => setMethods(m.filter(choosable))).catch(() => setMethods([]));
@@ -93,7 +105,27 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
     ?? feeQuestionCheck([{ method, mode: fee.mode }])
     ?? (!month ? "اختر يُحتسب من بداية أنهي شهر" : hasAccounts && !account ? (isIn ? "اختر الحساب الذي الأموال وصلت عليه" : "اختر الحساب الذي الأموال تم تحويلها منه") : null);
 
+  const editChanges = editing ? [
+    ...changeLine("المبلغ", formatEGP(Number(editing.amount)), formatEGP(amt)),
+    ...changeLine("اليوم", editing.date, date),
+    ...changeLine("يُحتسب من", monthLabel(oldMonth), monthLabel(month)),
+    ...changeLine("البيان", editing.description ?? "", notes.trim()),
+  ] : [];
+  const editProblem = editing ? (!(amt > 0) ? "اكتب المبلغ" : !date || date > today ? "لا يمكن أن يكون التاريخ بعد اليوم"
+    : !editChanges.length ? "لم يتغير شيء" : !editReason.trim() ? "اكتب سبب التعديل" : null) : null;
+  const saveEdit = async () => {
+    if (!editing) return;
+    if (editProblem) return toast.error(editProblem);
+    setBusy(true);
+    try {
+      await editPartnerCapitalMove(editing.id, { amount: amt, date, notes: notes.trim() || null, reason: editReason.trim(), countsFrom: month });
+      toast.success(`تم تعديل ${TX_LABEL[editing.type]}: ${formatEGP(Number(editing.amount))} ← ${formatEGP(amt)}`);
+      onDone(); onClose();
+    } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
+  };
+
   const save = async () => {
+    if (editing) return saveEdit();
     if (problem) return toast.error(problem);
     if (!(await reviewBeforeSave({
       title: `${isIn ? "مساهمة" : "سحب"} — ${name}`,
@@ -148,12 +180,13 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
           <div className="flex items-start gap-3">
             <div className={`shrink-0 rounded-full p-2.5 ${isIn ? "bg-success/15 text-success" : "bg-warning/15 text-warning"}`}><Icon className="w-5 h-5" /></div>
             <div className="min-w-0 text-right">
-              <DialogTitle className="text-lg">{isIn ? "مساهمة في رأس المال" : "سحب"}</DialogTitle>
+              <DialogTitle className="text-lg">{editing ? `تعديل ${TX_LABEL[editing.type]}` : isIn ? "مساهمة في رأس المال" : "سحب"}</DialogTitle>
               <div className="text-sm font-semibold text-muted-foreground mt-0.5">{name}</div>
             </div>
           </div>
           <DialogDescription className="text-xs leading-5 mt-2 text-right">
-            {isIn ? "الأموال تدخل خزينة الفرع والوعاء الذي تختارهم، ورأس ماله يزيد بيها." : "الأموال تظهر من خزينة الفرع والوعاء الذي تختارهم."}
+            {editing ? "الحركة القديمة تُلغى في يومها والجديدة تُسجَّل بنفس الفرع والوعاء، ويبقى مسجلاً من عدّل ولماذا."
+              : isIn ? "الأموال تدخل خزينة الفرع والوعاء الذي تختارهم، ورأس ماله يزيد بيها." : "الأموال تظهر من خزينة الفرع والوعاء الذي تختارهم."}
           </DialogDescription>
           <PartnerChips items={[
             { label: "رأس ماله", value: formatEGP(capNow) },
@@ -165,8 +198,8 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
         <div className="px-6 py-5 space-y-5 overflow-y-auto">
           <section>
-            <Label htmlFor="pm-amount">المبلغ</Label>
-            <div className="relative mt-1.5">
+            <FieldTitle htmlFor="pm-amount" required>المبلغ</FieldTitle>
+            <div className="relative">
               <Input id="pm-amount" type="number" inputMode="decimal" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus
                 className="h-14 text-2xl font-bold tabular-nums pl-14" placeholder="0" data-testid="pm-amount" />
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">ج.م</span>
@@ -174,7 +207,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
             {amt > 0 && <div className="mt-1 text-xs text-muted-foreground tabular-nums">{formatEGP(amt)}</div>}
           </section>
 
-          {!isIn && (
+          {!isIn && !editing && (
             <section>
               <div className="text-sm font-semibold mb-2 flex items-center gap-1">هذا السحب من أي حساب؟ <OptionHint {...HINTS.partnerWithdrawal} testId="hint-partner-withdrawal" /></div>
               <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="السحب من ماذا">
@@ -190,7 +223,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
               </div>
               {source === "split" && (
                 <div className="max-w-xs mt-3">
-                  <Label htmlFor="pm-cap-part">جزء رأس المال</Label>
+                  <FieldTitle htmlFor="pm-cap-part">جزء رأس المال</FieldTitle>
                   <Input id="pm-cap-part" type="number" inputMode="decimal" min={0} value={capitalPart} onChange={(e) => setCapitalPart(e.target.value)} className="mt-1" />
                 </div>
               )}
@@ -210,43 +243,60 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
           <section className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label>{isIn ? "تدخل خزينة فرع" : "تخرج من خزينة فرع"}</Label>
-              <Select value={branchId ?? ""} onValueChange={setBranchId}>
-                <SelectTrigger className="h-11 mt-1.5" data-testid="pm-branch"><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
+              <FieldTitle>{isIn ? "تدخل خزينة فرع" : "تخرج من خزينة فرع"}</FieldTitle>
+              <Select value={branchId ?? ""} onValueChange={setBranchId} disabled={!!editing}>
+                <SelectTrigger className="h-10" data-testid="pm-branch"><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
                 <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>
-              <Label>الوعاء</Label>
-              <Select value={method} onValueChange={(v) => { setMethod(v); setAccount(""); setFee(NO_FEE_ANSWER); }}>
-                <SelectTrigger className="h-11 mt-1.5" data-testid="pm-method"><SelectValue /></SelectTrigger>
+              <FieldTitle>الوعاء</FieldTitle>
+              <Select value={method} onValueChange={(v) => { setMethod(v); setAccount(""); setFee(NO_FEE_ANSWER); }} disabled={!!editing}>
+                <SelectTrigger className="h-10" data-testid="pm-method"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {(methods.length ? methods : [{ value: "cash", label: "نقدي" } as PaymentMethodOption]).map((m) => (
                     <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {hasAccounts && (
+              {hasAccounts && !editing && (
                 <div className="mt-2">
-                  <Label>{isIn ? "الحساب الذي الأموال وصلت عليه *" : "الحساب الذي الأموال تم تحويلها منه *"}</Label>
-                  <VesselAccountSelect sending={!isIn} method={method} value={account} onChange={setAccount} className="mt-1" />
+                  <FieldTitle>{isIn ? "الحساب الذي الأموال وصلت عليه *" : "الحساب الذي الأموال تم تحويلها منه *"}</FieldTitle>
+                  <VesselAccountSelect sending={!isIn} method={method} value={account} onChange={setAccount} />
                 </div>
               )}
-              <div className="mt-2">
+              {!editing && <div className="mt-2">
                 <FeeField compact method={method} amount={amt} mode={fee.mode} value={fee.value} direction={isIn ? "in" : "out"} otherSide="الشريك"
                   vesselLabel={methods.find((m) => m.value === method)?.label ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
-              </div>
+              </div>}
+              {editing && <div className="mt-1 text-[11px] text-muted-foreground">الفرع والوعاء لا يتغيران بالتعديل</div>}
             </div>
           </section>
 
           <section>
-            <Label htmlFor="pm-notes">ملاحظات</Label>
-            <Textarea id="pm-notes" rows={2} className="mt-1.5" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <FieldTitle htmlFor="pm-notes">ملاحظات</FieldTitle>
+            <Textarea id="pm-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </section>
 
-          <ProofPicker files={files} setFiles={setFiles} testId="pm-files" />
+          {!editing && <ProofPicker files={files} setFiles={setFiles} testId="pm-files" />}
 
-          {amt > 0 && (
+          {editing && (
+            <section className="space-y-4 rounded-xl border-2 border-warning/40 bg-warning/5 p-4" data-testid="till-edit-effect">
+              <EditChangesBox changes={editChanges} />
+              {editChanges.length > 0 && (
+                <div className="space-y-1 text-xs">
+                  <div>• يوم {editing.date}: {isIn ? "يخرج" : "يرجع"} {formatEGP(Number(editing.amount))} {isIn ? "من" : "لـ"} الخزينة (إلغاء الحركة القديمة) والقيد يتم عكسه في نفس اليوم.</div>
+                  <div>• يوم {date}: {isIn ? "يدخل" : "يخرج"} {formatEGP(amt)} {isIn ? "الخزينة" : "من الخزينة"} بنفس الفرع والوعاء.</div>
+                  {amt !== Number(editing.amount) && (
+                    <div>• رأس ماله {(isIn ? amt > Number(editing.amount) : amt < Number(editing.amount)) ? "يزيد" : "يقل"} {formatEGP(Math.abs(amt - Number(editing.amount)))}.</div>
+                  )}
+                </div>
+              )}
+              <EditReasonField value={editReason} onChange={setEditReason} />
+            </section>
+          )}
+
+          {!editing && amt > 0 && (
             <section className="rounded-xl border bg-muted/40 p-4 space-y-2 text-sm" data-testid="pm-effect">
               <div className="font-semibold text-xs text-muted-foreground">ما سيحدث</div>
               <EffectRow label="رأس ماله" before={formatEGP(capNow)} after={formatEGP(Math.max(capAfter, 0))} changed={Math.abs(capDelta) > 0.005}
@@ -261,9 +311,10 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
         </div>
 
         <div className="flex items-center gap-2 border-t bg-background px-6 py-3">
-          <Button onClick={save} disabled={busy || !!problem} data-testid="pm-save">{busy ? "يتم تسجيل…" : isIn ? "سجّل المساهمة" : "سجّل السحب"}</Button>
-          <Button variant="ghost" onClick={onClose}>رجوع</Button>
-          {problem && amount !== "" && <span className="text-xs text-muted-foreground mr-auto" data-testid="pm-problem">{problem}</span>}
+          <Button onClick={save} disabled={busy || (editing ? !editChanges.length || !editReason.trim() : !!problem)} data-testid="pm-save">
+            {busy ? "يتم تسجيل…" : editing ? "حفظ التعديلات" : isIn ? "سجّل المساهمة" : "سجّل السحب"}</Button>
+          <Button variant="outline" onClick={onClose}>إلغاء</Button>
+          {(editing ? editProblem : problem) && amount !== "" && <span className="text-xs text-muted-foreground mr-auto" data-testid="pm-problem">{editing ? editProblem : problem}</span>}
         </div>
       </DialogContent>
     </Dialog>

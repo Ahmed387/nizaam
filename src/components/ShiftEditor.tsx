@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -37,21 +38,21 @@ export function ShiftEditor({ value, onChange, showTitle = true }: { value: Shif
       {showTitle && <div className="text-sm font-semibold">مواعيد العمل (الشيفت)</div>}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <Label>بداية الدوام</Label>
-          <Input type="time" dir="ltr" className="mt-1.5"
+          <FieldTitle>بداية الدوام</FieldTitle>
+          <Input type="time" dir="ltr"
             value={value.work_start ?? ""}
             onChange={(e) => onChange({ ...value, work_start: e.target.value || null })} />
         </div>
         <div>
-          <Label>نهاية الدوام</Label>
-          <Input type="time" dir="ltr" className="mt-1.5"
+          <FieldTitle>نهاية الدوام</FieldTitle>
+          <Input type="time" dir="ltr"
             value={value.work_end ?? ""}
             onChange={(e) => onChange({ ...value, work_end: e.target.value || null })} />
         </div>
       </div>
       <div>
-        <Label>سماحية التأخير (دقائق)</Label>
-        <Input type="number" min={0} className="mt-1.5"
+        <FieldTitle>سماحية التأخير (دقائق)</FieldTitle>
+        <Input type="number" min={0}
           value={value.late_grace_minutes}
           onChange={(e) => onChange({ ...value, late_grace_minutes: Number(e.target.value) || 0 })} />
       </div>

@@ -1,9 +1,9 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { HINTS } from "@/lib/optionHintTexts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertTriangle, Undo2 } from "lucide-react";
 import { formatEGP } from "@/lib/format";
@@ -98,7 +98,7 @@ export function useDocEditQuestions() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label>لو سيعيد له الآن: من أنهي وعاء</Label>
+            <FieldTitle>لو سيعيد له الآن: من أنهي وعاء</FieldTitle>
             <Select value={method} onValueChange={(v) => { setMethod(v); setFee(NO_FEE_ANSWER); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>

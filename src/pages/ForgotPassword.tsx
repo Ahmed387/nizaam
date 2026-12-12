@@ -1,9 +1,9 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, Store, Mail } from "lucide-react";
 import { FORGOT_REPLY } from "@/lib/loginInput";
@@ -65,9 +65,9 @@ export default function ForgotPassword() {
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <Label htmlFor="email">البريد الإلكتروني</Label>
+              <FieldTitle htmlFor="email">البريد الإلكتروني</FieldTitle>
               <Input
-                id="email" type="email" required dir="ltr" className="text-right mt-1.5"
+                id="email" type="email" required dir="ltr" className="text-right"
                 value={email} onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
               />

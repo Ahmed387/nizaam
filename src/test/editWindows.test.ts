@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 const BEFORE: Record<string, string> = {
   PriceEditDialog: "تعديل سعر صنف من «كل الفروع» — ينتقل إلى نافذة الصنف",
   ReturnEditDialog: "تاريخ / ملاحظات المرتجع — ينتقل إلى شاشة «تعديل المرتجع»",
-  TillMoveEditDialog: "تعديل مساهمة / سحب شريك — ينتقل إلى «مساهمة / سحب» (PartnerMoneyDialog)",
 };
 // windows that answer a request, change many selected documents at once (no create window), or belong to screens the
 // owner keeps apart (historical archive)

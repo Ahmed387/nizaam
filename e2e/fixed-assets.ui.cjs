@@ -138,7 +138,7 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   await row("FA-0001").getByRole("button", { name: "تعديل" }).click(); await page.waitForTimeout(400);
   dlg = page.getByRole("dialog");
   await dlg.locator('input[type="number"]').first().fill("48000");
-  check("10. تغيير التكلفة: تحذير «هيتلغي في أيامه» + خانة السبب", await vis(dlg.getByText(/يُلغى .* في أيامه/)) && await vis(dlg.getByText("سبب التعديل *")));
+  check("10. تغيير التكلفة: تحذير «هيتلغي في أيامه» + خانة السبب", await vis(dlg.getByText(/يُلغى .* في أيامه/)) && await vis(dlg.getByText("سبب التعديل", { exact: true })));
   await page.screenshot({ path: `${OUT}/fa-2-edit.png` });
   await dlg.getByRole("button", { name: "حفظ التعديل" }).click(); await page.waitForTimeout(400);
   check("11. من غير سبب مش بيبعت", db.calls.filter((c) => c.rpc === "edit_fixed_asset").length === 1);

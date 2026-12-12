@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { withAuthRetry, isNetworkError } from "@/lib/authRetry";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -98,8 +99,8 @@ export default function Login() {
 
         <form onSubmit={submit} className="space-y-4">
           <div>
-            <Label htmlFor="email">البريد الإلكتروني أو رقم الموبايل</Label>
-            <Input id="email" type="text" inputMode="email" required dir="ltr" className="text-right mt-1.5"
+            <FieldTitle htmlFor="email">البريد الإلكتروني أو رقم الموبايل</FieldTitle>
+            <Input id="email" type="text" inputMode="email" required dir="ltr" className="text-right"
               autoComplete="username"
               value={email} onChange={(e) => setEmail(e.target.value)}
               placeholder="name@company.com أو 01012345678" />

@@ -16,7 +16,6 @@ import { useFormDraft } from "@/hooks/useFormDraft";
 import { DraftRestoreBar } from "@/components/DraftRestoreBar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRows } from "@/lib/fetchAll";
@@ -66,7 +65,7 @@ import { ShortcutsGuide } from "@/components/ShortcutsGuide";
 import { exportToExcel } from "@/lib/export";
 import { Search, Pencil } from "lucide-react";
 import { confirmLeave } from "@/lib/leaveGuard";
-import { Field, FieldHint } from "@/components/forms/Field";
+import { Field, FieldHint, FieldTitle } from "@/components/forms/Field";
 
 interface Line {
   id?: string | null;
@@ -1354,19 +1353,19 @@ export default function NewShipment() {
           <DialogHeader><DialogTitle>إضافة مورد جديد</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>اسم الشركة *</Label>
+              <FieldTitle required>اسم الشركة</FieldTitle>
               <Input value={newSup.name} onChange={(e) => setNewSup({ ...newSup, name: e.target.value })} className="mt-1.5" />
             </div>
             <div>
-              <Label>اسم المسؤول</Label>
+              <FieldTitle>اسم المسؤول</FieldTitle>
               <Input value={newSup.contact_person} onChange={(e) => setNewSup({ ...newSup, contact_person: e.target.value })} className="mt-1.5" />
             </div>
             <div>
-              <Label>التليفون</Label>
-              <Input dir="ltr" className="text-right mt-1.5" value={newSup.phone} onChange={(e) => setNewSup({ ...newSup, phone: e.target.value })} />
+              <FieldTitle>التليفون</FieldTitle>
+              <Input dir="ltr" className="text-right" value={newSup.phone} onChange={(e) => setNewSup({ ...newSup, phone: e.target.value })} />
             </div>
             <div>
-              <Label>العنوان</Label>
+              <FieldTitle>العنوان</FieldTitle>
               <Input value={newSup.address} onChange={(e) => setNewSup({ ...newSup, address: e.target.value })} className="mt-1.5" />
             </div>
           </div>

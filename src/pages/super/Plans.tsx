@@ -4,6 +4,7 @@
  * it opens — the feature list is the system's standard catalogue (`platform_features`). Below: every company with its
  * plan, end day, days left and paid / not paid; a company's subscription is set on its own page.
  */
+import { FieldTitle } from "@/components/forms/Field";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { SuperAdminLayout } from "@/components/layout/SuperAdminLayout";
@@ -140,27 +141,27 @@ export default function Plans() {
           {edit && (
             <div className="grid gap-4">
               <div className="grid sm:grid-cols-2 gap-3">
-                <div><Label>اسم الباقة</Label><Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></div>
+                <div><FieldTitle>اسم الباقة</FieldTitle><Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></div>
                 <div className="flex items-end gap-2"><Switch checked={edit.is_active} onCheckedChange={(v) => setEdit({ ...edit, is_active: v })} /><Label>نشطة (تظهر عند اختيار باقة لشركة)</Label></div>
-                <div className="sm:col-span-2"><Label>وصف</Label><Textarea rows={2} value={edit.description ?? ""} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></div>
+                <div className="sm:col-span-2"><FieldTitle>وصف</FieldTitle><Textarea rows={2} value={edit.description ?? ""} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></div>
               </div>
               <div className="grid sm:grid-cols-2 gap-3 rounded-lg border p-3">
-                <div><Label>السعر الشهري (جنيه)</Label><Input type="number" min={0} value={edit.monthly_price} onChange={(e) => setEdit({ ...edit, monthly_price: Number(e.target.value) })} /></div>
-                <div><Label>خصم الشهري ٪</Label><Input type="number" min={0} max={100} value={edit.monthly_discount_pct} onChange={(e) => setEdit({ ...edit, monthly_discount_pct: Number(e.target.value) })} />
+                <div><FieldTitle>السعر الشهري (جنيه)</FieldTitle><Input type="number" min={0} value={edit.monthly_price} onChange={(e) => setEdit({ ...edit, monthly_price: Number(e.target.value) })} /></div>
+                <div><FieldTitle>خصم الشهري ٪</FieldTitle><Input type="number" min={0} max={100} value={edit.monthly_discount_pct} onChange={(e) => setEdit({ ...edit, monthly_discount_pct: Number(e.target.value) })} />
                   <span className="text-xs text-muted-foreground">بعد الخصم: {money(afterDiscount(edit.monthly_price, edit.monthly_discount_pct))}</span></div>
-                <div><Label>السعر السنوي (جنيه)</Label><Input type="number" min={0} value={edit.yearly_price} onChange={(e) => setEdit({ ...edit, yearly_price: Number(e.target.value) })} />
+                <div><FieldTitle>السعر السنوي (جنيه)</FieldTitle><Input type="number" min={0} value={edit.yearly_price} onChange={(e) => setEdit({ ...edit, yearly_price: Number(e.target.value) })} />
                   <span className="text-xs text-muted-foreground">= {edit.monthly_price > 0 ? (edit.yearly_price / edit.monthly_price).toFixed(1) : "—"} شهر</span></div>
-                <div><Label>خصم السنوي ٪</Label><Input type="number" min={0} max={100} value={edit.yearly_discount_pct} onChange={(e) => setEdit({ ...edit, yearly_discount_pct: Number(e.target.value) })} />
+                <div><FieldTitle>خصم السنوي ٪</FieldTitle><Input type="number" min={0} max={100} value={edit.yearly_discount_pct} onChange={(e) => setEdit({ ...edit, yearly_discount_pct: Number(e.target.value) })} />
                   <span className="text-xs text-muted-foreground">بعد الخصم: {money(afterDiscount(edit.yearly_price, edit.yearly_discount_pct))}</span></div>
               </div>
               <div className="grid sm:grid-cols-3 gap-3">
-                <div><Label>أقصى فروع</Label><Input type="number" min={1} placeholder="بلا حد" value={edit.max_branches ?? ""} onChange={(e) => setEdit({ ...edit, max_branches: numOrNull(e.target.value) })} /></div>
-                <div><Label>أقصى مستخدمين</Label><Input type="number" min={1} placeholder="بلا حد" value={edit.max_users ?? ""} onChange={(e) => setEdit({ ...edit, max_users: numOrNull(e.target.value) })} /></div>
-                <div><Label>أقصى فواتير بيع في الشهر</Label><Input type="number" min={1} placeholder="بلا حد" value={edit.max_invoices_month ?? ""} onChange={(e) => setEdit({ ...edit, max_invoices_month: numOrNull(e.target.value) })} /></div>
+                <div><FieldTitle>أقصى فروع</FieldTitle><Input type="number" min={1} placeholder="بلا حد" value={edit.max_branches ?? ""} onChange={(e) => setEdit({ ...edit, max_branches: numOrNull(e.target.value) })} /></div>
+                <div><FieldTitle>أقصى مستخدمين</FieldTitle><Input type="number" min={1} placeholder="بلا حد" value={edit.max_users ?? ""} onChange={(e) => setEdit({ ...edit, max_users: numOrNull(e.target.value) })} /></div>
+                <div><FieldTitle>أقصى فواتير بيع في الشهر</FieldTitle><Input type="number" min={1} placeholder="بلا حد" value={edit.max_invoices_month ?? ""} onChange={(e) => setEdit({ ...edit, max_invoices_month: numOrNull(e.target.value) })} /></div>
               </div>
               <div className="grid sm:grid-cols-2 gap-3">
-                <div><Label>أجهزة كمبيوتر / لابتوب</Label><Input type="number" min={0} placeholder="بلا حد" value={edit.max_pc ?? ""} onChange={(e) => setEdit({ ...edit, max_pc: numOrNull(e.target.value) })} /></div>
-                <div><Label>أجهزة موبايل / تابلت</Label><Input type="number" min={0} placeholder="بلا حد" value={edit.max_mobile ?? ""} onChange={(e) => setEdit({ ...edit, max_mobile: numOrNull(e.target.value) })} /></div>
+                <div><FieldTitle>أجهزة كمبيوتر / لابتوب</FieldTitle><Input type="number" min={0} placeholder="بلا حد" value={edit.max_pc ?? ""} onChange={(e) => setEdit({ ...edit, max_pc: numOrNull(e.target.value) })} /></div>
+                <div><FieldTitle>أجهزة موبايل / تابلت</FieldTitle><Input type="number" min={0} placeholder="بلا حد" value={edit.max_mobile ?? ""} onChange={(e) => setEdit({ ...edit, max_mobile: numOrNull(e.target.value) })} /></div>
               </div>
               <div className="flex items-center gap-2"><Switch checked={edit.all_features} onCheckedChange={(v) => setEdit({ ...edit, all_features: v })} /><Label>كل الخصائص (وأي خاصية جديدة تُضاف للنظام)</Label></div>
               {!edit.all_features && (

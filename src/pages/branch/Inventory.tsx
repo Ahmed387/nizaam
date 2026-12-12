@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { fetchLastPurchaseCosts } from "@/lib/lastPurchaseCost";
 import { PermGate } from "@/components/ProtectedRoute";
 import { readAll } from "@/hooks/useWholeList";
@@ -1086,13 +1087,13 @@ export default function Inventory() {
                 </div>
                 <div className="flex-1 space-y-3">
                   <div>
-                    <Label>اسم المنتج *</Label>
+                    <FieldTitle required>اسم المنتج</FieldTitle>
                     <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5 text-base" />
                   </div>
                   <div>
-                    <Label>التصنيف</Label>
+                    <FieldTitle>التصنيف</FieldTitle>
                     <Select value={form.category_id || "none"} onValueChange={(v) => setForm({ ...form, category_id: v === "none" ? "" : v })}>
-                      <SelectTrigger className="mt-1.5"><SelectValue placeholder="بدون" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="بدون" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">— بدون —</SelectItem>
                         {[...cats]
@@ -1132,14 +1133,14 @@ export default function Inventory() {
             <section className="bg-card/50 border rounded-xl p-4 space-y-3">
               <div className="text-sm font-bold text-primary">التسعير والمخزون الأولي</div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div><Label>سعر الشراء (التكلفة)</Label><Input type="number" value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: e.target.value })} className="mt-1.5" /></div>
-                <div><Label>سعر البيع (القطاعي)</Label><Input type="number" value={form.selling_price} onChange={(e) => setForm({ ...form, selling_price: e.target.value })} className="mt-1.5" /></div>
-                <div><Label>سعر السوق</Label><Input type="number" value={form.market_price} onChange={(e) => setForm({ ...form, market_price: e.target.value })} className="mt-1.5" /></div>
+                <div><FieldTitle>سعر الشراء (التكلفة)</FieldTitle><Input type="number" value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: e.target.value })} className="mt-1.5" /></div>
+                <div><FieldTitle>سعر البيع (القطاعي)</FieldTitle><Input type="number" value={form.selling_price} onChange={(e) => setForm({ ...form, selling_price: e.target.value })} className="mt-1.5" /></div>
+                <div><FieldTitle>سعر السوق</FieldTitle><Input type="number" value={form.market_price} onChange={(e) => setForm({ ...form, market_price: e.target.value })} className="mt-1.5" /></div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div><Label>الكمية الأولية</Label><Input type="number" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} className="mt-1.5" /></div>
-                <div><Label>تاريخ استلام / إضافة الكمية الأولية</Label><Input type="date" max={cairoToday()} value={form.initial_stock_date} onChange={(e) => setForm({ ...form, initial_stock_date: e.target.value })} className="mt-1.5" /></div>
-                <div><Label>حد التنبيه الأدنى</Label><Input type="number" value={form.low_stock_alert} onChange={(e) => setForm({ ...form, low_stock_alert: e.target.value })} className="mt-1.5" /></div>
+                <div><FieldTitle>الكمية الأولية</FieldTitle><Input type="number" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} className="mt-1.5" /></div>
+                <div><FieldTitle>تاريخ استلام / إضافة الكمية الأولية</FieldTitle><Input type="date" max={cairoToday()} value={form.initial_stock_date} onChange={(e) => setForm({ ...form, initial_stock_date: e.target.value })} className="mt-1.5" /></div>
+                <div><FieldTitle>حد التنبيه الأدنى</FieldTitle><Input type="number" value={form.low_stock_alert} onChange={(e) => setForm({ ...form, low_stock_alert: e.target.value })} className="mt-1.5" /></div>
               </div>
             </section>
           </div>
@@ -1251,15 +1252,15 @@ export default function Inventory() {
                   </div>
                   <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label className="mb-1.5 block">اسم المنتج <span className="text-destructive">*</span></Label>
+                      <FieldTitle>اسم المنتج <span className="text-destructive">*</span></FieldTitle>
                       <Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="مثال: جوافة" />
                     </div>
                     <div>
-                      <Label className="mb-1.5 block">كود الصنف (SKU) <span className="text-destructive">*</span></Label>
+                      <FieldTitle>كود الصنف (SKU) <span className="text-destructive">*</span></FieldTitle>
                       <Input value={editForm.sku} onChange={(e) => setEditForm({ ...editForm, sku: e.target.value })} className="font-mono" placeholder="SKU-100029" />
                     </div>
                     <div className="md:col-span-2">
-                      <Label className="mb-1.5 block">التصنيف</Label>
+                      <FieldTitle>التصنيف</FieldTitle>
                       <Select value={editForm.category_id || "none"} onValueChange={(v) => setEditForm({ ...editForm, category_id: v === "none" ? "" : v })}>
                         <SelectTrigger><SelectValue placeholder="بدون" /></SelectTrigger>
                         <SelectContent>
@@ -1303,11 +1304,11 @@ export default function Inventory() {
                   <div className="p-4 space-y-3">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
                       <div>
-                        <Label className="mb-1.5 block">الكمية الحالية</Label>
+                        <FieldTitle>الكمية الحالية</FieldTitle>
                         <Input value={editAll.quantity} disabled className="bg-muted/60 font-bold text-center" />
                       </div>
                       <div>
-                        <Label className="mb-1.5 block">الكمية الجديدة</Label>
+                        <FieldTitle>الكمية الجديدة</FieldTitle>
                         <Input type="number" min="0" value={editForm.quantity} onChange={(e) => setEditForm({ ...editForm, quantity: e.target.value })} className="text-center font-bold" />
                       </div>
                       <div>
@@ -1320,7 +1321,7 @@ export default function Inventory() {
                     {qtyChanged && (
                       <>
                         <div>
-                          <Label className="mb-1.5 block">ملاحظات (اختياري)</Label>
+                          <FieldTitle>ملاحظات (اختياري)</FieldTitle>
                           <Textarea value={editForm.qty_notes} onChange={(e) => setEditForm({ ...editForm, qty_notes: e.target.value })} rows={2} placeholder="سبب تعديل الكمية…" />
                         </div>
                         <div className="text-[11px] text-warning bg-warning/10 border border-warning/30 rounded px-3 py-2 leading-relaxed">
@@ -1341,16 +1342,16 @@ export default function Inventory() {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       {seeCost && (
                       <div>
-                        <Label className="mb-1.5 block">سعر الشراء</Label>
+                        <FieldTitle>سعر الشراء</FieldTitle>
                         <Input type="number" step="0.01" value={editForm.cost_price} onChange={(e) => setEditForm({ ...editForm, cost_price: e.target.value })} className="text-center" />
                       </div>
                       )}
                       <div>
-                        <Label className="mb-1.5 block">سعر البيع</Label>
+                        <FieldTitle>سعر البيع</FieldTitle>
                         <Input type="number" step="0.01" value={editForm.selling_price} onChange={(e) => setEditForm({ ...editForm, selling_price: e.target.value })} className="text-center" />
                       </div>
                       <div>
-                        <Label className="mb-1.5 block">سعر السوق</Label>
+                        <FieldTitle>سعر السوق</FieldTitle>
                         <Input type="number" step="0.01" value={editForm.market_price} onChange={(e) => setEditForm({ ...editForm, market_price: e.target.value })} className="text-center" />
                       </div>
                     </div>

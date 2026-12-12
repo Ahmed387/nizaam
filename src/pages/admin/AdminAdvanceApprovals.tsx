@@ -1,10 +1,10 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { AdminLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { DataTable } from "@/components/DataTable";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -157,7 +157,7 @@ export default function AdminAdvanceApprovals({ embedded = false }: { embedded?:
                 <div className="flex justify-between"><span className="text-muted-foreground">الخصم الشهري</span><b>{formatEGP(decisionRow.monthly_deduct)}</b></div>
               </div>
               <div>
-                <Label>{decision === "reject" ? "سبب الرفض (مطلوب)" : "ملاحظة (اختياري)"}</Label>
+                <FieldTitle>{decision === "reject" ? "سبب الرفض (مطلوب)" : "ملاحظة (اختياري)"}</FieldTitle>
                 <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
                 <CancelReasonChips value={note} onChange={setNote} kind="reject" />
               </div>

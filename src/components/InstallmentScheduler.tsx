@@ -1,5 +1,5 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
-import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { formatEGP } from "@/lib/format";
@@ -52,11 +52,11 @@ export function InstallmentScheduler({ remaining, value, onChange }: Props) {
     <div className="space-y-4 p-4 rounded-lg border bg-muted/20">
       <div className="grid sm:grid-cols-3 gap-3 items-end">
         <div>
-          <Label>عدد الأقساط</Label>
+          <FieldTitle>عدد الأقساط</FieldTitle>
           <Input type="number" min={1} max={24} value={count} onChange={(e) => setCount(Number(e.target.value))} className="mt-1.5 h-11 text-base" />
         </div>
         <div>
-          <Label>أول قسط في</Label>
+          <FieldTitle>أول قسط في</FieldTitle>
           <Input type="date" value={firstDate} onChange={(e) => setFirstDate(e.target.value)} className="mt-1.5 h-11 text-base" />
         </div>
         <Button type="button" variant="default" onClick={autoCalc} className="gap-2 h-11 text-base font-semibold">

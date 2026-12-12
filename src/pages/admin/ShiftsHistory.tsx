@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { getCairoDayBounds } from "@/lib/cairoDate";
 import { PermTable } from "@/components/PermTable";
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -7,7 +8,6 @@ import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
@@ -305,14 +305,14 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
       <Card className="p-4 mb-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
           <div>
-            <Label>الفرع</Label>
-            <select className="mt-1.5 w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+            <FieldTitle>الفرع</FieldTitle>
+            <select className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
               <option value="">كل الفروع</option>
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </div>
-          <div><Label>من</Label><Input type="date" className="mt-1.5" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-          <div><Label>إلى</Label><Input type="date" className="mt-1.5" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+          <div><FieldTitle>من</FieldTitle><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+          <div><FieldTitle>إلى</FieldTitle><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         </div>
       </Card>
 
@@ -560,13 +560,13 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
               </div>
             </div>
             <div>
-              <Label>المبلغ المستلم من الكاشير (جنيه)</Label>
-              <Input type="number" min={0} step="0.01" className="mt-1.5 text-lg"
+              <FieldTitle>المبلغ المستلم من الكاشير (جنيه)</FieldTitle>
+              <Input type="number" min={0} step="0.01" className="text-lg"
                 value={hoAmount} onChange={(e) => setHoAmount(Number(e.target.value))} autoFocus />
             </div>
             <div>
-              <Label>سبب المغادرة / ملاحظات</Label>
-              <Textarea rows={2} className="mt-1.5" value={hoNotes} onChange={(e) => setHoNotes(e.target.value)} />
+              <FieldTitle>سبب المغادرة / ملاحظات</FieldTitle>
+              <Textarea rows={2} value={hoNotes} onChange={(e) => setHoNotes(e.target.value)} />
             </div>
             <div className="text-xs text-muted-foreground">
               ستبقى الوردية مفتوحة وحساباتها كما هي — هذا إقرار استلام عهدة داخلي وليس مبيعات ولا مصروفاً، وسيُرسل إشعار فوري للمالك.

@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -159,8 +160,8 @@ export function VesselAccountsEditor({ method }: { method: string }) {
               </div>
               {editing === a.id && (
                 <div className="mt-1.5 flex flex-wrap items-end gap-2">
-                  <div><Label>يومي</Label><Input className="h-8 w-28" type="number" min={0} value={eDaily} onChange={(e) => setEDaily(e.target.value)} placeholder="مفتوح" /></div>
-                  <div><Label>شهري</Label><Input className="h-8 w-28" type="number" min={0} value={eMonthly} onChange={(e) => setEMonthly(e.target.value)} placeholder="مفتوح" /></div>
+                  <div><FieldTitle>يومي</FieldTitle><Input className="h-8 w-28" type="number" min={0} value={eDaily} onChange={(e) => setEDaily(e.target.value)} placeholder="مفتوح" /></div>
+                  <div><FieldTitle>شهري</FieldTitle><Input className="h-8 w-28" type="number" min={0} value={eMonthly} onChange={(e) => setEMonthly(e.target.value)} placeholder="مفتوح" /></div>
                   <Button size="sm" className="h-8" onClick={() => saveLimits(a)}>حفظ</Button>
                   <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditing(null)}>رجوع</Button>
                 </div>
@@ -194,9 +195,9 @@ export function VesselAccountsEditor({ method }: { method: string }) {
       {adding && (
         <div className="rounded border border-primary/30 bg-primary/5 p-2.5 space-y-2">
           <div>
-            <Label>صاحب الحساب</Label>
+            <FieldTitle>صاحب الحساب</FieldTitle>
             <Select value={who} onValueChange={pickWho}>
-              <SelectTrigger className="mt-1 h-9"><SelectValue placeholder="اختر موظف أو «رقم من خارج الشركة»" /></SelectTrigger>
+              <SelectTrigger className="h-10"><SelectValue placeholder="اختر موظف أو «رقم من خارج الشركة»" /></SelectTrigger>
               <SelectContent>
                 {emps.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
                 <SelectItem value="other">➕ رقم من خارج الشركة</SelectItem>
@@ -206,20 +207,20 @@ export function VesselAccountsEditor({ method }: { method: string }) {
           {who && (
             <div className="grid sm:grid-cols-2 gap-2">
               <div>
-                <Label>الاسم الذي سيظهر</Label>
-                <Input className="mt-1 h-9" value={name} onChange={(e) => setName(e.target.value)} placeholder="مثلًا: رقم أحمد" />
+                <FieldTitle>الاسم الذي سيظهر</FieldTitle>
+                <Input className="h-10" value={name} onChange={(e) => setName(e.target.value)} placeholder="مثلًا: رقم أحمد" />
               </div>
               <div>
-                <Label>الرقم / رقم الحساب</Label>
-                <Input className="mt-1 h-9 text-right" dir="ltr" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="010… أو IBAN" />
+                <FieldTitle>الرقم / رقم الحساب</FieldTitle>
+                <Input className="h-10 text-right" dir="ltr" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="010… أو IBAN" />
               </div>
               <div>
-                <Label>ليميت الإرسال اليومي</Label>
-                <Input className="mt-1 h-9" type="number" min={0} value={daily} onChange={(e) => setDaily(e.target.value)} placeholder="فارغ = مفتوح" />
+                <FieldTitle>ليميت الإرسال اليومي</FieldTitle>
+                <Input className="h-10" type="number" min={0} value={daily} onChange={(e) => setDaily(e.target.value)} placeholder="فارغ = مفتوح" />
               </div>
               <div>
-                <Label>ليميت الإرسال الشهري</Label>
-                <Input className="mt-1 h-9" type="number" min={0} value={monthly} onChange={(e) => setMonthly(e.target.value)} placeholder="فارغ = مفتوح" />
+                <FieldTitle>ليميت الإرسال الشهري</FieldTitle>
+                <Input className="h-10" type="number" min={0} value={monthly} onChange={(e) => setMonthly(e.target.value)} placeholder="فارغ = مفتوح" />
               </div>
             </div>
           )}

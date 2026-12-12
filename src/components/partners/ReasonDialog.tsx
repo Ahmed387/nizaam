@@ -1,6 +1,6 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -17,7 +17,7 @@ export function ReasonDialog({ title, description, confirm = "تأكيد", onCon
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        <div><Label>السبب</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus /></div>
+        <div><FieldTitle>السبب</FieldTitle><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus /></div>
         <DialogFooter className="gap-2 sm:justify-start">
           <Button variant="destructive" disabled={busy || !reason.trim()} onClick={async () => {
             setBusy(true);

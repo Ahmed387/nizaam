@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -258,24 +259,24 @@ export default function Tenants() {
             <DialogDescription>تُنشأ الشركة وحساب صاحبها. وصاحب الشركة هو من يضيف الفروع والموظفين، في حدود عدد الفروع التي ستحدده.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
-            <div className="grid gap-1"><Label htmlFor="new-name">اسم الشركة</Label><Input id="new-name" value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} /></div>
-            <div className="grid gap-1"><Label htmlFor="new-slug">المعرف (slug)</Label><Input id="new-slug" dir="ltr" placeholder="nile-trading" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} /></div>
+            <div className="grid gap-1"><FieldTitle htmlFor="new-name">اسم الشركة</FieldTitle><Input id="new-name" value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} /></div>
+            <div className="grid gap-1"><FieldTitle htmlFor="new-slug">المعرف (slug)</FieldTitle><Input id="new-slug" dir="ltr" placeholder="nile-trading" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} /></div>
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1">
-                <Label htmlFor="new-type">نوع الشركة</Label>
+                <FieldTitle htmlFor="new-type">نوع الشركة</FieldTitle>
                 <Input id="new-type" list="business-types" value={form.business_type} onChange={(e) => setForm({ ...form, business_type: e.target.value })} />
                 <datalist id="business-types">{BUSINESS_TYPES.map((b) => <option key={b} value={b} />)}</datalist>
                 <span className="text-xs text-muted-foreground">اختر من القائمة أو اكتب نوع جديد.</span>
               </div>
               <div className="grid gap-1">
-                <Label htmlFor="new-limit">عدد الفروع المسموح</Label>
+                <FieldTitle htmlFor="new-limit">عدد الفروع المسموح</FieldTitle>
                 <Input id="new-limit" type="number" min={1} dir="ltr" value={form.max_branches} onChange={(e) => setForm({ ...form, max_branches: e.target.value })} />
                 <span className="text-xs text-muted-foreground">يمكنك أن تغيّره لاحقاً.</span>
               </div>
             </div>
-            <div className="grid gap-1"><Label htmlFor="new-branch">اسم الفرع الأول (اختياري)</Label><Input id="new-branch" value={form.branch_name} placeholder="اتركه فارغ لو صاحب الشركة سيضيف الفروع بنفسه" onChange={(e) => setForm({ ...form, branch_name: e.target.value })} /></div>
-            <div className="grid gap-1"><Label htmlFor="new-owner">اسم المالك</Label><Input id="new-owner" value={form.admin_name} onChange={(e) => setForm({ ...form, admin_name: e.target.value })} /></div>
-            <div className="grid gap-1"><Label htmlFor="new-email">البريد الإلكتروني للمالك</Label><Input id="new-email" dir="ltr" type="email" value={form.admin_email} onChange={(e) => setForm({ ...form, admin_email: e.target.value })} /></div>
+            <div className="grid gap-1"><FieldTitle htmlFor="new-branch">اسم الفرع الأول (اختياري)</FieldTitle><Input id="new-branch" value={form.branch_name} placeholder="اتركه فارغ لو صاحب الشركة سيضيف الفروع بنفسه" onChange={(e) => setForm({ ...form, branch_name: e.target.value })} /></div>
+            <div className="grid gap-1"><FieldTitle htmlFor="new-owner">اسم المالك</FieldTitle><Input id="new-owner" value={form.admin_name} onChange={(e) => setForm({ ...form, admin_name: e.target.value })} /></div>
+            <div className="grid gap-1"><FieldTitle htmlFor="new-email">البريد الإلكتروني للمالك</FieldTitle><Input id="new-email" dir="ltr" type="email" value={form.admin_email} onChange={(e) => setForm({ ...form, admin_email: e.target.value })} /></div>
             <div className="grid gap-1">
               <Label htmlFor="new-password">كلمة مرور المالك</Label>
               <div className="flex gap-2">

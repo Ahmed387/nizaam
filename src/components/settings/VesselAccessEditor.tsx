@@ -1,10 +1,10 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ChevronDown, ChevronUp, Eye, EyeOff, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { loadAllPaymentMethods, type PaymentMethodOption } from "@/lib/paymentMethods";
@@ -91,7 +91,7 @@ export function VesselAccessEditor() {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="max-w-sm">
-          <Label htmlFor="va-person">الشخص</Label>
+          <FieldTitle htmlFor="va-person">الشخص</FieldTitle>
           <select id="va-person" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={who} onChange={(e) => setWho(e.target.value)}>
             <option value="">اختر…</option>
             {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

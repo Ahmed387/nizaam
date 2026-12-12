@@ -2,6 +2,7 @@
 // بتوجهنا في كل خطوة … ده saas system»). Every company connects ITS OWN ETA account: the settings row is per tenant, the
 // secret goes to Supabase Vault and never comes back to the browser. Receive only — nothing is sent to the ETA.
 // Steps: 1 open the portal · 2 register an ERP system · 3 paste Client ID / Secret · 4 test the connection · 5 switch on.
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -131,9 +132,9 @@ export function EtaConnectionWizard({ onChanged }: { onChanged?: () => void }) {
 
         <Step n={3} title="ضعّ Client ID و Client Secret هنا" done={st.done[3]} active={st.current === 3}>
           <div className="grid md:grid-cols-2 gap-3">
-            <div><Label>Client ID</Label><Input dir="ltr" value={form.client_id} onChange={e => setForm({ ...form, client_id: e.target.value })} placeholder="مثال: 0a1b2c3d-…" /></div>
+            <div><FieldTitle>Client ID</FieldTitle><Input dir="ltr" value={form.client_id} onChange={e => setForm({ ...form, client_id: e.target.value })} placeholder="مثال: 0a1b2c3d-…" /></div>
             <div>
-              <Label>Client Secret {s.has_secret && <span className="text-muted-foreground text-xs">(محفوظ — اتركه فارغاً إذا لم ترغب في تغييره)</span>}</Label>
+              <FieldTitle>Client Secret {s.has_secret && <span className="text-muted-foreground text-xs">(محفوظ — اتركه فارغاً إذا لم ترغب في تغييره)</span>}</FieldTitle>
               <Input dir="ltr" type="password" autoComplete="new-password" value={form.client_secret} onChange={e => setForm({ ...form, client_secret: e.target.value })} />
             </div>
           </div>

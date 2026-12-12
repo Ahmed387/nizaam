@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { PermCard } from "@/contexts/PermCustomize";
 import { PermTable } from "@/components/PermTable";
@@ -7,7 +8,6 @@ import { rpcErrorText } from "@/lib/rpcError";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { formatEGP } from "@/lib/format";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { StockMovementReport } from "@/components/reports/StockMovementReport";
 import { fetchNetTotals } from "@/lib/ledger";
 import { NET_PROFIT_MASK } from "@/lib/netProfitAccess";
@@ -68,8 +68,8 @@ export function BusinessSnapshot({ compact = false, defaultFrom }: { compact?: b
     <div className="space-y-4">
       {!compact && (
         <div className="flex flex-wrap items-end gap-3">
-          <div><Label>من</Label><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="h-9 w-40" /></div>
-          <div><Label>إلى</Label><Input type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} className="h-9 w-40" /></div>
+          <div><FieldTitle>من</FieldTitle><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="h-9 w-40" /></div>
+          <div><FieldTitle>إلى</FieldTitle><Input type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} className="h-9 w-40" /></div>
           <span className="text-xs text-muted-foreground">الأرقام بتاريخ المستند ومن الدفاتر (نفس قائمة الدخل والتوزيع). المبيعات بدون الضريبة والملغاة غير داخلة.</span>
         </div>
       )}

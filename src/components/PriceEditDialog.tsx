@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useState } from "react";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -59,15 +60,15 @@ export function PriceEditDialog({
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label>سعر البيع (الحالي: {formatEGP(product.selling_price ?? 0)})</Label>
+            <FieldTitle>سعر البيع (الحالي: {formatEGP(product.selling_price ?? 0)})</FieldTitle>
             <Input type="number" value={selling} onChange={(e) => setSelling(e.target.value)} />
           </div>
           <div>
-            <Label>سعر التكلفة (الحالي: {formatEGP(product.cost_price ?? 0)})</Label>
+            <FieldTitle>سعر التكلفة (الحالي: {formatEGP(product.cost_price ?? 0)})</FieldTitle>
             <Input type="number" value={cost} onChange={(e) => setCost(e.target.value)} />
           </div>
           <div>
-            <Label>سعر السوق (الحالي: {formatEGP(product.market_price ?? 0)})</Label>
+            <FieldTitle>سعر السوق (الحالي: {formatEGP(product.market_price ?? 0)})</FieldTitle>
             <Input type="number" value={market} onChange={(e) => setMarket(e.target.value)} />
           </div>
           <div>

@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { deleteEmployee } from "@/lib/employeeDelete";
 import { PermCard, autoButtons } from "@/contexts/PermCustomize";
@@ -536,26 +537,26 @@ export default function AllEmployees() {
               </div>
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <Label>الاسم *</Label>
+                  <FieldTitle required>الاسم</FieldTitle>
                   <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" placeholder="اسم الموظف بالكامل" />
                 </div>
                 <div>
-                  <Label>التليفون *</Label>
-                  <Input dir="ltr" className="text-right mt-1.5" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="01xxxxxxxxx" />
+                  <FieldTitle required>التليفون</FieldTitle>
+                  <Input dir="ltr" className="text-right" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="01xxxxxxxxx" />
                 </div>
                 <div>
-                  <Label>الوظيفة *</Label>
+                  <FieldTitle required>الوظيفة</FieldTitle>
                   <Select value={form.job_title} onValueChange={onPositionChange}>
-                    <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر الوظيفة" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="اختر الوظيفة" /></SelectTrigger>
                     <SelectContent>
                       {POSITIONS.map((p) => <SelectItem key={p.value} value={p.value}>{p.value}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <Label>الدور (الصلاحية) *</Label>
+                  <FieldTitle required>الدور (الصلاحية)</FieldTitle>
                   <Select value={form.role || "none"} onValueChange={(v) => setForm({ ...form, role: v === "none" ? "" : v })}>
-                    <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر الصلاحية" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="اختر الصلاحية" /></SelectTrigger>
                     <SelectContent>
                       <SelectGroup>
                         <SelectLabel>الأدوار الجاهزة</SelectLabel>
@@ -571,18 +572,18 @@ export default function AllEmployees() {
                   </Select>
                 </div>
                 <div>
-                  <Label>الرقم القومي</Label>
-                  <Input dir="ltr" className="text-right mt-1.5" maxLength={14} value={form.national_id} onChange={(e) => setForm({ ...form, national_id: e.target.value.replace(/\D/g, "") })} placeholder="14 رقم" />
+                  <FieldTitle>الرقم القومي</FieldTitle>
+                  <Input dir="ltr" className="text-right" maxLength={14} value={form.national_id} onChange={(e) => setForm({ ...form, national_id: e.target.value.replace(/\D/g, "") })} placeholder="14 رقم" />
                 </div>
                 <div>
-                  <Label>الراتب الأساسي</Label>
+                  <FieldTitle>الراتب الأساسي</FieldTitle>
                   <Input type="number" value={form.base_salary} onChange={(e) => setForm({ ...form, base_salary: e.target.value })} className="mt-1.5" placeholder="0" />
                 </div>
                 <div className="sm:col-span-2">
                   <PayTypeFields payType={payEdit.payType} dailyWage={payEdit.dailyWage} onChange={setPayEdit} />
                 </div>
                 <div>
-                  <Label>تاريخ التعيين</Label>
+                  <FieldTitle>تاريخ التعيين</FieldTitle>
                   <Input type="date" value={form.hire_date} onChange={(e) => setForm({ ...form, hire_date: e.target.value })} className="mt-1.5" />
                 </div>
               </div>
@@ -594,9 +595,9 @@ export default function AllEmployees() {
                 <UserCheck className="w-4 h-4" /> الفروع
               </div>
               <div>
-                <Label>الفرع الأساسي *</Label>
+                <FieldTitle required>الفرع الأساسي</FieldTitle>
                 <Select value={form.branch_id} onValueChange={(v) => setForm({ ...form, branch_id: v })}>
-                  <SelectTrigger className="mt-1.5"><SelectValue placeholder="— اختر —" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="— اختر —" /></SelectTrigger>
                   <SelectContent>
                     {branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
                   </SelectContent>
@@ -650,8 +651,8 @@ export default function AllEmployees() {
                 </div>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <Label>البريد الإلكتروني *</Label>
-                    <Input type="email" name="employee-email" autoComplete="off" data-lpignore="true" data-form-type="other" dir="ltr" className="text-right mt-1.5" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="employee@company.com" />
+                    <FieldTitle required>البريد الإلكتروني</FieldTitle>
+                    <Input type="email" name="employee-email" autoComplete="off" data-lpignore="true" data-form-type="other" dir="ltr" className="text-right" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="employee@company.com" />
                   </div>
                   <div>
                     <Label>{editing ? "كلمة المرور (اتركها فارغة دون تغيير)" : "كلمة المرور *"}</Label>

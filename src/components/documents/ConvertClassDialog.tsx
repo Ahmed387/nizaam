@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { HINTS } from "@/lib/optionHintTexts";
 import { vesselAccountError } from "@/lib/vesselAccounts";
@@ -8,7 +9,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PaymentMethodPicker, emptyPaymentValue, type PaymentMethodValue } from "@/components/PaymentMethodPicker";
@@ -200,9 +200,9 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
             {ok.length > 0 && (
               <div className="grid gap-2 sm:grid-cols-2">
                 <div>
-                  <Label>السبب *</Label>
+                  <FieldTitle required>السبب</FieldTitle>
                   <Select value={reasonPick} onValueChange={setReasonPick}>
-                    <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر السبب" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="اختر السبب" /></SelectTrigger>
                     <SelectContent>
                       {REASONS.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}
                       <SelectItem value="__other">سبب آخر…</SelectItem>
@@ -211,8 +211,8 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
                 </div>
                 {reasonPick === "__other" && (
                   <div>
-                    <Label>اكتب السبب *</Label>
-                    <Input className="mt-1.5" value={reasonText} onChange={(e) => setReasonText(e.target.value)} placeholder="له تحوّلها؟" />
+                    <FieldTitle required>اكتب السبب</FieldTitle>
+                    <Input value={reasonText} onChange={(e) => setReasonText(e.target.value)} placeholder="له تحوّلها؟" />
                   </div>
                 )}
               </div>

@@ -1,9 +1,9 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -76,19 +76,19 @@ export function ReturnEditDialog({
         </DialogHeader>
         <div className="space-y-3 py-2">
           <div>
-            <Label>تاريخ المرتجع</Label>
+            <FieldTitle>تاريخ المرتجع</FieldTitle>
             <Input type="date" value={date} max={today} min={minDay || undefined} disabled={!canEditDate}
               onChange={(e) => setDate(e.target.value)} className="mt-1.5" />
             {minDay && <p className="text-xs text-muted-foreground mt-1">لا يسبق تاريخ الفاتورة الأصلية ({minDay})</p>}
             {!canEditDate && <p className="text-xs text-muted-foreground mt-1">تعديل التاريخ للإدارة فقط</p>}
           </div>
           <div>
-            <Label>المستلم</Label>
-            <Input value={recipient} readOnly disabled className="mt-1.5 bg-muted cursor-not-allowed select-none" />
+            <FieldTitle>المستلم</FieldTitle>
+            <Input value={recipient} readOnly disabled className="bg-muted cursor-not-allowed select-none" />
             <p className="text-[11px] text-muted-foreground mt-1">🔒 المستلم الأصلي لا يمكن تعديله بعد إصدار المستند</p>
           </div>
           <div>
-            <Label>الملاحظات</Label>
+            <FieldTitle>الملاحظات</FieldTitle>
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" rows={3} />
           </div>
         </div>

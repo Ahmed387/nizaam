@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
 import { momentText as momentTextR } from "@/lib/review";
@@ -7,7 +8,6 @@ import { FeeField } from "@/components/payments/FeeField";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -108,18 +108,18 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
         <div className="space-y-3 text-sm">
           {mode === "out" && (
             <div>
-              <Label>من فرع *</Label>
+              <FieldTitle required>من فرع</FieldTitle>
               <Select value={from} onValueChange={(v) => { setFrom(v); if (to === v) setTo(partnerId ?? ""); }}>
-                <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
                 <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
               </Select>
               {from && <div className="mt-1 text-xs text-muted-foreground">رأس ماله الحالي: <b>{formatEGP(capital)}</b> — هذا أقصى شيء تخرج منه</div>}
             </div>
           )}
           <div>
-            <Label>{mode === "allocate" ? "للفرع *" : "رايح أين *"}</Label>
+            <FieldTitle>{mode === "allocate" ? "للفرع *" : "رايح أين *"}</FieldTitle>
             <Select value={to} onValueChange={setTo}>
-              <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
               <SelectContent>
                 {mode === "out" && partnerId && <SelectItem value={partnerId}>يرجع لخزينة الشركاء</SelectItem>}
                 {branches.filter((b) => b.id !== from).map((b) => (
@@ -129,9 +129,9 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
             </Select>
           </div>
           <div>
-            <Label>الوعاء (نفس الوعاء في الناحيتين) *</Label>
+            <FieldTitle required>الوعاء (نفس الوعاء في الناحيتين)</FieldTitle>
             <Select value={method} onValueChange={(v) => { setMethod(v); setFromAcc(""); setToAcc(""); setFee({ mode: "none", value: "" }); }}>
-              <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+              <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>{methods.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
             </Select>
             {from && <div className="mt-1 text-xs text-muted-foreground">المتاح في «{nameOf(from)}» على هذا الوعاء: <b>{balance === null ? "..." : formatEGP(balance)}</b></div>}
@@ -141,28 +141,28 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
           {needsAccounts && (
             <div className="grid sm:grid-cols-2 gap-2">
               <div>
-                <Label>الحساب الذي سيتم تحويله منه *</Label>
-                <VesselAccountSelect sending method={method} value={fromAcc} onChange={setFromAcc} className="mt-1" />
+                <FieldTitle required>الحساب الذي سيتم تحويله منه</FieldTitle>
+                <VesselAccountSelect sending method={method} value={fromAcc} onChange={setFromAcc} />
               </div>
               <div>
-                <Label>الحساب الذي سيصل عليه *</Label>
-                <VesselAccountSelect method={method} value={toAcc} onChange={setToAcc} className="mt-1" />
+                <FieldTitle required>الحساب الذي سيصل عليه</FieldTitle>
+                <VesselAccountSelect method={method} value={toAcc} onChange={setToAcc} />
               </div>
             </div>
           )}
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label>المبلغ *</Label>
-              <Input type="number" min={0} step="0.01" dir="ltr" className="mt-1.5" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <FieldTitle required>المبلغ</FieldTitle>
+              <Input type="number" min={0} step="0.01" dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
             <div>
-              <Label>التاريخ</Label>
-              <DateTimeBoxes className="mt-1.5" date={date} onDate={setDate} testId="capital-moment" />
+              <FieldTitle>التاريخ</FieldTitle>
+              <DateTimeBoxes date={date} onDate={setDate} testId="capital-moment" />
             </div>
           </div>
           <div>
-            <Label>ملاحظات</Label>
-            <Textarea rows={2} className="mt-1.5" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <FieldTitle>ملاحظات</FieldTitle>
+            <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
           {amt > 0 && from && to && !problem && (
             <div className="rounded-lg border-r-4 border-primary bg-primary/5 p-2.5 leading-7">

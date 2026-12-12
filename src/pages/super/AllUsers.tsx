@@ -1,10 +1,10 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { PermTable } from "@/components/PermTable";
 import { supabase } from "@/integrations/supabase/client";
 import { SuperAdminLayout } from "@/components/layout/SuperAdminLayout";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -152,7 +152,7 @@ function SetPasswordDialog({ row, onClose, onDone }: { row: Row; onClose: () => 
           <p className="text-muted-foreground">
             يدخل بـ <b dir="ltr">{row.is_partner_login ? row.username : row.email}</b>. وسيُفعَّل الحساب أيضاً إذا كان موقوفاً أو كان البريد الإلكتروني غير مؤكد.
           </p>
-          <div><Label>كلمة المرور الجديدة</Label><Input type="text" dir="ltr" value={pwd} onChange={(e) => setPwd(e.target.value)} className="mt-1.5" /></div>
+          <div><FieldTitle>كلمة المرور الجديدة</FieldTitle><Input type="text" dir="ltr" value={pwd} onChange={(e) => setPwd(e.target.value)} className="mt-1.5" /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>إلغاء</Button>

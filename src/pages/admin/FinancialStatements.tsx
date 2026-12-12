@@ -3,6 +3,7 @@
 // branch) for every tab — income, balance sheet (at the end of the period), cash flow, equity changes, cost of goods sold,
 // analysis (against the period before, or two periods the owner picks). The old pages redirect here (?tab=…). The trial
 // balance stays with the books (owner's answer). Permission: admin_acc_statements.view (every tab can be hidden alone).
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AdminLayout } from "@/components/layout/Layouts";
@@ -10,7 +11,6 @@ import { PageHeader } from "@/components/layout/AppShell";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -68,10 +68,10 @@ export default function FinancialStatements({ embedded }: { embedded?: boolean }
 
         <Card>
           <CardContent className="p-4 flex flex-wrap items-end gap-3">
-            <div className="space-y-1"><Label>من</Label><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-40" /></div>
-            <div className="space-y-1"><Label>إلى</Label><Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="w-40" /></div>
+            <div className="space-y-1"><FieldTitle>من</FieldTitle><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-40" /></div>
+            <div className="space-y-1"><FieldTitle>إلى</FieldTitle><Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="w-40" /></div>
             <div className="space-y-1">
-              <Label>الفرع</Label>
+              <FieldTitle>الفرع</FieldTitle>
               <select className="h-10 rounded-md border bg-background px-3 text-sm min-w-[180px]" value={branch} onChange={(e) => setBranch(e.target.value)}>
                 <option value="">كل الفروع (الشركة)</option>
                 {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -85,7 +85,7 @@ export default function FinancialStatements({ embedded }: { embedded?: boolean }
             {tab === "analysis" && (
               <div className="w-full flex flex-wrap items-end gap-3 border-t pt-3">
                 <div className="space-y-1">
-                  <Label>قارن بـ</Label>
+                  <FieldTitle>قارن بـ</FieldTitle>
                   <select className="h-10 rounded-md border bg-background px-3 text-sm" value={cmpMode} onChange={(e) => setCmpMode(e.target.value as any)}>
                     <option value="prev">الفترة السابقة ({prev.from} → {prev.to})</option>
                     <option value="custom">فترة أختارها</option>
@@ -93,8 +93,8 @@ export default function FinancialStatements({ embedded }: { embedded?: boolean }
                 </div>
                 {cmpMode === "custom" && (
                   <>
-                    <div className="space-y-1"><Label>من</Label><Input type="date" value={cmpFrom} max={cmpTo} onChange={(e) => setCmpFrom(e.target.value)} className="w-40" /></div>
-                    <div className="space-y-1"><Label>إلى</Label><Input type="date" value={cmpTo} min={cmpFrom} onChange={(e) => setCmpTo(e.target.value)} className="w-40" /></div>
+                    <div className="space-y-1"><FieldTitle>من</FieldTitle><Input type="date" value={cmpFrom} max={cmpTo} onChange={(e) => setCmpFrom(e.target.value)} className="w-40" /></div>
+                    <div className="space-y-1"><FieldTitle>إلى</FieldTitle><Input type="date" value={cmpTo} min={cmpFrom} onChange={(e) => setCmpTo(e.target.value)} className="w-40" /></div>
                   </>
                 )}
               </div>

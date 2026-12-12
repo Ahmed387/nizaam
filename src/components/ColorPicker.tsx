@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -200,7 +201,7 @@ export function ColorPicker({
           <DialogHeader><DialogTitle>لون جديد</DialogTitle></DialogHeader>
           <div className="space-y-3 py-2">
             <div>
-              <Label>الاسم</Label>
+              <FieldTitle>الاسم</FieldTitle>
               <Input value={newName} onChange={(e) => setNewName(e.target.value)} className="mt-1.5" autoFocus />
             </div>
             <div>
@@ -223,7 +224,7 @@ export function ColorPicker({
           <DialogHeader><DialogTitle>تعديل اللون</DialogTitle></DialogHeader>
           <div className="space-y-3 py-2">
             <div>
-              <Label>الاسم</Label>
+              <FieldTitle>الاسم</FieldTitle>
               <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="mt-1.5" autoFocus />
             </div>
             <div>

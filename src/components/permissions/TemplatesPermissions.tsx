@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Save, RotateCcw, Plus, Trash2, Eye, EyeOff, Pencil } from "lucide-react";
 import { toast } from "sonner";
@@ -5,7 +6,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AppRole, DEFAULT_ROLE_PERMISSIONS, MANAGED_ROLES, PERMISSION_GROUPS, ROLE_LABELS, checkPermission, isOwnerOnlyKey } from "@/lib/roles";
@@ -290,9 +290,9 @@ export function TemplatesPermissions() {
             <DialogDescription>الدور يُبنى على دور جاهز، وبعدين تغلق وتفتح فيه الذي أنت تريد. أي موظف تحطه عليه يسير عليه، وعند تعديل الدور يُطبَّق التعديل عليهم جميعاً.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="space-y-1"><Label htmlFor="new-tpl">اسم الدور</Label><Input id="new-tpl" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} placeholder="مثلاً: مندوب مبيعات" /></div>
+            <div className="space-y-1"><FieldTitle htmlFor="new-tpl">اسم الدور</FieldTitle><Input id="new-tpl" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} placeholder="مثلاً: مندوب مبيعات" /></div>
             <div className="space-y-1">
-              <Label htmlFor="new-base">مبني على دور</Label>
+              <FieldTitle htmlFor="new-base">مبني على دور</FieldTitle>
               <Select value={newBase} onValueChange={setNewBase}>
                 <SelectTrigger id="new-base"><SelectValue /></SelectTrigger>
                 <SelectContent>{MANAGED_ROLES.filter((r) => !hidden.has(r)).map((r) => <SelectItem key={r} value={r}>{roleLabel(r)}</SelectItem>)}</SelectContent>
@@ -312,7 +312,7 @@ export function TemplatesPermissions() {
             <DialogTitle>اسم الدور لديك</DialogTitle>
             <DialogDescription>الاسم يتم تغييره عند شركتك فقط. شغل الدور وصلاحياته على السيرفر كما هي (أصله «{renameOpen ? ROLE_LABELS[renameOpen as AppRole] : ""}»).</DialogDescription>
           </DialogHeader>
-          <div className="space-y-1"><Label htmlFor="rename-role">الاسم الجديد</Label><Input id="rename-role" value={renameTo} onChange={(e) => setRenameTo(e.target.value)} maxLength={40} placeholder="مثلاً: مسؤول المخزن" /></div>
+          <div className="space-y-1"><FieldTitle htmlFor="rename-role">الاسم الجديد</FieldTitle><Input id="rename-role" value={renameTo} onChange={(e) => setRenameTo(e.target.value)} maxLength={40} placeholder="مثلاً: مسؤول المخزن" /></div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => renameOpen && roleSetting(renameOpen, hidden.has(renameOpen), null)}>أعد الاسم الأصلي</Button>
             <Button variant="outline" onClick={() => setRenameOpen(null)}>إلغاء</Button>

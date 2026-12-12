@@ -1,9 +1,9 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { RotateCcw, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PermTable } from "@/components/PermTable";
@@ -213,7 +213,7 @@ export function PeriodSplit({ from, to, reloadKey, onDone }: { from: string; to:
 
               {canWrite && (
                 <>
-                  <div><Label htmlFor="split-notes">ملاحظات على التوزيع</Label>
+                  <div><FieldTitle htmlFor="split-notes">ملاحظات على التوزيع</FieldTitle>
                     <Textarea id="split-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={`توزيع ${from} ← ${to}`} /></div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Button onClick={go} disabled={busy || !!problem} data-testid="split-go">وزّع</Button>

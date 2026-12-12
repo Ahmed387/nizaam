@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useRef, useState } from "react";
 import { useUnsavedChanges, useDirtySnapshot } from "@/hooks/useUnsavedChanges";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -8,7 +9,6 @@ import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Loader2, DoorClosed, CheckCircle2, AlertTriangle, HandCoins } from "lucide-react";
@@ -242,7 +242,7 @@ export default function ShiftClose() {
 
         <form onSubmit={submit} className="space-y-4 pt-2 border-t">
           <div>
-            <Label>الرصيد الفعلي في الصندوق (جنيه)</Label>
+            <FieldTitle>الرصيد الفعلي في الصندوق (جنيه)</FieldTitle>
             <Input
               type="number" min={0} step="0.01" required data-testid="close-counted" placeholder="عدّ الدرج واكتب المبلغ"
               value={blind ? typed : closingCash}
@@ -279,7 +279,7 @@ export default function ShiftClose() {
           </>)}
 
           <div>
-            <Label>ملاحظات (اختياري)</Label>
+            <FieldTitle>ملاحظات (اختياري)</FieldTitle>
             <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" placeholder="سبب العجز/الزيادة إن وُجد" />
           </div>
 
@@ -306,9 +306,9 @@ export default function ShiftClose() {
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>مدير الفرع المستلم</Label>
+              <FieldTitle>مدير الفرع المستلم</FieldTitle>
               <Select value={hoManagerId} onValueChange={setHoManagerId}>
-                <SelectTrigger className="mt-1.5"><SelectValue placeholder="اختر المستلم" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="اختر المستلم" /></SelectTrigger>
                 <SelectContent>
                   {hoManagers.map((m) => (
                     <SelectItem key={m.id} value={m.id}>{m.name ?? "—"}</SelectItem>
@@ -317,13 +317,13 @@ export default function ShiftClose() {
               </Select>
             </div>
             <div>
-              <Label>المبلغ المسلَّم (جنيه)</Label>
-              <Input type="number" min={0} step="0.01" className="mt-1.5 text-lg"
+              <FieldTitle>المبلغ المسلَّم (جنيه)</FieldTitle>
+              <Input type="number" min={0} step="0.01" className="text-lg"
                 value={hoAmount} onChange={(e) => setHoAmount(Number(e.target.value))} />
             </div>
             <div>
-              <Label>سبب المغادرة / ملاحظات</Label>
-              <Textarea rows={2} className="mt-1.5" value={hoNotes} onChange={(e) => setHoNotes(e.target.value)} />
+              <FieldTitle>سبب المغادرة / ملاحظات</FieldTitle>
+              <Textarea rows={2} value={hoNotes} onChange={(e) => setHoNotes(e.target.value)} />
             </div>
             <div className="text-xs text-muted-foreground">
               ستبقى الوردية مفتوحة وحساباتها كما هي — هذا إقرار تسليم عهدة داخلي، وسيُرسل إشعار فوري للمدير المستلم وللمالك.

@@ -4,12 +4,12 @@
  * this year / ever, the payments of the period and the subscriptions ending in the next 30 days with the owner's phone.
  * Reads `super_subscription_totals(from, to)` only (super admin).
  */
+import { FieldTitle } from "@/components/forms/Field";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { SuperAdminLayout } from "@/components/layout/SuperAdminLayout";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, RefreshCw } from "lucide-react";
@@ -64,8 +64,8 @@ export default function SuperSubscriptions() {
     <SuperAdminLayout>
       <PageHeader title="الاشتراكات" subtitle="عدد الشركات المشتركة وإجمالي ما تم تحصيله" />
       <div className="flex flex-wrap items-end gap-3 mb-4">
-        <div><Label>من</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-        <div><Label>إلى</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+        <div><FieldTitle>من</FieldTitle><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+        <div><FieldTitle>إلى</FieldTitle><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         <Button variant="outline" onClick={load} disabled={busy}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} تحديث</Button>
       </div>
       {!t ? <Loader2 className="w-6 h-6 animate-spin" /> : (

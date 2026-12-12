@@ -9,6 +9,7 @@
 //   tab «الموردين»: the ETA suppliers by tax id, linked to one or more of our supplier accounts (suggestions by name);
 //                   linking runs the automatic pairing (amount ± 1 pound, our invoice 10 days before → 30 days after).
 // Credentials live in settings → «الربط مع الفاتورة الإلكترونية» (EtaConnectionWizard).
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AdminLayout } from "@/components/layout/Layouts";
@@ -16,7 +17,6 @@ import { PageHeader } from "@/components/layout/AppShell";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -512,7 +512,7 @@ function BackfillDialog({ open, onClose, onDone }: { open: boolean; onClose: () 
         <div className="space-y-3 text-sm leading-6">
           <p>أول ربط يجلب آخر 30 يوم فقط. اختر من متى تريد الفواتير، والنظام سيجلبها على دفعات كل ساعة حتى يوصل للنهارده.</p>
           <p className="text-muted-foreground">لن يصلك إشعار عن الفواتير القديمة — ستجدها في الصفحة فقط، وما له فاتورة شراء لدينا سيُربط تلقائياً.</p>
-          <div><Label>من تاريخ</Label><Input type="date" value={from} max={cairoTodayDay()} onChange={e => setFrom(e.target.value)} /></div>
+          <div><FieldTitle>من تاريخ</FieldTitle><Input type="date" value={from} max={cairoTodayDay()} onChange={e => setFrom(e.target.value)} /></div>
         </div>
         <DialogFooter><Button onClick={run} disabled={busy || !from}>{busy && <Loader2 className="w-4 h-4 ml-2 animate-spin" />}ابدأ</Button></DialogFooter>
       </DialogContent>

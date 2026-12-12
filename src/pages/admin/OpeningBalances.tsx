@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { useSearchParams } from "react-router-dom";
@@ -6,7 +7,6 @@ import { PageHeader } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -233,7 +233,7 @@ export default function OpeningBalances() {
       <Card className="mb-4">
         <CardContent className="p-4 flex flex-wrap items-end gap-4">
           <div className="space-y-1">
-            <Label>تاريخ بداية التشغيل</Label>
+            <FieldTitle>تاريخ بداية التشغيل</FieldTitle>
             <Input type="date" value={openingDate} onChange={e => setOpeningDate(e.target.value)} className="w-48" />
           </div>
           {postedAt && (

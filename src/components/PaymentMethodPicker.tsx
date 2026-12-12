@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -115,13 +116,13 @@ export function PaymentMethodPicker({
   return (
     <div className="space-y-3 p-3 rounded-lg bg-muted/30 border">
       <div>
-        <Label>{label}</Label>
+        <FieldTitle>{label}</FieldTitle>
         <Select
           value={value.method}
           disabled={disabled}
           onValueChange={(v) => onChange({ ...value, method: v as PaymentMethod, ...(v !== value.method ? { fee_mode: undefined, fee_value: "" } : {}) })}
         >
-          <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+          <SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>
             {enabledOptions.map((o) => (
               <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
@@ -136,7 +137,7 @@ export function PaymentMethodPicker({
       {requiresRef && (
         <>
           <div>
-            <Label>رقم العملية (اختياري)</Label>
+            <FieldTitle>رقم العملية (اختياري)</FieldTitle>
             <Input
               disabled={disabled}
               value={value.reference_number ?? ""}
@@ -196,7 +197,7 @@ export function PaymentMethodPicker({
 
       {showReceivedBy && (
         <div>
-          <Label>اسم المُستلِم</Label>
+          <FieldTitle>اسم المُستلِم</FieldTitle>
           <Input
             disabled={disabled}
             value={value.received_by_name ?? ""}

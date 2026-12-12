@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, FileDown, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -10,7 +11,6 @@ import { printVesselAccounts } from "@/lib/vesselAccountPdf";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { rpcErrorText } from "@/lib/rpcError";
@@ -173,8 +173,8 @@ export function VesselAccountsPdfDialog({ open, onOpenChange, usage, labels }: {
               ))}
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <div><Label>من</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-              <div><Label>إلى</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+              <div><FieldTitle>من</FieldTitle><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+              <div><FieldTitle>إلى</FieldTitle><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
             </div>
           </div>
           <DialogFooter>

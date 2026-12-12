@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { HINTS } from "@/lib/optionHintTexts";
 import { useEffect, useMemo, useState } from "react";
@@ -446,7 +447,7 @@ export function EmployeesPermissions() {
               ) : (
                 <div className="grid gap-3 md:grid-cols-[220px_1fr]">
                   <div className="space-y-1">
-                    <Label htmlFor="role">الدور</Label>
+                    <FieldTitle htmlFor="role">الدور</FieldTitle>
                     <Select value={role} onValueChange={setRole}>
                       <SelectTrigger id="role"><SelectValue placeholder="اختر الدور" /></SelectTrigger>
                       <SelectContent>
@@ -591,9 +592,9 @@ export function EmployeesPermissions() {
             <DialogDescription>يرى بيانات الشركة في كل الفروع ومايعدّلش أي شيء. بعد أن يُنشأ، اختاره من القائمة وأغلق ما لا تريد يراه.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="space-y-1"><Label htmlFor="v-name">الاسم</Label><Input id="v-name" value={viewerForm.name} onChange={(e) => setViewerForm({ ...viewerForm, name: e.target.value })} /></div>
-            <div className="space-y-1"><Label htmlFor="v-email">البريد الإلكتروني</Label><Input id="v-email" dir="ltr" type="email" value={viewerForm.email} onChange={(e) => setViewerForm({ ...viewerForm, email: e.target.value })} placeholder="viewer@company.com" /></div>
-            <div className="space-y-1"><Label htmlFor="v-pwd">كلمة المرور</Label><Input id="v-pwd" dir="ltr" type="password" value={viewerForm.password} onChange={(e) => setViewerForm({ ...viewerForm, password: e.target.value })} placeholder="8 أحرف على الأقل، فيها حرف ورقم" /></div>
+            <div className="space-y-1"><FieldTitle htmlFor="v-name">الاسم</FieldTitle><Input id="v-name" value={viewerForm.name} onChange={(e) => setViewerForm({ ...viewerForm, name: e.target.value })} /></div>
+            <div className="space-y-1"><FieldTitle htmlFor="v-email">البريد الإلكتروني</FieldTitle><Input id="v-email" dir="ltr" type="email" value={viewerForm.email} onChange={(e) => setViewerForm({ ...viewerForm, email: e.target.value })} placeholder="viewer@company.com" /></div>
+            <div className="space-y-1"><FieldTitle htmlFor="v-pwd">كلمة المرور</FieldTitle><Input id="v-pwd" dir="ltr" type="password" value={viewerForm.password} onChange={(e) => setViewerForm({ ...viewerForm, password: e.target.value })} placeholder="8 أحرف على الأقل، فيها حرف ورقم" /></div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setViewerOpen(false)}>إلغاء</Button>
@@ -608,7 +609,7 @@ export function EmployeesPermissions() {
             <DialogTitle>كلمة مرور جديدة لـ {person?.name || person?.username}</DialogTitle>
             <DialogDescription>8 أحرف على الأقل، فيها حرف ورقم.</DialogDescription>
           </DialogHeader>
-          <Label htmlFor="v-newpwd" className="sr-only">كلمة المرور الجديدة</Label>
+          <FieldTitle htmlFor="v-newpwd">كلمة المرور الجديدة</FieldTitle>
           <Input id="v-newpwd" dir="ltr" type="password" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
           <DialogFooter>
             <Button variant="outline" onClick={() => setPwdOpen(false)}>إلغاء</Button>
@@ -624,7 +625,7 @@ export function EmployeesPermissions() {
             <DialogDescription>الدور الجديد يُبنى على «{roleTitle(role)}» ومعاه اختلافاته في «كل الفروع». اختلافات فرع معين تبقى للموظف هذا فقط.</DialogDescription>
           </DialogHeader>
           <div className="space-y-1">
-            <Label htmlFor="tpl-name">اسم الدور</Label>
+            <FieldTitle htmlFor="tpl-name">اسم الدور</FieldTitle>
             <Input id="tpl-name" value={tplName} onChange={(e) => setTplName(e.target.value)} placeholder="مثلاً: مندوب مبيعات" maxLength={60} />
           </div>
           <DialogFooter>

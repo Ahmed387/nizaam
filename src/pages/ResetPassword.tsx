@@ -1,9 +1,9 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, Store, ShieldCheck } from "lucide-react";
 
@@ -71,17 +71,17 @@ export default function ResetPassword() {
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <Label htmlFor="password">كلمة المرور الجديدة</Label>
+              <FieldTitle htmlFor="password">كلمة المرور الجديدة</FieldTitle>
               <Input
-                id="password" type="password" required minLength={6} className="mt-1.5"
+                id="password" type="password" required minLength={6}
                 value={password} onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
               />
             </div>
             <div>
-              <Label htmlFor="confirm">تأكيد كلمة المرور</Label>
+              <FieldTitle htmlFor="confirm">تأكيد كلمة المرور</FieldTitle>
               <Input
-                id="confirm" type="password" required minLength={6} className="mt-1.5"
+                id="confirm" type="password" required minLength={6}
                 value={confirm} onChange={(e) => setConfirm(e.target.value)}
                 placeholder="••••••••"
               />

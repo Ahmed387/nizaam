@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { PermTable } from "@/components/PermTable";
 import { Link } from "react-router-dom";
@@ -6,7 +7,6 @@ import { SuperAdminLayout } from "@/components/layout/SuperAdminLayout";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Check, X } from "lucide-react";
 import { toast } from "sonner";
@@ -84,7 +84,7 @@ export default function BranchRequests() {
                   <Button variant="outline" disabled={busy === q.id} onClick={() => decide(q, false)}><X className="w-4 h-4 ml-1" /> رفض</Button>
                   <div className="mr-auto flex items-end gap-2">
                     <div className="grid gap-1">
-                      <Label htmlFor={`lim-${q.id}`}>أو حدد العدد بنفسك</Label>
+                      <FieldTitle htmlFor={`lim-${q.id}`}>أو حدد العدد بنفسك</FieldTitle>
                       <Input id={`lim-${q.id}`} type="number" min={q.branches_at_request + 1} dir="ltr" className="w-28" value={val}
                         onChange={(e) => setCustom({ ...custom, [q.id]: e.target.value })} />
                     </div>

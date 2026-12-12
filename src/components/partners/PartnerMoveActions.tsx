@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useState } from "react";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { toast } from "sonner";
@@ -7,7 +8,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { printPartnerMove } from "@/lib/partnerMovePrint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AttachmentsDialogButton } from "@/components/AttachmentsDialogButton";
@@ -16,6 +16,7 @@ import { cairoTodayDay } from "@/lib/cairoDate";
 import { editKindOf, editPartnerCapitalMove, monthLabel, moveStatusText, suggestCountsFrom, TX_LABEL, type PartnerCards, type PartnerMovement } from "@/lib/partners";
 import { CountsFromFields } from "./PartnerFormParts";
 import { ExistingCapitalDialog } from "./ExistingCapitalDialog";
+import { PartnerMoneyDialog } from "./PartnerMoneyDialog";
 
 /**
  * 0288 (owner 2026-11-26): the actions of one partner movement — «تعديل» (existing capital: amount / بيتحسب من /
@@ -36,7 +37,11 @@ export function PartnerMoveActions({ m, cards, active, canWrite, onCancel, onCha
       {open && kind === "existing" && cards && (
         <ExistingCapitalDialog cards={cards} active={active} editing={m} onClose={() => setOpen(false)} onDone={onChanged} />
       )}
-      {open && kind === "till" && <TillMoveEditDialog m={m} onClose={() => setOpen(false)} onDone={() => { setOpen(false); onChanged(); }} />}
+      {/* owner 2026-12-12 «أي تعديل يفتح الشاشة الأصلية»: the «مساهمة / سحب» window itself, filled */}
+      {open && kind === "till" && cards && (
+        <PartnerMoneyDialog kind={m.type === "contribution" ? "contribution" : "withdrawal"} cards={cards} active={active} editing={m}
+          onClose={() => setOpen(false)} onDone={() => { setOpen(false); onChanged(); }} />
+      )}
     </>
   );
   if (menu) {
@@ -101,64 +106,3 @@ export function PartnerMoveStatus({ m }: { m: PartnerMovement }) {
   );
 }
 
-/** a contribution / capital withdrawal that went through the till: cancelled on its own day + the corrected one */
-function TillMoveEditDialog({ m, onClose, onDone }: { m: PartnerMovement; onClose: () => void; onDone: () => void }) {
-  const today = cairoTodayDay();
-  const [amount, setAmount] = useState(String(m.amount));
-  const [date, setDate] = useState(m.date);
-  const dir = m.type === "contribution" ? "in" as const : "out" as const;
-  // 0295: the month it counts from (old rows had none → the old rule: the month after the day)
-  const oldMonth = m.counts_from ?? suggestCountsFrom("in", m.date);
-  const [month, setMonth] = useState(oldMonth);
-  const [touched, setTouched] = useState(true);
-  const [notes, setNotes] = useState("");
-  const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const amt = Number(amount || 0);
-  const inFlow = m.type === "contribution";
-  const changed = amt !== Number(m.amount) || date !== m.date || month !== oldMonth || notes.trim() !== "";
-  const save = async () => {
-    if (!(amt > 0)) return toast.error("اكتب المبلغ");
-    if (!date || date > today) return toast.error("لا يمكن أن يكون التاريخ بعد اليوم");
-    if (!reason.trim()) return toast.error("اكتب سبب التعديل");
-    setBusy(true);
-    try {
-      await editPartnerCapitalMove(m.id, { amount: amt, date, notes: notes.trim() || null, reason: reason.trim(), countsFrom: month });
-      toast.success(`تم تعديل ${TX_LABEL[m.type]}: ${formatEGP(Number(m.amount))} ← ${formatEGP(amt)}`);
-      onDone();
-    } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
-  };
-  return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent dir="rtl" className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>تعديل {TX_LABEL[m.type]}</DialogTitle>
-          <DialogDescription>الحركة القديمة يتم إلغاؤها في يومها والجديدة يتم تسجيلها بنفس الفرع والوعاء، ويبقى مسجلاً من عدّل ولماذا.</DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-3">
-          <div><Label htmlFor="tm-amount">المبلغ الصح</Label><Input id="tm-amount" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></div>
-          <CountsFromFields prefix="tm" dir={dir} day={date} onDay={setDate} month={month} onMonth={setMonth}
-            touched={touched} onTouched={() => setTouched(true)} today={today} minDay="2026-01-01" />
-          <button type="button" className="text-xs text-primary underline justify-self-start" onClick={() => setMonth(suggestCountsFrom(dir, date))}>أعد الشهر للقاعدة</button>
-          <div><Label htmlFor="tm-notes">البيان (اتركه فارغ = كما هو)</Label><Textarea id="tm-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
-          <div><Label htmlFor="tm-reason">سبب التعديل (إجباري)</Label><Input id="tm-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: تمت كتابة يوم خطأ" /></div>
-          <CancelReasonChips value={reason} onChange={setReason} kind="edit" />
-          {changed && (
-            <div className="rounded-lg bg-muted p-3 text-xs space-y-1" data-testid="till-edit-effect">
-              <div>• يوم {m.date}: {inFlow ? "يخرج" : "يرجع"} {formatEGP(Number(m.amount))} {inFlow ? "من" : "لـ"} الخزينة (إلغاء الحركة القديمة) والقيد يتم عكسه في نفس اليوم.</div>
-              <div>• يوم {date}: {inFlow ? "يدخل" : "يخرج"} {formatEGP(amt)} {inFlow ? "الخزينة" : "من الخزينة"} بنفس الفرع والوعاء.</div>
-              {amt !== Number(m.amount) && (
-                <div>• رأس ماله {(inFlow ? amt > Number(m.amount) : amt < Number(m.amount)) ? "يزيد" : "يقل"} {formatEGP(Math.abs(amt - Number(m.amount)))}.</div>
-              )}
-              <div>• يتم احتسابه من {monthLabel(month)}{month !== oldMonth ? ` (كان ${monthLabel(oldMonth)})` : ""}.</div>
-            </div>
-          )}
-        </div>
-        <DialogFooter className="gap-2 sm:justify-start">
-          <Button onClick={save} disabled={busy || !changed || !reason.trim()}>احفظ التعديل</Button>
-          <Button variant="ghost" onClick={onClose}>رجوع</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}

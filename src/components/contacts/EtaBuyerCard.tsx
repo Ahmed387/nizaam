@@ -3,11 +3,11 @@
  * e-invoices (when the company issues them); a person (P) gets receipts, with the national id needed from the amount set
  * in the issuing settings; F = a foreigner. Saved through eta_buyer_save (eta_issue.update).
  */
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { rpcErrorText } from "@/lib/rpcError";
@@ -54,18 +54,18 @@ export function EtaBuyerCard({ contactId, canEdit }: { contactId: string; canEdi
       </div>
       {edit && (
         <div className="grid gap-2 md:grid-cols-4">
-          <div><Label>النوع</Label>
-            <select className="w-full h-9 rounded-md border px-2 bg-background" value={f.buyer_type} onChange={(e) => set("buyer_type", e.target.value)} aria-label="نوع المشتري">
+          <div><FieldTitle>النوع</FieldTitle>
+            <select className="w-full h-10 rounded-md border px-2 bg-background" value={f.buyer_type} onChange={(e) => set("buyer_type", e.target.value)} aria-label="نوع المشتري">
               <option value="">— بدون —</option>
               {Object.entries(TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select></div>
-          {f.buyer_type && <div><Label>{buyerIdHint(f.buyer_type)}</Label><Input value={f.buyer_id} onChange={(e) => set("buyer_id", e.target.value)} inputMode="numeric" dir="ltr" /></div>}
-          {f.buyer_type && <div className="md:col-span-2"><Label>الاسم كما في المنظومة (اختياري)</Label><Input value={f.buyer_name} onChange={(e) => set("buyer_name", e.target.value)} /></div>}
+          {f.buyer_type && <div><FieldTitle>{buyerIdHint(f.buyer_type)}</FieldTitle><Input value={f.buyer_id} onChange={(e) => set("buyer_id", e.target.value)} inputMode="numeric" dir="ltr" /></div>}
+          {f.buyer_type && <div className="md:col-span-2"><FieldTitle>الاسم كما في المنظومة (اختياري)</FieldTitle><Input value={f.buyer_name} onChange={(e) => set("buyer_name", e.target.value)} /></div>}
           {f.buyer_type === "B" && <>
-            <div><Label>المحافظة</Label><Input value={f.governate} onChange={(e) => set("governate", e.target.value)} /></div>
-            <div><Label>المدينة</Label><Input value={f.region_city} onChange={(e) => set("region_city", e.target.value)} /></div>
-            <div><Label>الشارع</Label><Input value={f.street} onChange={(e) => set("street", e.target.value)} /></div>
-            <div><Label>رقم المبنى</Label><Input value={f.building_number} onChange={(e) => set("building_number", e.target.value)} /></div>
+            <div><FieldTitle>المحافظة</FieldTitle><Input value={f.governate} onChange={(e) => set("governate", e.target.value)} /></div>
+            <div><FieldTitle>المدينة</FieldTitle><Input value={f.region_city} onChange={(e) => set("region_city", e.target.value)} /></div>
+            <div><FieldTitle>الشارع</FieldTitle><Input value={f.street} onChange={(e) => set("street", e.target.value)} /></div>
+            <div><FieldTitle>رقم المبنى</FieldTitle><Input value={f.building_number} onChange={(e) => set("building_number", e.target.value)} /></div>
           </>}
           <div className="md:col-span-4 flex justify-end gap-2">
             <Button size="sm" variant="outline" onClick={() => setEdit(false)}>إلغاء</Button>

@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -45,7 +46,7 @@ export function DisplaySettingsTab() {
         <p className="text-sm text-muted-foreground">الفترة التي تفتح عليها القوائم أول مرة، لكل المستخدمين في الشركة.</p>
       </div>
       <div className="space-y-2">
-        <Label>الفترة الافتراضية لكل الصفحات</Label>
+        <FieldTitle>الفترة الافتراضية لكل الصفحات</FieldTitle>
         <Select value={s.period} onValueChange={(v) => setS({ ...s, period: v as PeriodKey })}>
           <SelectTrigger data-testid="ds-period"><SelectValue /></SelectTrigger>
           <SelectContent>{PERIODS.map((p) => <SelectItem key={p} value={p}>{PERIOD_LABEL[p]}</SelectItem>)}</SelectContent>
@@ -85,7 +86,7 @@ export function DisplaySettingsTab() {
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label>عدد الصفوف في الصفحة</Label>
+          <FieldTitle>عدد الصفوف في الصفحة</FieldTitle>
           <Select value={String(s.pageSize)} onValueChange={(v) => setS({ ...s, pageSize: Number(v) as DisplaySettings["pageSize"] })}>
             <SelectTrigger data-testid="ds-page-size"><SelectValue /></SelectTrigger>
             <SelectContent>{[25, 50, 100].map((n) => <SelectItem key={n} value={String(n)}>{n} صف</SelectItem>)}</SelectContent>
@@ -93,7 +94,7 @@ export function DisplaySettingsTab() {
           <div className="text-xs text-muted-foreground">الخزينة، المستندات، الحسابات، كشف الحساب، الخزينة الرئيسية.</div>
         </div>
         <div className="space-y-1.5">
-          <Label>مقاس الطباعة الافتراضي</Label>
+          <FieldTitle>مقاس الطباعة الافتراضي</FieldTitle>
           <Select value={s.print} onValueChange={(v) => setS({ ...s, print: v as DisplaySettings["print"] })}>
             <SelectTrigger data-testid="ds-print"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="a4">A4</SelectItem><SelectItem value="thermal">حراري 80 مم</SelectItem></SelectContent>
@@ -101,7 +102,7 @@ export function DisplaySettingsTab() {
           <div className="text-xs text-muted-foreground">يظهر أولًا في زر الطباعة و«طباعة الكل».</div>
         </div>
         <div className="space-y-1.5">
-          <Label>الكسور في المبالغ</Label>
+          <FieldTitle>الكسور في المبالغ</FieldTitle>
           <Select value={s.decimals} onValueChange={(v) => setS({ ...s, decimals: v as DisplaySettings["decimals"] })}>
             <SelectTrigger data-testid="ds-decimals"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -111,7 +112,7 @@ export function DisplaySettingsTab() {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label>البحث العام يبدأ من</Label>
+          <FieldTitle>البحث العام يبدأ من</FieldTitle>
           <Select value={String(s.searchMin)} onValueChange={(v) => setS({ ...s, searchMin: Number(v) as DisplaySettings["searchMin"] })}>
             <SelectTrigger data-testid="ds-search-min"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="1">حرف واحد</SelectItem><SelectItem value="2">حرفين</SelectItem></SelectContent>

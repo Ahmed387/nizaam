@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { VesselAccessEditor } from "@/components/settings/VesselAccessEditor";
@@ -457,15 +458,15 @@ export default function Settings() {
           <OptionHintsCard />
           <div className="card-elevated p-6 space-y-4 max-w-2xl mx-auto">
             <div>
-              <Label>اسم الشركة *</Label>
+              <FieldTitle required>اسم الشركة</FieldTitle>
               <Input value={company.name} onChange={(e) => setCompany({ ...company, name: e.target.value })} className="mt-1.5" />
               <p className="text-xs text-muted-foreground mt-1">يظهر في الفواتير ورأس التقارير</p>
             </div>
             <div>
-              <Label>رابط شعار الشركة (URL)</Label>
+              <FieldTitle>رابط شعار الشركة (URL)</FieldTitle>
               <Input
                 dir="ltr"
-                className="text-right mt-1.5"
+                className="text-right"
                 placeholder="https://i.ibb.co/xxxxx/logo.png"
                 value={company.logo_url}
                 onChange={(e) => { setCompany({ ...company, logo_url: e.target.value }); setLogoError(false); }}
@@ -499,17 +500,17 @@ export default function Settings() {
               </div>
             </div>
             <div>
-              <Label>العنوان</Label>
+              <FieldTitle>العنوان</FieldTitle>
               <Textarea rows={2} value={company.address} onChange={(e) => setCompany({ ...company, address: e.target.value })} className="mt-1.5" />
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <Label>التليفون</Label>
-                <Input dir="ltr" className="text-right mt-1.5" value={company.phone} onChange={(e) => setCompany({ ...company, phone: e.target.value })} />
+                <FieldTitle>التليفون</FieldTitle>
+                <Input dir="ltr" className="text-right" value={company.phone} onChange={(e) => setCompany({ ...company, phone: e.target.value })} />
               </div>
               <div>
-                <Label>الرقم الضريبي</Label>
-                <Input dir="ltr" className="text-right mt-1.5" value={company.tax_number} onChange={(e) => setCompany({ ...company, tax_number: e.target.value })} />
+                <FieldTitle>الرقم الضريبي</FieldTitle>
+                <Input dir="ltr" className="text-right" value={company.tax_number} onChange={(e) => setCompany({ ...company, tax_number: e.target.value })} />
               </div>
             </div>
             <Button onClick={() => saveKey("company", company)} disabled={saving} className="gap-2">
@@ -536,7 +537,7 @@ export default function Settings() {
                 <Switch checked={vat.enabled} onCheckedChange={(v) => setVat({ ...vat, enabled: v })} />
               </div>
               <div>
-                <Label>نسبة الضريبة %</Label>
+                <FieldTitle>نسبة الضريبة %</FieldTitle>
                 <Input type="number" min={0} max={100} step="0.01"
                   value={vat.rate}
                   onChange={(e) => setVat({ ...vat, rate: Number(e.target.value) || 0 })}
@@ -554,7 +555,7 @@ export default function Settings() {
         <TabsContent value="inventory" className="mt-4">
           <div className="card-elevated p-6 space-y-4 max-w-2xl mx-auto">
             <div>
-              <Label>حد التنبيه الافتراضي للمخزون المنخفض</Label>
+              <FieldTitle>حد التنبيه الافتراضي للمخزون المنخفض</FieldTitle>
               <Input type="number" min={0} value={inventory.default_low_stock_alert}
                 onChange={(e) => setInventory({ ...inventory, default_low_stock_alert: Number(e.target.value) })}
                 className="mt-1.5" />
@@ -724,11 +725,11 @@ export default function Settings() {
         <TabsContent value="security" className="mt-4">
           <div className="card-elevated p-6 space-y-4 max-w-md mx-auto">
             <div>
-              <Label>كلمة المرور الجديدة</Label>
+              <FieldTitle>كلمة المرور الجديدة</FieldTitle>
               <Input type="password" value={pwd.next} onChange={(e) => setPwd({ ...pwd, next: e.target.value })} className="mt-1.5" />
             </div>
             <div>
-              <Label>تأكيد كلمة المرور</Label>
+              <FieldTitle>تأكيد كلمة المرور</FieldTitle>
               <Input type="password" value={pwd.confirm} onChange={(e) => setPwd({ ...pwd, confirm: e.target.value })} className="mt-1.5" />
             </div>
             <Button onClick={changePassword} disabled={pwdSaving} className="gap-2">

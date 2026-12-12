@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { PermTable } from "@/components/PermTable";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -6,7 +7,6 @@ import { SuperAdminLayout } from "@/components/layout/SuperAdminLayout";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -169,14 +169,14 @@ export default function TenantDetail() {
       <section className="card-elevated p-5 mb-5 grid gap-4">
         <h2 className="text-lg font-extrabold">بيانات الشركة</h2>
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="grid gap-1"><Label htmlFor="t-name">اسم الشركة</Label><Input id="t-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+          <div className="grid gap-1"><FieldTitle htmlFor="t-name">اسم الشركة</FieldTitle><Input id="t-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
           <div className="grid gap-1">
-            <Label htmlFor="t-type">النوع</Label>
+            <FieldTitle htmlFor="t-type">النوع</FieldTitle>
             <Input id="t-type" list="t-types" value={form.business_type} onChange={(e) => setForm({ ...form, business_type: e.target.value })} />
             <datalist id="t-types">{BUSINESS_TYPES.map((b) => <option key={b} value={b} />)}</datalist>
           </div>
           <div className="grid gap-1">
-            <Label htmlFor="t-limit">عدد الفروع المسموح</Label>
+            <FieldTitle htmlFor="t-limit">عدد الفروع المسموح</FieldTitle>
             <Input id="t-limit" type="number" min={Math.max(1, used)} dir="ltr" value={form.max_branches} onChange={(e) => setForm({ ...form, max_branches: e.target.value })} />
             <span className="text-xs text-muted-foreground">لديها {used} فروع الآن — لا يمكن أن يقل العدد عن ذلك.</span>
           </div>
@@ -278,7 +278,7 @@ export default function TenantDetail() {
             <DialogTitle>إيقاف فرع «{pauseTarget?.name}» مؤقتاً</DialogTitle>
             <DialogDescription>لن يستطيع موظفو هذا الفرع الدخول إليه، ولن يستطيع أحد تسجيل أي شيء فيه. وسيبقى صاحب الشركة يرى بياناته. والفروع الأخرى تعمل بشكل طبيعي.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-1"><Label htmlFor="p-reason">السبب (اختياري)</Label><Textarea id="p-reason" value={pauseReason} onChange={(e) => setPauseReason(e.target.value)} /></div>
+          <div className="grid gap-1"><FieldTitle htmlFor="p-reason">السبب (اختياري)</FieldTitle><Textarea id="p-reason" value={pauseReason} onChange={(e) => setPauseReason(e.target.value)} /></div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPauseTarget(null)}>إلغاء</Button>
             <Button className="bg-destructive text-destructive-foreground hover:bg-destructive/90" disabled={!!busy} onClick={() => pauseTarget && setPaused(pauseTarget, true, pauseReason)}>تأكيد الإيقاف</Button>
@@ -292,7 +292,7 @@ export default function TenantDetail() {
             <DialogTitle>إيقاف شركة «{t.name}»</DialogTitle>
             <DialogDescription>سيُسجَّل خروج جميع المستخدمين ولن يستطيعوا الدخول حتى تعيد تشغيلها. وتبقى البيانات محفوظة.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-1"><Label htmlFor="s-reason">السبب (اختياري)</Label><Textarea id="s-reason" value={suspendReason} onChange={(e) => setSuspendReason(e.target.value)} /></div>
+          <div className="grid gap-1"><FieldTitle htmlFor="s-reason">السبب (اختياري)</FieldTitle><Textarea id="s-reason" value={suspendReason} onChange={(e) => setSuspendReason(e.target.value)} /></div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setSuspendOpen(false)}>إلغاء</Button>
             <Button className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => toggleSuspend(true)}>تأكيد الإيقاف</Button>
@@ -307,7 +307,7 @@ export default function TenantDetail() {
             <DialogDescription>لا يمكن التراجع عن الحذف. وهو متاح فقط إذا كانت الشركة فارغة (ليس فيها فواتير ولا أموال ولا منتجات ولا موظفون). وإذا كان فيها نشاط فأوقفها بدلاً من حذفها.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1">
-            <Label htmlFor="c-name">اكتب اسم الشركة كما هو تماماً للتأكيد</Label>
+            <FieldTitle htmlFor="c-name">اكتب اسم الشركة كما هو تماماً للتأكيد</FieldTitle>
             <Input id="c-name" value={confirmName} onChange={(e) => setConfirmName(e.target.value)} placeholder={t.name} />
           </div>
           <DialogFooter>

@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { RecordMoment } from "@/components/RecordMoment";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { vesselAccountError } from "@/lib/vesselAccounts";
@@ -530,7 +531,7 @@ function AddInvoicePaymentDialog({
             <PaymentMethodPicker amount={Number(amount) || 0} value={method} onChange={setMethod} showReceivedBy />
           </div>
           <div>
-            <Label className="mb-1 block">المبلغ</Label>
+            <FieldTitle>المبلغ</FieldTitle>
             <Input
               type="number"
               inputMode="decimal"
@@ -542,7 +543,7 @@ function AddInvoicePaymentDialog({
           </div>
           <RecordMoment label="تاريخ ووقت الدفعة" />
           <div>
-            <Label className="mb-1 block">رقم مرجعي (اختياري)</Label>
+            <FieldTitle>رقم مرجعي (اختياري)</FieldTitle>
             <Input
               value={reference}
               onChange={(e) => setReference(e.target.value)}

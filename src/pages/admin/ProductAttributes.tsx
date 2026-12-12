@@ -1,10 +1,10 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { PageHeader } from "@/components/layout/AppShell";
 import { StatCard } from "@/components/StatCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -126,7 +126,7 @@ export default function ProductAttributes({ embedded = false }: { embedded?: boo
       <Card className="mb-4">
         <CardContent className="p-4 flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[220px] space-y-1">
-            <Label>بحث</Label>
+            <FieldTitle>بحث</FieldTitle>
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="اسم المنتج أو الكود..." />
           </div>
           <label className="flex items-center gap-2 text-sm h-10">
@@ -185,7 +185,7 @@ export default function ProductAttributes({ embedded = false }: { embedded?: boo
                       const current = p[f] ?? "";
                       return (
                         <div key={f} className="space-y-1">
-                          <Label>{VARIANT_LABELS[f]}</Label>
+                          <FieldTitle>{VARIANT_LABELS[f]}</FieldTitle>
                           <Input
                             className={`h-9 text-xs ${suggested ? "border-primary/60 bg-primary/5" : ""}`}
                             value={String(suggested ?? current ?? "")}

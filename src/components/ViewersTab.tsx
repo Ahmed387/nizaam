@@ -1,9 +1,9 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { PermTable } from "@/components/PermTable";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Loader2, UserPlus, Trash2, Eye, KeyRound } from "lucide-react";
@@ -115,15 +115,15 @@ export function ViewersTab() {
 
       <div className="grid md:grid-cols-3 gap-3 p-4 rounded-lg bg-surface-2">
         <div>
-          <Label>الاسم (اختياري)</Label>
+          <FieldTitle>الاسم (اختياري)</FieldTitle>
           <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" placeholder="مثال: المحاسب القانوني" />
         </div>
         <div>
-          <Label>البريد الإلكتروني *</Label>
+          <FieldTitle required>البريد الإلكتروني</FieldTitle>
           <Input dir="ltr" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1.5 text-right" placeholder="viewer@company.com" />
         </div>
         <div>
-          <Label>كلمة المرور *</Label>
+          <FieldTitle required>كلمة المرور</FieldTitle>
           <Input type="text" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1.5" placeholder="8 أحرف على الأقل + حرف ورقم" />
         </div>
         <div className="md:col-span-3">

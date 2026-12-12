@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { getCairoDayBounds, cairoTodayDay } from "@/lib/cairoDate";
 import { PermTable } from "@/components/PermTable";
 import { VariantLine } from "@/components/VariantChips";
@@ -7,7 +8,6 @@ import { fin } from "@/lib/financeTerms";
 import { PageHeader } from "@/components/layout/AppShell";
 import { DataTable } from "@/components/DataTable";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRows } from "@/lib/fetchAll";
@@ -320,25 +320,25 @@ export default function ProfitabilityReport({ embedded }: { embedded?: boolean }
 
       <PermCard label="فلاتر تقرير الربحية">
       <div className="card-elevated p-4 mb-4 grid md:grid-cols-6 gap-3">
-        <div><Label>من تاريخ</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-        <div><Label>إلى تاريخ</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+        <div><FieldTitle>من تاريخ</FieldTitle><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+        <div><FieldTitle>إلى تاريخ</FieldTitle><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         <div>
-          <Label>الفرع</Label>
-          <select className="w-full h-9 rounded-md border border-input bg-background px-2 text-sm" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+          <FieldTitle>الفرع</FieldTitle>
+          <select className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
             <option value="">كل الفروع</option>
             {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </div>
         <div>
-          <Label>الكاشير / البائع</Label>
-          <select className="w-full h-9 rounded-md border border-input bg-background px-2 text-sm" value={cashierId} onChange={(e) => setCashierId(e.target.value)}>
+          <FieldTitle>الكاشير / البائع</FieldTitle>
+          <select className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm" value={cashierId} onChange={(e) => setCashierId(e.target.value)}>
             <option value="">الكل</option>
             {cashiers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
         <div>
-          <Label>فئة المنتج</Label>
-          <select className="w-full h-9 rounded-md border border-input bg-background px-2 text-sm" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+          <FieldTitle>فئة المنتج</FieldTitle>
+          <select className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
             <option value="">الكل</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>

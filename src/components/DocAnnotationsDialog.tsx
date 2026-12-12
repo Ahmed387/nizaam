@@ -1,9 +1,9 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { StickyNote } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AnnotationKind, saveDocAnnotations } from "@/lib/docAnnotations";
@@ -46,12 +46,12 @@ export function DocAnnotationsButton({ kind, id, recipient, notes, onSaved }: Pr
           <DialogHeader><DialogTitle>المستلم والملاحظات</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label>المستلم</Label>
+              <FieldTitle>المستلم</FieldTitle>
               <Input value={r} readOnly disabled className="bg-muted cursor-not-allowed select-none" />
               <p className="text-[11px] text-muted-foreground">🔒 المستلم الأصلي لا يمكن تعديله بعد إصدار المستند</p>
             </div>
             <div className="space-y-1.5">
-              <Label>الملاحظات</Label>
+              <FieldTitle>الملاحظات</FieldTitle>
               <Textarea rows={3} value={n} onChange={(e) => setN(e.target.value)} maxLength={1000} />
             </div>
             <p className="text-xs text-muted-foreground">هذا التعديل يغيّر المستلم والملاحظات فقط — المبالغ والتواريخ والقيود لا تتأثر.</p>

@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { FeeField } from "@/components/payments/FeeField";
 import { feeOf, type FeeMode } from "@/lib/paymentFee";
 import { useEffect, useMemo, useState } from "react";
@@ -174,7 +175,7 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
         <>
           {value.mode === "partial" && (
             <div>
-              <Label>المبلغ المدفوع الآن</Label>
+              <FieldTitle>المبلغ المدفوع الآن</FieldTitle>
               <Input
                 type="number" min={0} max={total} step="0.01"
                 value={value.paidNow}
@@ -212,7 +213,7 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
                     </div>
                     <div className="grid sm:grid-cols-2 gap-2">
                       <div>
-                        <Label>المبلغ</Label>
+                        <FieldTitle>المبلغ</FieldTitle>
                         <Input
                           type="number" min={0} step="0.01" value={sp.amount}
                           onChange={(e) => updateSplit(sp.id, { amount: Number(e.target.value) })}
@@ -220,9 +221,9 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
                         />
                       </div>
                       <div>
-                        <Label>الطريقة</Label>
+                        <FieldTitle>الطريقة</FieldTitle>
                         <Select value={sp.method} onValueChange={(v) => updateSplit(sp.id, { method: v as PaymentMethod, ...(v !== sp.method ? { fee_mode: undefined, fee_value: "" } : {}) })}>
-                          <SelectTrigger className="mt-1 h-9"><SelectValue /></SelectTrigger>
+                          <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             {enabledOpts.map((o) => (
                               <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
@@ -235,7 +236,7 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
                     {requiresRef && (
                       <div className="space-y-2">
                         <div>
-                          <Label>رقم العملية (اختياري)</Label>
+                          <FieldTitle>رقم العملية (اختياري)</FieldTitle>
                           <Input
                             value={sp.reference_number ?? ""}
                             onChange={(e) => updateSplit(sp.id, { reference_number: e.target.value })}
@@ -244,15 +245,15 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
                         </div>
                         <div className="grid sm:grid-cols-2 gap-2">
                           <div>
-                            <Label>حسابنا الذي تم تحويله منه *</Label>
-                            <VesselAccountSelect sending method={sp.method} className="mt-1 h-9" value={sp.transfer_from_account}
+                            <FieldTitle required>حسابنا الذي تم تحويله منه</FieldTitle>
+                            <VesselAccountSelect sending method={sp.method} className="h-9" value={sp.transfer_from_account}
                                                  onChange={(v) => updateSplit(sp.id, { transfer_from_account: v })}
                                                  placeholder="حسابنا الذي تم تحويله منه" />
                           </div>
                           <div>
-                            <Label>{methodReceiverLabel(sp.method)}</Label>
+                            <FieldTitle>{methodReceiverLabel(sp.method)}</FieldTitle>
                             <Input
-                              dir="ltr" className="text-right mt-1 h-9"
+                              dir="ltr" className="text-right h-10"
                               value={sp.transfer_to_account ?? ""}
                               onChange={(e) => updateSplit(sp.id, { transfer_to_account: e.target.value })}
                             />

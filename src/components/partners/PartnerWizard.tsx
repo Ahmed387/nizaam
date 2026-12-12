@@ -1,10 +1,10 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -28,18 +28,18 @@ export function AccountFields({ value, onChange }: { value: AccountInput; onChan
     <div className="grid gap-3 rounded-lg border p-3">
       <div className="text-sm font-semibold">حساب الدخول</div>
       <div>
-        <Label>البريد الإلكتروني (إجباري)</Label>
+        <FieldTitle>البريد الإلكتروني (إجباري)</FieldTitle>
         <Input dir="ltr" className="text-right" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })}
           placeholder="name@gmail.com" aria-label="البريد الإلكتروني" />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <Label>كلمة السر</Label>
+          <FieldTitle>كلمة السر</FieldTitle>
           <Input type="password" value={value.password} onChange={(e) => onChange({ ...value, password: e.target.value })}
             placeholder="8 حروف فيها حرف ورقم" aria-label="كلمة السر" />
         </div>
         <div>
-          <Label>رقم الدخول (اختياري)</Label>
+          <FieldTitle>رقم الدخول (اختياري)</FieldTitle>
           <Input dir="ltr" inputMode="tel" className="text-right" value={value.phone} onChange={(e) => onChange({ ...value, phone: e.target.value })}
             placeholder="01012345678" aria-label="رقم الدخول" />
         </div>
@@ -189,7 +189,7 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
 
           {kind === "existing_employee" && (
             <div>
-              <Label>الموظف</Label>
+              <FieldTitle>الموظف</FieldTitle>
               <Select value={employeeId ?? ""} onValueChange={pickEmployee}>
                 <SelectTrigger aria-label="الموظف"><SelectValue placeholder={employees.length ? "اختر" : "لا يوجد موظفين غير شركاء"} /></SelectTrigger>
                 <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}</SelectContent>
@@ -202,22 +202,22 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
           {kind && (
             <>
               <div>
-                <Label>الاسم الذي يظهر به في شاشة الشريك</Label>
+                <FieldTitle>الاسم الذي يظهر به في شاشة الشريك</FieldTitle>
                 <Input value={name} onChange={(e) => setName(e.target.value)} aria-label="الاسم في شاشة الشريك" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>بداية الشراكة</Label>
+                  <FieldTitle>بداية الشراكة</FieldTitle>
                   <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} aria-label="بداية الشراكة" />
                 </div>
                 <div>
-                  <Label>يُحاسَب من متى</Label>
+                  <FieldTitle>يُحاسَب من متى</FieldTitle>
                   <Input type="date" value={accountingFrom} min={startDate || undefined} onChange={(e) => setAccountingFrom(e.target.value)} aria-label="يُحاسَب من متى" />
                   <p className="text-[11px] text-muted-foreground mt-1">أول يوم نصيبه من الربح يُحتسب منه — فارغ = من بداية الشراكة</p>
                 </div>
               </div>
               <div>
-                <Label>ملاحظات</Label>
+                <FieldTitle>ملاحظات</FieldTitle>
                 <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} aria-label="ملاحظات" />
               </div>
             </>

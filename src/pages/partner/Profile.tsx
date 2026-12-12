@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { edgeErrorMessage } from "@/lib/edgeError";
 import { PermTable } from "@/components/PermTable";
 import { useEffect, useState } from "react";
@@ -6,7 +7,6 @@ import { PageHeader } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { withPartnerBalance } from "@/lib/partnerBalances";
@@ -123,11 +123,11 @@ export default function PartnerProfile() {
         <DialogContent dir="rtl">
           <DialogHeader><DialogTitle>تغيير كلمة المرور</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div><Label>كلمة المرور الحالية</Label><Input type="password" value={cur} onChange={e => setCur(e.target.value)} /></div>
-            <div><Label>كلمة المرور الجديدة</Label><Input type="password" value={np} onChange={e => setNp(e.target.value)} />
+            <div><FieldTitle>كلمة المرور الحالية</FieldTitle><Input type="password" value={cur} onChange={e => setCur(e.target.value)} /></div>
+            <div><FieldTitle>كلمة المرور الجديدة</FieldTitle><Input type="password" value={np} onChange={e => setNp(e.target.value)} />
               {np && <p className={`text-xs mt-1 font-semibold ${strength.color}`}>القوة: {strength.label}</p>}
             </div>
-            <div><Label>تأكيد كلمة المرور</Label><Input type="password" value={conf} onChange={e => setConf(e.target.value)} /></div>
+            <div><FieldTitle>تأكيد كلمة المرور</FieldTitle><Input type="password" value={conf} onChange={e => setConf(e.target.value)} /></div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>

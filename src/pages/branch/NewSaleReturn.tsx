@@ -23,7 +23,6 @@ import { DraftRestoreBar } from "@/components/DraftRestoreBar";
 import { Button } from "@/components/ui/button";
 import { fetchSideBalance } from "@/lib/ledger";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ReturnDocPicker } from "@/components/ReturnDocPicker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -41,7 +40,7 @@ import { AddAnotherBar } from "@/components/AddAnotherBar";
 import { CollapsibleSection } from "@/components/CollapsibleSection";
 import { loadAllPaymentMethods, choosable, PaymentMethodOption, methodRequiresReference, methodAccountLabel } from "@/lib/paymentMethods";
 import { InvoiceDateInput } from "@/components/InvoiceDateInput";
-import { FieldHint, ReadOnlyBox } from "@/components/forms/Field";
+import { FieldHint, ReadOnlyBox, FieldTitle } from "@/components/forms/Field";
 import { DocHeader, DocTypeTabs, FieldLabel, InvoiceLayout, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand } from "@/components/invoice/InvoiceScreen";
 import { refundFor, refundRows } from "@/lib/invoiceScreen";
 import { ShortcutsGuide } from "@/components/ShortcutsGuide";
@@ -884,7 +883,7 @@ export default function NewSaleReturn() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-2">
-            <Label>سبب التجاوز (مطلوب)</Label>
+            <FieldTitle>سبب التجاوز (مطلوب)</FieldTitle>
             <Textarea rows={3} value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} placeholder="اكتب سبب واضح للسماح بالمرتجع بعد انتهاء الفترة" />
           </div>
           <DialogFooter className="gap-2 flex-row">

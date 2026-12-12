@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { ActionsMenu } from "@/components/table/ActionsMenu";
 import { AmountField, EffectBox, EffectLine, FormShell, ShellField } from "@/components/forms/FormShell";
 import { momentText } from "@/lib/review";
@@ -690,22 +691,16 @@ export default function EmployeeProfile() {
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <Label className="flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-muted-foreground" /> الاسم *
-                  </Label>
+                  <FieldTitle required>الاسم</FieldTitle>
                   <Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="mt-2" />
                 </div>
                 <div>
-                  <Label className="flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-muted-foreground" /> التليفون
-                  </Label>
-                  <Input dir="ltr" className="text-right mt-2" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
+                  <FieldTitle>التليفون</FieldTitle>
+                  <Input dir="ltr" className="text-right" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
                 </div>
                 <div>
-                  <Label className="flex items-center gap-1.5">
-                    <IdCard className="w-3.5 h-3.5 text-muted-foreground" /> الرقم القومي
-                  </Label>
-                  <Input dir="ltr" className="text-right mt-2" maxLength={14} value={editForm.national_id} onChange={(e) => setEditForm({ ...editForm, national_id: e.target.value.replace(/\D/g, "") })} placeholder="14 رقم" />
+                  <FieldTitle>الرقم القومي</FieldTitle>
+                  <Input dir="ltr" className="text-right" maxLength={14} value={editForm.national_id} onChange={(e) => setEditForm({ ...editForm, national_id: e.target.value.replace(/\D/g, "") })} placeholder="14 رقم" />
                 </div>
               </div>
             </div>
@@ -718,10 +713,8 @@ export default function EmployeeProfile() {
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <Label className="flex items-center gap-1.5">
-                      <Mail className="w-3.5 h-3.5 text-muted-foreground" /> البريد الإلكتروني
-                    </Label>
-                    <Input type="email" dir="ltr" className="text-right mt-2" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} placeholder="employee@company.com" />
+                    <FieldTitle>البريد الإلكتروني</FieldTitle>
+                    <Input type="email" dir="ltr" className="text-right" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} placeholder="employee@company.com" />
                   </div>
                   <div>
                     <Label className="flex items-center gap-1.5">
@@ -746,18 +739,14 @@ export default function EmployeeProfile() {
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label className="flex items-center gap-1.5">
-                    <Banknote className="w-3.5 h-3.5 text-muted-foreground" /> الراتب الأساسي
-                  </Label>
+                  <FieldTitle>الراتب الأساسي</FieldTitle>
                   <Input type="number" value={editForm.base_salary} onChange={(e) => setEditForm({ ...editForm, base_salary: e.target.value })} className="mt-2" />
                 </div>
                 <div className="sm:col-span-2">
                   <PayTypeFields payType={payEdit.payType} dailyWage={payEdit.dailyWage} onChange={setPayEdit} />
                 </div>
                 <div>
-                  <Label className="flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-muted-foreground" /> تاريخ التعيين
-                  </Label>
+                  <FieldTitle>تاريخ التعيين</FieldTitle>
                   <Input type="date" value={editForm.hire_date} onChange={(e) => setEditForm({ ...editForm, hire_date: e.target.value })} className="mt-2" />
                 </div>
               </div>
@@ -871,12 +860,12 @@ export default function EmployeeProfile() {
             <div className="text-xs text-muted-foreground bg-primary/10 border border-primary/30 rounded p-2">
               سيتم إنشاء حساب باسم <b>{emp.name}</b> وربطه بهذا الموظف.
             </div>
-            <div><Label>البريد الإلكتروني *</Label><Input type="email" dir="ltr" className="text-right mt-1.5" value={acctForm.email} onChange={(e) => setAcctForm({ ...acctForm, email: e.target.value })} /></div>
-            <div><Label>كلمة المرور * (8 أحرف على الأقل)</Label><Input type="password" minLength={8} value={acctForm.password} onChange={(e) => setAcctForm({ ...acctForm, password: e.target.value })} className="mt-1.5" /></div>
+            <div><FieldTitle required>البريد الإلكتروني</FieldTitle><Input type="email" dir="ltr" className="text-right" value={acctForm.email} onChange={(e) => setAcctForm({ ...acctForm, email: e.target.value })} /></div>
+            <div><FieldTitle>كلمة المرور * (8 أحرف على الأقل)</FieldTitle><Input type="password" minLength={8} value={acctForm.password} onChange={(e) => setAcctForm({ ...acctForm, password: e.target.value })} className="mt-1.5" /></div>
             <div>
-              <Label>الدور</Label>
+              <FieldTitle>الدور</FieldTitle>
               <Select value={acctForm.role} onValueChange={(v) => setAcctForm({ ...acctForm, role: v as AppRole })}>
-                <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {(Object.keys(ROLE_LABELS) as AppRole[])
                     .filter((r) => r !== "super_admin" && (r === acctForm.role || !roleSettings.some((x) => x.role === r && x.hidden)))

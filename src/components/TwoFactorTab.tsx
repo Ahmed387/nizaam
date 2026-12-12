@@ -1,7 +1,7 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import QRCode from "qrcode";
@@ -117,11 +117,11 @@ export function TwoFactorTab() {
             </details>
           </div>
           <div>
-            <Label>٢) اكتب الكود الذي ظاهر في التطبيق</Label>
+            <FieldTitle>٢) اكتب الكود الذي ظاهر في التطبيق</FieldTitle>
             <Input
               dir="ltr"
               maxLength={6}
-              className="text-center text-2xl tracking-widest mt-1.5"
+              className="text-center text-2xl tracking-widest"
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               placeholder="000000"

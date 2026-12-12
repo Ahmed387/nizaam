@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -5,7 +6,6 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatEGP } from "@/lib/format";
@@ -93,7 +93,7 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
               <Link to="/admin/accounting/fixed-assets" className="text-primary underline">الأصول الثابتة</Link> واختار «كان لدينا قبل النظام» — الفرق هنا سيقل تلقائياً.
             </div>
             <div className="rounded-lg border p-3 grid gap-2 max-w-md">
-              <Label htmlFor="gap-loss"><b>2) خسارة قبل النظام</b></Label>
+              <FieldTitle htmlFor="gap-loss"><b>2) خسارة قبل النظام</b></FieldTitle>
               <Input id="gap-loss" type="number" min={0} value={form.loss} onChange={(e) => setForm({ ...form, loss: e.target.value })} placeholder="0" />
               <p className="text-xs text-muted-foreground">يتم تسجيل «خسائر قبل النظام» تحت الأرباح المحتجزة — ربح 2026 لا يتأثر.</p>
             </div>
@@ -107,14 +107,14 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
               {form.drawings.map((d, i) => (
                 <div key={i} className="grid gap-2 md:grid-cols-[1fr_10rem_auto_auto] items-end rounded-md bg-muted/30 p-2">
                   <div>
-                    <Label htmlFor={`gap-dp-${i}`}>الشريك</Label>
+                    <FieldTitle htmlFor={`gap-dp-${i}`}>الشريك</FieldTitle>
                     <select id={`gap-dp-${i}`} className="h-10 w-full rounded-md border bg-background px-2 text-sm" value={d.partner_id} onChange={(e) => setDrawing(i, { partner_id: e.target.value })}>
                       <option value="">اختر…</option>
                       {info.partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                     </select>
                   </div>
                   <div>
-                    <Label htmlFor={`gap-da-${i}`}>المبلغ</Label>
+                    <FieldTitle htmlFor={`gap-da-${i}`}>المبلغ</FieldTitle>
                     <Input id={`gap-da-${i}`} type="number" min={0} value={d.amount} onChange={(e) => setDrawing(i, { amount: e.target.value })} />
                   </div>
                   <div role="radiogroup" aria-label={`نسبة ${nameOf(d.partner_id) || "الشريك"}`} className="flex gap-1">

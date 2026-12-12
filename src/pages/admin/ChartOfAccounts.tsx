@@ -1,10 +1,10 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { AdminLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -86,11 +86,11 @@ export default function ChartOfAccounts() {
                 <DialogContent dir="rtl" className="text-right">
                   <DialogHeader><DialogTitle>إضافة حساب</DialogTitle></DialogHeader>
                   <div className="space-y-3">
-                    <div><Label>الكود</Label><Input value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} /></div>
-                    <div><Label>الاسم بالإنجليزية</Label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
-                    <div><Label>الاسم بالعربية</Label><Input value={form.name_ar} onChange={e => setForm({ ...form, name_ar: e.target.value })} /></div>
+                    <div><FieldTitle>الكود</FieldTitle><Input value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} /></div>
+                    <div><FieldTitle>الاسم بالإنجليزية</FieldTitle><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
+                    <div><FieldTitle>الاسم بالعربية</FieldTitle><Input value={form.name_ar} onChange={e => setForm({ ...form, name_ar: e.target.value })} /></div>
                     <div>
-                      <Label>النوع</Label>
+                      <FieldTitle>النوع</FieldTitle>
                       <Select value={form.account_type} onValueChange={v => setForm({ ...form, account_type: v, normal_balance: (v === "asset" || v === "expense") ? "debit" : "credit" })}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>
@@ -103,7 +103,7 @@ export default function ChartOfAccounts() {
                       </Select>
                     </div>
                     <div>
-                      <Label>الرصيد الطبيعي</Label>
+                      <FieldTitle>الرصيد الطبيعي</FieldTitle>
                       <Select value={form.normal_balance} onValueChange={v => setForm({ ...form, normal_balance: v })}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>

@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,7 +7,6 @@ import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, Plus, Trash2, Clock } from "lucide-react";
 import { ShiftSchedule } from "@/lib/shifts";
@@ -96,9 +96,9 @@ export function ShiftSchedulesTab() {
         <div className="font-bold text-sm flex items-center gap-2"><Clock className="w-4 h-4 text-primary" />إضافة وردية للفرع</div>
         <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
           <div>
-            <Label>الفرع</Label>
+            <FieldTitle>الفرع</FieldTitle>
             <select
-              className="mt-1.5 w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+              className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
               value={draft.branch_id}
               onChange={(e) => setDraft({ ...draft, branch_id: e.target.value })}
             >
@@ -106,16 +106,16 @@ export function ShiftSchedulesTab() {
             </select>
           </div>
           <div>
-            <Label>اسم الوردية</Label>
-            <Input className="mt-1.5" placeholder="صباحية" value={draft.shift_name} onChange={(e) => setDraft({ ...draft, shift_name: e.target.value })} />
+            <FieldTitle>اسم الوردية</FieldTitle>
+            <Input placeholder="صباحية" value={draft.shift_name} onChange={(e) => setDraft({ ...draft, shift_name: e.target.value })} />
           </div>
           <div>
-            <Label>من</Label>
-            <Input type="time" dir="ltr" className="mt-1.5" value={draft.start_time} onChange={(e) => setDraft({ ...draft, start_time: e.target.value })} />
+            <FieldTitle>من</FieldTitle>
+            <Input type="time" dir="ltr" value={draft.start_time} onChange={(e) => setDraft({ ...draft, start_time: e.target.value })} />
           </div>
           <div>
-            <Label>إلى</Label>
-            <Input type="time" dir="ltr" className="mt-1.5" value={draft.end_time} onChange={(e) => setDraft({ ...draft, end_time: e.target.value })} />
+            <FieldTitle>إلى</FieldTitle>
+            <Input type="time" dir="ltr" value={draft.end_time} onChange={(e) => setDraft({ ...draft, end_time: e.target.value })} />
           </div>
           <div className="flex flex-col justify-end gap-2">
             <label className="flex items-center gap-2 text-xs cursor-pointer">

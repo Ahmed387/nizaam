@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -158,8 +159,8 @@ export default function NewSession() {
             )}
             {mode === "moved" && (
               <div className="grid grid-cols-2 gap-2">
-                <div><Label>من</Label><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="mt-1" /></div>
-                <div><Label>إلى</Label><Input type="date" value={to} max={cairoTodayDay()} onChange={(e) => setTo(e.target.value)} className="mt-1" /></div>
+                <div><FieldTitle>من</FieldTitle><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="mt-1" /></div>
+                <div><FieldTitle>إلى</FieldTitle><Input type="date" value={to} max={cairoTodayDay()} onChange={(e) => setTo(e.target.value)} className="mt-1" /></div>
                 <div className="col-span-2 text-xs text-muted-foreground">كل صنف تم بيعه أو اشتُري أو عاد أو تم تحويله في هذه الفترة سيدخل الجرد.</div>
               </div>
             )}
@@ -169,7 +170,7 @@ export default function NewSession() {
           </div>
         )}
         <div>
-          <Label>ملاحظات (اختياري)</Label>
+          <FieldTitle>ملاحظات (اختياري)</FieldTitle>
           <Textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}

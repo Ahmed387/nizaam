@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -225,11 +226,11 @@ export function PaymentFeesTab() {
           <DialogHeader><DialogTitle>إضافة طريقة دفع جديدة</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>اسم الطريقة (يظهر للمستخدم)</Label>
+              <FieldTitle>اسم الطريقة (يظهر للمستخدم)</FieldTitle>
               <Input value={newM.label} onChange={(e) => setNewM({ ...newM, label: e.target.value })} placeholder="مثلاً: فيزا، شيك، تيلدا..." />
             </div>
             <div>
-              <Label>المفتاح (اختياري — حروف إنجليزية)</Label>
+              <FieldTitle>المفتاح (اختياري — حروف إنجليزية)</FieldTitle>
               <Input dir="ltr" className="text-right" value={newM.key} onChange={(e) => setNewM({ ...newM, key: e.target.value })} placeholder="visa" />
             </div>
             <div className="flex items-center justify-between gap-3 rounded-md border border-border/60 p-2.5">

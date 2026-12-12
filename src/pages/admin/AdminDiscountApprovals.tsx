@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { AdminLayout } from "@/components/layout/Layouts";
@@ -5,7 +6,6 @@ import { PageHeader } from "@/components/layout/AppShell";
 import { DataTable } from "@/components/DataTable";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -211,15 +211,15 @@ export default function AdminDiscountApprovals({ embedded }: { embedded?: boolea
 
       <div className="card-elevated p-4 mb-4 grid md:grid-cols-3 gap-3">
         <div>
-          <Label>الفرع</Label>
-          <select className="w-full h-9 rounded-md border border-input bg-background px-2 text-sm" value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)}>
+          <FieldTitle>الفرع</FieldTitle>
+          <select className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm" value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)}>
             <option value="">كل الفروع</option>
             {branches.map((b: any) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </div>
         <div>
-          <Label>الحالة</Label>
-          <select className="w-full h-9 rounded-md border border-input bg-background px-2 text-sm" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)}>
+          <FieldTitle>الحالة</FieldTitle>
+          <select className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)}>
             <option value="pending">معلق</option>
             <option value="approved">موافق عليه</option>
             <option value="rejected">مرفوض</option>
@@ -291,7 +291,7 @@ export default function AdminDiscountApprovals({ embedded }: { embedded?: boolea
                   );
                 })}
               </div>
-              <Label className="mt-3 block">{decision.type === "reject" ? "سبب الرفض (مطلوب)" : "ملاحظة (اختياري)"}</Label>
+              <FieldTitle>{decision.type === "reject" ? "سبب الرفض (مطلوب)" : "ملاحظة (اختياري)"}</FieldTitle>
               <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={decision.type === "reject" ? "اكتب السبب الذي سيظهر للكاشير" : "ملاحظة"} />
               <CancelReasonChips value={note} onChange={setNote} kind="reject" />
             </div>

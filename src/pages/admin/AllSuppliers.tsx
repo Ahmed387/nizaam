@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { OwnerAccountActions } from "@/components/contact/OwnerAccountActions";
 import { PermGate } from "@/components/ProtectedRoute";
 import { useHiddenContactIds } from "@/components/contact/HideContactButton";
@@ -15,7 +16,6 @@ import { PageHeader } from "@/components/layout/AppShell";
 import { DataTable } from "@/components/DataTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
@@ -571,11 +571,11 @@ export default function AllSuppliers() {
         <DialogContent>
           <DialogHeader><DialogTitle>{editing ? "تعديل مورد" : "مورد جديد"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div><Label>اسم الشركة *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" /></div>
-            <div><Label>المسؤول</Label><Input value={form.contact_person} onChange={(e) => setForm({ ...form, contact_person: e.target.value })} className="mt-1.5" /></div>
-            <div><Label>التليفون</Label><Input dir="ltr" className="text-right mt-1.5" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
-            <div><Label>العنوان</Label><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1.5" /></div>
-            <div><Label>ملاحظات</Label><Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="mt-1.5" /></div>
+            <div><FieldTitle required>اسم الشركة</FieldTitle><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" /></div>
+            <div><FieldTitle>المسؤول</FieldTitle><Input value={form.contact_person} onChange={(e) => setForm({ ...form, contact_person: e.target.value })} className="mt-1.5" /></div>
+            <div><FieldTitle>التليفون</FieldTitle><Input dir="ltr" className="text-right" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
+            <div><FieldTitle>العنوان</FieldTitle><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1.5" /></div>
+            <div><FieldTitle>ملاحظات</FieldTitle><Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="mt-1.5" /></div>
             {canOpening && openingNow !== null && <OpeningBalanceFields value={opening} onChange={setOpening} current={openingNow} />}
           </div>
           <DialogFooter>
@@ -680,42 +680,42 @@ export default function AllSuppliers() {
 
           <div className="grid md:grid-cols-3 gap-3">
             <div>
-              <Label>المورد *</Label>
+              <FieldTitle required>المورد</FieldTitle>
               <Select value={shipForm.contact_id} onValueChange={(v) => setShipForm({ ...shipForm, contact_id: v })}>
-                <SelectTrigger className="mt-1.5"><SelectValue placeholder="— اختر —" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="— اختر —" /></SelectTrigger>
                 <SelectContent>
                   {suppliers.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>الفرع المستلم *</Label>
+              <FieldTitle required>الفرع المستلم</FieldTitle>
               <Select value={shipForm.branch_id} onValueChange={(v) => setShipForm({ ...shipForm, branch_id: v })}>
-                <SelectTrigger className="mt-1.5"><SelectValue placeholder="— اختر —" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="— اختر —" /></SelectTrigger>
                 <SelectContent>
                   {branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>تاريخ الوصول</Label>
-              <Input type="date" className="mt-1.5" value={shipForm.arrival_date} onChange={(e) => setShipForm({ ...shipForm, arrival_date: e.target.value })} />
+              <FieldTitle>تاريخ الوصول</FieldTitle>
+              <Input type="date" value={shipForm.arrival_date} onChange={(e) => setShipForm({ ...shipForm, arrival_date: e.target.value })} />
             </div>
             <div>
-              <Label>اسم المستلم *</Label>
-              <Input className="mt-1.5" value={shipForm.received_by} onChange={(e) => setShipForm({ ...shipForm, received_by: e.target.value })} />
+              <FieldTitle required>اسم المستلم</FieldTitle>
+              <Input value={shipForm.received_by} onChange={(e) => setShipForm({ ...shipForm, received_by: e.target.value })} />
             </div>
             <div>
-              <Label>تكلفة الشحن</Label>
-              <Input type="number" min={0} className="mt-1.5" value={shipForm.shipping_cost} onChange={(e) => setShipForm({ ...shipForm, shipping_cost: Number(e.target.value) })} />
+              <FieldTitle>تكلفة الشحن</FieldTitle>
+              <Input type="number" min={0} value={shipForm.shipping_cost} onChange={(e) => setShipForm({ ...shipForm, shipping_cost: Number(e.target.value) })} />
             </div>
             <div>
-              <Label>مصاريف إدارية</Label>
-              <Input type="number" min={0} className="mt-1.5" value={shipForm.admin_cost} onChange={(e) => setShipForm({ ...shipForm, admin_cost: Number(e.target.value) })} />
+              <FieldTitle>مصاريف إدارية</FieldTitle>
+              <Input type="number" min={0} value={shipForm.admin_cost} onChange={(e) => setShipForm({ ...shipForm, admin_cost: Number(e.target.value) })} />
             </div>
             <div className="md:col-span-3">
-              <Label>ملاحظات</Label>
-              <Textarea className="mt-1.5" rows={2} value={shipForm.notes} onChange={(e) => setShipForm({ ...shipForm, notes: e.target.value })} />
+              <FieldTitle>ملاحظات</FieldTitle>
+              <Textarea rows={2} value={shipForm.notes} onChange={(e) => setShipForm({ ...shipForm, notes: e.target.value })} />
             </div>
           </div>
 

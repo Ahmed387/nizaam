@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { Fragment, useEffect, useState } from "react";
 import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { AdminLayout } from "@/components/layout/Layouts";
@@ -5,7 +6,6 @@ import { PageHeader } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -208,15 +208,15 @@ export default function FlexibleDistribution({ embedded, onDone }: { embedded?: 
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
               <div>
-                <Label>من تاريخ</Label>
+                <FieldTitle>من تاريخ</FieldTitle>
                 <Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
               </div>
               <div>
-                <Label>إلى تاريخ</Label>
+                <FieldTitle>إلى تاريخ</FieldTitle>
                 <Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
               </div>
               <div>
-                <Label>مبلغ مخصص (اختياري)</Label>
+                <FieldTitle>مبلغ مخصص (اختياري)</FieldTitle>
                 <Input
                   type="number"
                   placeholder="اتركه فارغاً = صافي الربح كاملاً"
@@ -322,7 +322,7 @@ export default function FlexibleDistribution({ embedded, onDone }: { embedded?: 
               </div>
 
               <div>
-                <Label>ملاحظات على التوزيع</Label>
+                <FieldTitle>ملاحظات على التوزيع</FieldTitle>
                 <Textarea
                   rows={2}
                   value={notes}

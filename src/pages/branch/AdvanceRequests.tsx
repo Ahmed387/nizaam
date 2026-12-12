@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { RecordMoment } from "@/components/RecordMoment";
 import { reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
@@ -9,7 +10,6 @@ import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { DataTable } from "@/components/DataTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -360,16 +360,16 @@ export default function AdvanceRequests({ embedded = false }: { embedded?: boole
           <DialogHeader><DialogTitle>طلب سلفة جديد</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>الموظف *</Label>
-              <select className="w-full bg-input border border-border rounded-lg p-2 mt-1.5"
+              <FieldTitle required>الموظف</FieldTitle>
+              <select className="w-full bg-input border border-border rounded-lg p-2"
                 value={form.employee_id} onChange={(e) => setForm({ ...form, employee_id: e.target.value })}>
                 <option value="">— اختر —</option>
                 {employees.map((e) => <option key={e.id} value={e.id}>{e.name} ({e.job_title})</option>)}
               </select>
             </div>
-            <div><Label>المبلغ *</Label><Input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="mt-1.5" /></div>
-            <div><Label>الخصم الشهري *</Label><Input type="number" value={form.monthly_deduct} onChange={(e) => setForm({ ...form, monthly_deduct: e.target.value })} className="mt-1.5" /></div>
-            <div><Label>السبب</Label><Textarea rows={2} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className="mt-1.5" /></div>
+            <div><FieldTitle required>المبلغ</FieldTitle><Input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="mt-1.5" /></div>
+            <div><FieldTitle required>الخصم الشهري</FieldTitle><Input type="number" value={form.monthly_deduct} onChange={(e) => setForm({ ...form, monthly_deduct: e.target.value })} className="mt-1.5" /></div>
+            <div><FieldTitle>السبب</FieldTitle><Textarea rows={2} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className="mt-1.5" /></div>
             <RecordMoment label="تاريخ ووقت الطلب" />
             <div className="text-xs text-muted-foreground bg-surface-2 rounded-lg p-3">
               💡 الطلب سيتم إرساله للمدير العام مباشرة للموافقة. عند الموافقة سيتم خصم المبلغ من الخزينة وتسجيل السلفة على الموظف تلقائياً.
@@ -424,7 +424,7 @@ export default function AdvanceRequests({ embedded = false }: { embedded?: boole
                 </div>
               )}
               <div>
-                <Label>{decision === "reject" ? "سبب الرفض *" : "ملاحظة (اختياري)"}</Label>
+                <FieldTitle>{decision === "reject" ? "سبب الرفض *" : "ملاحظة (اختياري)"}</FieldTitle>
                 <Textarea rows={3} value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} className="mt-1.5" />
                 <CancelReasonChips value={decisionNote} onChange={setDecisionNote} kind="reject" />
               </div>

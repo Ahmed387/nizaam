@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useState } from "react";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { toast } from "sonner";
@@ -148,8 +149,8 @@ export function OldMoneyDialog({ kind, cards, active, editing, onClose, onDone }
             touched={touched} onTouched={() => setTouched(true)} today={today} maxMonth={thisMonth} />
 
           <section>
-            <Label htmlFor="om-notes">ملاحظات</Label>
-            <Textarea id="om-notes" rows={2} className="mt-1.5" value={notes} onChange={(e) => setNotes(e.target.value)}
+            <FieldTitle htmlFor="om-notes">ملاحظات</FieldTitle>
+            <Textarea id="om-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)}
               placeholder={isIn ? "مثلاً: المساهمة الأولى في المعرض" : "مثلاً: سحبها لشراء عربية سنة 2025"} />
           </section>
 
@@ -157,8 +158,8 @@ export function OldMoneyDialog({ kind, cards, active, editing, onClose, onDone }
 
           {editing && (
             <section>
-              <Label htmlFor="om-reason">سبب التعديل <span className="text-destructive">*</span></Label>
-              <Input id="om-reason" className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: المبلغ تمت كتابته بشكل خاطئ" />
+              <FieldTitle htmlFor="om-reason">سبب التعديل <span className="text-destructive">*</span></FieldTitle>
+              <Input id="om-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: المبلغ تمت كتابته بشكل خاطئ" />
               <CancelReasonChips value={reason} onChange={setReason} kind="edit" />
             </section>
           )}

@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
 import { momentText as momentTextR } from "@/lib/review";
@@ -171,12 +172,12 @@ export function SettleToBalanceDialog({ contactId, contactName, side, sides, def
                 )}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label>التاريخ</Label>
-                    <DateTimeBoxes className="mt-1" date={date} onDate={setDate} min="2026-01-01" testId="settle-balance-moment" />
+                    <FieldTitle>التاريخ</FieldTitle>
+                    <DateTimeBoxes date={date} onDate={setDate} min="2026-01-01" testId="settle-balance-moment" />
                   </div>
                   <div>
-                    <Label>السبب</Label>
-                    <Input className="mt-1" data-testid="stb-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+                    <FieldTitle>السبب</FieldTitle>
+                    <Input data-testid="stb-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
                   </div>
                 </div>
                 {effect && (!flips || flip) && (

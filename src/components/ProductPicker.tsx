@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -267,7 +268,7 @@ function NewProductDialog({
         <DialogHeader><DialogTitle>إضافة صنف جديد للمخزن</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label>اسم الصنف *</Label>
+            <FieldTitle required>اسم الصنف</FieldTitle>
             <Input value={name} onChange={(e) => setName(e.target.value)} className="mt-1.5" autoFocus />
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -278,26 +279,26 @@ function NewProductDialog({
               </div>
             </div>
             <div>
-              <Label>الموديل</Label>
+              <FieldTitle>الموديل</FieldTitle>
               <Input value={model} onChange={(e) => setModel(e.target.value)} className="mt-1.5 font-mono text-xs" placeholder="مثال: GR-EF40P" />
             </div>
           </div>
           <div>
-            <Label>الكود (SKU)</Label>
+            <FieldTitle>الكود (SKU)</FieldTitle>
             <Input value={sku} onChange={(e) => setSku(e.target.value)} className="mt-1.5 font-mono text-xs" />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label>سعر التكلفة</Label>
+              <FieldTitle>سعر التكلفة</FieldTitle>
               <Input type="number" min={0} step="0.01" value={cost} onChange={(e) => setCost(Number(e.target.value))} className="mt-1.5" />
             </div>
             <div>
-              <Label>سعر البيع</Label>
+              <FieldTitle>سعر البيع</FieldTitle>
               <Input type="number" min={0} step="0.01" value={sell} onChange={(e) => setSell(Number(e.target.value))} className="mt-1.5" />
             </div>
           </div>
           <div>
-            <Label>تنبيه عند انخفاض المخزون</Label>
+            <FieldTitle>تنبيه عند انخفاض المخزون</FieldTitle>
             <Input type="number" min={0} value={low} onChange={(e) => setLow(Number(e.target.value))} className="mt-1.5" />
           </div>
           <div>

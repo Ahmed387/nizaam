@@ -1,13 +1,13 @@
 // «الفروع الداخلية» (migration 0341): the branch's account at every other branch — goods, money and hawalas between
 // branches only (no sale / purchase). + = the other branch owes us (we gave), − = we owe it (we took).
 // «دين يتسدد» shows مدين / دائن; «متابعة بس» shows only what went each way.
+import { FieldTitle } from "@/components/forms/Field";
 import { useAuth } from "@/contexts/AuthContext";
 import { featureInPlan } from "@/lib/planFeatures";
 import { useCallback, useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { PermTable } from "@/components/PermTable";
 import { formatEGP } from "@/lib/format";
 import { rpcErrorText } from "@/lib/rpcError";
@@ -97,8 +97,8 @@ function IbStatementDialog({ branchId, account, mode, onClose }: { branchId: str
       <DialogContent dir="rtl" className="max-w-3xl text-right">
         <DialogHeader><DialogTitle>كشف حساب «{account.name}»</DialogTitle></DialogHeader>
         <div className="flex flex-wrap gap-3">
-          <div><Label>من</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1" /></div>
-          <div><Label>إلى</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1" /></div>
+          <div><FieldTitle>من</FieldTitle><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1" /></div>
+          <div><FieldTitle>إلى</FieldTitle><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1" /></div>
         </div>
         <div className="max-h-[60vh] overflow-auto" data-testid="ib-statement">
           <PermTable className="w-full text-sm" permTable="ib_statement">

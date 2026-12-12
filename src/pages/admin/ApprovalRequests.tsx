@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { Fragment, useEffect, useState } from "react";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { feeAfterApproval } from "@/lib/feeQuestion";
@@ -5,7 +6,6 @@ import { AdminLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { DataTable } from "@/components/DataTable";
 import { supabase } from "@/integrations/supabase/client";
@@ -195,7 +195,7 @@ export default function ApprovalRequests({ embedded, branchId }: { embedded?: bo
             </div>
           )}
           <div>
-            <Label>ملاحظة (اختياري)</Label>
+            <FieldTitle>ملاحظة (اختياري)</FieldTitle>
             <Textarea value={note} onChange={(e) => setNote(e.target.value)} className="mt-1.5" placeholder="ملاحظتك تظهر لمدير الفرع في الإشعار" />
             {decision?.type === "reject" && <div className="mt-1.5"><CancelReasonChips value={note} onChange={setNote} kind="reject" /></div>}
           </div>

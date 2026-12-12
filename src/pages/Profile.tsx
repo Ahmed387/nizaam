@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { edgeErrorMessage } from "@/lib/edgeError";
 import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { useEffect, useState } from "react";
@@ -209,23 +210,23 @@ export default function Profile() {
           <div className="space-y-3">
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <Label>الاسم</Label>
-                <Input className="mt-1.5" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+                <FieldTitle>الاسم</FieldTitle>
+                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               </div>
               <div>
-                <Label>اسم المستخدم</Label>
-                <Input dir="ltr" className="mt-1.5 text-right" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
+                <FieldTitle>اسم المستخدم</FieldTitle>
+                <Input dir="ltr" className="text-right" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
               </div>
             </div>
             {emp && (
               <>
                 <div>
-                  <Label className="flex items-center gap-1"><Phone className="w-3.5 h-3.5" /> التليفون</Label>
-                  <Input dir="ltr" className="mt-1.5 text-right" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                  <FieldTitle>التليفون</FieldTitle>
+                  <Input dir="ltr" className="text-right" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
                 </div>
                 <div>
-                  <Label className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> العنوان</Label>
-                  <Input className="mt-1.5" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+                  <FieldTitle>العنوان</FieldTitle>
+                  <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
                 </div>
               </>
             )}
@@ -242,15 +243,15 @@ export default function Profile() {
           <h2 className="text-lg font-bold mb-4 flex items-center gap-2"><Mail className="w-5 h-5" /> تغيير البريد الإلكتروني</h2>
           <div className="space-y-3">
             <div>
-              <Label>البريد الحالي</Label>
-              <Input dir="ltr" className="mt-1.5 text-right bg-muted" value={user?.email ?? ""} disabled />
+              <FieldTitle>البريد الحالي</FieldTitle>
+              <Input dir="ltr" className="text-right bg-muted" value={user?.email ?? ""} disabled />
             </div>
             <div>
-              <Label>البريد الجديد</Label>
+              <FieldTitle>البريد الجديد</FieldTitle>
               <Input
                 type="email"
                 dir="ltr"
-                className="mt-1.5 text-right"
+                className="text-right"
                 placeholder="new@example.com"
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
@@ -297,10 +298,10 @@ export default function Profile() {
               </div>
             </div>
             <div>
-              <Label>تأكيد كلمة المرور</Label>
+              <FieldTitle>تأكيد كلمة المرور</FieldTitle>
               <Input
                 type={showPwd ? "text" : "password"}
-                className="mt-1.5"
+               
                 value={pwd.confirm}
                 onChange={(e) => setPwd({ ...pwd, confirm: e.target.value })}
               />

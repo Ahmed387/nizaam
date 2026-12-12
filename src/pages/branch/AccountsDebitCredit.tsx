@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import * as XLSX from "xlsx";
@@ -8,7 +9,6 @@ import { PageHeader } from "@/components/layout/AppShell";
 import { DataTable } from "@/components/DataTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { formatEGP } from "@/lib/format";
 import { cairoTodayDay } from "@/lib/cairoDate";
@@ -64,8 +64,8 @@ export default function AccountsDebitCredit() {
         actions={<Button variant="outline" onClick={exportExcel} disabled={!rows.length}><FileSpreadsheet className="w-4 h-4 ml-1" /> تصدير Excel</Button>}
       />
       <div className="mb-3 flex flex-wrap items-end gap-3">
-        <div><Label>الرصيد السابق — آخر يوم</Label><Input type="date" value={prev} max={cur} onChange={(e) => setPrev(e.target.value)} className="mt-1 w-44" /></div>
-        <div><Label>الرصيد الحالي — آخر يوم</Label><Input type="date" value={cur} onChange={(e) => setCur(e.target.value)} className="mt-1 w-44" /></div>
+        <div><FieldTitle>الرصيد السابق — آخر يوم</FieldTitle><Input type="date" value={prev} max={cur} onChange={(e) => setPrev(e.target.value)} className="mt-1 w-44" /></div>
+        <div><FieldTitle>الرصيد الحالي — آخر يوم</FieldTitle><Input type="date" value={cur} onChange={(e) => setCur(e.target.value)} className="mt-1 w-44" /></div>
         <div className="text-sm text-muted-foreground">
           {rows.length} حساب — صافي السابق: <b>{formatEGP(Math.abs(tot.pd - tot.pc))}</b> {tot.pd - tot.pc >= 0 ? "مدين" : "دائن"} — صافي الحالي: <b>{formatEGP(Math.abs(tot.cd - tot.cc))}</b> {tot.cd - tot.cc >= 0 ? "مدين" : "دائن"}
         </div>

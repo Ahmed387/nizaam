@@ -1,10 +1,10 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useRef } from "react";
 import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { toast } from "sonner";
 import { ArrowLeft, CalendarDays, Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDate } from "@/lib/format";
 import { isSupportedAttachment } from "@/lib/attachmentUpload";
@@ -17,8 +17,8 @@ export function DayField({ id, label, value, max, min, onChange, hint }: {
 }) {
   return (
     <div>
-      <Label htmlFor={id}>{label}</Label>
-      <DateTimeBoxes className="mt-1.5" date={value} onDate={onChange} min={min} max={max} testId={id} dateId={id} />
+      <FieldTitle htmlFor={id}>{label}</FieldTitle>
+      <DateTimeBoxes date={value} onDate={onChange} min={min} max={max} testId={id} dateId={id} />
       {hint && <div className="text-[11px] leading-4 text-muted-foreground mt-0.5">{hint}</div>}
     </div>
   );
@@ -48,9 +48,9 @@ export function CountsFromFields({ dir, day, onDay, month, onMonth, touched, onT
         <DayField id={`${prefix}-day`} label={dayLabel ?? (dir === "in" ? "تاريخ الدفع" : "تاريخ السحب")} value={day} min={minDay} max={today} onChange={setDay}
           hint={`اليوم الذي الأموال ${dir === "in" ? "دخلت" : "خرجت"} فيه فعلاً`} />
         <div>
-          <Label htmlFor={`${prefix}-month`}>يُحتسب من بداية شهر</Label>
+          <FieldTitle htmlFor={`${prefix}-month`}>يُحتسب من بداية شهر</FieldTitle>
           <Select value={month} onValueChange={(v) => { onTouched(); onMonth(v); }}>
-            <SelectTrigger id={`${prefix}-month`} className="h-11 mt-1.5" data-testid={`${prefix}-month`}><SelectValue placeholder="اختر الشهر" /></SelectTrigger>
+            <SelectTrigger id={`${prefix}-month`} className="h-10" data-testid={`${prefix}-month`}><SelectValue placeholder="اختر الشهر" /></SelectTrigger>
             <SelectContent>
               {choices.map((m) => <SelectItem key={m} value={m}>{monthLabel(m)}{m === suggested ? " (القاعدة)" : ""}</SelectItem>)}
             </SelectContent>

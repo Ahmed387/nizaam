@@ -4,10 +4,10 @@
  * Cairo, after the 23:15 report; tax / permission rows are kept 5 years whatever the days.
  * Telegram (group, owner link, documents, daily report) = `TenantTelegramSetup`, 4 steps with ✓ (0273).
  */
+import { FieldTitle } from "@/components/forms/Field";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Loader2, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -59,7 +59,7 @@ export function TenantOpsCard({ tenantId }: { tenantId: string }) {
       </div>
       <div className="grid gap-4">
         <div className="rounded-lg border p-3 space-y-1">
-          <Label>مدة الاحتفاظ بسجل العمليات (بالأيام)</Label>
+          <FieldTitle>مدة الاحتفاظ بسجل العمليات (بالأيام)</FieldTitle>
           <Input type="number" min={1} max={3650} value={days} onChange={(e) => setDays(e.target.value)} className="max-w-32" />
           <div className="text-xs text-muted-foreground">
             الأقدم من ذلك يتم حذفه نهائي كل ليلة الساعة 12:15. سجلات الضرائب والصلاحيات تبقى 5 سنين. «سجل المستندات» لا يتم حذفه.

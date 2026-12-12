@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { HINTS } from "@/lib/optionHintTexts";
 import { useEffect, useState } from "react";
@@ -151,7 +152,7 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
 
           {!other ? (
             <div className="space-y-2">
-              <Label>اختر الحساب الآخر</Label>
+              <FieldTitle>اختر الحساب الآخر</FieldTitle>
               <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="اكتب أي جزء من الاسم أو التليفون أو رقم الحساب — بأي ترتيب" />
               <p className="text-xs text-muted-foreground">
                 البحث لا يفرّق بين ة وه ولا ى وي ولا أ وا. يمكنك الدمج مع حساب في نفس الفرع أو في فرع آخر — كل مستند يبقى في فرعه.

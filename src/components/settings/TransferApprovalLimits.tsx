@@ -1,7 +1,7 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -39,12 +39,12 @@ export function TransferApprovalLimits() {
       <p className="text-xs text-muted-foreground">0 = من غير موافقة. البضاعة يتم احتسابها بمتوسط تكلفتها في الفرع المرسل. التحويل الذي تعمله أنت لا ينتظر.</p>
       <div className="grid sm:grid-cols-2 gap-3">
         <div>
-          <Label>تحويل أموال فوق (ج.م)</Label>
+          <FieldTitle>تحويل أموال فوق (ج.م)</FieldTitle>
           <Input type="number" min={0} value={money} disabled={!isOwner} onChange={(e) => setMoney(e.target.value)} className="mt-1.5" />
           <p className="text-xs text-muted-foreground mt-1">{line(money, "تحويل أموال")}</p>
         </div>
         <div>
-          <Label>تحويل بضاعة قيمتها فوق (ج.م)</Label>
+          <FieldTitle>تحويل بضاعة قيمتها فوق (ج.م)</FieldTitle>
           <Input type="number" min={0} value={goods} disabled={!isOwner} onChange={(e) => setGoods(e.target.value)} className="mt-1.5" />
           <p className="text-xs text-muted-foreground mt-1">{line(goods, "تحويل بضاعة")}</p>
         </div>

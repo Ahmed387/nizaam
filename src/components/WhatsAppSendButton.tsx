@@ -1,10 +1,10 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, MessageCircle, PhoneOff, UserPen } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -131,7 +131,7 @@ export function WhatsAppSendButton({ phone, contactId, canSavePhone, buildText, 
           </DialogHeader>
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); sendTyped(); }}>
             <div>
-              <Label htmlFor="wa-phone">الموبايل</Label>
+              <FieldTitle htmlFor="wa-phone">الموبايل</FieldTitle>
               <Input id="wa-phone" inputMode="tel" dir="ltr" autoFocus value={typed} onChange={(e) => setTyped(e.target.value)}
                 placeholder="01001234567" className="mt-1.5 text-left" aria-invalid={!!typed && !typedOk} />
               {typed && !typedOk && <p className="text-xs text-destructive mt-1">هذا الرقم ليس رقم موبايل — اكتبه 11 رقمًا يبدأ بـ 010 / 011 / 012 / 015</p>}

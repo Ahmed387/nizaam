@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { ActionsMenu } from "@/components/table/ActionsMenu";
 import { netOf, netText, netTone } from "@/lib/netBalance";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -17,7 +18,6 @@ import { MultiMethodPaymentDialog } from "@/components/MultiMethodPaymentDialog"
 import { ContactMovements } from "@/components/contact/ContactMovements";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -326,9 +326,9 @@ export default function ContactFile() {
           <DialogHeader><DialogTitle>تعديل بيانات الجهة</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>النوع *</Label>
+              <FieldTitle required>النوع</FieldTitle>
               <Select value={edit.type} onValueChange={(v) => setEdit({ ...edit, type: v as any })}>
-                <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="customer">عميل</SelectItem>
                   <SelectItem value="supplier">مورد</SelectItem>
@@ -336,22 +336,22 @@ export default function ContactFile() {
                 </SelectContent>
               </Select>
             </div>
-            <div><Label>الاسم *</Label><Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} className="mt-1.5" /></div>
-            <div><Label>المسؤول</Label><Input value={edit.contact_person} onChange={(e) => setEdit({ ...edit, contact_person: e.target.value })} className="mt-1.5" /></div>
+            <div><FieldTitle required>الاسم</FieldTitle><Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} className="mt-1.5" /></div>
+            <div><FieldTitle>المسؤول</FieldTitle><Input value={edit.contact_person} onChange={(e) => setEdit({ ...edit, contact_person: e.target.value })} className="mt-1.5" /></div>
             {fix.fixPhone && fix.back && (
               <div className="rounded-md border border-success/40 bg-success/10 p-2 text-sm animate-in fade-in-0 slide-in-from-top-1 duration-300" data-testid="wa-fix-note">
                 سجّل رقم الموبايل واضغط «حفظ» — ستعود إلى الفاتورة مباشرة وترسل عبر واتساب.
               </div>
             )}
             <div>
-              <Label htmlFor="contact-phone">التليفون</Label>
+              <FieldTitle htmlFor="contact-phone">التليفون</FieldTitle>
               <Input id="contact-phone" ref={phoneRef} dir="ltr" inputMode="tel" placeholder="01001234567"
                 className={`text-right mt-1.5 transition-shadow ${fix.fixPhone ? "ring-2 ring-success/50" : ""}`}
                 value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} />
               {fix.fixPhone && edit.phone && !waPhone(edit.phone) && <p className="text-xs text-destructive mt-1">هذا ليس رقم موبايل — اكتبه 11 رقمًا يبدأ بـ 010 / 011 / 012 / 015</p>}
             </div>
-            <div><Label>العنوان</Label><Input value={edit.address} onChange={(e) => setEdit({ ...edit, address: e.target.value })} className="mt-1.5" /></div>
-            <div><Label>ملاحظات</Label><Textarea value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} className="mt-1.5" /></div>
+            <div><FieldTitle>العنوان</FieldTitle><Input value={edit.address} onChange={(e) => setEdit({ ...edit, address: e.target.value })} className="mt-1.5" /></div>
+            <div><FieldTitle>ملاحظات</FieldTitle><Textarea value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} className="mt-1.5" /></div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditOpen(false)}>إلغاء</Button>

@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { ArrowLeftRight, GitMerge } from "lucide-react";
 import { toast } from "sonner";
@@ -119,7 +120,7 @@ export function MergeProductButton({ sku, name, me, icon = false, onDone }: {
 
           {!other ? (
             <div className="space-y-2">
-              <Label>اختر الصنف الآخر</Label>
+              <FieldTitle>اختر الصنف الآخر</FieldTitle>
               <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="اكتب أي جزء من الاسم أو الكود — بأي ترتيب" />
               <div className="max-h-80 overflow-y-auto rounded border divide-y">
                 {mode === "similar" && hits.length > 0 && <div className="px-3 py-1.5 text-xs font-semibold bg-muted/50">أصناف اسمها قريب من «{name}»</div>}
@@ -172,10 +173,10 @@ export function MergeProductButton({ sku, name, me, icon = false, onDone }: {
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <Label>الحد الأدنى (قيمة واحدة لكل الفروع)</Label>
+                  <FieldTitle>الحد الأدنى (قيمة واحدة لكل الفروع)</FieldTitle>
                   <Input inputMode="decimal" value={minText} onChange={(e) => { setMinText(e.target.value); setPreview(null); }}
                     placeholder="فارغ = مثل الكود الباقي" aria-label="الحد الأدنى" />
-                  <Label>تنبيه النقص</Label>
+                  <FieldTitle>تنبيه النقص</FieldTitle>
                   <Input inputMode="decimal" value={lowText} onChange={(e) => { setLowText(e.target.value); setPreview(null); }}
                     placeholder="فارغ = مثل الكود الباقي" aria-label="تنبيه النقص" />
                   {levelsBad && <p className="text-xs text-destructive">اكتب رقم صفر أو أكبر.</p>}

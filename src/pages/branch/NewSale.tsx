@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { fetchSpendable, spendNumbers } from "@/lib/spendable";
 import { useReview, useReviewBase } from "@/components/review/ReviewBeforeSave";
 import { OptionHint } from "@/components/ui/OptionHint";
@@ -23,7 +24,6 @@ import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
@@ -1896,9 +1896,9 @@ export default function NewSale() {
         <DialogContent>
           <DialogHeader><DialogTitle>عميل جديد</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div><Label>الاسم *</Label><Input className="mt-1.5" value={newCust.name} onChange={(e) => setNewCust({ ...newCust, name: e.target.value })} /></div>
-            <div><Label>التليفون</Label><Input dir="ltr" className="text-right mt-1.5" value={newCust.phone} onChange={(e) => setNewCust({ ...newCust, phone: e.target.value })} /></div>
-            <div><Label>العنوان</Label><Input className="mt-1.5" value={newCust.address} onChange={(e) => setNewCust({ ...newCust, address: e.target.value })} /></div>
+            <div><FieldTitle required>الاسم</FieldTitle><Input value={newCust.name} onChange={(e) => setNewCust({ ...newCust, name: e.target.value })} /></div>
+            <div><FieldTitle>التليفون</FieldTitle><Input dir="ltr" className="text-right" value={newCust.phone} onChange={(e) => setNewCust({ ...newCust, phone: e.target.value })} /></div>
+            <div><FieldTitle>العنوان</FieldTitle><Input value={newCust.address} onChange={(e) => setNewCust({ ...newCust, address: e.target.value })} /></div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setNewCustOpen(false)}>إلغاء</Button>

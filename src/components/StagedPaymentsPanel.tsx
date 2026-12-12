@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { vesselAccountError } from "@/lib/vesselAccounts";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
@@ -249,7 +250,7 @@ export function StagedPaymentsPanel({
                 </div>
               )}
               <div>
-                <Label className="mb-1 block">سبب الحذف (اختياري)</Label>
+                <FieldTitle>سبب الحذف (اختياري)</FieldTitle>
                 <Textarea
                   value={deleteReason}
                   onChange={(e) => setDeleteReason(e.target.value)}
@@ -939,7 +940,7 @@ function PaymentFormDialog({
             />
           </div>
           <div>
-            <Label className="mb-1 block">المبلغ</Label>
+            <FieldTitle>المبلغ</FieldTitle>
             <Input
               type="number"
               inputMode="decimal"
@@ -949,16 +950,16 @@ function PaymentFormDialog({
             />
           </div>
           <div>
-            <Label className="mb-1 block">رقم مرجعي (اختياري)</Label>
+            <FieldTitle>رقم مرجعي (اختياري)</FieldTitle>
             <Input value={reference} onChange={(e) => setReference(e.target.value)} className="h-9" />
           </div>
           <div>
-            <Label className="mb-1 block">استلم بواسطة (اختياري)</Label>
+            <FieldTitle>استلم بواسطة (اختياري)</FieldTitle>
             <Input value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} className="h-9" />
           </div>
           {requireReason && (
             <div>
-              <Label className="mb-1 block">سبب التعديل *</Label>
+              <FieldTitle required>سبب التعديل</FieldTitle>
               <Textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}

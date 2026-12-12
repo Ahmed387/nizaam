@@ -1,9 +1,9 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { archiveProblem, canDeletePartner, deletePartner, setPartnerArchived, type PartnerCards } from "@/lib/partners";
@@ -72,8 +72,8 @@ function ArchiveDialog({ act, cards, onClose, onDone }: { act: Act; cards: Partn
         </DialogHeader>
         {needReason && (
           <div>
-            <Label htmlFor="pa-reason">السبب <span className="text-destructive">*</span></Label>
-            <Input id="pa-reason" className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} autoFocus
+            <FieldTitle htmlFor="pa-reason">السبب <span className="text-destructive">*</span></FieldTitle>
+            <Input id="pa-reason" value={reason} onChange={(e) => setReason(e.target.value)} autoFocus
               placeholder={act === "delete" ? "مثلاً: تم تسجيل للتجربة" : "مثلاً: خرج من الشراكة"} />
           </div>
         )}

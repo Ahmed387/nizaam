@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { edgeErrorMessage } from "@/lib/edgeError";
 import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { useState } from "react";
@@ -5,7 +6,6 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import {
@@ -163,9 +163,9 @@ export default function SetupWizard() {
                 <p className="text-sm text-muted-foreground">اسم الشركة التي سيظهر في التقارير والفواتير</p>
               </div>
               <div>
-                <Label>اسم الشركة *</Label>
+                <FieldTitle required>اسم الشركة</FieldTitle>
                 <Input
-                  className="mt-1.5"
+                 
                   placeholder="مثلاً: شركة أحمد ناصر للتجارة"
                   value={company.name}
                   onChange={(e) => {
@@ -175,10 +175,10 @@ export default function SetupWizard() {
                 />
               </div>
               <div>
-                <Label>المعرف (Slug) *</Label>
+                <FieldTitle required>المعرف (Slug)</FieldTitle>
                 <Input
                   dir="ltr"
-                  className="mt-1.5 text-right"
+                  className="text-right"
                   placeholder="ahmed-nasser"
                   value={company.slug}
                   onChange={(e) => setCompany((c) => ({ ...c, slug: slugify(e.target.value) }))}
@@ -265,21 +265,21 @@ export default function SetupWizard() {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                       <div className="sm:col-span-1">
-                        <Label>الاسم</Label>
+                        <FieldTitle>الاسم</FieldTitle>
                         <Input value={p.name} onChange={(e) => { const c = [...partners]; c[i].name = e.target.value; setPartners(c); }} />
                       </div>
                       <div>
-                        <Label>رأس المال %</Label>
+                        <FieldTitle>رأس المال %</FieldTitle>
                         <Input type="number" step="0.01" value={p.capital_share}
                           onChange={(e) => { const c = [...partners]; c[i].capital_share = Number(e.target.value); setPartners(c); }} />
                       </div>
                       <div>
-                        <Label>التشغيل %</Label>
+                        <FieldTitle>التشغيل %</FieldTitle>
                         <Input type="number" step="0.01" value={p.operating_share}
                           onChange={(e) => { const c = [...partners]; c[i].operating_share = Number(e.target.value); setPartners(c); }} />
                       </div>
                       <div>
-                        <Label>مساهمة (ج.م)</Label>
+                        <FieldTitle>مساهمة (ج.م)</FieldTitle>
                         <Input type="number" step="0.01" value={p.initial_capital}
                           onChange={(e) => { const c = [...partners]; c[i].initial_capital = Number(e.target.value); setPartners(c); }} />
                       </div>
@@ -298,17 +298,17 @@ export default function SetupWizard() {
                 <p className="text-sm text-muted-foreground">سيستطيع يدخل النظام ويدير كل شيء</p>
               </div>
               <div>
-                <Label>الاسم الكامل *</Label>
-                <Input className="mt-1.5" value={admin.name} onChange={(e) => setAdmin({ ...admin, name: e.target.value })} />
+                <FieldTitle required>الاسم الكامل</FieldTitle>
+                <Input value={admin.name} onChange={(e) => setAdmin({ ...admin, name: e.target.value })} />
               </div>
               <div>
-                <Label>البريد الإلكتروني *</Label>
-                <Input dir="ltr" type="email" className="mt-1.5 text-right"
+                <FieldTitle required>البريد الإلكتروني</FieldTitle>
+                <Input dir="ltr" type="email" className="text-right"
                   value={admin.email} onChange={(e) => setAdmin({ ...admin, email: e.target.value })} />
               </div>
               <div>
-                <Label>كلمة المرور *</Label>
-                <Input type="password" className="mt-1.5"
+                <FieldTitle required>كلمة المرور</FieldTitle>
+                <Input type="password"
                   value={admin.password} onChange={(e) => setAdmin({ ...admin, password: e.target.value })} />
                 <p className="text-xs text-muted-foreground mt-1">6 أحرف على الأقل</p>
               </div>

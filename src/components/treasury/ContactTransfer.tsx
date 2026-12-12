@@ -2,6 +2,7 @@
 // الاوعية ولا ليمت ولا اي حاجة غير الدفاتر» — every customer / supplier of the company is searchable, both directions.
 // 0341 (owner «نفذ» 2026-12-09): the receiver may be in ANOTHER branch → a request the other branch approves / refuses
 // (`contact_transfer.approve`), the owner's runs at once; dated the request day; the receipt sits on the hawala itself.
+import { FieldTitle } from "@/components/forms/Field";
 import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { useEffect, useState } from "react";
@@ -238,7 +239,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
           <div className="px-6 py-5 space-y-5 overflow-y-auto">
             {cross && (
               <section>
-                <Label htmlFor="ct-to-branch">فرع الحساب المستلِم</Label>
+                <FieldTitle htmlFor="ct-to-branch">فرع الحساب المستلِم</FieldTitle>
                 <select id="ct-to-branch" value={toBranch} onChange={(e) => { setToBranch(e.target.value); setToId(null); setTo(null); }}
                   className="mt-1.5 h-11 w-full rounded-md border bg-background px-3 text-sm" data-testid="ct-to-branch">
                   {others.length === 0 && <option value="">لا يوجد فرع آخر</option>}
@@ -252,14 +253,14 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
 
             <section className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1.5" data-testid="ct-from">
-                <Label>الحساب المُحوِّل <span className="font-normal text-xs text-muted-foreground">({ourName})</span></Label>
+                <FieldTitle>الحساب المُحوِّل <span className="font-normal text-xs text-muted-foreground">({ourName})</span></FieldTitle>
                 <ContactLookup branchId={branchId} kind="any" value={fromId} onChange={(id) => setFromId(id || null)} placeholder="ابحث بالاسم أو التليفون" />
                 {from && <SidePick type={from.type} value={fromSide} onChange={setFromSide} testId="ct-from-side" />}
                 {nets && fromId && <div className="text-xs">رصيده الآن: <b className={netTone(nets.from)}>{netText(nets.from)}</b>
                   {effect && <> ← بعد الحوالة: <b className={netTone(effect.fromAfter)} data-testid="ct-from-after">{netText(effect.fromAfter)}</b></>}</div>}
               </div>
               <div className="space-y-1.5" data-testid="ct-to">
-                <Label>الحساب المستلِم{cross && toBranch && <span className="font-normal text-xs text-muted-foreground"> ({branchName(toBranch)})</span>}</Label>
+                <FieldTitle>الحساب المستلِم{cross && toBranch && <span className="font-normal text-xs text-muted-foreground"> ({branchName(toBranch)})</span>}</FieldTitle>
                 <ContactLookup key={toBranch || "none"} branchId={toBranch || branchId} kind="any" value={toId} onChange={(id) => setToId(id || null)} placeholder="ابحث بالاسم أو التليفون" />
                 {to && <SidePick type={to.type} value={toSide} onChange={setToSide} testId="ct-to-side" />}
                 {nets && toId && <div className="text-xs">رصيده الآن: <b className={netTone(nets.to)}>{netText(nets.to)}</b>
@@ -279,28 +280,28 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
 
             <section className="grid gap-4 md:grid-cols-2">
               <div className="md:col-span-2">
-                <Label>تم التحويل متى</Label>
-                <DateTimeBoxes className="mt-1.5" date={date} onDate={setDate} time={time} onTime={setTime} dateDisabled={!canBackdate || cross} timeDisabled={!canTime || cross} testId="ct" />
+                <FieldTitle>تم التحويل متى</FieldTitle>
+                <DateTimeBoxes date={date} onDate={setDate} time={time} onTime={setTime} dateDisabled={!canBackdate || cross} timeDisabled={!canTime || cross} testId="ct" />
                 <div className="mt-0.5 text-[11px] text-muted-foreground">{cross ? "بين فرعين: تاريخ يوم الطلب" : canBackdate ? "اليوم الذي حوّل فيه فعلاً" : "تاريخ قديم يحتاج صلاحية من صاحب الشركة"}</div>
               </div>
             </section>
 
             <section data-testid="ct-pay">
-              <Label htmlFor="ct-method">طريقة الدفع</Label>
+              <FieldTitle htmlFor="ct-method">طريقة الدفع</FieldTitle>
               <select id="ct-method" value={method} onChange={(e) => setMethod(e.target.value)} className="mt-1.5 h-11 w-full rounded-md border bg-background px-3" data-testid="ct-method">
                 <option value="">اختر…</option>
                 {methods.map((m) => <option key={m.value} value={m.value}>{m.label.replace(/^[^\p{L}]+/u, "")}</option>)}
               </select>
               <div className="mt-1 text-[11px] text-muted-foreground">كيف دفع له فعلاً — بيانات للتسجيل فقط، لا تحرّك أي خزينة ولا حدود الأرقام.</div>
               <div className="mt-3 grid gap-3 md:grid-cols-3">
-                <div><Label>من رقم / حساب <span className="text-muted-foreground">(اختياري)</span></Label><Input dir="ltr" className="mt-1 text-right" value={fromAcc} onChange={(e) => setFromAcc(e.target.value)} data-testid="ct-from-acc" /></div>
-                <div><Label>إلى رقم / حساب <span className="text-muted-foreground">(اختياري)</span></Label><Input dir="ltr" className="mt-1 text-right" value={toAcc} onChange={(e) => setToAcc(e.target.value)} data-testid="ct-to-acc" /></div>
-                <div><Label>رقم العملية <span className="text-muted-foreground">(اختياري)</span></Label><Input dir="ltr" className="mt-1 text-right" value={reference} onChange={(e) => setReference(e.target.value)} data-testid="ct-ref" /></div>
+                <div><FieldTitle>من رقم / حساب <span className="text-muted-foreground">(اختياري)</span></FieldTitle><Input dir="ltr" className="text-right" value={fromAcc} onChange={(e) => setFromAcc(e.target.value)} data-testid="ct-from-acc" /></div>
+                <div><FieldTitle>إلى رقم / حساب <span className="text-muted-foreground">(اختياري)</span></FieldTitle><Input dir="ltr" className="text-right" value={toAcc} onChange={(e) => setToAcc(e.target.value)} data-testid="ct-to-acc" /></div>
+                <div><FieldTitle>رقم العملية <span className="text-muted-foreground">(اختياري)</span></FieldTitle><Input dir="ltr" className="text-right" value={reference} onChange={(e) => setReference(e.target.value)} data-testid="ct-ref" /></div>
               </div>
             </section>
 
             <section>
-              <Label htmlFor="ct-notes">ملاحظات</Label>
+              <FieldTitle htmlFor="ct-notes">ملاحظات</FieldTitle>
               <Textarea id="ct-notes" value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1.5" rows={2} placeholder="مثلاً: حوّل له ثمن البضاعة من محفظته" />
             </section>
 

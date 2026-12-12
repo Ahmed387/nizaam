@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { feeQuestionCheck, recordTillFee, NO_FEE_ANSWER, type FeeAnswer } from "@/lib/feeQuestion";
 import { FeeField } from "@/components/payments/FeeField";
@@ -178,16 +179,16 @@ function RepayCashDialog({ cards, onClose, onDone }: { cards: PartnerCards; onCl
       <DayField id="adv-day" label="تاريخ الدفع" value={day} min="2026-01-01" max={today} onChange={setDay} />
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <Label>تدخل خزينة فرع</Label>
+          <FieldTitle>تدخل خزينة فرع</FieldTitle>
           <Select value={branchId} onValueChange={setBranchId}>
-            <SelectTrigger className="h-11 mt-1.5" data-testid="adv-branch"><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
+            <SelectTrigger className="h-10" data-testid="adv-branch"><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
             <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div>
-          <Label>الوعاء</Label>
+          <FieldTitle>الوعاء</FieldTitle>
           <Select value={method} onValueChange={(v) => { setMethod(v); setAccount(""); setFee(NO_FEE_ANSWER); }}>
-            <SelectTrigger className="h-11 mt-1.5"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
             <SelectContent>{(methods.length ? methods : [{ value: "cash", label: "نقدي" } as PaymentMethodOption]).map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
           </Select>
           {hasAccounts && <VesselAccountSelect sending={false} method={method} value={account} onChange={setAccount} className="mt-2" />}
@@ -195,7 +196,7 @@ function RepayCashDialog({ cards, onClose, onDone }: { cards: PartnerCards; onCl
       </div>
       <FeeField compact method={method} amount={amt} mode={fee.mode} value={fee.value} direction="in" otherSide="الشريك"
         vesselLabel={methods.find((m) => m.value === method)?.label ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
-      <div><Label htmlFor="adv-notes">ملاحظات</Label><Textarea id="adv-notes" rows={2} className="mt-1.5" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
+      <div><FieldTitle htmlFor="adv-notes">ملاحظات</FieldTitle><Textarea id="adv-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
       {amt > 0 && !problem && <div className="rounded-lg bg-muted/50 p-3 text-xs" data-testid="adv-cash-effect">الخزينة +{formatEGP(amt)} — السلف {formatEGP(open)} ← {formatEGP(open - amt)}</div>}
     </Shell>
   );
@@ -226,7 +227,7 @@ function RepayCapitalDialog({ cards, onClose, onDone }: { cards: PartnerCards; o
       onClose={onClose} onSave={save} busy={busy} problem={problem} testId="adv-capital-dialog">
       <Amount value={amount} onChange={setAmount} max={max} />
       <DayField id="adv-cap-day" label="اليوم" value={day} min="2026-01-01" max={today} onChange={setDay} hint="رأس ماله يقل من أول هذا الشهر" />
-      <div><Label htmlFor="adv-reason">السبب</Label><Input id="adv-reason" className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: اتفقنا تُخصم من رأس ماله" /></div>
+      <div><FieldTitle htmlFor="adv-reason">السبب</FieldTitle><Input id="adv-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: اتفقنا تُخصم من رأس ماله" /></div>
       {amt > 0 && !problem && <div className="rounded-lg bg-muted/50 p-3 text-xs" data-testid="adv-capital-effect">رأس ماله {formatEGP(cap)} ← {formatEGP(cap - amt)} — السلف {formatEGP(open)} ← {formatEGP(open - amt)}</div>}
     </Shell>
   );
@@ -246,7 +247,7 @@ function LimitDialog({ cards, onClose, onDone }: { cards: PartnerCards; onClose:
     <Shell title={`الحد الأقصى للسلفة — ${cards.partner.name}`} desc="أي سحب «من الربح» يخلّي السلف المفتوحة عليه أكثر من هذا الحد يتم رفضه. فارغ = لا يوجد حد."
       onClose={onClose} onSave={save} busy={busy} problem={problem} testId="adv-limit-dialog" saveText="احفظ">
       <div>
-        <Label htmlFor="adv-limit-input">الحد</Label>
+        <FieldTitle htmlFor="adv-limit-input">الحد</FieldTitle>
         <Input id="adv-limit-input" type="number" min={0} value={v} onChange={(e) => setV(e.target.value)} className="mt-1.5 h-11 tabular-nums" placeholder="لا يوجد حد" autoFocus />
         <div className="text-xs text-muted-foreground mt-1">عليه الآن {formatEGP(Number(cards.advances) || 0)}</div>
       </div>
@@ -280,7 +281,7 @@ export function RepayModeFields({ mode, setMode, monthly, setMonthly, remaining,
       </div>
       {mode !== "profit" && (
         <div className="max-w-xs">
-          <Label htmlFor="repay-monthly">القسط الشهري من المرتب</Label>
+          <FieldTitle htmlFor="repay-monthly">القسط الشهري من المرتب</FieldTitle>
           <Input id="repay-monthly" type="number" min={0} value={monthly} onChange={(e) => setMonthly(e.target.value)} className="mt-1 tabular-nums" />
           {m > 0 && <div className="text-[11px] text-muted-foreground mt-1">{formatEGP(remaining)} ÷ {formatEGP(m)} = {monthsToRepay(remaining, m)} شهر</div>}
         </div>
@@ -318,7 +319,7 @@ function CancelRepayDialog({ refId, amount, label, onClose, onDone }: { refId: s
   return (
     <Shell title={`إلغاء ${label} ${formatEGP(amount)}`} desc="يتم إلغاء في يومه: الخزينة / رأس المال والقيد يعودون، والسلف تزيد مرة أخرى بنفس المبلغ."
       onClose={onClose} onSave={save} busy={busy} problem={!reason.trim() ? "اكتب السبب" : null} testId="adv-cancel-dialog" saveText="الغي">
-      <div><Label htmlFor="adv-cancel-reason">السبب</Label><Input id="adv-cancel-reason" className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} autoFocus /></div>
+      <div><FieldTitle htmlFor="adv-cancel-reason">السبب</FieldTitle><Input id="adv-cancel-reason" value={reason} onChange={(e) => setReason(e.target.value)} autoFocus /></div>
     </Shell>
   );
 }

@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { vesselCountInView, type TreasuryView } from "@/lib/treasuryView";
 import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
@@ -95,16 +96,16 @@ export function TreatmentPicker({ diff, branchId, treatment, setTreatment, emplo
       </div>
       {treatment === "employee" && (
         <div>
-          <Label>الموظف *</Label>
+          <FieldTitle required>الموظف</FieldTitle>
           <Select value={employeeId} onValueChange={setEmployeeId}>
-            <SelectTrigger className="mt-1.5" data-testid="vc-employee"><SelectValue placeholder="اختر من الموظفين النشطين" /></SelectTrigger>
+            <SelectTrigger data-testid="vc-employee"><SelectValue placeholder="اختر من الموظفين النشطين" /></SelectTrigger>
             <SelectContent>
               {emps.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}{e.branch ? ` — ${e.branch}` : ""}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
       )}
-      <div><Label>سبب الفرق *</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" data-testid="vc-reason" /></div>
+      <div><FieldTitle required>سبب الفرق</FieldTitle><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" data-testid="vc-reason" /></div>
     </div>
   );
 }
@@ -606,7 +607,7 @@ export function VesselCountsTable({ branchId, board, onDone, shared, onShared, f
               {Math.abs(decide.difference) >= 0.01
                 ? <TreatmentPicker diff={Number(decide.difference)} branchId={branchId} treatment={treatment} setTreatment={setTreatment}
                     employeeId={employeeId} setEmployeeId={setEmployeeId} reason={reason} setReason={setReason} />
-                : <div><Label>ملاحظة / سبب الرفض</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>}
+                : <div><FieldTitle>ملاحظة / سبب الرفض</FieldTitle><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" /></div>}
                 <CancelReasonChips value={reason} onChange={setReason} kind="reject" />
               <p className="text-xs text-muted-foreground">للرفض: اكتب السبب في خانة «سبب الفرق» واضغط «ارفض».</p>
             </div>

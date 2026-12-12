@@ -1,7 +1,7 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -244,7 +244,7 @@ export function VoucherCategoriesTab() {
             <DialogTitle>{dialogTitle}</DialogTitle>
           </DialogHeader>
           <div className="py-2">
-            <Label>اسم التصنيف</Label>
+            <FieldTitle>اسم التصنيف</FieldTitle>
             <Input value={name} onChange={(e) => setName(e.target.value)} className="mt-1.5" autoFocus />
           </div>
           <DialogFooter>

@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -98,8 +99,8 @@ export function TenantDevicesCard({ tenantId }: { tenantId: string }) {
           </div>
         </div>
         {mode === "custom" && (<>
-          <div><Label htmlFor="dev-pc">كمبيوتر / لابتوب</Label><Input id="dev-pc" type="number" min={0} value={pc} onChange={(e) => setPc(e.target.value)} /></div>
-          <div><Label htmlFor="dev-mob">موبايل / تابلت</Label><Input id="dev-mob" type="number" min={0} value={mobile} onChange={(e) => setMobile(e.target.value)} /></div>
+          <div><FieldTitle htmlFor="dev-pc">كمبيوتر / لابتوب</FieldTitle><Input id="dev-pc" type="number" min={0} value={pc} onChange={(e) => setPc(e.target.value)} /></div>
+          <div><FieldTitle htmlFor="dev-mob">موبايل / تابلت</FieldTitle><Input id="dev-mob" type="number" min={0} value={mobile} onChange={(e) => setMobile(e.target.value)} /></div>
         </>)}
       </div>
       <Button onClick={saveLimits} disabled={busy}>{busy && <Loader2 className="w-4 h-4 ml-1 animate-spin" />} حفظ عدد الأجهزة</Button>
@@ -127,7 +128,7 @@ export function TenantDevicesCard({ tenantId }: { tenantId: string }) {
           <DialogHeader><DialogTitle>تعديل الجهاز</DialogTitle></DialogHeader>
           {edit && (
             <div className="space-y-3">
-              <div><Label htmlFor="dev-name">الاسم</Label><Input id="dev-name" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></div>
+              <div><FieldTitle htmlFor="dev-name">الاسم</FieldTitle><Input id="dev-name" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></div>
               <div role="radiogroup" aria-label="النوع" className="flex gap-2">
                 {(["pc", "mobile"] as const).map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={edit.kind === k} onClick={() => setEdit({ ...edit, kind: k })}

@@ -7,13 +7,13 @@
  * link opens with no Start), open / WhatsApp / copy, a countdown, and the page notices the link by itself
  * (`tg_link_status` every 3 s).
  */
+import { FieldTitle } from "@/components/forms/Field";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import QRCode from "qrcode";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, Send, Link2, Unlink, Save, CheckCircle2, AlertTriangle, Copy, MessageCircle, ExternalLink } from "lucide-react";
@@ -140,9 +140,9 @@ export default function OwnerContactTelegram() {
           <CardDescription>الاسم والموبايل والبريد الإلكتروني التي نتواصل بها مع صاحب الشركة.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-3">
-          <div><Label>الاسم</Label><Input value={form.name} disabled={!owner} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-          <div><Label>الموبايل</Label><Input dir="ltr" value={form.phone} disabled={!owner} placeholder="01xxxxxxxxx" onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
-          <div><Label>البريد الإلكتروني</Label><Input dir="ltr" type="email" value={form.email} disabled={!owner} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
+          <div><FieldTitle>الاسم</FieldTitle><Input value={form.name} disabled={!owner} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+          <div><FieldTitle>الموبايل</FieldTitle><Input dir="ltr" value={form.phone} disabled={!owner} placeholder="01xxxxxxxxx" onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
+          <div><FieldTitle>البريد الإلكتروني</FieldTitle><Input dir="ltr" type="email" value={form.email} disabled={!owner} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
           {owner && (
             <div className="sm:col-span-3">
               <Button onClick={save} disabled={busy !== ""}>{busy === "save" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} حفظ</Button>

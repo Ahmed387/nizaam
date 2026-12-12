@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AdminLayout } from "@/components/layout/Layouts";
@@ -5,7 +6,6 @@ import { PageHeader } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -221,7 +221,7 @@ export default function FiscalClosing() {
           <CardContent>
             <div className="flex items-end gap-3 flex-wrap">
               <div className="flex-1 min-w-[200px]">
-                <Label>MM-DD (مثال: 01-07 = 7 يناير)</Label>
+                <FieldTitle>MM-DD (مثال: 01-07 = 7 يناير)</FieldTitle>
                 <Input
                   value={closeMMDD}
                   onChange={e => setCloseMMDD(e.target.value)}
@@ -250,10 +250,10 @@ export default function FiscalClosing() {
               <DialogContent dir="rtl">
                 <DialogHeader><DialogTitle>إنشاء فترة محاسبية</DialogTitle></DialogHeader>
                 <div className="space-y-3">
-                  <div><Label>الاسم</Label><Input value={pForm.name} onChange={e => setPForm({ ...pForm, name: e.target.value })} /></div>
+                  <div><FieldTitle>الاسم</FieldTitle><Input value={pForm.name} onChange={e => setPForm({ ...pForm, name: e.target.value })} /></div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div><Label>من</Label><Input type="date" value={pForm.period_start} onChange={e => setPForm({ ...pForm, period_start: e.target.value })} /></div>
-                    <div><Label>إلى</Label><Input type="date" value={pForm.period_end} onChange={e => setPForm({ ...pForm, period_end: e.target.value })} /></div>
+                    <div><FieldTitle>من</FieldTitle><Input type="date" value={pForm.period_start} onChange={e => setPForm({ ...pForm, period_start: e.target.value })} /></div>
+                    <div><FieldTitle>إلى</FieldTitle><Input type="date" value={pForm.period_end} onChange={e => setPForm({ ...pForm, period_end: e.target.value })} /></div>
                   </div>
                 </div>
                 <DialogFooter><Button onClick={createPeriod}>حفظ</Button></DialogFooter>
@@ -332,7 +332,7 @@ export default function FiscalClosing() {
                 <DialogHeader><DialogTitle>توزيع أرباح على الشركاء</DialogTitle></DialogHeader>
                 <div className="space-y-3">
                   <div>
-                    <Label>الفترة المحاسبية (اختياري)</Label>
+                    <FieldTitle>الفترة المحاسبية (اختياري)</FieldTitle>
                     <Select value={dForm.fiscal_period_id || "none"} onValueChange={v => setDForm({ ...dForm, fiscal_period_id: v === "none" ? "" : v })}>
                       <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
                       <SelectContent>
@@ -344,10 +344,10 @@ export default function FiscalClosing() {
                     </Select>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div><Label>المبلغ الإجمالي *</Label><Input type="number" value={dForm.total_amount} onChange={e => setDForm({ ...dForm, total_amount: e.target.value })} /></div>
-                    <div><Label>تاريخ التوزيع</Label><Input type="date" value={dForm.distribution_date} onChange={e => setDForm({ ...dForm, distribution_date: e.target.value })} /></div>
+                    <div><FieldTitle required>المبلغ الإجمالي</FieldTitle><Input type="number" value={dForm.total_amount} onChange={e => setDForm({ ...dForm, total_amount: e.target.value })} /></div>
+                    <div><FieldTitle>تاريخ التوزيع</FieldTitle><Input type="date" value={dForm.distribution_date} onChange={e => setDForm({ ...dForm, distribution_date: e.target.value })} /></div>
                   </div>
-                  <div><Label>ملاحظات</Label><Textarea rows={2} value={dForm.notes} onChange={e => setDForm({ ...dForm, notes: e.target.value })} /></div>
+                  <div><FieldTitle>ملاحظات</FieldTitle><Textarea rows={2} value={dForm.notes} onChange={e => setDForm({ ...dForm, notes: e.target.value })} /></div>
 
                   {/* Preview — server-side via preview_flexible_distribution (matches actual distribute_profits exactly) */}
                   <div className="border rounded-lg p-3 bg-muted/30">
@@ -464,13 +464,13 @@ export default function FiscalClosing() {
             </AlertDialogHeader>
             <div className="space-y-3">
               <div>
-                <Label>سبب الإقفال * (5 أحرف على الأقل)</Label>
+                <FieldTitle>سبب الإقفال * (5 أحرف على الأقل)</FieldTitle>
                 <Textarea rows={2} value={closeReason} onChange={e => setCloseReason(e.target.value)}
                   placeholder="مثال: إقفال نهاية السنة المالية 2026" />
                 <div className="text-xs text-muted-foreground mt-1">{closeReason.trim().length}/5</div>
               </div>
               <div>
-                <Label>اكتب <b>أؤكد</b> للمتابعة</Label>
+                <FieldTitle>اكتب <b>أؤكد</b> للمتابعة</FieldTitle>
                 <Input value={closeConfirmText} onChange={e => setCloseConfirmText(e.target.value)} placeholder="أؤكد" />
               </div>
             </div>

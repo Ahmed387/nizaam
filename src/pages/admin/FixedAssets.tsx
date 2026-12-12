@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { formatEGP } from "@/lib/format";
 import { reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
@@ -297,7 +298,7 @@ export default function FixedAssets() {
                   <DialogHeader><DialogTitle>ترحيل إهلاك شهري</DialogTitle></DialogHeader>
                   <div className="space-y-3">
                     <div>
-                      <Label>الشهر</Label>
+                      <FieldTitle>الشهر</FieldTitle>
                       <Input type="month" value={runMonth} onChange={e => setRunMonth(e.target.value)} />
                     </div>
                     <p className="text-sm text-muted-foreground">الإهلاك يُرحَّل تلقائياً كل يوم لأي شهر انتهى. هذا الزر فقط لو تريد ترحّل شهر انتهى حالًا. الشهر الحالي لا يُرحَّل قبل أن ينتهي، ولا يوجد شهر يُرحَّل مرتين.</p>
@@ -316,20 +317,20 @@ export default function FixedAssets() {
                 <DialogContent dir="rtl" className="max-w-2xl">
                   <DialogHeader><DialogTitle>{editing ? `تعديل ${editing.code} — ${editing.name}` : "إضافة أصل ثابت"}</DialogTitle></DialogHeader>
                   <div className="grid grid-cols-2 gap-3">
-                    <div><Label>الاسم *</Label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="عربية نقل، تكييف، رفوف..." /></div>
-                    <div><Label>الفئة</Label><Input value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} placeholder="سيارات، أجهزة..." /></div>
-                    <div><Label>الفرع *</Label>
+                    <div><FieldTitle required>الاسم</FieldTitle><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="عربية نقل، تكييف، رفوف..." /></div>
+                    <div><FieldTitle>الفئة</FieldTitle><Input value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} placeholder="سيارات، أجهزة..." /></div>
+                    <div><FieldTitle required>الفرع</FieldTitle>
                       <Select value={form.branch_id} onValueChange={v => setForm({ ...form, branch_id: v })}>
                         <SelectTrigger><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
                         <SelectContent>{branches.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
-                    <div><Label>تاريخ الشراء</Label><Input type="date" max={cairoTodayDay()} value={form.acquisition_date} onChange={e => setForm({ ...form, acquisition_date: e.target.value })} /></div>
-                    <div><Label>التكلفة *</Label><Input type="number" value={form.cost} onChange={e => setForm({ ...form, cost: e.target.value })} /></div>
-                    <div><Label>قيمة الخردة (لو سيتم بيعه في الآخر)</Label><Input type="number" value={form.salvage_value} onChange={e => setForm({ ...form, salvage_value: e.target.value })} /></div>
-                    <div><Label>العمر الإنتاجي (شهور) *</Label><Input type="number" value={form.useful_life_months} onChange={e => setForm({ ...form, useful_life_months: e.target.value })} /></div>
+                    <div><FieldTitle>تاريخ الشراء</FieldTitle><Input type="date" max={cairoTodayDay()} value={form.acquisition_date} onChange={e => setForm({ ...form, acquisition_date: e.target.value })} /></div>
+                    <div><FieldTitle required>التكلفة</FieldTitle><Input type="number" value={form.cost} onChange={e => setForm({ ...form, cost: e.target.value })} /></div>
+                    <div><FieldTitle>قيمة الخردة (لو سيتم بيعه في الآخر)</FieldTitle><Input type="number" value={form.salvage_value} onChange={e => setForm({ ...form, salvage_value: e.target.value })} /></div>
+                    <div><FieldTitle required>العمر الإنتاجي (شهور)</FieldTitle><Input type="number" value={form.useful_life_months} onChange={e => setForm({ ...form, useful_life_months: e.target.value })} /></div>
                     <div><Label>إهلاك الشهر</Label><div className="h-10 flex items-center font-mono">{fmt(monthly)}</div></div>
-                    <div className="col-span-2"><Label className="inline-flex items-center gap-1">هذا الأصل جه منين؟ * <OptionHint {...HINTS.fixedAssetFunding} testId="hint-fixed-asset-funding" /></Label>
+                    <div className="col-span-2"><FieldTitle>هذا الأصل جه منين؟ * <OptionHint {...HINTS.fixedAssetFunding} testId="hint-fixed-asset-funding" /></FieldTitle>
                       <Select value={form.funding} onValueChange={v => setForm({ ...form, funding: v as "opening" | "paid" })}>
                         <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
                         <SelectContent>
@@ -339,21 +340,21 @@ export default function FixedAssets() {
                       </Select>
                     </div>
                     {form.funding === "paid" && (
-                      <div className="col-span-2"><Label>تم دفع من *</Label>
+                      <div className="col-span-2"><FieldTitle required>تم دفع من</FieldTitle>
                         <Select value={form.method} onValueChange={v => { setForm({ ...form, method: v }); setBuyAcc(""); setBuyFee(NO_FEE_ANSWER); }}>
                           <SelectTrigger><SelectValue /></SelectTrigger>
                           <SelectContent>{methods.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
                         </Select>
-                        {buyHasAcc && <div className="mt-2"><Label>الحساب الذي تم تحويله منه *</Label><VesselAccountSelect sending method={form.method} value={buyAcc} onChange={setBuyAcc} /></div>}
+                        {buyHasAcc && <div className="mt-2"><FieldTitle required>الحساب الذي تم تحويله منه</FieldTitle><VesselAccountSelect sending method={form.method} value={buyAcc} onChange={setBuyAcc} /></div>}
                         {!editing && <div className="mt-2"><FeeField compact method={form.method} amount={Number(form.cost) || 0} mode={buyFee.mode} value={buyFee.value} direction="out" otherSide="البائع"
                           vesselLabel={methodLabel(form.method)} onChange={(m, v) => setBuyFee({ mode: m, value: v })} /></div>}
                       </div>
                     )}
-                    <div className="col-span-2"><Label>ملاحظات</Label><Input value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
+                    <div className="col-span-2"><FieldTitle>ملاحظات</FieldTitle><Input value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
                     {editing && moneyChanged && (
                       <div className="col-span-2 space-y-2 p-2 rounded border border-warning/40 bg-warning/10 text-sm">
                         <div>هذا التعديل يغيّر الأموال أو الدفاتر، لذلك يُلغى {editing.code} في أيامه (الشراء والإهلاك) ويُنشأ أصل جديد بالأرقام الصحيحة، ويبقى الاثنان في السجل.</div>
-                        <div><Label>سبب التعديل *</Label><Input value={editReason} onChange={e => setEditReason(e.target.value)} placeholder="مثلاً: التكلفة تمت كتابتها بشكل خاطئ" /><div className="mt-1.5"><CancelReasonChips value={editReason} onChange={setEditReason} kind="edit" /></div></div>
+                        <div><FieldTitle required>سبب التعديل</FieldTitle><Input value={editReason} onChange={e => setEditReason(e.target.value)} placeholder="مثلاً: التكلفة تمت كتابتها بشكل خاطئ" /><div className="mt-1.5"><CancelReasonChips value={editReason} onChange={setEditReason} kind="edit" /></div></div>
                       </div>
                     )}
                     {editing && !moneyChanged && (
@@ -461,7 +462,7 @@ export default function FixedAssets() {
             {undoOpen && (
               <div className="space-y-3 text-sm">
                 <p>الأصل يرجع «نشط» كأنه ما لم يتم بيعه. {Number(undoOpen.disposal_amount) > 0 ? `الـ ${fmt(Number(undoOpen.disposal_amount))} الذي دخلت من البيع ستظهر من نفس الخزينة يوم ${undoOpen.disposal_date}.` : "لم تدخل أي أموال."} والإهلاك يكمل من بعد ذلك.</p>
-                <div><Label>السبب *</Label><Input value={actionReason} onChange={e => setActionReason(e.target.value)} /></div>
+                <div><FieldTitle required>السبب</FieldTitle><Input value={actionReason} onChange={e => setActionReason(e.target.value)} /></div>
               </div>
             )}
             <DialogFooter>
@@ -483,15 +484,15 @@ export default function FixedAssets() {
                   <div>القيمة الدفترية: <span className="font-mono">{fmt(Number(disposeOpen.cost) - (accum[disposeOpen.id] || 0))}</span></div>
                 </div>
               )}
-              <div><Label>تاريخ التخلص</Label><Input type="date" value={disposal.disposal_date} onChange={e => setDisposal({ ...disposal, disposal_date: e.target.value })} /></div>
-              <div><Label>سعر البيع / التحصيل</Label><Input type="number" value={disposal.disposal_amount} onChange={e => setDisposal({ ...disposal, disposal_amount: e.target.value })} /></div>
+              <div><FieldTitle>تاريخ التخلص</FieldTitle><Input type="date" value={disposal.disposal_date} onChange={e => setDisposal({ ...disposal, disposal_date: e.target.value })} /></div>
+              <div><FieldTitle>سعر البيع / التحصيل</FieldTitle><Input type="number" value={disposal.disposal_amount} onChange={e => setDisposal({ ...disposal, disposal_amount: e.target.value })} /></div>
               {Number(disposal.disposal_amount) > 0 && (
-                <div><Label>الأموال دخلت في</Label>
+                <div><FieldTitle>الأموال دخلت في</FieldTitle>
                   <Select value={disposal.method} onValueChange={v => { setDisposal({ ...disposal, method: v }); setSellAcc(""); setSellFee(NO_FEE_ANSWER); }}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>{methods.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
                   </Select>
-                  {sellHasAcc && <div className="mt-2"><Label>الحساب الذي وصلت عليه *</Label><VesselAccountSelect method={disposal.method} value={sellAcc} onChange={setSellAcc} /></div>}
+                  {sellHasAcc && <div className="mt-2"><FieldTitle required>الحساب الذي وصلت عليه</FieldTitle><VesselAccountSelect method={disposal.method} value={sellAcc} onChange={setSellAcc} /></div>}
                   {Number(disposal.disposal_amount) > 0 && <div className="mt-2"><FeeField compact method={disposal.method} amount={Number(disposal.disposal_amount) || 0} mode={sellFee.mode} value={sellFee.value} direction="in" otherSide="المشتري"
                     vesselLabel={methodLabel(disposal.method)} onChange={(m, v) => setSellFee({ mode: m, value: v })} /></div>}
                 </div>

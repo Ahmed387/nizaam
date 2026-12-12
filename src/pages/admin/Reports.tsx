@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { fetchSideBalances } from "@/lib/ledger";
 import { PermCard } from "@/contexts/PermCustomize";
 import { PermTable } from "@/components/PermTable";
@@ -10,7 +11,6 @@ import { ReportIntro } from "@/components/ReportIntro";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DataTable } from "@/components/DataTable";
@@ -507,8 +507,8 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
 
       {/* ===== Date range ===== */}
       <PermCard label="فترة التقرير"><div className="card-elevated p-4 mb-6 flex flex-wrap gap-3 items-end">
-        <div><Label>من</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1.5" /></div>
-        <div><Label>إلى</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1.5" /></div>
+        <div><FieldTitle>من</FieldTitle><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1.5" /></div>
+        <div><FieldTitle>إلى</FieldTitle><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1.5" /></div>
         <Button onClick={load} disabled={loading}>تحديث البيانات</Button>
         <div className="flex gap-1 mr-auto flex-wrap">
           <Button size="sm" variant="ghost" onClick={() => { setFrom(today()); setTo(today()); }}>اليوم</Button>

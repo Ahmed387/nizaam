@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AdminLayout } from "@/components/layout/Layouts";
@@ -5,7 +6,6 @@ import { PageHeader } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -258,13 +258,13 @@ export default function BankReconciliationDetail() {
                 <DialogHeader><DialogTitle>بند كشف بنكي</DialogTitle></DialogHeader>
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3">
-                    <div><Label>التاريخ</Label><Input type="date" value={lineForm.txn_date} onChange={e => setLineForm({ ...lineForm, txn_date: e.target.value })} /></div>
-                    <div><Label>المرجع</Label><Input value={lineForm.reference} onChange={e => setLineForm({ ...lineForm, reference: e.target.value })} /></div>
+                    <div><FieldTitle>التاريخ</FieldTitle><Input type="date" value={lineForm.txn_date} onChange={e => setLineForm({ ...lineForm, txn_date: e.target.value })} /></div>
+                    <div><FieldTitle>المرجع</FieldTitle><Input value={lineForm.reference} onChange={e => setLineForm({ ...lineForm, reference: e.target.value })} /></div>
                   </div>
-                  <div><Label>الوصف</Label><Input value={lineForm.description} onChange={e => setLineForm({ ...lineForm, description: e.target.value })} /></div>
+                  <div><FieldTitle>الوصف</FieldTitle><Input value={lineForm.description} onChange={e => setLineForm({ ...lineForm, description: e.target.value })} /></div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div><Label>مدين (إيداع)</Label><Input type="number" value={lineForm.debit} onChange={e => setLineForm({ ...lineForm, debit: e.target.value })} /></div>
-                    <div><Label>دائن (سحب)</Label><Input type="number" value={lineForm.credit} onChange={e => setLineForm({ ...lineForm, credit: e.target.value })} /></div>
+                    <div><FieldTitle>مدين (إيداع)</FieldTitle><Input type="number" value={lineForm.debit} onChange={e => setLineForm({ ...lineForm, debit: e.target.value })} /></div>
+                    <div><FieldTitle>دائن (سحب)</FieldTitle><Input type="number" value={lineForm.credit} onChange={e => setLineForm({ ...lineForm, credit: e.target.value })} /></div>
                   </div>
                 </div>
                 <DialogFooter><Button onClick={addLine}>حفظ</Button></DialogFooter>

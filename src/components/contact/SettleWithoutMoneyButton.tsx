@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { OptionHint } from "@/components/ui/OptionHint";
 import { reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
 import { momentText as momentTextR } from "@/lib/review";
@@ -163,12 +164,12 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label>المبلغ</Label>
-                    <Input type="number" inputMode="decimal" className="mt-1" data-testid="swm-amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                    <FieldTitle>المبلغ</FieldTitle>
+                    <Input type="number" inputMode="decimal" data-testid="swm-amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
                   </div>
                   <div>
-                    <Label>التاريخ</Label>
-                    <DateTimeBoxes className="mt-1" date={date} onDate={setDate} min="2026-01-01" testId="settle-moment" />
+                    <FieldTitle>التاريخ</FieldTitle>
+                    <DateTimeBoxes date={date} onDate={setDate} min="2026-01-01" testId="settle-moment" />
                   </div>
                 </div>
                 {isOver && (
@@ -181,8 +182,8 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
                   </div>
                 )}
                 <div>
-                  <Label>السبب</Label>
-                  <Textarea rows={2} className="mt-1" data-testid="swm-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+                  <FieldTitle>السبب</FieldTitle>
+                  <Textarea rows={2} data-testid="swm-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
                 </div>
                 {effect && !isOver && (
                   <div className="rounded-md border border-warning/40 bg-warning/5 p-2 text-xs" data-testid="swm-effect">

@@ -1,9 +1,9 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useState } from "react";
 import { Package } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -97,10 +97,10 @@ export function PackSizeButton({ product, onDone }: { product: any; onDone?: () 
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <div><Label>اسم الوحدة الكبيرة</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="كرتونة" className="mt-1.5" /></div>
-            <div><Label>فيها كام قطعة (1 = بالقطعة فقط)</Label><Input type="number" min={1} value={size} onChange={(e) => setSize(e.target.value)} className="mt-1.5" /></div>
+            <div><FieldTitle>اسم الوحدة الكبيرة</FieldTitle><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="كرتونة" className="mt-1.5" /></div>
+            <div><FieldTitle>فيها كام قطعة (1 = بالقطعة فقط)</FieldTitle><Input type="number" min={1} value={size} onChange={(e) => setSize(e.target.value)} className="mt-1.5" /></div>
             <div>
-              <Label>سعر بيع ال{name || "كرتونة"} (اختياري)</Label>
+              <FieldTitle>سعر بيع ال{name || "كرتونة"} (اختياري)</FieldTitle>
               <Input type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} className="mt-1.5"
                 placeholder={`${((parseInt(size) || 1) * (Number(product?.selling_price) || 0)).toLocaleString("en-US")} — محسوب من سعر القطعة`} />
               <p className="mt-1 text-[11px] text-muted-foreground">سعر القطعة {Number(product?.selling_price || 0).toLocaleString("en-US")}. اتركه فارغ والنظام يحسب ال{name || "كرتونة"} = عدد القطع × سعر القطعة. اكتب سعر لو ال{name || "كرتونة"} لها سعر مخصوص.</p>

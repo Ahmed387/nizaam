@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { edgeErrorMessage } from "@/lib/edgeError";
 import { useEffect, useState, useMemo, useRef } from "react";
 import * as XLSX from "xlsx";
@@ -586,7 +587,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
             <DialogDescription>الاسم الجديد سيظهر في كل الأماكن المرتبطة بالقائمة</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label>اسم المورد</Label>
+            <FieldTitle>اسم المورد</FieldTitle>
             <Input value={renameValue} autoFocus onChange={(e) => setRenameValue(e.target.value)} onKeyDown={(e) => e.key === "Enter" && renameSupplier()} />
           </div>
           <DialogFooter>
@@ -605,27 +606,27 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2 space-y-1.5">
-              <Label>اسم المنتج</Label>
+              <FieldTitle>اسم المنتج</FieldTitle>
               <Input value={String(editForm.product_name ?? "")} onChange={(e) => setEditForm((f) => ({ ...f, product_name: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
-              <Label>الموديل</Label>
+              <FieldTitle>الموديل</FieldTitle>
               <Input value={String(editForm.model_code ?? "")} onChange={(e) => setEditForm((f) => ({ ...f, model_code: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
-              <Label>الفئة</Label>
+              <FieldTitle>الفئة</FieldTitle>
               <Input value={String(editForm.category ?? "")} onChange={(e) => setEditForm((f) => ({ ...f, category: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
-              <Label>سعر الشراء</Label>
+              <FieldTitle>سعر الشراء</FieldTitle>
               <Input type="number" value={String(editForm.cost_price ?? 0)} onChange={(e) => setEditForm((f) => ({ ...f, cost_price: Number(e.target.value) }))} />
             </div>
             <div className="space-y-1.5">
-              <Label>سعر البيع المقترح</Label>
+              <FieldTitle>سعر البيع المقترح</FieldTitle>
               <Input type="number" value={String(editForm.suggested_sell_price ?? 0)} onChange={(e) => setEditForm((f) => ({ ...f, suggested_sell_price: Number(e.target.value) }))} />
             </div>
             <div className="col-span-2 space-y-1.5">
-              <Label>السعر المعروض للكاشير</Label>
+              <FieldTitle>السعر المعروض للكاشير</FieldTitle>
               <Input type="number" value={String(editForm.display_price ?? 0)} onChange={(e) => setEditForm((f) => ({ ...f, display_price: Number(e.target.value) }))} />
             </div>
           </div>
@@ -669,7 +670,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>القيمة ({bulkMode === "percent" ? "مثال: 2 للزيادة 2% أو -2 للتخفيض" : "مثال: 50 أو -50"})</Label>
+              <FieldTitle>القيمة ({bulkMode === "percent" ? "مثال: 2 للزيادة 2% أو -2 للتخفيض" : "مثال: 50 أو -50"})</FieldTitle>
               <Input type="number" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} placeholder={bulkMode === "percent" ? "2" : "50"} />
             </div>
             <p className="text-xs text-muted-foreground">سيتم التعديل على {bulkTargets().length} صنف.</p>
@@ -692,7 +693,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
             <DialogDescription>سيظهر المورد كتاب جديد في قائمة الأسعار</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label>اسم المورد</Label>
+            <FieldTitle>اسم المورد</FieldTitle>
             <Input value={newSupplierName} onChange={(e) => setNewSupplierName(e.target.value)} placeholder="مثال: Samsung" />
           </div>
           <DialogFooter>

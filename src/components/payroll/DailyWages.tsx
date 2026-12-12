@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useCallback, useEffect, useState } from "react";
 import { feeQuestionCheck, recordTillFee } from "@/lib/feeQuestion";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,7 +39,7 @@ export function PayTypeFields({ payType, dailyWage, onChange }: {
       </div>
       {payType === "daily" && (
         <div>
-          <Label>أجر اليوم</Label>
+          <FieldTitle>أجر اليوم</FieldTitle>
           <Input type="number" min={0} value={dailyWage} onChange={(e) => onChange({ payType, dailyWage: e.target.value })} className="mt-1.5" placeholder="مثلاً 200" />
         </div>
       )}
@@ -154,11 +155,11 @@ export function PayDailyDialog({ employeeId, name, day, branchId, onClose, onDon
               {recP > 0 && <div className="flex justify-between text-destructive"><span>جزاء مسجَّل هذا اليوم</span><b>− {formatEGP(recP)}</b></div>}
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <div><Label>بونص (+)</Label><Input type="number" min={0} value={bonus} onChange={(e) => setBonus(e.target.value)} className="mt-1" /></div>
-              <div><Label>خصم (−)</Label><Input type="number" min={0} value={ded} onChange={(e) => setDed(e.target.value)} className="mt-1" /></div>
-              <div><Label>من السلفة</Label><Input type="number" min={0} value={adv} onChange={(e) => setAdv(e.target.value)} className="mt-1" title={`رصيد السلف ${formatEGP(n(pv.advance_remaining))}`} /></div>
+              <div><FieldTitle>بونص (+)</FieldTitle><Input type="number" min={0} value={bonus} onChange={(e) => setBonus(e.target.value)} className="mt-1" /></div>
+              <div><FieldTitle>خصم (−)</FieldTitle><Input type="number" min={0} value={ded} onChange={(e) => setDed(e.target.value)} className="mt-1" /></div>
+              <div><FieldTitle>من السلفة</FieldTitle><Input type="number" min={0} value={adv} onChange={(e) => setAdv(e.target.value)} className="mt-1" title={`رصيد السلف ${formatEGP(n(pv.advance_remaining))}`} /></div>
             </div>
-            <div><Label>ملاحظات (اختياري)</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1" /></div>
+            <div><FieldTitle>ملاحظات (اختياري)</FieldTitle><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1" /></div>
             <div className="rounded-lg bg-primary/10 p-3 flex justify-between text-base"><span className="font-bold">الصافي من الخزينة</span><b className="tabular-nums text-primary" data-testid="daily-net">{formatEGP(net)}</b></div>
             {net > 0 && <PaymentMethodPicker amount={net} value={pm} onChange={setPm} direction="out" otherSide="الموظف" />}
           </div>

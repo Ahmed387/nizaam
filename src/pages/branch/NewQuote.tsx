@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState, useMemo } from "react";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useNavigate, useParams } from "react-router-dom";
@@ -134,11 +135,11 @@ export default function NewQuote() {
                 </div>
               </div>
               <div>
-                <Label>أو اسم عميل (بدون تسجيل)</Label>
+                <FieldTitle>أو اسم عميل (بدون تسجيل)</FieldTitle>
                 <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="mt-1.5" placeholder="اسم العميل" />
               </div>
               <div>
-                <Label>صالح حتى</Label>
+                <FieldTitle>صالح حتى</FieldTitle>
                 <Input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} className="mt-1.5" />
               </div>
             </div>
@@ -226,7 +227,7 @@ export default function NewQuote() {
                 <span className="font-bold">{formatEGP(subtotal)}</span>
               </div>
               <div>
-                <Label>خصم</Label>
+                <FieldTitle>خصم</FieldTitle>
                 <Input
                   type="number"
                   value={discount}

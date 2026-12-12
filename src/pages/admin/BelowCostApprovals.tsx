@@ -1,8 +1,8 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -88,7 +88,7 @@ export default function BelowCostApprovals() {
           <div className="space-y-2 text-sm">
             <div>الطلب {decide?.r.request_number} — خسارة {formatEGP(Number(decide?.r.total_loss ?? 0))}</div>
             {decide?.approve && <div className="text-muted-foreground">تسري الموافقة على فاتورة واحدة فقط، بنفس الأصناف وبسعر لا يقل عن المطلوب.</div>}
-            <Label htmlFor="bc-note">ملاحظة للموظف (اختياري)</Label>
+            <FieldTitle htmlFor="bc-note">ملاحظة للموظف (اختياري)</FieldTitle>
             <Textarea id="bc-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
             {decide && !decide.approve && <CancelReasonChips value={note} onChange={setNote} kind="reject" />}
           </div>

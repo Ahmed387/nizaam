@@ -1,9 +1,9 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { fetchMoneyBranches } from "@/lib/partners";
@@ -55,7 +55,7 @@ export function PartnerHireDialog({ partnerId, partnerName, onClose, onDone }: {
           </div>
           {f.mode === "existing" ? (
             <div>
-              <Label>الموظف</Label>
+              <FieldTitle>الموظف</FieldTitle>
               <select className={field} value={f.employee_id} onChange={(e) => setF({ ...f, employee_id: e.target.value })}>
                 <option value="">اختر…</option>
                 {emps.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
@@ -63,26 +63,26 @@ export function PartnerHireDialog({ partnerId, partnerName, onClose, onDone }: {
             </div>
           ) : (
             <>
-              <div><Label>المسمى الوظيفي</Label><Input className="mt-1" value={f.job_title} onChange={(e) => setF({ ...f, job_title: e.target.value })} placeholder="مثال: مشرف المعرض" /></div>
+              <div><FieldTitle>المسمى الوظيفي</FieldTitle><Input value={f.job_title} onChange={(e) => setF({ ...f, job_title: e.target.value })} placeholder="مثال: مشرف المعرض" /></div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <Label>الفرع</Label>
+                  <FieldTitle>الفرع</FieldTitle>
                   <select className={field} value={f.branch_id} onChange={(e) => setF({ ...f, branch_id: e.target.value })}>
                     <option value="">اختر…</option>
                     {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                   </select>
                 </div>
                 <div>
-                  <Label>الدور</Label>
+                  <FieldTitle>الدور</FieldTitle>
                   <select className={field} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>
                     {HIRE_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
                   </select>
                 </div>
               </div>
-              <div><Label>تاريخ التعيين</Label><Input type="date" className="mt-1" value={f.hire_date} onChange={(e) => setF({ ...f, hire_date: e.target.value })} /></div>
+              <div><FieldTitle>تاريخ التعيين</FieldTitle><Input type="date" value={f.hire_date} onChange={(e) => setF({ ...f, hire_date: e.target.value })} /></div>
             </>
           )}
-          <div><Label>المرتب الشهري (اختياري)</Label><Input dir="ltr" inputMode="decimal" className="mt-1 text-right" value={f.salary} onChange={(e) => setF({ ...f, salary: e.target.value })} placeholder="0" /></div>
+          <div><FieldTitle>المرتب الشهري (اختياري)</FieldTitle><Input dir="ltr" inputMode="decimal" className="text-right" value={f.salary} onChange={(e) => setF({ ...f, salary: e.target.value })} placeholder="0" /></div>
           {problem && <p className="text-xs text-muted-foreground">{problem}</p>}
         </div>
         <DialogFooter>

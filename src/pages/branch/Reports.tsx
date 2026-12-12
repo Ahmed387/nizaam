@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { getCairoDayBounds, cairoTodayDay } from "@/lib/cairoDate";
 import { useCanViewNetProfit, NET_PROFIT_MASK } from "@/lib/netProfitAccess";
 import { useEffect, useState } from "react";
@@ -237,8 +238,8 @@ export default function BranchReports() {
       />
 
       <PermPart page="reports" part="date_filter"><div className="card-elevated p-4 mb-6 flex flex-wrap gap-3 items-end">
-        <div><Label>من</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1.5" /></div>
-        <div><Label>إلى</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1.5" /></div>
+        <div><FieldTitle>من</FieldTitle><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1.5" /></div>
+        <div><FieldTitle>إلى</FieldTitle><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1.5" /></div>
         {loading && <div className="text-xs text-muted-foreground self-center">جاري التحديث…</div>}
         <div className="flex gap-2 mr-auto">
           <Button size="sm" variant="ghost" onClick={() => { setFrom(today()); setTo(today()); }}>اليوم</Button>

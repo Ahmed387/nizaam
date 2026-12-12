@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { getDisplaySettings } from "@/lib/displaySettings";
 import { ContactLookup } from "@/components/ContactLookup";
@@ -1311,9 +1312,9 @@ export default function Invoices() {
           {active.transferBranch && (
             <>
               <div className="space-y-1">
-                <Label>من فرع</Label>
+                <FieldTitle>من فرع</FieldTitle>
                 <Select value={d.fromBranch || "__all__"} onValueChange={(v) => set({ fromBranch: v === "__all__" ? "" : v })}>
-                  <SelectTrigger className="h-9"><SelectValue placeholder="الكل" /></SelectTrigger>
+                  <SelectTrigger className="h-10"><SelectValue placeholder="الكل" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__all__">الكل</SelectItem>
                     {branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
@@ -1321,9 +1322,9 @@ export default function Invoices() {
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label>إلى فرع</Label>
+                <FieldTitle>إلى فرع</FieldTitle>
                 <Select value={d.toBranch || "__all__"} onValueChange={(v) => set({ toBranch: v === "__all__" ? "" : v })}>
-                  <SelectTrigger className="h-9"><SelectValue placeholder="الكل" /></SelectTrigger>
+                  <SelectTrigger className="h-10"><SelectValue placeholder="الكل" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__all__">الكل</SelectItem>
                     {branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}

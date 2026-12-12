@@ -4,6 +4,7 @@
  * الفروع — نقاط البيع — أكواد الأصناف — التوقيع (USB agent / online HSM). Settings are the company owner's; deciding
  * (ارفع / لا ترفع) needs eta_issue.update. Every write goes through the 0326 RPCs; secrets go to Vault and never come back.
  */
+import { FieldTitle } from "@/components/forms/Field";
 import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -256,31 +257,31 @@ function SettingsTab({ info, reload }: { info: Info; reload: () => void }) {
         </div>
         {f.invoices_enabled && <><Label>طريقة رفع الفواتير</Label><ModePick field="invoice_mode" /></>}
         <div className="grid gap-3 md:grid-cols-3 border-t pt-4">
-          <div><Label>البيئة</Label>
-            <select className="w-full h-9 rounded-md border px-2 bg-background" disabled={!owner} value={f.env} onChange={(e) => set("env", e.target.value)}>
+          <div><FieldTitle>البيئة</FieldTitle>
+            <select className="w-full h-10 rounded-md border px-2 bg-background" disabled={!owner} value={f.env} onChange={(e) => set("env", e.target.value)}>
               <option value="preprod">التجريبية (للتجربة أولاً)</option><option value="prod">الحقيقية</option></select></div>
-          <div><Label>يبدأ الرفع من يوم</Label><Input type="date" disabled={!owner} value={f.start_date ?? ""} onChange={(e) => set("start_date", e.target.value)} /></div>
+          <div><FieldTitle>يبدأ الرفع من يوم</FieldTitle><Input type="date" disabled={!owner} value={f.start_date ?? ""} onChange={(e) => set("start_date", e.target.value)} /></div>
         </div>
       </CardContent></Card>
       <Card><CardHeader><CardTitle className="text-base">بيانات الشركة في المنظومة</CardTitle></CardHeader><CardContent className="grid gap-3 md:grid-cols-3">
-        <div><Label>رقم التسجيل الضريبي</Label><Input disabled={!owner} value={f.rin} onChange={(e) => set("rin", e.target.value)} inputMode="numeric" /></div>
-        <div><Label>اسم الشركة كما على البوابة</Label><Input disabled={!owner} value={f.company_trade_name} onChange={(e) => set("company_trade_name", e.target.value)} /></div>
-        <div><Label>كود النشاط</Label><Input disabled={!owner} value={f.activity_code} onChange={(e) => set("activity_code", e.target.value)} /></div>
+        <div><FieldTitle>رقم التسجيل الضريبي</FieldTitle><Input disabled={!owner} value={f.rin} onChange={(e) => set("rin", e.target.value)} inputMode="numeric" /></div>
+        <div><FieldTitle>اسم الشركة كما على البوابة</FieldTitle><Input disabled={!owner} value={f.company_trade_name} onChange={(e) => set("company_trade_name", e.target.value)} /></div>
+        <div><FieldTitle>كود النشاط</FieldTitle><Input disabled={!owner} value={f.activity_code} onChange={(e) => set("activity_code", e.target.value)} /></div>
       </CardContent></Card>
       <Card><CardHeader><CardTitle className="text-base">الضريبة والمشتري</CardTitle></CardHeader><CardContent className="grid gap-3 md:grid-cols-4">
-        <div className="md:col-span-2"><Label>أسعار البيع</Label>
-          <select className="w-full h-9 rounded-md border px-2 bg-background" disabled={!owner} value={f.vat_mode} onChange={(e) => set("vat_mode", e.target.value)}>
+        <div className="md:col-span-2"><FieldTitle>أسعار البيع</FieldTitle>
+          <select className="w-full h-10 rounded-md border px-2 bg-background" disabled={!owner} value={f.vat_mode} onChange={(e) => set("vat_mode", e.target.value)}>
             <option value="included">شاملة ضريبة القيمة المضافة (تُستخرج منها)</option>
             <option value="invoice">الضريبة مضافة على الفاتورة نفسها</option>
             <option value="none">بدون ضريبة</option></select></div>
-        <div><Label>نسبة الضريبة %</Label><Input type="number" disabled={!owner || f.vat_mode === "none"} value={f.vat_rate} onChange={(e) => set("vat_rate", e.target.value)} /></div>
-        <div><Label>النوع الفرعي للضريبة</Label><Input disabled={!owner} value={f.vat_subtype} onChange={(e) => set("vat_subtype", e.target.value)} /></div>
-        <div className="md:col-span-2"><Label>يلزم الرقم القومي للمشتري من مبلغ</Label><Input type="number" disabled={!owner} value={f.buyer_id_threshold} onChange={(e) => set("buyer_id_threshold", e.target.value)} /></div>
+        <div><FieldTitle>نسبة الضريبة %</FieldTitle><Input type="number" disabled={!owner || f.vat_mode === "none"} value={f.vat_rate} onChange={(e) => set("vat_rate", e.target.value)} /></div>
+        <div><FieldTitle>النوع الفرعي للضريبة</FieldTitle><Input disabled={!owner} value={f.vat_subtype} onChange={(e) => set("vat_subtype", e.target.value)} /></div>
+        <div className="md:col-span-2"><FieldTitle>يلزم الرقم القومي للمشتري من مبلغ</FieldTitle><Input type="number" disabled={!owner} value={f.buyer_id_threshold} onChange={(e) => set("buyer_id_threshold", e.target.value)} /></div>
       </CardContent></Card>
       <Card><CardHeader><CardTitle className="text-base">طرق الدفع في المنظومة</CardTitle></CardHeader><CardContent className="grid gap-3 md:grid-cols-4">
         {VESSELS.map((v) => (
-          <div key={v.key}><Label>{v.label}</Label>
-            <select className="w-full h-9 rounded-md border px-2 bg-background" disabled={!owner}
+          <div key={v.key}><FieldTitle>{v.label}</FieldTitle>
+            <select className="w-full h-10 rounded-md border px-2 bg-background" disabled={!owner}
               value={f.payment_map?.[v.key] ?? defaultPaymentCode(v.key)} onChange={(e) => set("payment_map", { ...f.payment_map, [v.key]: e.target.value })}>
               {ETA_PAYMENT_CODES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}</select></div>
         ))}
@@ -311,7 +312,7 @@ function BranchCard({ b, owner, reload }: { b: any; owner: boolean; reload: () =
     if (error) { toast.error(rpcErrorText(error)); return; }
     toast.success(`حُفظ فرع ${b.name}`); guard.markSaved(); reload();
   };
-  const F = (k: string, label: string) => <div><Label>{label}</Label><Input disabled={!owner} value={f[k]} onChange={(e) => set(k, e.target.value)} /></div>;
+  const F = (k: string, label: string) => <div><FieldTitle>{label}</FieldTitle><Input disabled={!owner} value={f[k]} onChange={(e) => set(k, e.target.value)} /></div>;
   return (
     <Card data-testid="eta-branch"><CardHeader className="flex-row items-center justify-between space-y-0">
       <CardTitle className="text-base">{b.name}</CardTitle>
@@ -380,17 +381,17 @@ function PosDialog({ info, value, onClose, onSaved }: { info: Info; value: any; 
       <DialogContent dir="rtl" className="max-w-xl">
         <DialogHeader><DialogTitle>{f.id ? "تعديل نقطة بيع" : "نقطة بيع جديدة"}</DialogTitle></DialogHeader>
         <div className="grid gap-3 md:grid-cols-2">
-          <div><Label>الفرع</Label><select className="w-full h-9 rounded-md border px-2 bg-background" value={f.branch_id} onChange={(e) => set("branch_id", e.target.value)}>
+          <div><FieldTitle>الفرع</FieldTitle><select className="w-full h-10 rounded-md border px-2 bg-background" value={f.branch_id} onChange={(e) => set("branch_id", e.target.value)}>
             {info.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
-          <div><Label>جهاز الشركة (اختياري)</Label><select className="w-full h-9 rounded-md border px-2 bg-background" value={f.device_id ?? ""} onChange={(e) => set("device_id", e.target.value)}>
+          <div><FieldTitle>جهاز الشركة (اختياري)</FieldTitle><select className="w-full h-10 rounded-md border px-2 bg-background" value={f.device_id ?? ""} onChange={(e) => set("device_id", e.target.value)}>
             <option value="">— بدون —</option>{info.devices.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
-          <div><Label>الاسم</Label><Input value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="مثلاً: صندوق سكة 1" /></div>
-          <div><Label>الرقم التسلسلي (كما على البوابة)</Label><Input value={f.serial} onChange={(e) => set("serial", e.target.value)} /></div>
-          <div><Label>إصدار النظام (POS OS Version)</Label><Input value={f.os_version} onChange={(e) => set("os_version", e.target.value)} /></div>
-          <div><Label>POS Model Framework</Label><Input value={f.model_framework} onChange={(e) => set("model_framework", e.target.value)} /></div>
-          <div><Label>Client ID</Label><Input value={f.client_id ?? ""} onChange={(e) => set("client_id", e.target.value)} autoComplete="off" /></div>
-          <div><Label>Client Secret</Label><Input type="password" value={f.client_secret} onChange={(e) => set("client_secret", e.target.value)} autoComplete="new-password" placeholder={value.has_secret ? "محفوظ — اتركه فارغاً للإبقاء عليه" : ""} /></div>
-          <div className="md:col-span-2"><Label>Pre-shared key (إن وُجد)</Label><Input type="password" value={f.preshared_key} onChange={(e) => set("preshared_key", e.target.value)} autoComplete="new-password" placeholder={value.has_psk ? "محفوظ — اتركه فارغاً للإبقاء عليه" : ""} /></div>
+          <div><FieldTitle>الاسم</FieldTitle><Input value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="مثلاً: صندوق سكة 1" /></div>
+          <div><FieldTitle>الرقم التسلسلي (كما على البوابة)</FieldTitle><Input value={f.serial} onChange={(e) => set("serial", e.target.value)} /></div>
+          <div><FieldTitle>إصدار النظام (POS OS Version)</FieldTitle><Input value={f.os_version} onChange={(e) => set("os_version", e.target.value)} /></div>
+          <div><FieldTitle>POS Model Framework</FieldTitle><Input value={f.model_framework} onChange={(e) => set("model_framework", e.target.value)} /></div>
+          <div><FieldTitle>Client ID</FieldTitle><Input value={f.client_id ?? ""} onChange={(e) => set("client_id", e.target.value)} autoComplete="off" /></div>
+          <div><FieldTitle>Client Secret</FieldTitle><Input type="password" value={f.client_secret} onChange={(e) => set("client_secret", e.target.value)} autoComplete="new-password" placeholder={value.has_secret ? "محفوظ — اتركه فارغاً للإبقاء عليه" : ""} /></div>
+          <div className="md:col-span-2"><FieldTitle>Pre-shared key (إن وُجد)</FieldTitle><Input type="password" value={f.preshared_key} onChange={(e) => set("preshared_key", e.target.value)} autoComplete="new-password" placeholder={value.has_psk ? "محفوظ — اتركه فارغاً للإبقاء عليه" : ""} /></div>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!f.is_default} onCheckedChange={(v) => set("is_default", !!v)} />افتراضية لهذا الفرع</label>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.active !== false} onCheckedChange={(v) => set("active", !!v)} />تعمل</label>
         </div>
@@ -508,8 +509,8 @@ function SigningTab({ info, reload }: { info: Info; reload: () => void }) {
       </CardContent></Card>
       <Card><CardHeader><CardTitle className="text-base">بجهاز التوقيع على الإنترنت (HSM)</CardTitle></CardHeader><CardContent className="grid gap-3 md:grid-cols-2 text-sm">
         <p className="md:col-span-2 text-muted-foreground">أدخل عنوان خدمة التوقيع ومفتاحها كما أعطتك إياهما جهة التوقيع. النظام يرسل لها النص المطلوب توقيعه ويستقبل التوقيع (CAdES-BES) ويرفع الفاتورة.</p>
-        <div><Label>عنوان الخدمة (https)</Label><Input disabled={!owner} value={hsmUrl} onChange={(e) => setHsmUrl(e.target.value)} dir="ltr" /></div>
-        <div><Label>المفتاح</Label><Input type="password" disabled={!owner} value={hsmKey} onChange={(e) => setHsmKey(e.target.value)} autoComplete="new-password" placeholder={s.has_hsm_secret ? "محفوظ — اتركه فارغاً للإبقاء عليه" : ""} /></div>
+        <div><FieldTitle>عنوان الخدمة (https)</FieldTitle><Input disabled={!owner} value={hsmUrl} onChange={(e) => setHsmUrl(e.target.value)} dir="ltr" /></div>
+        <div><FieldTitle>المفتاح</FieldTitle><Input type="password" disabled={!owner} value={hsmKey} onChange={(e) => setHsmKey(e.target.value)} autoComplete="new-password" placeholder={s.has_hsm_secret ? "محفوظ — اتركه فارغاً للإبقاء عليه" : ""} /></div>
         {owner && <div className="md:col-span-2 flex gap-2 justify-end"><Button size="sm" variant="outline" onClick={testHsm} disabled={!s.hsm_url}>اختبر</Button><Button size="sm" onClick={saveHsm}>حفظ</Button></div>}
       </CardContent></Card>
     </div>

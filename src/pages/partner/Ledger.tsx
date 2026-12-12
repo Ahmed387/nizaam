@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { getCairoDayBounds } from "@/lib/cairoDate";
 import { PermTable } from "@/components/PermTable";
 import { useEffect, useMemo, useState } from "react";
@@ -5,7 +6,6 @@ import { PartnerLayout } from "@/components/layout/PartnerLayout";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -69,9 +69,9 @@ export default function PartnerLedger() {
         <Card>
           <CardHeader><CardTitle>تصفية</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div><Label>من تاريخ</Label><Input type="date" value={from} onChange={e => setFrom(e.target.value)} /></div>
-            <div><Label>إلى تاريخ</Label><Input type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
-            <div><Label>النوع</Label>
+            <div><FieldTitle>من تاريخ</FieldTitle><Input type="date" value={from} onChange={e => setFrom(e.target.value)} /></div>
+            <div><FieldTitle>إلى تاريخ</FieldTitle><Input type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
+            <div><FieldTitle>النوع</FieldTitle>
               <Select value={type} onValueChange={setType}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>

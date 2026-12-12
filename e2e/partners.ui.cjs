@@ -321,11 +321,11 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   if (await vis(page.getByRole("button", { name: "خلاص" }))) await page.getByRole("button", { name: "خلاص" }).click();
   await page.waitForTimeout(400);
   await pick("m1", "تعديل");
-  check("9n0. تعديل حركة خزنة قديمة: الشهر = القاعدة القديمة (أكتوبر 2026)", (await page.getByTestId("tm-month").innerText()).includes("أكتوبر 2026"));
-  await page.locator("#tm-amount").fill("900000"); await page.locator("#tm-day").fill("2026-09-10"); await page.waitForTimeout(200);
+  check("9n0. تعديل حركة خزنة قديمة: الشهر = القاعدة القديمة (أكتوبر 2026)", (await page.getByTestId("pm-month").innerText()).includes("أكتوبر 2026"));
+  await page.locator("#pm-amount").fill("900000"); await page.locator("#pm-day").fill("2026-09-10"); await page.waitForTimeout(200);
   const teff = await page.getByTestId("till-edit-effect").innerText().catch(() => "");
   check("9n. تعديل مساهمة في الخزنة: بيقول إيه هيحصل في اليومين", teff.includes("2026-09-15") && teff.includes("2026-09-10") && teff.includes("يقل"), teff.replace(/\n/g, " | "));
-  await page.locator("#tm-reason").fill("اليوم غلط"); await page.getByRole("dialog").getByRole("button", { name: "احفظ التعديل" }).click(); await page.waitForTimeout(700);
+  await page.getByTestId("edit-reason").locator("textarea").fill("اليوم غلط"); await page.getByRole("dialog").getByRole("button", { name: "حفظ التعديلات" }).click(); await page.waitForTimeout(700);
   const tm = db.calls.filter((c) => c.rpc === "edit_partner_capital_move");
   check("9o. edit_partner_capital_move مرة واحدة بالشهر", tm.length === 1 && tm[0].body.p_tx === "m1" && tm[0].body.p_amount === 900000 && tm[0].body.p_date === "2026-09-10"
     && tm[0].body.p_reason === "اليوم غلط" && tm[0].body.p_counts_from === "2026-10-01", JSON.stringify(tm[0]?.body ?? {}));

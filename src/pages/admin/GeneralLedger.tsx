@@ -1,9 +1,9 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { AdminLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
@@ -74,7 +74,7 @@ export default function GeneralLedger() {
           <CardHeader><CardTitle>الفلاتر</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-              <Label>الحساب</Label>
+              <FieldTitle>الحساب</FieldTitle>
               <Select value={accountId} onValueChange={setAccountId}>
                 <SelectTrigger><SelectValue placeholder="اختر حساب" /></SelectTrigger>
                 <SelectContent>
@@ -82,8 +82,8 @@ export default function GeneralLedger() {
                 </SelectContent>
               </Select>
             </div>
-            <div><Label>من</Label><Input type="date" value={from} onChange={e => setFrom(e.target.value)} /></div>
-            <div><Label>إلى</Label><Input type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
+            <div><FieldTitle>من</FieldTitle><Input type="date" value={from} onChange={e => setFrom(e.target.value)} /></div>
+            <div><FieldTitle>إلى</FieldTitle><Input type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
           </CardContent>
         </Card>
 

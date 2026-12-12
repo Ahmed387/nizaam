@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -63,7 +64,7 @@ export function PartnerPayDialog({ cards, active, shares, rules, onClose, onDone
         </DialogHeader>
         <div className="grid gap-4">
           <div className="max-w-xs">
-            <Label htmlFor="pay-month">من شهر</Label>
+            <FieldTitle htmlFor="pay-month">من شهر</FieldTitle>
             <Input id="pay-month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
             <p className="text-xs text-muted-foreground mt-1">الآن في هذا الشهر: {payRuleText(current)}</p>
           </div>
@@ -79,7 +80,7 @@ export function PartnerPayDialog({ cards, active, shares, rules, onClose, onDone
           </div>
           {(mode === "fixed" || mode === "both") && (
             <div className="max-w-xs">
-              <Label htmlFor="pay-fixed">المرتب الثابت في الشهر</Label>
+              <FieldTitle htmlFor="pay-fixed">المرتب الثابت في الشهر</FieldTitle>
               <Input id="pay-fixed" type="number" min={0} value={fixed} onChange={(e) => setFixed(e.target.value)} />
               <p className="text-xs text-muted-foreground mt-1">يتم صرف حتى في الشهر الخسران.</p>
             </div>
@@ -87,7 +88,7 @@ export function PartnerPayDialog({ cards, active, shares, rules, onClose, onDone
           {(mode === "percent" || mode === "both") && (
             <div className="grid gap-2">
               <div className="max-w-xs">
-                <Label htmlFor="pay-percent">النسبة %</Label>
+                <FieldTitle htmlFor="pay-percent">النسبة %</FieldTitle>
                 <Input id="pay-percent" type="number" min={0} max={100} value={percent} onChange={(e) => setPercent(e.target.value)} placeholder="مثلاً 10" />
               </div>
               <RadioGroup value={base} onValueChange={(v) => setBase(v as PayBase)} className="grid gap-1">
@@ -100,7 +101,7 @@ export function PartnerPayDialog({ cards, active, shares, rules, onClose, onDone
           <div className="rounded-lg border p-3 space-y-2">
             <div className="flex flex-wrap items-end gap-2">
               <div>
-                <Label htmlFor="pay-example">لو الشهر كسب</Label>
+                <FieldTitle htmlFor="pay-example">لو الشهر كسب</FieldTitle>
                 <Input id="pay-example" type="number" value={profit} onChange={(e) => setProfit(e.target.value)} className="w-40" />
               </div>
               <span className="text-xs text-muted-foreground pb-2">(اكتب رقم بالسالب للشهر الخسران)</span>

@@ -1,3 +1,4 @@
+import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -74,7 +75,7 @@ export function PartnerFormDialog({ initial, onClose, onDone }: { initial?: Part
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>{f.role_kind === "employee_partner" ? "الموظف" : "موظف لدينا؟ (اختياري)"}</Label>
+              <FieldTitle>{f.role_kind === "employee_partner" ? "الموظف" : "موظف لدينا؟ (اختياري)"}</FieldTitle>
               <Select value={f.employee_id ?? "none"} onValueChange={(v) => {
                 const e = employees.find((x) => x.id === v);
                 set({ employee_id: v === "none" ? null : v, ...(e && !f.name ? { name: e.name } : {}) });
@@ -87,18 +88,18 @@ export function PartnerFormDialog({ initial, onClose, onDone }: { initial?: Part
               </Select>
             </div>
             <div>
-              <Label>الاسم</Label>
+              <FieldTitle>الاسم</FieldTitle>
               <Input value={f.name} onChange={(e) => set({ name: e.target.value })} placeholder={f.employee_id ? "اسم الموظف" : ""} />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>بداية الشراكة</Label>
+              <FieldTitle>بداية الشراكة</FieldTitle>
               <Input type="date" value={f.start_date} onChange={(e) => set({ start_date: e.target.value })} />
             </div>
             <div>
-              <Label>يُحاسَب من متى</Label>
+              <FieldTitle>يُحاسَب من متى</FieldTitle>
               <Input type="date" value={f.accounting_from ?? ""} min={f.start_date || undefined} onChange={(e) => set({ accounting_from: e.target.value })} aria-label="يُحاسَب من متى" />
               <p className="text-[11px] text-muted-foreground mt-1">أول يوم نصيبه من الربح يُحتسب منه — فارغ = من بداية الشراكة</p>
             </div>
@@ -109,7 +110,7 @@ export function PartnerFormDialog({ initial, onClose, onDone }: { initial?: Part
           </p>
 
           <div>
-            <Label>ملاحظات</Label>
+            <FieldTitle>ملاحظات</FieldTitle>
             <Textarea rows={2} value={f.notes} onChange={(e) => set({ notes: e.target.value })} />
           </div>
         </div>
