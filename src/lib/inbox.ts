@@ -4,7 +4,7 @@
  * (owner / admin / branch manager / the person's receive switches per branch). The decisions themselves go through the
  * existing doors (approval RPCs, partial_confirm_transfer, receive_treasury_transfer, settle_shift_opening).
  */
-export type InboxCat = "docs" | "below_cost" | "discounts" | "voids" | "advances" | "branch_requests" | "stock_in" | "money_in" | "shift_diffs" | "eta";
+export type InboxCat = "docs" | "below_cost" | "discounts" | "voids" | "advances" | "branch_requests" | "stock_in" | "money_in" | "shift_diffs" | "eta" | "count_provisional";
 
 export const INBOX_CATS: { key: InboxCat; label: string }[] = [
   { key: "docs", label: "تعديل وإلغاء المستندات" },
@@ -17,6 +17,7 @@ export const INBOX_CATS: { key: InboxCat; label: string }[] = [
   { key: "money_in", label: "استلام أموال" },
   { key: "shift_diffs", label: "فروق العهدة" },
   { key: "eta", label: "الرفع لمنظومة الضرائب" },
+  { key: "count_provisional", label: "تسويات الجرد المؤقتة" },
 ];
 export const inboxCatLabel = (k: InboxCat) => INBOX_CATS.find((c) => c.key === k)?.label ?? k;
 
@@ -47,6 +48,8 @@ export function inboxVisible(w: InboxWho): Record<InboxCat, boolean> {
     shift_diffs: w.isOwner,
     // 0326: documents waiting for «قبول / رفض» before they go to the tax system
     eta: w.isOwner || w.can("eta_issue.update"),
+    // 0376: provisional count settlements wait for the owner's «تأكيد نهائي / تعديل الجرد»
+    count_provisional: w.isOwner,
   };
 }
 

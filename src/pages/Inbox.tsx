@@ -13,6 +13,7 @@ import PendingDiscountApprovals from "@/pages/branch/PendingDiscountApprovals";
 import PendingVoidApprovals from "@/pages/branch/PendingVoidApprovals";
 import { BranchRequestsSection, MoneyInSection, OutboxSection, ShiftDiffsSection, StockInSection } from "@/components/inbox/InboxSections";
 import { EtaAskSection } from "@/components/inbox/EtaAskSection";
+import { ProvisionalInboxSection } from "@/components/inbox/ProvisionalInboxSection";
 import { BranchRequestButton } from "@/components/branchRequests/BranchRequestDialog";
 import { Inbox as InboxIcon, Send } from "lucide-react";
 import { ClosedRequests } from "@/components/inbox/ClosedRequests";
@@ -89,6 +90,7 @@ export default function Inbox() {
                 {cat === "money_in" && <MoneyInSection branchIds={who.moneyBranches} branches={names} />}
                 {cat === "shift_diffs" && <ShiftDiffsSection branchId={branchId ?? null} branches={names} />}
                 {cat === "eta" && <EtaAskSection onChange={reload} />}
+                {cat === "count_provisional" && <ProvisionalInboxSection onChange={reload} />}
               </div>
             </>
           )}

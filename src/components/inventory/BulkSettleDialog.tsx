@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { settleProvisional, useProvisionalAvailable } from "@/lib/countProvisional";
+import { confirmAlert } from "@/components/ConfirmDialog";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Layers, AlertTriangle, ChevronDown, ChevronLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,6 +36,7 @@ interface Props {
 
 export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwner, onClose, sessionOf, stateOf, sessionId, onDone }: Props) {
   const [busy, setBusy] = useState(false);
+  const canProvisional = useProvisionalAvailable(isOwner); // owner only, and only once 0376 is on the server
   const [cost, setCost] = useState<Record<string, number> | null>(null);
   const [picked, setPicked] = useState<Record<string, boolean>>(() => Object.fromEntries(branches.map((b) => [b.id, true])));
   const [mode, setMode] = useState<"record" | "approve">("record");
@@ -77,6 +81,33 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
     <FormShell open onOpenChange={(v) => !v && onClose()} testId="cc-bulk" xwide icon={<Layers className="h-5 w-5" />} tone="warning"
       title="تسوية جماعية" subtitle={`${branches.length} فروع — ${sum.branches.reduce((s, b) => s + b.shortages.length + b.surpluses.length, 0)} سطر فيه فرق`}
       primaryLabel={!isOwner ? "أرسل لصاحب الشركة للموافقة" : mode === "approve" ? "سوِّ واعتمد الجرد الآن" : "سجّل التسوية"}
+      footerExtra={canProvisional ? (
+        <Button type="button" variant="outline" className="border-warning/60 text-warning hover:bg-warning/10" disabled={busy || !chosen.length || !reason.trim()}
+          title={!reason.trim() ? "اكتب السبب أولًا" : "تسوية فعلية الآن — ترجع إليها: تأكيد نهائي أو تعديل الجرد"} data-testid="cc-bulk-provisional" onClick={async () => {
+            if (!(await confirmAlert({ title: "تسوية مؤقتة", tone: "warning", confirmLabel: "سوِّ الآن (مؤقتة)", cancelLabel: "رجوع",
+              description: `تُعدَّل الكميات الآن وتُسجَّل «فروقات الجرد» لـ ${chosen.length} فرع (الصافي ${tot.o - tot.s < 0 ? "−" : "+"}${formatEGP(Math.abs(tot.o - tot.s))}). تبقى التسوية «مؤقتة» في اللسان الجانبي وصندوق الوارد حتى تختار «تأكيد نهائي» أو «تعديل الجرد».` }))) return;
+            setBusy(true);
+            let ok = 0; const errs: string[] = [];
+            for (const b of chosen) {
+              let lineFailed = false;
+              for (const x of [...b.shortages, ...b.surpluses]) {
+                if (stateOf(b.branch, x.code)) continue;
+                const { error } = await (supabase.rpc as any)("count_compare_act", {
+                  p_session: sessionId, p_kind: "settle", p_code: x.code, p_from: null, p_to: null, p_branch: b.branch, p_qty: x.qty,
+                  p_reason: reason.trim(), p_moves: "تسوية مؤقتة من مقارنة الجرد",
+                });
+                if (error) lineFailed = true;
+              }
+              const sid = sessionOf(b.branch);
+              if (!sid || lineFailed) { errs.push(`${short(b.branch)}: تعذّر تسجيل بعض الأصناف`); continue; }
+              try { await settleProvisional(sid); ok++; } catch (e: any) { errs.push(`${short(b.branch)}: ${e.message}`); }
+            }
+            setBusy(false);
+            if (errs.length) toast.error(errs.join(" — "), { duration: 9000 });
+            if (ok) toast.success(`تمت تسوية ${ok} فرع تسوية مؤقتة — تجدها في اللسان الجانبي وصندوق الوارد`);
+            onDone(); if (ok) onClose();
+          }}>تسوية مؤقتة</Button>
+      ) : undefined}
       busy={busy} onPrimary={async () => {
         setBusy(true);
         let done = 0, sent = 0, failed = 0, approved = 0;
@@ -172,6 +203,11 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
           </table>
         </section>
 
+        {canProvisional && (
+          <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 text-xs leading-6" data-testid="cc-bulk-provisional-note">
+            <b>«تسوية مؤقتة»</b>: تُنفَّذ التسوية فعلًا الآن (الكميات وفروقات الجرد)، وتبقى في اللسان الجانبي وصندوق الوارد حتى تقرر: <b>تأكيد نهائي</b> أو <b>تعديل الجرد</b> (يرجع كل شيء ويُفتح الجرد للتعديل).
+          </div>
+        )}
         <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground" data-testid="cc-bulk-mode">
           (أ) يُسجَّل القرار فقط (اختيار المالك 2026-12-11 «أأمن»): كل الأصناف تُعلَّم «تقرّر: تُسوّى مع الاعتماد»، ولا تتغير الكميات ولا الأموال حتى تضغط «اعتماد» في جرد كل فرع.
         </div>

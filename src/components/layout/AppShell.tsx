@@ -2,6 +2,7 @@ import { NavLink, useLocation, Link, useNavigate } from "react-router-dom";
 import { confirmLeave } from "@/lib/leaveGuard";
 import { autoButtons } from "@/contexts/PermCustomize";
 import { OpenDocsBar } from "@/components/documents/OpenDocsBar";
+import { SideTab } from "@/components/sidetab/SideTab";
 import { useAuth } from "@/contexts/AuthContext";
 import { ROLE_LABELS } from "@/lib/roles";
 import { Store, LogOut, Menu, X, ChevronsRight, ChevronsLeft, UserCog, Download, ArrowRight, PanelRightClose, PanelRightOpen, ChevronDown } from "lucide-react";
@@ -457,6 +458,7 @@ export function AppShell({
         </div>
       )}
 
+      <SideTab />
       <main className="flex-1 min-w-0 pt-14 lg:pt-0">
         {/* Full width: no max-width cap, so hiding/collapsing the sidebar gives the page all the room. */}
         <div className={`w-full p-3 md:p-4 ${hidden || collapsed ? "lg:px-4" : "lg:px-6"} lg:py-5`}>

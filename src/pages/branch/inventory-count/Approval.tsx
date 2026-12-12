@@ -1,3 +1,4 @@
+import { settleProvisional, useProvisionalAvailable } from "@/lib/countProvisional";
 import { useEffect, useMemo, useState } from "react";
 import { PermCard } from "@/contexts/PermCustomize";
 import { PermTable } from "@/components/PermTable";
@@ -19,6 +20,7 @@ export default function Approval() {
   const [sess, setSess] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const canProvisional = useProvisionalAvailable(isOwner);
 
   // 0267: approving is the company owner's (the server refuses anybody else)
   const allowed = isOwner;
@@ -55,6 +57,16 @@ export default function Approval() {
     if (error) return toast.error(rpcErrorText(error));
     toast.success("تم اعتماد الجرد وتطبيق الفروقات على المخزون");
     navigate(`/branch/${branchId}/inventory-count/${sessionId}/report`);
+  };
+
+  // 0376: the same approval, marked provisional — the owner comes back to it («تأكيد نهائي» / «تعديل الجرد»)
+  const provisional = async () => {
+    setSaving(true);
+    try {
+      await settleProvisional(sessionId!);
+      toast.success("تمت التسوية المؤقتة — تجدها في اللسان الجانبي وصندوق الوارد");
+      navigate(`/branch/${branchId}/inventory-count/${sessionId}/report`);
+    } catch (e: any) { toast.error(e.message); } finally { setSaving(false); }
   };
 
   const reject = async () => {
@@ -132,6 +144,12 @@ export default function Approval() {
             <Button variant="outline" onClick={reject} disabled={saving || sess?.status !== "pending_approval"} className="gap-2">
               <X className="w-4 h-4" /> رفض وإرجاع للمحاسب
             </Button>
+{canProvisional && (
+                        <Button variant="outline" onClick={provisional} disabled={saving || sess?.status !== "pending_approval"} className="gap-2 border-warning/60 text-warning hover:bg-warning/10"
+              title="تسوية فعلية الآن — ترجع إليها: تأكيد نهائي أو تعديل الجرد" data-testid="count-provisional">
+              تسوية مؤقتة
+            </Button>
+            )}
             <Button onClick={approve} disabled={saving || sess?.status !== "pending_approval"} className="gap-2">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
               اعتماد وتطبيق على المخزون

@@ -237,9 +237,16 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
           await page.getByTestId("cc-story-open-1788").first().click();
           await page.getByTestId(`cc-bulk-open-${AB}`).click();
         } else await page.getByTestId(`cc-bulk-open-${SK}`).click();
-        await page.getByTestId("cc-bulk-mode-approve").click(); await page.getByTestId("cc-bulk-reason").fill("جرد ديسمبر — بعد مراجعة المديرين");
+        await page.getByTestId("cc-bulk-reason").fill("جرد ديسمبر — بعد مراجعة المديرين");
         await page.getByTestId("cc-bulk-mode").scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
         await shot(page, `${tag}-bulk-3-approve`, page.getByRole("dialog"));
+        // 0376: the owner also has «تسوية مؤقتة» — it asks first, then settles each chosen branch provisionally
+        check("التسوية الجماعية: زر «تسوية مؤقتة» وشرحه للمالك", (await page.getByTestId("cc-bulk-provisional").isVisible()) && (await page.getByTestId("cc-bulk-provisional-note").isVisible()));
+        await page.getByTestId("cc-bulk-provisional").click(); await page.waitForTimeout(500);
+        const pask = (await page.getByTestId("confirm-dialog").innerText().catch(() => "")).replace(/\s+/g, " ");
+        check("«تسوية مؤقتة» تسأل أولًا وتقول عدد الفروع والصافي", pask.includes("تسوية مؤقتة") && pask.includes("فرع") && !db.calls.some((c) => c.rpc === "count_settle_provisional"), pask.slice(0, 200));
+        await shot(page, `${tag}-bulk-4-provisional-ask`);
+        await page.getByTestId("confirm-dialog").getByRole("button", { name: "رجوع" }).click(); await page.waitForTimeout(300);
         console.log("BULK TEXT", (await dlg.innerText()).replace(/\s+/g, " ").slice(0, 900));
         await page.keyboard.press("Escape"); await page.waitForTimeout(300);
       }
