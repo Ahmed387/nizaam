@@ -50,15 +50,16 @@ export function ShiftDiffPanel({ shiftId, owner = false, onChange }: { shiftId: 
               {d.state === "open" && <>فرق عهدة مفتوح: {diffWord(d.remaining)} <span className="tabular-nums">{formatEGP(Math.abs(d.remaining))}</span></>}
               {d.state === "fixed" && "تم تصحيح الفرق بالمستندات — العهدة مطابقة"}
               {d.state === "settled" && "تم البت في الفرق: " + settleText(d.settlement)}
-              {d.state === "cancelled" && "أُلغي الفرق بقرار المالك — بلا أي حركة أموال"}
+              {d.state === "cancelled" && (d.settlement?.merged ? "دخل الفرق في فرق قفل الوردية — قرار واحد عند القفل" : "سجّل المالك أن الرقم كُتب خطأ — الدرج على رقم النظام، بلا أي حركة أموال")}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
               <div><div className="text-muted-foreground">المتوقع في الدرج</div><div className="font-semibold tabular-nums">{formatEGP(d.expected)}</div></div>
               <div><div className="text-muted-foreground">المعدود</div><div className="font-semibold tabular-nums">{formatEGP(d.reported)}</div></div>
-              <div><div className="text-muted-foreground">مستندات اتسجلت</div><div className="font-semibold tabular-nums">{formatEGP(d.fixes)}</div></div>
+              <div><div className="text-muted-foreground">مستندات سُجِّلت</div><div className="font-semibold tabular-nums">{formatEGP(d.fixes)}</div></div>
               <div><div className="text-muted-foreground">الباقي</div><div className={`font-semibold tabular-nums ${hasDiff(d.remaining) ? "text-destructive" : "text-success"}`}>{formatEGP(d.remaining)}</div></div>
             </div>
             <div className="text-xs text-muted-foreground">السبب كما قال أمين الصندوق: {reasonLabel(d.reason)}{d.reason_note ? ` — ${d.reason_note}` : ""}</div>
+            {d.state === "open" && <div className="text-xs font-semibold text-foreground" data-testid="diff-drawer-note">الدرج يمشي على رقم النظام {formatEGP(d.expected + d.fixes)} حتى قرار المالك. لو قفلت الوردية قبل القرار يدخل الفرق في فرق القفل.</div>}
           </div>
           {owner && d.state === "open" && (
             <div className="flex flex-col gap-1.5">
