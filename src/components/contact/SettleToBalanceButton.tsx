@@ -7,7 +7,6 @@ import { TrendingUpDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { cairoTodayDay } from "@/lib/cairoDate";
@@ -110,15 +109,15 @@ export function SettleToBalanceDialog({ contactId, contactName, side, sides, def
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir="rtl" className="max-w-lg max-h-[90vh] overflow-y-auto" data-testid="stb-dialog">
-        <DialogHeader>
+      <DialogContent dir="rtl" className="max-w-3xl w-[calc(100vw-2rem)] p-0 gap-0 max-h-[92vh] flex flex-col overflow-hidden text-right" data-testid="stb-dialog">
+        <DialogHeader className="border-b bg-primary/5 px-6 pt-6 pb-4 text-right sm:text-right">
           <DialogTitle>تسوية رصيد {contactName} برصيد متفق عليه</DialogTitle>
           <DialogDescription>
             اكتب الرصيد الذي اتفقتم عليه. الفرق يتم تسجيله ربح أو خسارة في شهر التسوية. لا توجد أموال تدخل أو تخرج من أي خزينة.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3 text-sm">
+        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5 text-sm">
           {sides.length > 1 && (
             <div className="flex gap-2">
               {sides.map((s) => (
@@ -131,22 +130,22 @@ export function SettleToBalanceDialog({ contactId, contactName, side, sides, def
 
           {info === null ? <div className="text-muted-foreground">جارٍ تحميل الرصيد…</div>
             : withBal.length === 0 ? (
-              <div className="rounded-md border border-dashed p-3 text-center text-muted-foreground" data-testid="stb-empty">
-                لا يوجد رصيد على حساب ال{sd === "customer" ? "عميل" : "مورد"} في أي فرع — لا شيء تتسوّى.
+              <div className="rounded-md border border-dashed p-4 text-center text-muted-foreground" data-testid="stb-empty">
+                لا يوجد رصيد على حساب ال{sd === "customer" ? "عميل" : "مورد"} في أي فرع — لا يوجد ما يُسوّى.
               </div>
             ) : (
               <>
                 <div>
-                  <Label>الفرع (ما له فيه رصيد فقط)</Label>
-                  <div className="mt-1">
+                  <FieldTitle required>الفرع</FieldTitle>
+                  <div>
                     <BranchBalancePick prefix="stb" value={branchId} onPick={setBranchId} text={(n) => balanceText(sd, n)}
                       items={withBal.map((b) => ({ id: b.branch_id, name: b.branch, net: Number(b[sd]) }))} />
                   </div>
                 </div>
                 <div>
-                  <Label>الرصيد الذي اتفقتم عليه</Label>
-                  <div className="mt-1 flex gap-2">
-                    <Input type="number" inputMode="decimal" min={0} data-testid="stb-target" value={amount} placeholder={String(Math.abs(net))}
+                  <FieldTitle required>الرصيد الذي اتفقتم عليه</FieldTitle>
+                  <div className="flex gap-2">
+                    <Input type="number" inputMode="decimal" min={0} className="h-10" data-testid="stb-target" value={amount} placeholder={String(Math.abs(net))}
                       onChange={(e) => setAmount(e.target.value)} />
                     <Button type="button" variant="outline" data-testid="stb-zero" onClick={() => { setAmount("0"); setOtherSide(false); }}>صفّر الرصيد</Button>
                   </div>
@@ -170,32 +169,30 @@ export function SettleToBalanceDialog({ contactId, contactName, side, sides, def
                     ]} />
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <DateTimeBoxes dateLabel="تاريخ التسوية" date={date} onDate={setDate} min="2026-01-01" testId="settle-balance-moment" />
                   <div>
-                    <DateTimeBoxes date={date} onDate={setDate} min="2026-01-01" testId="settle-balance-moment" />
-                  </div>
-                  <div>
-                    <FieldTitle>السبب</FieldTitle>
-                    <Input data-testid="stb-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+                    <FieldTitle required>السبب</FieldTitle>
+                    <Input className="h-10" data-testid="stb-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
                   </div>
                 </div>
                 {effect && (!flips || flip) && (
                   <div data-testid="stb-effect"
-                    className={cn("rounded-md border p-2 text-xs",
+                    className={cn("rounded-md border p-3 text-sm leading-6",
                       effRes?.result === "loss" ? "border-destructive/40 bg-destructive/5" : "border-success/40 bg-success/5")}>
                     {effect}
                   </div>
                 )}
               </>
             )}
+
+          <SettlementList list={list} branchName={branchName} onChanged={() => { load(); onDone?.(); }} />
         </div>
 
-        <DialogFooter className="gap-2 sm:justify-start">
-          <Button onClick={save} disabled={busy || !withBal.length} data-testid="stb-save">سجّل التسوية</Button>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>رجوع</Button>
-        </DialogFooter>
-
-        <SettlementList list={list} branchName={branchName} onChanged={() => { load(); onDone?.(); }} />
+        <div className="flex items-center gap-2 border-t bg-background px-6 py-3">
+          <Button onClick={save} disabled={busy || !withBal.length} data-testid="stb-save" className="min-w-32">سجّل التسوية</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>إلغاء</Button>
+        </div>
       </DialogContent>
     </Dialog>
   );

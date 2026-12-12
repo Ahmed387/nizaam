@@ -39,15 +39,16 @@ export function SettlementList({ list, branchName, onChanged }: {
 
   const pl = row?.kind === "profit_loss";
   return (
-    <div className="mt-2 min-w-0 border-t pt-3" data-testid="settle-list">
-      <div className="mb-2 text-sm font-semibold">التسويات التي تم إنشاؤها</div>
-      <div className="max-w-full overflow-x-auto">
-      <PermTable className="w-full text-xs">
-        <thead><tr><th className="text-right">الرقم</th><th className="text-right">التاريخ</th><th className="text-right">النوع</th>
-          <th className="text-right">المبلغ</th><th className="text-right">الفرع</th><th className="text-right">الحالة</th><th /></tr></thead>
+    <div className="min-w-0" data-testid="settle-list">
+      <div className="mb-2 text-sm font-semibold">التسويات المسجَّلة على الحساب</div>
+      {/* one line per cell, nothing cut: the window is wide enough and the box scrolls sideways on a phone */}
+      <div className="max-w-full overflow-x-auto rounded-lg border">
+      <PermTable noFilter noResize style={{ tableLayout: "auto", minWidth: "max-content" }} className="w-full text-sm [&_td]:!whitespace-nowrap [&_td]:!px-2.5 [&_td]:!py-2 [&_td]:!text-center [&_th]:!whitespace-nowrap [&_th]:!px-2.5 [&_th]:!py-2 [&_th]:!text-center">
+        <thead className="bg-muted/50 text-xs text-muted-foreground"><tr><th className="text-right">الرقم</th><th className="text-right">التاريخ</th><th className="text-right">النوع</th>
+          <th className="text-right">المبلغ</th><th className="text-right">الفرع</th><th className="text-right">الحالة</th><th className="text-center">إجراء</th></tr></thead>
         <tbody>
           {list.map((s) => (
-            <tr key={s.id} data-testid={`settle-row-${s.settlement_number}`} className={cn(s.status === "cancelled" && "text-muted-foreground line-through")}>
+            <tr key={s.id} data-testid={`settle-row-${s.settlement_number}`} className={cn("border-t", s.status === "cancelled" && "text-muted-foreground line-through")}>
               <td>{s.settlement_number}</td>
               <td>{formatDate(s.settlement_date)}</td>
               <td className={cn(s.kind === "profit_loss" && s.status === "active" && (s.result === "gain" ? "text-success" : "text-destructive"))}>
@@ -56,8 +57,8 @@ export function SettlementList({ list, branchName, onChanged }: {
               <td>{formatEGP(s.amount)}</td>
               <td>{branchName(s.branch_id)}</td>
               <td>{s.status === "active" ? "نشطة" : "ملغية"}</td>
-              <td>{s.status === "active" && (
-                <Button size="sm" variant="ghost" className="h-7 text-destructive" data-testid={`settle-cancel-${s.settlement_number}`}
+              <td className="text-center">{s.status === "active" && (
+                <Button size="sm" variant="outline" className="h-8 border-destructive/40 text-destructive hover:bg-destructive/10" data-testid={`settle-cancel-${s.settlement_number}`}
                   onClick={() => { setRow(s); setReason(""); }}>إلغاء</Button>
               )}</td>
             </tr>
@@ -79,8 +80,8 @@ export function SettlementList({ list, branchName, onChanged }: {
           <CancelReasonChips value={reason} onChange={setReason} />
           <Textarea rows={2} placeholder="سبب الإلغاء" data-testid="settle-cancel-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
           <DialogFooter className="gap-2 sm:justify-start">
-            <Button variant="destructive" onClick={doCancel} disabled={busy} data-testid="settle-cancel-go">الغيها</Button>
-            <Button variant="ghost" onClick={() => setRow(null)}>رجوع</Button>
+            <Button variant="destructive" onClick={doCancel} disabled={busy} data-testid="settle-cancel-go">تأكيد الإلغاء</Button>
+            <Button variant="outline" onClick={() => setRow(null)}>رجوع</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

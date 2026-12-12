@@ -68,8 +68,6 @@ const LABEL_BEFORE: string[] = [
   "src/components/contact/ContactMovements.tsx",
   "src/components/contact/MergeContactButton.tsx",
   "src/components/contact/OpeningBalanceFields.tsx",
-  "src/components/contact/SettleToBalanceButton.tsx",
-  "src/components/contact/SettleWithoutMoneyButton.tsx",
   "src/components/documents/BulkActionsBar.tsx",
   "src/components/documents/UnifiedDocumentFilters.tsx",
   "src/components/internalBranches/InternalBranchSwitches.tsx",

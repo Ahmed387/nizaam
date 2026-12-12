@@ -92,6 +92,28 @@ describe("dialog close guard", () => {
     expect(screen.getByTestId("state").textContent).toBe("open");
   });
 
+  // owner 2026-12-12 (screenshot): «تأكيد وتنفيذ» on «راجع قبل التنفيذ» asked «هل تريد إغلاق النافذة؟» — the review page is
+  // raised BY the window, a click on it is not a click outside
+  it("a click on the review page of a dirty dialog neither asks nor closes it", async () => {
+    render(<Harness />);
+    typeInto(screen.getByTestId("notes"), "x");
+    const host = document.createElement("div"); host.setAttribute("data-review-host", "");
+    const btn = document.createElement("button"); host.appendChild(btn); document.body.appendChild(host);
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); fireEvent.pointerDown(btn); });
+    expect(screen.queryByText("هل تريد إغلاق النافذة؟")).toBeNull();
+    expect(screen.getByTestId("state").textContent).toBe("open");
+    host.remove();
+  });
+
+  it("a click on the review page of a dialog with nothing typed does not close it either", async () => {
+    render(<Harness />);
+    const host = document.createElement("div"); host.setAttribute("data-review-host", "");
+    const btn = document.createElement("button"); host.appendChild(btn); document.body.appendChild(host);
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); fireEvent.pointerDown(btn); });
+    expect(screen.getByTestId("state").textContent).toBe("open");
+    host.remove();
+  });
+
   it("an explicit «إلغاء» (code closing it) never asks", () => {
     render(<Harness />);
     typeInto(screen.getByTestId("notes"), "x");

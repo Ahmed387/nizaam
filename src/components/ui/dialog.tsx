@@ -99,10 +99,12 @@ const DialogContent = React.forwardRef<
       onPointerUpCapture={(e) => { onPointerUpCapture?.(e); onPick(e); }}
       onInteractOutside={(e) => {
         onInteractOutside?.(e);
-        if (e.defaultPrevented || !isDirty()) return;
+        if (e.defaultPrevented) return;
+        // a page raised BY this dialog — «راجع قبل التنفيذ» or a confirmation («متأكد؟») — is not outside it: a click
+        // there never closes the dialog and never asks (owner 2026-12-12: «تأكيد وتنفيذ» asked «هل تريد إغلاق النافذة؟»)
+        if ((e.target as Element | null)?.closest?.("[data-review-host], [data-confirm-host]")) { e.preventDefault(); return; }
+        if (!isDirty()) return;
         e.preventDefault();
-        // a click on a confirmation raised from inside this dialog («متأكد؟») is not a click outside it
-        if ((e.target as Element | null)?.closest?.("[data-confirm-host]")) return;
         if (asking.current) return;
         if ((e.detail?.originalEvent as Event | undefined)?.type === "pointerdown") requestClose();
       }}

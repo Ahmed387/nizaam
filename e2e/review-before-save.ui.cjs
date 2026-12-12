@@ -178,8 +178,11 @@ const near = (a, b) => { const m = (x) => Number(x.slice(0, 2)) * 60 + Number(x.
   await page.screenshot({ path: `${OUT}/review-voucher.png` });
   await page.getByTestId("review-back").click(); await page.waitForTimeout(500);
   check("A4. «رجوع للتعديل» يرجع للنافذة بكل اللي اتكتب", !(await vis(rp)) && (await dlg.locator('input[type="number"]').first().inputValue()) === "150" && rpcs("create_manual_voucher") + rpcs("create_manual_voucher_at") === 0);
+  // owner 2026-12-12: with something really TYPED (a trusted keystroke), «تأكيد وتنفيذ» asked «هل تريد إغلاق النافذة؟»
+  await dlg.locator("textarea").first().click(); await page.keyboard.type(" كتابة حقيقية"); await page.waitForTimeout(200);
   await page.getByRole("button", { name: "حفظ السند" }).evaluate((b) => b.click()); await page.waitForTimeout(700);
   await page.getByTestId("review-confirm").click(); await page.waitForTimeout(1200);
+  check("A5ب. بعد «تأكيد وتنفيذ» لا يظهر «هل تريد إغلاق النافذة؟»", (await page.getByText("هل تريد إغلاق النافذة؟").count()) === 0);
   check("A5. «تأكيد وتنفيذ» يحفظ مرة واحدة", rpcs("create_manual_voucher") + rpcs("create_manual_voucher_at") === 1, String(rpcs("create_manual_voucher")));
   await page.keyboard.press("Escape").catch(() => {}); await page.waitForTimeout(400);
   await page.getByRole("button", { name: "الإغلاق دون حفظ" }).click().catch(() => {}); await page.waitForTimeout(400);
