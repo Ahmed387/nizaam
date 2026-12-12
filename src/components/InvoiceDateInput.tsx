@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Calendar as CalendarIcon, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { cairoNowTime } from "@/lib/movementTime";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FieldHint, FieldTitle } from "@/components/forms/Field";
 import { useAuth } from "@/contexts/AuthContext";
 import { useParams } from "react-router-dom";
 
@@ -59,13 +59,11 @@ export function InvoiceDateInput({ value, onChange, label = "تاريخ ووقت
   const setTime = (t: string) => t && onChange(`${day}T${t}`);
 
   return (
-    <div className="space-y-1.5" data-testid="invoice-moment">
-      <Label className="text-sm font-bold text-foreground flex items-center gap-1.5">
-        <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-        <CalendarIcon className="w-3.5 h-3.5 text-primary" />
+    <div data-testid="invoice-moment">
+      <FieldTitle>
         {label}
-        {!canBackdate && <Lock className="w-3 h-3 text-muted-foreground" />}
-      </Label>
+        {!canBackdate && <Lock className="inline h-3 w-3 text-muted-foreground" aria-label="مقفول" />}
+      </FieldTitle>
       <div className="flex gap-2">
         <Input type="date" value={day} max={cairoTodayDay()} onChange={(e) => setDay(e.target.value)} disabled={!canBackdate}
           className="h-10 flex-1 min-w-0" aria-label="التاريخ" data-testid="invoice-day"
@@ -74,12 +72,12 @@ export function InvoiceDateInput({ value, onChange, label = "تاريخ ووقت
           className="h-10 w-28" aria-label="الساعة" data-testid="invoice-time"
           title={live ? "الساعة الآن — تتغير مع الوقت حتى تكتب غيرها" : "الساعة التي كتبتها"} />
       </div>
-      <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+      <FieldHint>
         <span>{live ? "التاريخ والوقت الآن — يتغيّران مع الساعة حتى تغيّرهما" : "التاريخ والوقت كما كتبتهما"}</span>
         {!live && canBackdate && (
           <button type="button" className="text-primary hover:underline" onClick={() => onChange(cairoTodayDay())} data-testid="invoice-now">الآن</button>
         )}
-      </div>
+      </FieldHint>
     </div>
   );
 }

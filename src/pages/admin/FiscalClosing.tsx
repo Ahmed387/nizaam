@@ -221,7 +221,7 @@ export default function FiscalClosing() {
           <CardContent>
             <div className="flex items-end gap-3 flex-wrap">
               <div className="flex-1 min-w-[200px]">
-                <Label className="text-xs">MM-DD (مثال: 01-07 = 7 يناير)</Label>
+                <Label>MM-DD (مثال: 01-07 = 7 يناير)</Label>
                 <Input
                   value={closeMMDD}
                   onChange={e => setCloseMMDD(e.target.value)}
@@ -464,13 +464,13 @@ export default function FiscalClosing() {
             </AlertDialogHeader>
             <div className="space-y-3">
               <div>
-                <Label className="text-destructive">سبب الإقفال * (5 أحرف على الأقل)</Label>
+                <Label>سبب الإقفال * (5 أحرف على الأقل)</Label>
                 <Textarea rows={2} value={closeReason} onChange={e => setCloseReason(e.target.value)}
                   placeholder="مثال: إقفال نهاية السنة المالية 2026" />
                 <div className="text-xs text-muted-foreground mt-1">{closeReason.trim().length}/5</div>
               </div>
               <div>
-                <Label className="text-destructive">اكتب <b>أؤكد</b> للمتابعة</Label>
+                <Label>اكتب <b>أؤكد</b> للمتابعة</Label>
                 <Input value={closeConfirmText} onChange={e => setCloseConfirmText(e.target.value)} placeholder="أؤكد" />
               </div>
             </div>

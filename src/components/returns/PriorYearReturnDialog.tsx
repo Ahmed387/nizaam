@@ -134,9 +134,9 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
                   </div>
                 )}
                 <div className="grid grid-cols-3 gap-2">
-                  <div><Label className="text-xs">الكمية</Label><Input type="number" min={0} value={l.quantity} onChange={(e) => set(i, { quantity: Number(e.target.value) })} /></div>
-                  <div><Label className="text-xs">السعر الذي سيعود للعميل (للقطعة)</Label><Input type="number" min={0} value={l.price} onChange={(e) => set(i, { price: Number(e.target.value) })} /></div>
-                  <div><Label className="text-xs">التكلفة التي يرجع بيها المخزن</Label><Input type="number" min={0} value={l.cost} onChange={(e) => set(i, { cost: Number(e.target.value) })} /></div>
+                  <div><Label>الكمية</Label><Input type="number" min={0} value={l.quantity} onChange={(e) => set(i, { quantity: Number(e.target.value) })} /></div>
+                  <div><Label>السعر الذي سيعود للعميل (للقطعة)</Label><Input type="number" min={0} value={l.price} onChange={(e) => set(i, { price: Number(e.target.value) })} /></div>
+                  <div><Label>التكلفة التي يرجع بيها المخزن</Label><Input type="number" min={0} value={l.cost} onChange={(e) => set(i, { cost: Number(e.target.value) })} /></div>
                 </div>
                 {lines.length > 1 && (
                   <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
@@ -155,7 +155,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
             <Button size="sm" variant={mode === "account" ? "default" : "outline"} onClick={() => setMode("account")}>تبقى تحت حسابه</Button>
           </div>
           <div className="max-w-xs">
-            <Label className="text-xs">من / في أنهي وعاء</Label>
+            <Label>من / في أنهي وعاء</Label>
             <Select value={method} onValueChange={(v) => { setMethod(v); setFee(NO_FEE_ANSWER); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>

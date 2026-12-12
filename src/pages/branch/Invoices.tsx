@@ -1311,7 +1311,7 @@ export default function Invoices() {
           {active.transferBranch && (
             <>
               <div className="space-y-1">
-                <Label className="text-xs">من فرع</Label>
+                <Label>من فرع</Label>
                 <Select value={d.fromBranch || "__all__"} onValueChange={(v) => set({ fromBranch: v === "__all__" ? "" : v })}>
                   <SelectTrigger className="h-9"><SelectValue placeholder="الكل" /></SelectTrigger>
                   <SelectContent>
@@ -1321,7 +1321,7 @@ export default function Invoices() {
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">إلى فرع</Label>
+                <Label>إلى فرع</Label>
                 <Select value={d.toBranch || "__all__"} onValueChange={(v) => set({ toBranch: v === "__all__" ? "" : v })}>
                   <SelectTrigger className="h-9"><SelectValue placeholder="الكل" /></SelectTrigger>
                   <SelectContent>

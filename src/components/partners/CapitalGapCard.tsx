@@ -107,14 +107,14 @@ export function CapitalGapCard({ reloadKey, onDone }: { reloadKey: string; onDon
               {form.drawings.map((d, i) => (
                 <div key={i} className="grid gap-2 md:grid-cols-[1fr_10rem_auto_auto] items-end rounded-md bg-muted/30 p-2">
                   <div>
-                    <Label htmlFor={`gap-dp-${i}`} className="text-xs">الشريك</Label>
+                    <Label htmlFor={`gap-dp-${i}`}>الشريك</Label>
                     <select id={`gap-dp-${i}`} className="h-10 w-full rounded-md border bg-background px-2 text-sm" value={d.partner_id} onChange={(e) => setDrawing(i, { partner_id: e.target.value })}>
                       <option value="">اختر…</option>
                       {info.partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                     </select>
                   </div>
                   <div>
-                    <Label htmlFor={`gap-da-${i}`} className="text-xs">المبلغ</Label>
+                    <Label htmlFor={`gap-da-${i}`}>المبلغ</Label>
                     <Input id={`gap-da-${i}`} type="number" min={0} value={d.amount} onChange={(e) => setDrawing(i, { amount: e.target.value })} />
                   </div>
                   <div role="radiogroup" aria-label={`نسبة ${nameOf(d.partner_id) || "الشريك"}`} className="flex gap-1">

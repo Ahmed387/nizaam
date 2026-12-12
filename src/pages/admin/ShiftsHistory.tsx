@@ -305,14 +305,14 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
       <Card className="p-4 mb-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
           <div>
-            <Label className="text-xs">الفرع</Label>
+            <Label>الفرع</Label>
             <select className="mt-1.5 w-full h-10 rounded-md border border-input bg-background px-3 text-sm" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
               <option value="">كل الفروع</option>
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </div>
-          <div><Label className="text-xs">من</Label><Input type="date" className="mt-1.5" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-          <div><Label className="text-xs">إلى</Label><Input type="date" className="mt-1.5" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+          <div><Label>من</Label><Input type="date" className="mt-1.5" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+          <div><Label>إلى</Label><Input type="date" className="mt-1.5" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         </div>
       </Card>
 

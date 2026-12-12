@@ -833,7 +833,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
                     </div>
                     {!rejecting && (
                       <div className="flex items-center gap-2">
-                        <Label className="text-sm shrink-0">وصل فعلاً</Label>
+                        <Label className="shrink-0">وصل فعلاً</Label>
                         <Input type="number" min={0} max={r.quantity} value={recvQty[r.id] ?? String(r.quantity)}
                           onChange={(e) => setRecvQty((m) => ({ ...m, [r.id]: e.target.value }))} className="w-28 h-9 font-bold" aria-label={`الكمية المستلمة — ${r.products?.name ?? ""}`} />
                         {diff > 0 && <span className="text-xs font-semibold text-warning">يعود {diff} للمرسل</span>}

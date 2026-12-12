@@ -369,33 +369,33 @@ export default function DocumentLog({ embedded }: { embedded?: boolean } = {}) {
         <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
           <div className="col-span-full flex justify-end"><FilterExportButtons title="سجل المستندات" /></div>
           {isAdmin && (
-            <div><Label className="text-xs">الفرع</Label>
+            <div><Label>الفرع</Label>
               <Select value={branch} onValueChange={setBranch}>
                 <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value={ALL}>كل الفروع</SelectItem>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
           )}
-          <div><Label className="text-xs">نوع المستند</Label>
+          <div><Label>نوع المستند</Label>
             <Select value={docType} onValueChange={setDocType}>
               <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value={ALL}>الكل</SelectItem>{(Object.keys(DOC_LABEL) as DocType[]).map((k) => <SelectItem key={k} value={k}>{DOC_LABEL[k]}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div><Label className="text-xs">العملية</Label>
+          <div><Label>العملية</Label>
             <Select value={action} onValueChange={setAction}>
               <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value={ALL}>الكل</SelectItem>{Object.entries(ACTION_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div><Label className="text-xs">المستخدم</Label>
+          <div><Label>المستخدم</Label>
             <Select value={userId} onValueChange={setUserId}>
               <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value={ALL}>الكل</SelectItem>{users.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div><Label className="text-xs">من يوم</Label><Input type="date" className="h-9" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-          <div><Label className="text-xs">حتى يوم</Label><Input type="date" className="h-9" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+          <div><Label>من يوم</Label><Input type="date" className="h-9" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+          <div><Label>حتى يوم</Label><Input type="date" className="h-9" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         </div>
         {hasFilters && <Button size="sm" variant="ghost" className="h-7 gap-1" onClick={clear}><X className="h-3.5 w-3.5" />مسح الفلاتر</Button>}
         <p className="text-[11px] text-muted-foreground">

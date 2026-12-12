@@ -208,15 +208,15 @@ export default function NewStockAdjustment() {
                     <ProductCombobox products={products} value={l.product_id} onSelect={(v) => onProduct(i, v)} />
                   </div>
                   <div className="col-span-2">
-                    <Label className="text-xs text-muted-foreground">بالنظام</Label>
+                    <Label>بالنظام</Label>
                     <Input type="number" value={l.system_quantity} disabled />
                   </div>
                   <div className="col-span-2">
-                    <Label className="text-xs text-muted-foreground">الفعلي</Label>
+                    <Label>الفعلي</Label>
                     <Input type="number" value={l.actual_quantity} onChange={(e) => updateLine(i, { actual_quantity: Number(e.target.value) })} />
                   </div>
                   <div className="col-span-2 text-center">
-                    <Label className="text-xs text-muted-foreground">الفرق</Label>
+                    <Label>الفرق</Label>
                     <div className={`font-bold ${diff > 0 ? "text-success" : diff < 0 ? "text-destructive" : ""}`}>
                       {diff > 0 ? "+" : ""}{diff}
                     </div>

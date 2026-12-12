@@ -139,13 +139,13 @@ function SettleDialog({ open, onOpenChange, d, onDone }: { open: boolean; onOpen
             <div role="radiogroup" aria-label="طريقة التحميل" className="space-y-1.5 rounded-lg bg-muted/40 p-2.5">
               <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="kind" checked={kind === "advance"} onChange={() => setKind("advance")} />سلفة عليه تُخصم من مرتبه</label>
               {kind === "advance" && (
-                <div className="pr-6"><Label htmlFor="monthly" className="text-xs">يُخصم كل شهر</Label>
+                <div className="pr-6"><Label htmlFor="monthly">يُخصم كل شهر</Label>
                   <Input id="monthly" type="number" min={1} max={amount} step="0.01" value={monthly} onChange={(e) => setMonthly(Number(e.target.value))} className="mt-1 h-9" /></div>
               )}
               <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="kind" checked={kind === "penalty"} onChange={() => setKind("penalty")} />جزاء يُخصم مرة واحدة من مرتب هذا الشهر</label>
             </div>
           )}
-          <div><Label htmlFor="settle-note" className="text-xs">ملاحظة (اختياري)</Label><Textarea id="settle-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className="mt-1" /></div>
+          <div><Label htmlFor="settle-note">ملاحظة (اختياري)</Label><Textarea id="settle-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className="mt-1" /></div>
         </div>
         <DialogFooter>
           <Button onClick={save} disabled={busy || !target}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "تأكيد القرار"}</Button>

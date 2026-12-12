@@ -145,7 +145,7 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
   return (
     <div className="space-y-3 p-4 rounded-lg border bg-muted/10">
       <div>
-        <Label className="text-base font-bold">طريقة التسديد</Label>
+        <Label>طريقة التسديد</Label>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
           {([
             { v: "full", l: "دفع كامل الآن" },
@@ -188,7 +188,7 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
           {(value.splits.length > 0 || targetPaid > 0) && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-sm font-bold">طرق الدفع ({value.splits.length})</Label>
+                <Label>طرق الدفع ({value.splits.length})</Label>
                 {(value.splits.length > 0 && targetPaid > 0) && (
                   <div className={`text-xs font-bold ${Math.abs(remainingToSplit) < 0.01 ? "text-success" : "text-warning"}`}>
                     {Math.abs(remainingToSplit) < 0.01
@@ -212,7 +212,7 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
                     </div>
                     <div className="grid sm:grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-xs">المبلغ</Label>
+                        <Label>المبلغ</Label>
                         <Input
                           type="number" min={0} step="0.01" value={sp.amount}
                           onChange={(e) => updateSplit(sp.id, { amount: Number(e.target.value) })}
@@ -220,7 +220,7 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
                         />
                       </div>
                       <div>
-                        <Label className="text-xs">الطريقة</Label>
+                        <Label>الطريقة</Label>
                         <Select value={sp.method} onValueChange={(v) => updateSplit(sp.id, { method: v as PaymentMethod, ...(v !== sp.method ? { fee_mode: undefined, fee_value: "" } : {}) })}>
                           <SelectTrigger className="mt-1 h-9"><SelectValue /></SelectTrigger>
                           <SelectContent>
@@ -235,7 +235,7 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
                     {requiresRef && (
                       <div className="space-y-2">
                         <div>
-                          <Label className="text-xs">رقم العملية (اختياري)</Label>
+                          <Label>رقم العملية (اختياري)</Label>
                           <Input
                             value={sp.reference_number ?? ""}
                             onChange={(e) => updateSplit(sp.id, { reference_number: e.target.value })}
@@ -244,13 +244,13 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
                         </div>
                         <div className="grid sm:grid-cols-2 gap-2">
                           <div>
-                            <Label className="text-xs">حسابنا الذي تم تحويله منه *</Label>
+                            <Label>حسابنا الذي تم تحويله منه *</Label>
                             <VesselAccountSelect sending method={sp.method} className="mt-1 h-9" value={sp.transfer_from_account}
                                                  onChange={(v) => updateSplit(sp.id, { transfer_from_account: v })}
                                                  placeholder="حسابنا الذي تم تحويله منه" />
                           </div>
                           <div>
-                            <Label className="text-xs">{methodReceiverLabel(sp.method)}</Label>
+                            <Label>{methodReceiverLabel(sp.method)}</Label>
                             <Input
                               dir="ltr" className="text-right mt-1 h-9"
                               value={sp.transfer_to_account ?? ""}

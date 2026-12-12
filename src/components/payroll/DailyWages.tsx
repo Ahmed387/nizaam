@@ -154,8 +154,8 @@ export function PayDailyDialog({ employeeId, name, day, branchId, onClose, onDon
               {recP > 0 && <div className="flex justify-between text-destructive"><span>جزاء مسجَّل هذا اليوم</span><b>− {formatEGP(recP)}</b></div>}
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <div><Label className="text-success">بونص (+)</Label><Input type="number" min={0} value={bonus} onChange={(e) => setBonus(e.target.value)} className="mt-1" /></div>
-              <div><Label className="text-destructive">خصم (−)</Label><Input type="number" min={0} value={ded} onChange={(e) => setDed(e.target.value)} className="mt-1" /></div>
+              <div><Label>بونص (+)</Label><Input type="number" min={0} value={bonus} onChange={(e) => setBonus(e.target.value)} className="mt-1" /></div>
+              <div><Label>خصم (−)</Label><Input type="number" min={0} value={ded} onChange={(e) => setDed(e.target.value)} className="mt-1" /></div>
               <div><Label>من السلفة</Label><Input type="number" min={0} value={adv} onChange={(e) => setAdv(e.target.value)} className="mt-1" title={`رصيد السلف ${formatEGP(n(pv.advance_remaining))}`} /></div>
             </div>
             <div><Label>ملاحظات (اختياري)</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1" /></div>

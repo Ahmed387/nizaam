@@ -96,7 +96,7 @@ export function ShiftSchedulesTab() {
         <div className="font-bold text-sm flex items-center gap-2"><Clock className="w-4 h-4 text-primary" />إضافة وردية للفرع</div>
         <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
           <div>
-            <Label className="text-xs">الفرع</Label>
+            <Label>الفرع</Label>
             <select
               className="mt-1.5 w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
               value={draft.branch_id}
@@ -106,15 +106,15 @@ export function ShiftSchedulesTab() {
             </select>
           </div>
           <div>
-            <Label className="text-xs">اسم الوردية</Label>
+            <Label>اسم الوردية</Label>
             <Input className="mt-1.5" placeholder="صباحية" value={draft.shift_name} onChange={(e) => setDraft({ ...draft, shift_name: e.target.value })} />
           </div>
           <div>
-            <Label className="text-xs">من</Label>
+            <Label>من</Label>
             <Input type="time" dir="ltr" className="mt-1.5" value={draft.start_time} onChange={(e) => setDraft({ ...draft, start_time: e.target.value })} />
           </div>
           <div>
-            <Label className="text-xs">إلى</Label>
+            <Label>إلى</Label>
             <Input type="time" dir="ltr" className="mt-1.5" value={draft.end_time} onChange={(e) => setDraft({ ...draft, end_time: e.target.value })} />
           </div>
           <div className="flex flex-col justify-end gap-2">

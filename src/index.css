@@ -592,6 +592,15 @@ table [data-num] {
   unicode-bidi: isolate;
 }
 
+/* A picker that opens a list (customer, supplier, employee, account… — every button with role="combobox") is a FIELD:
+   on hover it keeps the field look instead of the button's full purple fill (owner 2026-12-12: the supplier box of the
+   purchase screen turned purple). */
+button[role="combobox"]:hover:not(:disabled) {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--primary) / 0.5);
+}
+
 /* Keep inline controls compact inside tables */
 table td .h-9 { height: 2rem; }
 

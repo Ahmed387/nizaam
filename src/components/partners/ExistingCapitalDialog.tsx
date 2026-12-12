@@ -113,7 +113,7 @@ export function OldMoneyDialog({ kind, cards, active, editing, onClose, onDone }
 
         <div className="px-6 py-5 space-y-5 overflow-y-auto">
           <section>
-            <Label htmlFor="om-amount" className="text-sm font-semibold">المبلغ</Label>
+            <Label htmlFor="om-amount">المبلغ</Label>
             <div className="relative mt-1.5">
               <Input id="om-amount" type="number" inputMode="decimal" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus
                 className="h-14 text-2xl font-bold tabular-nums pl-14" placeholder="0" />
@@ -148,7 +148,7 @@ export function OldMoneyDialog({ kind, cards, active, editing, onClose, onDone }
             touched={touched} onTouched={() => setTouched(true)} today={today} maxMonth={thisMonth} />
 
           <section>
-            <Label htmlFor="om-notes" className="text-sm font-semibold">ملاحظات</Label>
+            <Label htmlFor="om-notes">ملاحظات</Label>
             <Textarea id="om-notes" rows={2} className="mt-1.5" value={notes} onChange={(e) => setNotes(e.target.value)}
               placeholder={isIn ? "مثلاً: المساهمة الأولى في المعرض" : "مثلاً: سحبها لشراء عربية سنة 2025"} />
           </section>
@@ -157,7 +157,7 @@ export function OldMoneyDialog({ kind, cards, active, editing, onClose, onDone }
 
           {editing && (
             <section>
-              <Label htmlFor="om-reason" className="text-sm font-semibold">سبب التعديل <span className="text-destructive">*</span></Label>
+              <Label htmlFor="om-reason">سبب التعديل <span className="text-destructive">*</span></Label>
               <Input id="om-reason" className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: المبلغ تمت كتابته بشكل خاطئ" />
               <CancelReasonChips value={reason} onChange={setReason} kind="edit" />
             </section>

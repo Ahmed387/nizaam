@@ -92,7 +92,21 @@ const num = (t) => t.replace(/٬/g, ",");
   await page.goto(`${BASE}/branch/${B1}/shipments/new`); await settle(page);
   const tabs = page.getByTestId("doc-type-tabs");
   check("1. تبويب «شراء | جديد» هو المختار", (await tabs.getByRole("link", { name: /شراء \| جديد/ }).first().getAttribute("aria-current")) === "page");
-  check("2. المورد * وتاريخ الوصول واسم المستلم", await vis(page.getByText("المورد *")) && await vis(page.getByText("تاريخ الوصول")) && await vis(page.getByText("اسم المستلم")));
+  check("2. المورد * وتاريخ الوصول واسم المستلم", await vis(page.getByText("المورد", { exact: true })) && await vis(page.getByText("تاريخ الوصول")) && await vis(page.getByText("المستلم", { exact: true })));
+  // owner 2026-12-12: ONE header row — supplier, arrival, invoice date — same titles and boxes on one line; the recipient sits with the notes
+  const row = await page.evaluate(() => {
+    const h = document.querySelector('[data-testid="ship-party"] [data-doc-header]');
+    if (!h) return null;
+    const cells = [...h.children].map((c) => {
+      const t = c.querySelector("label")?.getBoundingClientRect(); const b = c.querySelector("button[role=combobox], input")?.getBoundingClientRect();
+      return { title: Math.round(t?.top ?? -1), box: Math.round(b?.top ?? -1), h: Math.round(b?.height ?? 0), font: c.querySelector("label") ? getComputedStyle(c.querySelector("label")).fontSize : "" };
+    });
+    const notes = document.querySelector('[data-testid="ship-notes"]')?.textContent ?? "";
+    return { cells, recipientBelow: notes.includes("المستلم") };
+  });
+  const same = (k) => row && new Set(row.cells.map((c) => c[k])).size === 1;
+  check("2ب. صف واحد: العناوين والخانات على نفس الخط وبنفس المقاس، والمستلم تحت مع الملاحظات",
+    !!row && row.cells.length === 3 && same("title") && same("box") && same("h") && same("font") && row.recipientBelow, JSON.stringify(row));
   const sum = await page.getByTestId("invoice-summary").boundingBox(); const ln = await page.getByTestId("ship-lines").boundingBox();
   check("3. الملخص على الشمال", !!sum && !!ln && sum.x < ln.x);
 

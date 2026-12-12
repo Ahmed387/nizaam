@@ -165,7 +165,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
         <div className="px-6 py-5 space-y-5 overflow-y-auto">
           <section>
-            <Label htmlFor="pm-amount" className="text-sm font-semibold">المبلغ</Label>
+            <Label htmlFor="pm-amount">المبلغ</Label>
             <div className="relative mt-1.5">
               <Input id="pm-amount" type="number" inputMode="decimal" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus
                 className="h-14 text-2xl font-bold tabular-nums pl-14" placeholder="0" data-testid="pm-amount" />
@@ -190,7 +190,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
               </div>
               {source === "split" && (
                 <div className="max-w-xs mt-3">
-                  <Label htmlFor="pm-cap-part" className="text-xs">جزء رأس المال</Label>
+                  <Label htmlFor="pm-cap-part">جزء رأس المال</Label>
                   <Input id="pm-cap-part" type="number" inputMode="decimal" min={0} value={capitalPart} onChange={(e) => setCapitalPart(e.target.value)} className="mt-1" />
                 </div>
               )}
@@ -210,14 +210,14 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
 
           <section className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label className="text-sm font-semibold">{isIn ? "تدخل خزينة فرع" : "تخرج من خزينة فرع"}</Label>
+              <Label>{isIn ? "تدخل خزينة فرع" : "تخرج من خزينة فرع"}</Label>
               <Select value={branchId ?? ""} onValueChange={setBranchId}>
                 <SelectTrigger className="h-11 mt-1.5" data-testid="pm-branch"><SelectValue placeholder="اختر الفرع" /></SelectTrigger>
                 <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>
-              <Label className="text-sm font-semibold">الوعاء</Label>
+              <Label>الوعاء</Label>
               <Select value={method} onValueChange={(v) => { setMethod(v); setAccount(""); setFee(NO_FEE_ANSWER); }}>
                 <SelectTrigger className="h-11 mt-1.5" data-testid="pm-method"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -228,7 +228,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
               </Select>
               {hasAccounts && (
                 <div className="mt-2">
-                  <Label className="text-xs">{isIn ? "الحساب الذي الأموال وصلت عليه *" : "الحساب الذي الأموال تم تحويلها منه *"}</Label>
+                  <Label>{isIn ? "الحساب الذي الأموال وصلت عليه *" : "الحساب الذي الأموال تم تحويلها منه *"}</Label>
                   <VesselAccountSelect sending={!isIn} method={method} value={account} onChange={setAccount} className="mt-1" />
                 </div>
               )}
@@ -240,7 +240,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
           </section>
 
           <section>
-            <Label htmlFor="pm-notes" className="text-sm font-semibold">ملاحظات</Label>
+            <Label htmlFor="pm-notes">ملاحظات</Label>
             <Textarea id="pm-notes" rows={2} className="mt-1.5" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </section>
 

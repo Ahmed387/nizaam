@@ -7,7 +7,7 @@ import { BranchLayout } from "@/components/layout/Layouts";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { DraftRestoreBar } from "@/components/DraftRestoreBar";
 import {
-  AmountModeSwitch, EditDocBanner, EditModeChip, EditSaveSection, FieldLabel, InvoiceLayout, LineNumberInput, MobileTotalBar, Panel, SumRow,
+  AmountModeSwitch, DocHeader, EditDocBanner, EditModeChip, EditSaveSection, FieldLabel, InvoiceLayout, LineNumberInput, MobileTotalBar, Panel, SumRow,
   SumSection, TotalBand, afterTyping,
 } from "@/components/invoice/InvoiceScreen";
 import { Input } from "@/components/ui/input";
@@ -835,19 +835,15 @@ export default function EditSaleInvoice() {
       <InvoiceLayout
         main={<>
           {/* ============ العميل والتاريخ ============ */}
-          <Panel testId="edit-party">
-            <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <div id="edit-customer" className="min-w-0">
-                <FieldLabel hint="F4">العميل (اختياري)</FieldLabel>
-                <CustomerSelect branchId={branchId} value={customerId ?? ""} placeholder="— عميل نقدي (بدون حساب) —"
-                  onChange={(id, c) => { setCustomerId(id || null); if (c) setCustomers((prev) => [...prev.filter((x) => x.id !== c.id), { id: c.id, name: c.name }]); }} />
-              </div>
-              <div className="min-w-0"><InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} /></div>
-            </div>
-            {customerId && accountNet && (
-              <CurrentBalance className="mt-2" net={accountNet.net} scope={accountNet.scope} testId="edit-balance" />
-            )}
-          </Panel>
+          <DocHeader testId="edit-party"
+            party={<div id="edit-customer">
+              <FieldLabel hint="F4">العميل (اختياري)</FieldLabel>
+              <CustomerSelect branchId={branchId} value={customerId ?? ""} placeholder="— عميل نقدي (بدون حساب) —"
+                onChange={(id, c) => { setCustomerId(id || null); if (c) setCustomers((prev) => [...prev.filter((x) => x.id !== c.id), { id: c.id, name: c.name }]); }} />
+            </div>}
+            date={<InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} />}
+            below={customerId && accountNet ? <CurrentBalance net={accountNet.net} scope={accountNet.scope} testId="edit-balance" /> : null}
+          />
 
           {/* ============ الأصناف ============ */}
           <Panel testId="sale-lines">

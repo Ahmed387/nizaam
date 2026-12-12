@@ -37,6 +37,7 @@ import { VariantLine } from "@/components/VariantChips";
 import type { VariantAttrs } from "@/lib/productVariant";
 import { formatEGP, formatDateTime, formatDate } from "@/lib/format";
 import { InvoiceDateInput } from "@/components/InvoiceDateInput";
+import { FieldHint, ReadOnlyBox } from "@/components/forms/Field";
 import { toast } from "sonner";
 import { docSuccess, docError } from "@/lib/docToast";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
@@ -49,7 +50,7 @@ import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
 import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
 import { refundStateOf, canEditReturn, capsForEdit, fullEditDiff, oldAmountByProduct, oldQtyByProduct } from "@/lib/returnEdit";
 import { submitDocumentEdit, submitMessage } from "@/lib/documentEdit";
-import { DocTypeTabs, FieldLabel, InvoiceLayout, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand } from "@/components/invoice/InvoiceScreen";
+import { DocHeader, DocTypeTabs, FieldLabel, InvoiceLayout, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand } from "@/components/invoice/InvoiceScreen";
 import { refundFor, refundRows } from "@/lib/invoiceScreen";
 import { ShortcutsGuide } from "@/components/ShortcutsGuide";
 import { saleShortcut, isTyping } from "@/lib/saleShortcuts";
@@ -605,34 +606,31 @@ export default function NewPurchaseReturn() {
 
       <InvoiceLayout
         main={<>
-          <Panel testId="pr-party">
-            <div className="grid gap-3 md:grid-cols-3">
-              <div className="min-w-0"><FieldLabel>المورد *</FieldLabel>
-                <div className="h-10 px-3 rounded-md border border-border bg-muted/40 flex items-center text-sm font-semibold truncate">{supplier?.name ?? "يُملأ من الفاتورة"}</div>
-              </div>
-              <div className="min-w-0"><FieldLabel>السبب *</FieldLabel>
-                <Select value={reasonPick} onValueChange={setReasonPick}>
+          <DocHeader testId="pr-party"
+            party={<>
+              <FieldLabel>المورد *</FieldLabel>
+              <ReadOnlyBox><span className="truncate">{supplier?.name ?? "يُملأ من الفاتورة"}</span></ReadOnlyBox>
+            </>}
+            middle={[<div key="reason">
+              <FieldLabel>السبب *</FieldLabel>
+              <Select value={reasonPick} onValueChange={setReasonPick}>
                   <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                   <SelectContent>{COMMON_REASONS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
                 </Select>
-                {reasonPick === "أخرى" && <Input value={reasonOther} onChange={(e) => setReasonOther(e.target.value)} placeholder="اكتب السبب" className="mt-1.5 h-9" />}
-              </div>
-              <div className="min-w-0">
-                {editId ? (<>
-                  <FieldLabel>تاريخ المرتجع</FieldLabel>
-                  <div className="h-10 px-3 rounded-md border border-border bg-muted/40 flex items-center text-sm font-semibold">
-                    {editOld ? formatDate(editOld.day) : "…"} <span className="text-[11px] text-muted-foreground mr-2">(نفس التاريخ)</span>
-                  </div>
-                </>) : <InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} label="تاريخ المرتجع" />}
-              </div>
-            </div>
-            {shipment && supplier && supplierNet && (
-              <div className="mt-2 text-xs text-muted-foreground" data-testid="return-balance">
+                {reasonPick === "أخرى" && <Input value={reasonOther} onChange={(e) => setReasonOther(e.target.value)} placeholder="اكتب السبب" className="mt-1.5 h-10" />}
+            </div>]}
+            date={editId ? (<>
+              <FieldLabel>تاريخ المرتجع</FieldLabel>
+              <ReadOnlyBox>{editOld ? formatDate(editOld.day) : "…"} <span className="text-[11px] font-normal text-muted-foreground">(نفس التاريخ)</span></ReadOnlyBox>
+              <FieldHint>تعديل المرتجع يبقى على تاريخه.</FieldHint>
+            </>) : <InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} label="تاريخ المرتجع" />}
+            below={shipment && supplier && supplierNet && (
+              <div className="text-xs text-muted-foreground" data-testid="return-balance">
                 الرصيد الحالي <span className="text-[11px]">({supplierNet.scope})</span>: <b className={netTone(supplierNet.net)}>{netText(supplierNet.net)}</b>
                 {supplier?.phone && <span dir="ltr" className="font-mono mr-3">{supplier.phone}</span>}
               </div>
-            )}
-          </Panel>
+            ) || null}
+          />
 
           <Panel testId="pr-lines">
             {editId ? (

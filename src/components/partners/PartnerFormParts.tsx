@@ -17,7 +17,7 @@ export function DayField({ id, label, value, max, min, onChange, hint }: {
 }) {
   return (
     <div>
-      <Label htmlFor={id} className="text-sm font-semibold">{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       <DateTimeBoxes className="mt-1.5" date={value} onDate={onChange} min={min} max={max} testId={id} dateId={id} />
       {hint && <div className="text-[11px] leading-4 text-muted-foreground mt-0.5">{hint}</div>}
     </div>
@@ -48,7 +48,7 @@ export function CountsFromFields({ dir, day, onDay, month, onMonth, touched, onT
         <DayField id={`${prefix}-day`} label={dayLabel ?? (dir === "in" ? "تاريخ الدفع" : "تاريخ السحب")} value={day} min={minDay} max={today} onChange={setDay}
           hint={`اليوم الذي الأموال ${dir === "in" ? "دخلت" : "خرجت"} فيه فعلاً`} />
         <div>
-          <Label htmlFor={`${prefix}-month`} className="text-sm font-semibold">يُحتسب من بداية شهر</Label>
+          <Label htmlFor={`${prefix}-month`}>يُحتسب من بداية شهر</Label>
           <Select value={month} onValueChange={(v) => { onTouched(); onMonth(v); }}>
             <SelectTrigger id={`${prefix}-month`} className="h-11 mt-1.5" data-testid={`${prefix}-month`}><SelectValue placeholder="اختر الشهر" /></SelectTrigger>
             <SelectContent>

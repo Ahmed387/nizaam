@@ -301,7 +301,7 @@ export function MultiMethodPaymentDialog({
 
                 <div className="grid sm:grid-cols-2 gap-2">
                   <div>
-                    <Label className="text-xs">المبلغ</Label>
+                    <Label>المبلغ</Label>
                     <Input
                       type="number" min={0} step="0.01" value={l.amount}
                       onChange={(e) => updateLine(l.id, { amount: Number(e.target.value) })}
@@ -309,7 +309,7 @@ export function MultiMethodPaymentDialog({
                     />
                   </div>
                   <div>
-                    <Label className="text-xs">الطريقة</Label>
+                    <Label>الطريقة</Label>
                     <Select value={l.method} onValueChange={(v) => updateLine(l.id, { method: v, ...(v !== l.method ? { fee_mode: undefined, fee_value: "" } : {}) })}>
                       <SelectTrigger className="mt-1 h-9"><SelectValue /></SelectTrigger>
                       <SelectContent>
@@ -324,7 +324,7 @@ export function MultiMethodPaymentDialog({
                 {requiresRef && (
                   <div className="space-y-2">
                     <div>
-                      <Label className="text-xs">رقم العملية (اختياري)</Label>
+                      <Label>رقم العملية (اختياري)</Label>
                       <Input
                         value={l.reference_number ?? ""}
                         onChange={(e) => updateLine(l.id, { reference_number: e.target.value })}
@@ -333,7 +333,7 @@ export function MultiMethodPaymentDialog({
                     </div>
                     <div className="grid sm:grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-xs">
+                        <Label>
                           {direction === "in" ? methodSenderLabel(l.method) : "حسابنا (المُحوَّل منه)"}
                         </Label>
                         {direction === "out" ? (
@@ -350,7 +350,7 @@ export function MultiMethodPaymentDialog({
                         )}
                       </div>
                       <div>
-                        <Label className="text-xs">
+                        <Label>
                           {direction === "in" ? "حسابنا (المُستلِم)" : methodReceiverLabel(l.method)}
                         </Label>
                         {direction === "in" ? (
@@ -386,13 +386,13 @@ export function MultiMethodPaymentDialog({
 
           {direction === "in" && (
             <div>
-              <Label className="text-xs">اسم المستلم</Label>
+              <Label>اسم المستلم</Label>
               <Input value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} className="mt-1 h-9" />
             </div>
           )}
           {mode.kind === "contact" && (
             <div>
-              <Label className="text-xs">ملاحظات</Label>
+              <Label>ملاحظات</Label>
               <Input value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1 h-9" placeholder="اختياري" />
             </div>
           )}

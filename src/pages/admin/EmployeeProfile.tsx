@@ -690,19 +690,19 @@ export default function EmployeeProfile() {
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <Label className="text-sm font-semibold flex items-center gap-1.5">
+                  <Label className="flex items-center gap-1.5">
                     <User className="w-3.5 h-3.5 text-muted-foreground" /> الاسم *
                   </Label>
                   <Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="mt-2" />
                 </div>
                 <div>
-                  <Label className="text-sm font-semibold flex items-center gap-1.5">
+                  <Label className="flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5 text-muted-foreground" /> التليفون
                   </Label>
                   <Input dir="ltr" className="text-right mt-2" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
                 </div>
                 <div>
-                  <Label className="text-sm font-semibold flex items-center gap-1.5">
+                  <Label className="flex items-center gap-1.5">
                     <IdCard className="w-3.5 h-3.5 text-muted-foreground" /> الرقم القومي
                   </Label>
                   <Input dir="ltr" className="text-right mt-2" maxLength={14} value={editForm.national_id} onChange={(e) => setEditForm({ ...editForm, national_id: e.target.value.replace(/\D/g, "") })} placeholder="14 رقم" />
@@ -718,13 +718,13 @@ export default function EmployeeProfile() {
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <Label className="text-sm font-semibold flex items-center gap-1.5">
+                    <Label className="flex items-center gap-1.5">
                       <Mail className="w-3.5 h-3.5 text-muted-foreground" /> البريد الإلكتروني
                     </Label>
                     <Input type="email" dir="ltr" className="text-right mt-2" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} placeholder="employee@company.com" />
                   </div>
                   <div>
-                    <Label className="text-sm font-semibold flex items-center gap-1.5">
+                    <Label className="flex items-center gap-1.5">
                       <Lock className="w-3.5 h-3.5 text-muted-foreground" /> كلمة المرور (للدخول كموظف)
                     </Label>
                     <div className="relative mt-2">
@@ -746,7 +746,7 @@ export default function EmployeeProfile() {
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-sm font-semibold flex items-center gap-1.5">
+                  <Label className="flex items-center gap-1.5">
                     <Banknote className="w-3.5 h-3.5 text-muted-foreground" /> الراتب الأساسي
                   </Label>
                   <Input type="number" value={editForm.base_salary} onChange={(e) => setEditForm({ ...editForm, base_salary: e.target.value })} className="mt-2" />
@@ -755,7 +755,7 @@ export default function EmployeeProfile() {
                   <PayTypeFields payType={payEdit.payType} dailyWage={payEdit.dailyWage} onChange={setPayEdit} />
                 </div>
                 <div>
-                  <Label className="text-sm font-semibold flex items-center gap-1.5">
+                  <Label className="flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5 text-muted-foreground" /> تاريخ التعيين
                   </Label>
                   <Input type="date" value={editForm.hire_date} onChange={(e) => setEditForm({ ...editForm, hire_date: e.target.value })} className="mt-2" />

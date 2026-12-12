@@ -146,13 +146,13 @@ export function EditInvoiceDialog({
 
         <div className="space-y-4">
           <div>
-            <Label className="text-xs">العميل</Label>
+            <Label>العميل</Label>
             <ContactLookup branchId={branchId} kind="customer" value={customerId} onChange={(id) => setCustomerId(id || null)} placeholder="عميل نقدي" emptyLabel="عميل نقدي" triggerClassName="h-9" />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-2">
-              <Label className="text-sm font-bold">بنود الفاتورة</Label>
+              <Label>بنود الفاتورة</Label>
               <Button size="sm" variant="outline" onClick={addBlankItem} className="gap-1">
                 <Plus className="w-4 h-4" /> إضافة بند
               </Button>

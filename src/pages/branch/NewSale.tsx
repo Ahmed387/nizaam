@@ -46,7 +46,7 @@ import { enqueueSale, syncPendingSales } from "@/lib/offlineQueue";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
 import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
 import { Keyboard } from "lucide-react";
-import { AmountModeSwitch, DocTypeTabs, FieldLabel, InvoiceLayout, LineNumberInput, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand, afterTyping } from "@/components/invoice/InvoiceScreen";
+import { AmountModeSwitch, DocHeader, DocTypeTabs, FieldLabel, InvoiceLayout, LineNumberInput, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand, afterTyping } from "@/components/invoice/InvoiceScreen";
 import { exportToExcel } from "@/lib/export";
 import { Search, Trash2, Printer, Loader2, ScanLine, BookmarkPlus, Plus, X, AlertTriangle, Camera, UserPlus, CheckCircle2, Clock, ShieldCheck, ShoppingCart, User as UserIcon, Minus, Wallet, Package, ChevronDown, ChevronUp, CreditCard, FileText, DoorClosed } from "lucide-react";
 import { AddAnotherBar } from "@/components/AddAnotherBar";
@@ -1527,26 +1527,22 @@ export default function NewSale() {
       <InvoiceLayout
         main={<>
           {/* ============ العميل والتاريخ ============ */}
-          <Panel testId="sale-party">
-            <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <div id="sale-customer" className="min-w-0">
-                <FieldLabel hint="F4">العميل (اختياري)</FieldLabel>
-                <div className="flex gap-2">
-                  <CustomerSelect className="flex-1" branchId={branchId} value={customerId} onChange={(id, c) => { setCustomerId(id); if (c) setCustomers((prev) => [...prev.filter((x) => x.id !== c.id), c]); }} />
-                  {canInBranch("customers.create", branchId) && (
-                    <Button type="button" variant="outline" size="icon" onClick={() => setNewCustOpen(true)} title="إضافة عميل جديد">
-                      <UserPlus className="w-4 h-4" />
-                    </Button>
-                  )}
-                </div>
+          <DocHeader testId="sale-party"
+            party={<div id="sale-customer">
+              <FieldLabel hint="F4">العميل (اختياري)</FieldLabel>
+              <div className="flex gap-2">
+                <CustomerSelect className="flex-1 min-w-0" branchId={branchId} value={customerId} onChange={(id, c) => { setCustomerId(id); if (c) setCustomers((prev) => [...prev.filter((x) => x.id !== c.id), c]); }} />
+                {canInBranch("customers.create", branchId) && (
+                  <Button type="button" variant="outline" size="icon" className="shrink-0" onClick={() => setNewCustOpen(true)} title="إضافة عميل جديد">
+                    <UserPlus className="w-4 h-4" />
+                  </Button>
+                )}
               </div>
-              <div className="min-w-0"><InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} /></div>
-            </div>
-            {/* the customer's ONE current balance, display only (owner PDF 2.5) */}
-            {customerId && accountNet && (
-              <CurrentBalance className="mt-2" net={accountNet.net} scope={accountNet.scope} testId="sale-balance" />
-            )}
-          </Panel>
+            </div>}
+            date={<InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} />}
+            // the customer's ONE current balance, display only (owner PDF 2.5)
+            below={customerId && accountNet ? <CurrentBalance net={accountNet.net} scope={accountNet.scope} testId="sale-balance" /> : null}
+          />
 
           {/* ============ الأصناف ============ */}
           <Panel testId="sale-lines">

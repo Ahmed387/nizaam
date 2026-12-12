@@ -14,7 +14,7 @@ export function RecordMoment({ label = "التاريخ والوقت", className 
   }, []);
   return (
     <div className={className} data-testid="record-moment">
-      <Label className="text-xs">{label}</Label>
+      <Label>{label}</Label>
       <div className="mt-1 flex gap-2">
         <Input type="date" value={now.day} disabled className="h-9 flex-1" aria-label="التاريخ" />
         <Input type="time" value={now.time} disabled className="h-9 w-28" aria-label="الساعة" />

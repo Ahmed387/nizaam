@@ -194,11 +194,11 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-success">بونص / حافز إضافي (+)</Label>
+                  <Label>بونص / حافز إضافي (+)</Label>
                   <Input type="number" min={0} value={bonus} onChange={(e) => setBonus(e.target.value)} className="mt-1.5" />
                 </div>
                 <div>
-                  <Label className="text-destructive">خصم إضافي (−)</Label>
+                  <Label>خصم إضافي (−)</Label>
                   <Input type="number" min={0} value={extraDed} onChange={(e) => setExtraDed(e.target.value)} className="mt-1.5" />
                 </div>
               </div>

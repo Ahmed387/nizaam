@@ -41,7 +41,8 @@ import { AddAnotherBar } from "@/components/AddAnotherBar";
 import { CollapsibleSection } from "@/components/CollapsibleSection";
 import { loadAllPaymentMethods, choosable, PaymentMethodOption, methodRequiresReference, methodAccountLabel } from "@/lib/paymentMethods";
 import { InvoiceDateInput } from "@/components/InvoiceDateInput";
-import { DocTypeTabs, FieldLabel, InvoiceLayout, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand } from "@/components/invoice/InvoiceScreen";
+import { FieldHint, ReadOnlyBox } from "@/components/forms/Field";
+import { DocHeader, DocTypeTabs, FieldLabel, InvoiceLayout, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand } from "@/components/invoice/InvoiceScreen";
 import { refundFor, refundRows } from "@/lib/invoiceScreen";
 import { ShortcutsGuide } from "@/components/ShortcutsGuide";
 import { saleShortcut, isTyping } from "@/lib/saleShortcuts";
@@ -691,36 +692,31 @@ export default function NewSaleReturn() {
       <InvoiceLayout
         main={<>
           {/* ============ العميل والسبب والتاريخ ============ */}
-          <Panel testId="sr-party">
-            <div className="grid gap-3 md:grid-cols-3">
-              <div className="min-w-0"><FieldLabel>العميل *</FieldLabel>
-                <div className="h-10 px-3 rounded-md border border-border bg-muted/40 flex items-center text-sm font-semibold truncate">
-                  {customer?.name ?? (invoice ? "نقدي" : "يُملأ من الفاتورة")}
-                </div>
-              </div>
-              <div className="min-w-0"><FieldLabel>السبب *</FieldLabel>
-                <Select value={reasonPick} onValueChange={setReasonPick}>
+          <DocHeader testId="sr-party"
+            party={<>
+              <FieldLabel>العميل *</FieldLabel>
+              <ReadOnlyBox><span className="truncate">{customer?.name ?? (invoice ? "نقدي" : "يُملأ من الفاتورة")}</span></ReadOnlyBox>
+            </>}
+            middle={[<div key="reason">
+              <FieldLabel>السبب *</FieldLabel>
+              <Select value={reasonPick} onValueChange={setReasonPick}>
                   <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                   <SelectContent>{COMMON_REASONS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
                 </Select>
-                {reasonPick === "أخرى" && <Input value={reasonOther} onChange={(e) => setReasonOther(e.target.value)} placeholder="اكتب السبب" className="mt-1.5 h-9" />}
-              </div>
-              <div className="min-w-0">
-                {editId ? (<>
-                  <FieldLabel>تاريخ المرتجع</FieldLabel>
-                  <div className="h-10 px-3 rounded-md border border-border bg-muted/40 flex items-center text-sm font-semibold">
-                    {editOld ? formatDate(editOld.day) : "…"} <span className="text-[11px] text-muted-foreground mr-2">(نفس التاريخ)</span>
-                  </div>
-                </>) : <InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} label="تاريخ المرتجع" />}
-              </div>
-            </div>
-            {invoice && customer && accountNet != null && (
-              <div className="mt-2 text-xs text-muted-foreground">
+                {reasonPick === "أخرى" && <Input value={reasonOther} onChange={(e) => setReasonOther(e.target.value)} placeholder="اكتب السبب" className="mt-1.5 h-10" />}
+            </div>]}
+            date={editId ? (<>
+              <FieldLabel>تاريخ المرتجع</FieldLabel>
+              <ReadOnlyBox>{editOld ? formatDate(editOld.day) : "…"} <span className="text-[11px] font-normal text-muted-foreground">(نفس التاريخ)</span></ReadOnlyBox>
+              <FieldHint>تعديل المرتجع يبقى على تاريخه.</FieldHint>
+            </>) : <InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} label="تاريخ المرتجع" />}
+            below={invoice && customer && accountNet != null && (
+              <div className="text-xs text-muted-foreground">
                 رصيد حسابه: <b className={accountNet > 0.005 ? "text-success" : accountNet < -0.005 ? "text-destructive" : ""}>{formatEGP(Math.abs(accountNet))} {accountNet > 0.005 ? "مدين" : accountNet < -0.005 ? "دائن" : "صفر"}</b>
                 {customer?.phone && <span dir="ltr" className="font-mono mr-3">{customer.phone}</span>}
               </div>
-            )}
-          </Panel>
+            ) || null}
+          />
 
           {/* ============ الفاتورة الأصلية وأصنافها ============ */}
           <Panel testId="sr-lines">

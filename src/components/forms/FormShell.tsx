@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FieldHint, FieldTitle } from "@/components/forms/Field";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatEGP } from "@/lib/format";
 import { useReview } from "@/components/review/ReviewBeforeSave";
@@ -33,17 +33,17 @@ export function ShellChips({ items }: { items: ShellChip[] }) {
   );
 }
 
-/** the small line under a field */
-export const FieldHint = ({ children }: { children: ReactNode }) => <div className="mt-1 text-[11px] leading-5 text-muted-foreground">{children}</div>;
+/** the small line under a field — the system's one hint line (src/components/forms/Field.tsx) */
+export { FieldHint };
 
-/** a field: label + control + hint */
+/** a field: label + control + hint — the system's one field title and hint line */
 export function ShellField({ label, htmlFor, required, hint, children, className }: {
   label: ReactNode; htmlFor?: string; required?: boolean; hint?: ReactNode; children: ReactNode; className?: string;
 }) {
   return (
     <section className={className}>
-      <Label htmlFor={htmlFor} className="text-sm font-semibold">{label}{required && <span className="text-destructive"> *</span>}</Label>
-      <div className="mt-1.5">{children}</div>
+      <FieldTitle htmlFor={htmlFor} required={required}>{label}</FieldTitle>
+      <div>{children}</div>
       {hint && <FieldHint>{hint}</FieldHint>}
     </section>
   );

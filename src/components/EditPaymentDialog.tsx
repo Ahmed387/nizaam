@@ -146,11 +146,11 @@ export function EditPaymentDialog({ open, onOpenChange, target, maxAllowed, invo
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label className="text-xs mb-1 block">طريقة الدفع</Label>
+            <Label className="mb-1 block">طريقة الدفع</Label>
             <PaymentMethodPicker amount={Number(amount) || 0} value={method} onChange={setMethod} showReceivedBy direction={target?.row?.direction === "out" ? "out" : "in"} />
           </div>
           <div>
-            <Label className="text-xs mb-1 block">المبلغ</Label>
+            <Label className="mb-1 block">المبلغ</Label>
             <Input
               type="number"
               inputMode="decimal"
@@ -160,15 +160,15 @@ export function EditPaymentDialog({ open, onOpenChange, target, maxAllowed, invo
             />
           </div>
           <div>
-            <Label className="text-xs mb-1 block">رقم مرجعي</Label>
+            <Label className="mb-1 block">رقم مرجعي</Label>
             <Input value={reference} onChange={(e) => setReference(e.target.value)} className="h-9" />
           </div>
           <div>
-            <Label className="text-xs mb-1 block">استلم بواسطة</Label>
+            <Label className="mb-1 block">استلم بواسطة</Label>
             <Input value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} className="h-9" />
           </div>
           <div>
-            <Label className="text-xs mb-1 block text-destructive">سبب التعديل *</Label>
+            <Label className="mb-1 block">سبب التعديل *</Label>
             <Textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}

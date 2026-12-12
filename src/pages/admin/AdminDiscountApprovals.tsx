@@ -211,14 +211,14 @@ export default function AdminDiscountApprovals({ embedded }: { embedded?: boolea
 
       <div className="card-elevated p-4 mb-4 grid md:grid-cols-3 gap-3">
         <div>
-          <Label className="text-xs">الفرع</Label>
+          <Label>الفرع</Label>
           <select className="w-full h-9 rounded-md border border-input bg-background px-2 text-sm" value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)}>
             <option value="">كل الفروع</option>
             {branches.map((b: any) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </div>
         <div>
-          <Label className="text-xs">الحالة</Label>
+          <Label>الحالة</Label>
           <select className="w-full h-9 rounded-md border border-input bg-background px-2 text-sm" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)}>
             <option value="pending">معلق</option>
             <option value="approved">موافق عليه</option>

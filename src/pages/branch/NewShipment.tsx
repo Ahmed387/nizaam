@@ -54,7 +54,7 @@ import { AddAnotherBar } from "@/components/AddAnotherBar";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { saveContact } from "@/lib/contactWrites";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
-import { AmountModeSwitch, DocTypeTabs, EditDocBanner, EditModeChip, EditSaveSection, FieldLabel, InvoiceLayout, LineNumberInput, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand, afterTyping } from "@/components/invoice/InvoiceScreen";
+import { AmountModeSwitch, DocHeader, DocTypeTabs, EditDocBanner, EditModeChip, EditSaveSection, FieldLabel, InvoiceLayout, LineNumberInput, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand, afterTyping } from "@/components/invoice/InvoiceScreen";
 import { withFee, type PaymentSplit as PlanSplit } from "@/components/PaymentPlanSelector";
 import { VesselAccountSelect } from "@/components/payments/VesselAccountSelect";
 import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
@@ -66,6 +66,7 @@ import { ShortcutsGuide } from "@/components/ShortcutsGuide";
 import { exportToExcel } from "@/lib/export";
 import { Search, Pencil, Lock } from "lucide-react";
 import { confirmLeave } from "@/lib/leaveGuard";
+import { Field, FieldHint, ReadOnlyBox } from "@/components/forms/Field";
 
 interface Line {
   id?: string | null;
@@ -1031,40 +1032,36 @@ export default function NewShipment() {
       <InvoiceLayout
         main={<>
           {/* ============ المورد ============ */}
-          <Panel testId="ship-party">
-            <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-              <div id="ship-supplier" className="min-w-0">
-                <FieldLabel hint={isEdit ? undefined : "F4"}>المورد *</FieldLabel>
-                {isEdit ? (<>
-                  {/* the edit never changed the supplier (edit_shipment has no supplier) — shown locked instead of a box that did nothing */}
-                  <div className="flex h-10 items-center gap-2 rounded-md border border-border bg-muted px-3 text-sm" data-testid="ship-supplier-locked"
-                    title="لا يتغيّر المورد من التعديل">
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    <span className="truncate font-semibold">{origEdit.current?.supplierName || "—"}</span>
-                  </div>
-                  <div className="mt-1 text-[11px] text-muted-foreground">لا يتغيّر المورد من التعديل — لتغييره ألغِ الفاتورة وسجّلها من جديد.</div>
-                </>) : (
-                  <div className="flex gap-2">
-                    <div className="flex-1 min-w-0"><PartyCombobox type="supplier" branchId={branchId} value={supplierId} onChange={(id) => setSupplierId(id)} placeholder="— اختر مورد —" /></div>
-                    {canInBranch("customers.create", branchId) && (
-                      <Button type="button" size="icon" variant="outline" onClick={() => setSupplierDlg(true)} title="مورد جديد" className="shrink-0">
-                        <UserPlus className="w-4 h-4" />
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0"><FieldLabel>تاريخ الوصول</FieldLabel><Input type="date" value={arrival} onChange={(e) => setArrival(e.target.value)} className="h-10" /></div>
-              <div className="min-w-0"><FieldLabel>اسم المستلم</FieldLabel><LockedRecipientInput value={receivedBy} className="" /></div>
-            </div>
-            <div className="mt-2 max-w-xs"><InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} label="تاريخ فاتورة الشراء" /></div>
-            {!isEdit && suppliers.length === 0 && canInBranch("customers.create", branchId) && (
+          <DocHeader testId="ship-party"
+            party={<div id="ship-supplier">
+              <FieldLabel hint={isEdit ? undefined : "F4"}>المورد *</FieldLabel>
+              {isEdit ? (<>
+                {/* the edit never changed the supplier (edit_shipment has no supplier) — shown locked instead of a box that did nothing */}
+                <ReadOnlyBox testId="ship-supplier-locked" title="لا يتغيّر المورد من التعديل">
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  <span className="truncate">{origEdit.current?.supplierName || "—"}</span>
+                </ReadOnlyBox>
+                <FieldHint>لا يتغيّر المورد من التعديل — لتغييره ألغِ الفاتورة وسجّلها من جديد.</FieldHint>
+              </>) : (
+                <div className="flex gap-2">
+                  <div className="flex-1 min-w-0"><PartyCombobox type="supplier" branchId={branchId} value={supplierId} onChange={(id) => setSupplierId(id)} placeholder="— اختر مورد —" /></div>
+                  {canInBranch("customers.create", branchId) && (
+                    <Button type="button" size="icon" variant="outline" onClick={() => setSupplierDlg(true)} title="مورد جديد" className="shrink-0">
+                      <UserPlus className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>}
+            middle={[<Field key="arrival" label="تاريخ الوصول"><Input type="date" value={arrival} onChange={(e) => setArrival(e.target.value)} className="h-10" /></Field>]}
+            date={<InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} label="تاريخ فاتورة الشراء" />}
+            below={!isEdit && suppliers.length === 0 && canInBranch("customers.create", branchId) ? (
               <button type="button" onClick={() => setSupplierDlg(true)}
-                className="mt-2 w-full p-2 border border-dashed border-border rounded-lg text-sm hover:bg-muted flex items-center justify-center gap-2">
+                className="w-full p-2 border border-dashed border-border rounded-lg text-sm hover:bg-muted flex items-center justify-center gap-2">
                 <UserPlus className="w-4 h-4" /> لا يوجد موردين — اضغط لإضافة مورد جديد
               </button>
-            )}
-          </Panel>
+            ) : null}
+          />
 
           {/* ============ الأصناف ============ */}
           <Panel testId="ship-lines">
@@ -1225,8 +1222,11 @@ export default function NewShipment() {
 
           {/* ============ الملاحظات ============ */}
           <Panel testId="ship-notes">
-            <FieldLabel>ملاحظات</FieldLabel>
-            <Textarea rows={1} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="أي ملاحظات عن فاتورة الشراء..." className="resize-none min-h-9 text-sm" />
+            <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <div><FieldLabel>ملاحظات</FieldLabel>
+                <Textarea rows={1} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="أي ملاحظات عن فاتورة الشراء..." className="resize-none min-h-9 text-sm" /></div>
+              <div><FieldLabel>المستلم</FieldLabel><LockedRecipientInput value={receivedBy} className="" /></div>
+            </div>
             {isEdit && !isOwner && (
               <div className="mt-2"><FieldLabel>سبب التعديل *</FieldLabel>
                 <Textarea rows={2} value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="اكتب سبب التعديل ليراجعه المالك..." />

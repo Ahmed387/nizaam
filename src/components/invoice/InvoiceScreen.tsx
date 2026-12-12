@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatEGP } from "@/lib/format";
+import { FieldTitle } from "@/components/forms/Field";
 import { DOC_TYPES, TONE, docTypePath, payStatus, splitVessels, type DocTypeKey, type Tone, type VesselOption } from "@/lib/invoiceScreen";
 
 const cn = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
@@ -78,11 +79,32 @@ export function Panel({ children, className, testId }: { children: ReactNode; cl
   return <div className={cn("rounded-xl border border-border bg-card p-3", className)} data-testid={testId}>{children}</div>;
 }
 
+/** A field title of the document screens = the ONE field title of the system (src/components/forms/Field.tsx). */
 export function FieldLabel({ children, hint }: { children: ReactNode; hint?: string }) {
+  // «المورد *» → the title + the one red «*» of a required field
+  const req = typeof children === "string" && /\s*\*\s*$/.test(children);
+  return <FieldTitle hint={hint} required={req}>{req ? (children as string).replace(/\s*\*\s*$/, "") : children}</FieldTitle>;
+}
+
+/**
+ * The top row of EVERY document screen (sale, purchase, both returns, and their edits — owner 2026-12-12 «عدم تناسق
+ * الخانات وترتيبهم»): the party first (wide), then the document's own fields (السبب، تاريخ الوصول…), then the date and
+ * time last — one line, same titles, same heights, the hint line under each. The recipient and the notes are at the
+ * bottom of the screen on every document.
+ */
+export function DocHeader({ party, middle = [], date, below, testId }: {
+  party: ReactNode; middle?: ReactNode[]; date: ReactNode; below?: ReactNode; testId?: string;
+}) {
+  const cols = ["minmax(0,2fr)", ...middle.map(() => "minmax(0,1fr)"), "minmax(15rem,1.4fr)"].join(" ");
   return (
-    <div className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground whitespace-nowrap">
-      {children}{hint && <span dir="ltr" className="text-[10px]">({hint})</span>}
-    </div>
+    <Panel testId={testId}>
+      <div className="grid items-start gap-3 md:[grid-template-columns:var(--doc-cols)]" style={{ ["--doc-cols" as string]: cols }} data-doc-header="">
+        <div className="min-w-0">{party}</div>
+        {middle.map((m, i) => <div key={i} className="min-w-0">{m}</div>)}
+        <div className="min-w-0">{date}</div>
+      </div>
+      {below && <div className="mt-2">{below}</div>}
+    </Panel>
   );
 }
 

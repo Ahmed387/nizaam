@@ -78,6 +78,19 @@ async function open(browser, db, me, viewport = { width: 1440, height: 1000 }) {
 
 const results = [];
 const check = (name, ok, extra = "") => results.push(`${ok ? "✅" : "❌"} ${name}${extra ? " — " + extra : ""}`);
+/** owner 2026-12-12: the header row of a document — titles and boxes on one line with the same size */
+async function headerRow(page, testId) {
+  return page.evaluate((id) => {
+    const h = document.querySelector(`[data-testid="${id}"] [data-doc-header]`);
+    if (!h) return null;
+    return [...h.children].map((c) => {
+      const l = c.querySelector("label"); const t = l?.getBoundingClientRect();
+      const b = c.querySelector("button[role=combobox], input, [data-readonly-box], .h-10")?.getBoundingClientRect();
+      return { title: Math.round(t?.top ?? -1), box: Math.round(b?.top ?? -1), h: Math.round(b?.height ?? 0), font: l ? getComputedStyle(l).fontSize : "" };
+    });
+  }, testId);
+}
+const oneLine = (cells, n) => !!cells && cells.length === n && ["title", "box", "h", "font"].every((k) => new Set(cells.map((c) => c[k])).size === 1);
 const vis = (loc) => loc.first().isVisible().catch(() => false);
 const settle = async (page) => { await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(900); };
 const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: false });
@@ -88,6 +101,7 @@ const focusedAttr = (page, a) => page.evaluate((x) => document.activeElement?.ge
   const db = makeDb();
   const { ctx, page } = await open(browser, db, OWNER);
   await page.goto(`${BASE}/branch/${B1}/sales/new`); await settle(page);
+  { const r = await headerRow(page, "sale-party"); check("0. صف الرأس: العميل ثم التاريخ والوقت على خط واحد وبنفس المقاس", oneLine(r, 2), JSON.stringify(r)); }
 
   // ---- layout
   const tabs = page.getByTestId("doc-type-tabs");
@@ -128,7 +142,7 @@ const focusedAttr = (page, a) => page.evaluate((x) => document.activeElement?.ge
     && /آجل/.test(await page.getByTestId("pay-rest").innerText()) && await vis(page.getByText(/اختر العميل \(F4\)/)));
   await page.getByTestId("pay-chips").getByRole("button", { name: "فودافون كاش" }).click(); await page.waitForTimeout(300);
   check("15. وعاء مباشر «فودافون كاش» ظاهر كزرار وبيفتح الرقم والمحوَّل منه", await vis(page.getByTestId("pay-row-0").getByText("فودافون كاش"))
-    && await vis(page.getByText("حسابنا اللي وصلت عليه *")) && await vis(page.getByText(/رصيد 4,210/)));
+    && await vis(page.getByText(/حسابنا اللي وصلت عليه/)) && await vis(page.getByText(/رصيد 4,210/)));
   await page.getByTestId("pay-chips").getByRole("button", { name: "نقدي (الدرج)" }).click(); await page.waitForTimeout(300);
   check("16. نقدي رجع بدل فودافون", await vis(page.getByTestId("pay-row-0").getByText("نقدي (الدرج)")) && /مكتمل/.test(await page.getByTestId("pay-rest").innerText()));
   await page.locator("[data-pay-amount='0']").fill("15000"); await page.waitForTimeout(300);

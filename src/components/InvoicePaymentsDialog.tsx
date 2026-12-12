@@ -525,11 +525,11 @@ function AddInvoicePaymentDialog({
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label className="text-xs mb-1 block">طريقة الدفع</Label>
+            <Label className="mb-1 block">طريقة الدفع</Label>
             <PaymentMethodPicker amount={Number(amount) || 0} value={method} onChange={setMethod} showReceivedBy />
           </div>
           <div>
-            <Label className="text-xs mb-1 block">المبلغ</Label>
+            <Label className="mb-1 block">المبلغ</Label>
             <Input
               type="number"
               inputMode="decimal"
@@ -541,7 +541,7 @@ function AddInvoicePaymentDialog({
           </div>
           <RecordMoment label="تاريخ ووقت الدفعة" />
           <div>
-            <Label className="text-xs mb-1 block">رقم مرجعي (اختياري)</Label>
+            <Label className="mb-1 block">رقم مرجعي (اختياري)</Label>
             <Input
               value={reference}
               onChange={(e) => setReference(e.target.value)}

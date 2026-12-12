@@ -37,26 +37,26 @@ export function ShiftEditor({ value, onChange, showTitle = true }: { value: Shif
       {showTitle && <div className="text-sm font-semibold">مواعيد العمل (الشيفت)</div>}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <Label className="text-xs">بداية الدوام</Label>
+          <Label>بداية الدوام</Label>
           <Input type="time" dir="ltr" className="mt-1.5"
             value={value.work_start ?? ""}
             onChange={(e) => onChange({ ...value, work_start: e.target.value || null })} />
         </div>
         <div>
-          <Label className="text-xs">نهاية الدوام</Label>
+          <Label>نهاية الدوام</Label>
           <Input type="time" dir="ltr" className="mt-1.5"
             value={value.work_end ?? ""}
             onChange={(e) => onChange({ ...value, work_end: e.target.value || null })} />
         </div>
       </div>
       <div>
-        <Label className="text-xs">سماحية التأخير (دقائق)</Label>
+        <Label>سماحية التأخير (دقائق)</Label>
         <Input type="number" min={0} className="mt-1.5"
           value={value.late_grace_minutes}
           onChange={(e) => onChange({ ...value, late_grace_minutes: Number(e.target.value) || 0 })} />
       </div>
       <div>
-        <Label className="text-xs mb-1.5 block">أيام العمل</Label>
+        <Label className="mb-1.5 block">أيام العمل</Label>
         <div className="flex flex-wrap gap-2">
           {DAYS.map((d) => (
             <label key={d.v} className="flex items-center gap-1.5 text-xs cursor-pointer px-2 py-1 rounded border bg-background">

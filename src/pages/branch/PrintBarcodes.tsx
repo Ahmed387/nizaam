@@ -189,7 +189,7 @@ export default function PrintBarcodes() {
                       <div className="text-xs text-muted-foreground font-mono">{it.sku}</div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Label className="text-xs">نسخ</Label>
+                      <Label>نسخ</Label>
                       <Input
                         type="number"
                         min="1"

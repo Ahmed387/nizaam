@@ -267,41 +267,41 @@ function NewProductDialog({
         <DialogHeader><DialogTitle>إضافة صنف جديد للمخزن</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label className="text-xs">اسم الصنف *</Label>
+            <Label>اسم الصنف *</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} className="mt-1.5" autoFocus />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label className="text-xs">الماركة</Label>
+              <Label>الماركة</Label>
               <div className="mt-1.5">
                 <AttributePicker table="brands" value={brand} onChange={(v) => setBrand(v ?? "")} placeholder="اختر الماركة" compact />
               </div>
             </div>
             <div>
-              <Label className="text-xs">الموديل</Label>
+              <Label>الموديل</Label>
               <Input value={model} onChange={(e) => setModel(e.target.value)} className="mt-1.5 font-mono text-xs" placeholder="مثال: GR-EF40P" />
             </div>
           </div>
           <div>
-            <Label className="text-xs">الكود (SKU)</Label>
+            <Label>الكود (SKU)</Label>
             <Input value={sku} onChange={(e) => setSku(e.target.value)} className="mt-1.5 font-mono text-xs" />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label className="text-xs">سعر التكلفة</Label>
+              <Label>سعر التكلفة</Label>
               <Input type="number" min={0} step="0.01" value={cost} onChange={(e) => setCost(Number(e.target.value))} className="mt-1.5" />
             </div>
             <div>
-              <Label className="text-xs">سعر البيع</Label>
+              <Label>سعر البيع</Label>
               <Input type="number" min={0} step="0.01" value={sell} onChange={(e) => setSell(Number(e.target.value))} className="mt-1.5" />
             </div>
           </div>
           <div>
-            <Label className="text-xs">تنبيه عند انخفاض المخزون</Label>
+            <Label>تنبيه عند انخفاض المخزون</Label>
             <Input type="number" min={0} value={low} onChange={(e) => setLow(Number(e.target.value))} className="mt-1.5" />
           </div>
           <div>
-            <Label className="text-xs">صورة المنتج (اختياري)</Label>
+            <Label>صورة المنتج (اختياري)</Label>
             <div className="mt-1.5 flex items-center gap-3 flex-wrap">
               {image ? (
                 <ProductImage src={image} alt="" className="w-16 h-16 rounded-md object-cover border" />

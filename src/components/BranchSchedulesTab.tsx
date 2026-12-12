@@ -149,45 +149,45 @@ export function BranchSchedulesTab() {
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div>
-                  <Label className="text-xs">وقت الفتح</Label>
+                  <Label>وقت الفتح</Label>
                   <Input type="time" dir="ltr" className="mt-1.5" value={s.open_time ?? ""} onChange={(e) => set(b.id, { open_time: e.target.value || null })} />
                 </div>
                 <div>
-                  <Label className="text-xs">وقت القفل</Label>
+                  <Label>وقت القفل</Label>
                   <Input type="time" dir="ltr" className="mt-1.5" value={s.close_time ?? ""} onChange={(e) => set(b.id, { close_time: e.target.value || null })} />
                 </div>
                 <div>
-                  <Label className="text-xs">سماحية بعد القفل (دقيقة)</Label>
+                  <Label>سماحية بعد القفل (دقيقة)</Label>
                   <Input type="number" min={0} className="mt-1.5" value={s.close_grace_minutes} onChange={(e) => set(b.id, { close_grace_minutes: Number(e.target.value) })} />
                 </div>
                 <div>
-                  <Label className="text-xs">تنبيه قبل القفل (دقيقة)</Label>
+                  <Label>تنبيه قبل القفل (دقيقة)</Label>
                   <Input type="number" min={0} className="mt-1.5" value={s.pre_close_warn_minutes} onChange={(e) => set(b.id, { pre_close_warn_minutes: Number(e.target.value) })} />
                 </div>
                 <div>
-                  <Label className="text-xs">تنبيه الوردية المفتوحة بعد (ساعة)</Label>
+                  <Label>تنبيه الوردية المفتوحة بعد (ساعة)</Label>
                   <Input type="number" min={1} className="mt-1.5" value={s.reminder_hours} onChange={(e) => set(b.id, { reminder_hours: Number(e.target.value) })} />
                 </div>
                 <div>
-                  <Label className="text-xs">تنبيه الوردية المفتوحة</Label>
+                  <Label>تنبيه الوردية المفتوحة</Label>
                   <label className="mt-1.5 flex h-10 items-center gap-2 rounded-md border px-3 text-sm">
                     <Switch checked={s.long_alert_enabled !== false} onCheckedChange={(v) => set(b.id, { long_alert_enabled: v })} data-testid={`long-alert-${b.id}`} />
                     {s.long_alert_enabled !== false ? "شغّال" : "موقوف"}
                   </label>
                 </div>
                 <div>
-                  <Label className="text-xs">يعود بعد «تأجيل» (دقيقة)</Label>
+                  <Label>يعود بعد «تأجيل» (دقيقة)</Label>
                   <Input type="number" min={5} max={1440} className="mt-1.5" value={s.long_alert_repeat_minutes ?? 15}
                     disabled={s.long_alert_enabled === false} onChange={(e) => set(b.id, { long_alert_repeat_minutes: Number(e.target.value) })} data-testid={`long-alert-repeat-${b.id}`} />
                 </div>
                 <div>
-                  <Label className="text-xs">القفل التلقائي بعد (ساعة)</Label>
+                  <Label>القفل التلقائي بعد (ساعة)</Label>
                   <Input type="number" min={1} className="mt-1.5" value={s.auto_close_hours} onChange={(e) => set(b.id, { auto_close_hours: Number(e.target.value) })} />
                 </div>
               </div>
 
               <div>
-                <Label className="text-xs mb-1.5 block">الإجازة الأسبوعية</Label>
+                <Label className="mb-1.5 block">الإجازة الأسبوعية</Label>
                 <div className="flex flex-wrap gap-2">
                   {WEEK_DAYS.map((d) => (
                     <label key={d.v} className="flex items-center gap-1.5 text-xs cursor-pointer px-2 py-1 rounded border bg-background">
@@ -216,7 +216,7 @@ export function BranchSchedulesTab() {
         <div className="flex items-center gap-2 font-bold"><CalendarOff className="w-4 h-4 text-primary" /> إغلاقات استثنائية</div>
         <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
           <div className="md:col-span-1">
-            <Label className="text-xs">الفرع</Label>
+            <Label>الفرع</Label>
             <select
               className="mt-1.5 w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
               value={newC.branch_id}
@@ -227,15 +227,15 @@ export function BranchSchedulesTab() {
             </select>
           </div>
           <div>
-            <Label className="text-xs">من تاريخ</Label>
+            <Label>من تاريخ</Label>
             <Input type="date" className="mt-1.5" value={newC.start_date} onChange={(e) => setNewC({ ...newC, start_date: e.target.value })} />
           </div>
           <div>
-            <Label className="text-xs">إلى تاريخ</Label>
+            <Label>إلى تاريخ</Label>
             <Input type="date" className="mt-1.5" value={newC.end_date} onChange={(e) => setNewC({ ...newC, end_date: e.target.value })} />
           </div>
           <div className="md:col-span-1">
-            <Label className="text-xs">السبب</Label>
+            <Label>السبب</Label>
             <Textarea rows={1} className="mt-1.5" value={newC.reason} onChange={(e) => setNewC({ ...newC, reason: e.target.value })} />
           </div>
           <Button onClick={addClosure}><Plus className="w-4 h-4 me-1" />إضافة</Button>

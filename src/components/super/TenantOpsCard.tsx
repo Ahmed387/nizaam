@@ -59,7 +59,7 @@ export function TenantOpsCard({ tenantId }: { tenantId: string }) {
       </div>
       <div className="grid gap-4">
         <div className="rounded-lg border p-3 space-y-1">
-          <Label className="font-bold">مدة الاحتفاظ بسجل العمليات (بالأيام)</Label>
+          <Label>مدة الاحتفاظ بسجل العمليات (بالأيام)</Label>
           <Input type="number" min={1} max={3650} value={days} onChange={(e) => setDays(e.target.value)} className="max-w-32" />
           <div className="text-xs text-muted-foreground">
             الأقدم من ذلك يتم حذفه نهائي كل ليلة الساعة 12:15. سجلات الضرائب والصلاحيات تبقى 5 سنين. «سجل المستندات» لا يتم حذفه.

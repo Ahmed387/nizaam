@@ -226,7 +226,7 @@ export default function NewQuote() {
                 <span className="font-bold">{formatEGP(subtotal)}</span>
               </div>
               <div>
-                <Label className="text-xs">خصم</Label>
+                <Label>خصم</Label>
                 <Input
                   type="number"
                   value={discount}

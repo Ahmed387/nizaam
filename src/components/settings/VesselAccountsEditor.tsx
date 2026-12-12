@@ -159,8 +159,8 @@ export function VesselAccountsEditor({ method }: { method: string }) {
               </div>
               {editing === a.id && (
                 <div className="mt-1.5 flex flex-wrap items-end gap-2">
-                  <div><Label className="text-[11px]">يومي</Label><Input className="h-8 w-28" type="number" min={0} value={eDaily} onChange={(e) => setEDaily(e.target.value)} placeholder="مفتوح" /></div>
-                  <div><Label className="text-[11px]">شهري</Label><Input className="h-8 w-28" type="number" min={0} value={eMonthly} onChange={(e) => setEMonthly(e.target.value)} placeholder="مفتوح" /></div>
+                  <div><Label>يومي</Label><Input className="h-8 w-28" type="number" min={0} value={eDaily} onChange={(e) => setEDaily(e.target.value)} placeholder="مفتوح" /></div>
+                  <div><Label>شهري</Label><Input className="h-8 w-28" type="number" min={0} value={eMonthly} onChange={(e) => setEMonthly(e.target.value)} placeholder="مفتوح" /></div>
                   <Button size="sm" className="h-8" onClick={() => saveLimits(a)}>حفظ</Button>
                   <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditing(null)}>رجوع</Button>
                 </div>
@@ -194,7 +194,7 @@ export function VesselAccountsEditor({ method }: { method: string }) {
       {adding && (
         <div className="rounded border border-primary/30 bg-primary/5 p-2.5 space-y-2">
           <div>
-            <Label className="text-xs">صاحب الحساب</Label>
+            <Label>صاحب الحساب</Label>
             <Select value={who} onValueChange={pickWho}>
               <SelectTrigger className="mt-1 h-9"><SelectValue placeholder="اختر موظف أو «رقم من خارج الشركة»" /></SelectTrigger>
               <SelectContent>
@@ -206,26 +206,26 @@ export function VesselAccountsEditor({ method }: { method: string }) {
           {who && (
             <div className="grid sm:grid-cols-2 gap-2">
               <div>
-                <Label className="text-xs">الاسم الذي سيظهر</Label>
+                <Label>الاسم الذي سيظهر</Label>
                 <Input className="mt-1 h-9" value={name} onChange={(e) => setName(e.target.value)} placeholder="مثلًا: رقم أحمد" />
               </div>
               <div>
-                <Label className="text-xs">الرقم / رقم الحساب</Label>
+                <Label>الرقم / رقم الحساب</Label>
                 <Input className="mt-1 h-9 text-right" dir="ltr" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="010… أو IBAN" />
               </div>
               <div>
-                <Label className="text-xs">ليميت الإرسال اليومي</Label>
+                <Label>ليميت الإرسال اليومي</Label>
                 <Input className="mt-1 h-9" type="number" min={0} value={daily} onChange={(e) => setDaily(e.target.value)} placeholder="فارغ = مفتوح" />
               </div>
               <div>
-                <Label className="text-xs">ليميت الإرسال الشهري</Label>
+                <Label>ليميت الإرسال الشهري</Label>
                 <Input className="mt-1 h-9" type="number" min={0} value={monthly} onChange={(e) => setMonthly(e.target.value)} placeholder="فارغ = مفتوح" />
               </div>
             </div>
           )}
           {who && (
             <div data-testid="scope-choice">
-              <Label className="flex items-center gap-1 text-xs">من يستخدم الرقم؟ <span className="text-destructive">*</span>
+              <Label className="flex items-center gap-1">من يستخدم الرقم؟ <span className="text-destructive">*</span>
                 <OptionHint title="مشترك أم مخصص لفرع؟" testId="hint-number-scope"
                   text="«مشترك لكل الفروع»: رصيد واحد للرقم يراه كل فرع، وأي حركة من أي فرع تظهر عند الجميع باسم الفرع ومن قام بها. «مخصص لفرع»: يظهر ويُستخدم في هذا الفرع فقط."
                   example="رقم فودافون رصيده 18,000 مستخدم في سكة وشلبى → «مشترك»: كل فرع يرى 18,000، ولو أرسل شلبى 10,000 تشاهد سكة فورًا 8,000." />

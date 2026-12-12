@@ -517,7 +517,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
               <Tag className="w-4 h-4 text-primary" /> بيانات السند الأساسية
             </h3>
             <div>
-              <Label className="text-xs font-medium">التصنيف *</Label>
+              <Label>التصنيف *</Label>
               <Select value={form.category_id} onValueChange={(v) => setForm({ ...form, category_id: v })}>
                 <SelectTrigger className="mt-1.5 h-10"><SelectValue placeholder="اختر التصنيف المناسب" /></SelectTrigger>
                 <SelectContent>
@@ -538,7 +538,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-medium flex items-center gap-1"><Wallet className="w-3.5 h-3.5" /> المبلغ (ج.م) *</Label>
+                <Label className="flex items-center gap-1"><Wallet className="w-3.5 h-3.5" /> المبلغ (ج.م) *</Label>
                 <Input
                   type="number" min={0} step="0.01" value={form.amount}
                   onChange={(e) => setForm({ ...form, amount: e.target.value })}
@@ -547,7 +547,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                 />
               </div>
               <div>
-                <Label className="text-xs font-medium flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" /> تاريخ السند</Label>
+                <Label className="flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" /> تاريخ السند</Label>
                 <div className="mt-1.5 flex gap-2">
                   <Input type="date" autoFocus={focusDate} value={form.voucher_date} max={cairoTodayDay()}
                     onChange={(e) => { setDayTouched(true); setForm({ ...form, voucher_date: e.target.value }); }} className="h-11 flex-1" data-testid="voucher-day" />
@@ -599,7 +599,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
             </h3>
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-medium">{isReceipt ? "نوع الحساب" : "نوع الجهة"}</Label>
+                <Label>{isReceipt ? "نوع الحساب" : "نوع الجهة"}</Label>
                 <Select value={form.party_type} onValueChange={(v) => setForm({ ...form, party_type: v as any })} disabled={!!partyRule}>
                   <SelectTrigger className="mt-1.5 h-10" data-testid="party-type"><SelectValue placeholder={isReceipt ? "اختر نوع الحساب" : "اختر النوع"} /></SelectTrigger>
                   <SelectContent>
@@ -611,7 +611,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                 </Select>
               </div>
               <div>
-                <Label className="text-xs font-medium">{form.party_type && form.party_type !== "other" ? (isReceipt ? "اختر الحساب" : "اختر الجهة") : (isReceipt ? "اسم الحساب" : "اسم الجهة")}</Label>
+                <Label>{form.party_type && form.party_type !== "other" ? (isReceipt ? "اختر الحساب" : "اختر الجهة") : (isReceipt ? "اسم الحساب" : "اسم الجهة")}</Label>
                 {form.party_type === "customer" || form.party_type === "supplier" ? (
                   <ContactLookup
                     className="mt-1.5"
@@ -696,7 +696,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
 
           {/* 4. Notes */}
           <section className="rounded-lg border bg-card p-4 space-y-2">
-            <Label className="text-sm font-semibold">المستلم</Label>
+            <Label>المستلم</Label>
             <LockedRecipientInput value={recipient} className="" />
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <StickyNote className="w-4 h-4 text-primary" /> وصف / ملاحظات

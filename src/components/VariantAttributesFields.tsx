@@ -51,13 +51,7 @@ function FieldShell({
         required && !filled && "border-destructive/50 bg-destructive/[0.04]"
       )}
     >
-      <Label
-        className={cn(
-          "flex items-center gap-1.5 mb-1.5 font-semibold",
-          compact ? "text-[11px]" : "text-xs",
-          filled ? "text-primary" : "text-muted-foreground"
-        )}
-      >
+      <Label className="mb-1.5 flex items-center gap-1.5">
         <Icon className="w-3.5 h-3.5 shrink-0" />
         <span>{VARIANT_LABELS[fieldKey]}</span>
         {required && <span className="text-destructive">*</span>}

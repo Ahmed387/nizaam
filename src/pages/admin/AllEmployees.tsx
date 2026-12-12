@@ -605,7 +605,7 @@ export default function AllEmployees() {
               {!isSimpleRole && (
                 <div className="rounded-lg border bg-muted/30 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <Label className="text-sm">الفروع المسموح بالدخول عليها *</Label>
+                    <Label>الفروع المسموح بالدخول عليها *</Label>
                     <Button
                       type="button" variant="ghost" size="sm" className="h-7 text-xs"
                       onClick={() => setAllowedBranchIds(

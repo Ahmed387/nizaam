@@ -126,7 +126,7 @@ export default function ProductAttributes({ embedded = false }: { embedded?: boo
       <Card className="mb-4">
         <CardContent className="p-4 flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[220px] space-y-1">
-            <Label className="text-xs font-semibold text-muted-foreground">بحث</Label>
+            <Label>بحث</Label>
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="اسم المنتج أو الكود..." />
           </div>
           <label className="flex items-center gap-2 text-sm h-10">
@@ -185,7 +185,7 @@ export default function ProductAttributes({ embedded = false }: { embedded?: boo
                       const current = p[f] ?? "";
                       return (
                         <div key={f} className="space-y-1">
-                          <Label className="text-[10px] font-semibold text-muted-foreground">{VARIANT_LABELS[f]}</Label>
+                          <Label>{VARIANT_LABELS[f]}</Label>
                           <Input
                             className={`h-9 text-xs ${suggested ? "border-primary/60 bg-primary/5" : ""}`}
                             value={String(suggested ?? current ?? "")}

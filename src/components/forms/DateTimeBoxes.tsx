@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
+import { FieldHint } from "@/components/forms/Field";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { cairoNowTime } from "@/lib/movementTime";
 
@@ -23,18 +24,18 @@ export function DateTimeBoxes({ date, onDate, time = "", onTime, dateDisabled, t
     <div className={className} data-testid={testId}>
       <div className="flex gap-2">
         <Input type="date" dir="ltr" value={date} min={min} max={max ?? today} disabled={dateDisabled}
-          onChange={(e) => e.target.value && onDate(e.target.value)} className={`h-11 flex-1 min-w-0 ${dateClassName}`} aria-label="التاريخ" id={dateId} data-testid={`${testId}-day`} />
+          onChange={(e) => e.target.value && onDate(e.target.value)} className={`h-10 flex-1 min-w-0 ${dateClassName}`} aria-label="التاريخ" id={dateId} data-testid={`${testId}-day`} />
         <Input type="time" dir="ltr" value={time || (date && date !== today ? "" : clock)} disabled={!canTime} onChange={(e) => onTime?.(e.target.value)}
-          className="h-11 w-32" aria-label="الساعة" data-testid={`${testId}-time`}
+          className="h-10 w-28" aria-label="الساعة" data-testid={`${testId}-time`}
           title={!canTime ? "تُسجَّل بساعة الحفظ" : time ? "الساعة التي كتبتها" : date && date !== today ? "فارغة = آخر اليوم" : "الساعة الآن — تتغير مع الوقت حتى تكتب غيرها"} />
       </div>
-      <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+      <FieldHint>
         <span>{changed ? "التاريخ والوقت كما كتبتهما" : "التاريخ والوقت الآن — يتغيّران مع الساعة حتى تغيّرهما"}</span>
         {changed && !dateDisabled && (
           <button type="button" className="text-primary hover:underline" data-testid={`${testId}-now`}
             onClick={() => { onDate(today); onTime?.(""); }}>الآن</button>
         )}
-      </div>
+      </FieldHint>
     </div>
   );
 }

@@ -173,8 +173,8 @@ export function VesselAccountsPdfDialog({ open, onOpenChange, usage, labels }: {
               ))}
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <div><Label className="text-xs">من</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-              <div><Label className="text-xs">إلى</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+              <div><Label>من</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+              <div><Label>إلى</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
             </div>
           </div>
           <DialogFooter>

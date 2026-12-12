@@ -157,7 +157,7 @@ export function PreOrderDialog({
 
           {/* Customer */}
           <div className="space-y-2">
-            <Label className="text-sm font-medium text-muted-foreground">
+            <Label>
               العميل <span className="text-muted-foreground/70 text-xs font-normal">(اختياري)</span>
             </Label>
             <div className="relative">
@@ -175,11 +175,11 @@ export function PreOrderDialog({
           {!customerId && (
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-sm font-medium text-muted-foreground">اسم العميل *</Label>
+                <Label>اسم العميل *</Label>
                 <Input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
               </div>
               <div className="space-y-2">
-                <Label className="text-sm font-medium text-muted-foreground">تليفون</Label>
+                <Label>تليفون</Label>
                 <Input value={phone} dir="ltr" className={`${inputCls} text-right`} onChange={(e) => setPhone(e.target.value)} />
               </div>
             </div>
@@ -188,7 +188,7 @@ export function PreOrderDialog({
           {/* Qty & Price */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-sm font-medium text-muted-foreground">الكمية</Label>
+              <Label>الكمية</Label>
               <Input
                 type="number"
                 min="1"
@@ -198,7 +198,7 @@ export function PreOrderDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-sm font-medium text-muted-foreground">السعر المتوقع للوحدة</Label>
+              <Label>السعر المتوقع للوحدة</Label>
               <div className="relative">
                 <Input
                   type="number"
@@ -218,7 +218,7 @@ export function PreOrderDialog({
             <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">بيانات الدفع والتحويل</p>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">طريقة الدفع</Label>
+                <Label>طريقة الدفع</Label>
                 <div className="relative">
                   <select className={`${softInputCls} pr-9 h-10 appearance-none`} value={payment} onChange={(e) => { setPayment(e.target.value); setFee(NO_FEE_ANSWER); }}>
                     <option value="cash">نقدي</option>
@@ -231,7 +231,7 @@ export function PreOrderDialog({
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground">
+                <Label>
                   العربون <span className="text-muted-foreground/70">(اختياري)</span>
                 </Label>
                 <Input
@@ -247,15 +247,15 @@ export function PreOrderDialog({
               {deposit > 0 && payment !== "cash" && (
                 <>
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-muted-foreground">رقم المرجع (اختياري)</Label>
+                    <Label>رقم المرجع (اختياري)</Label>
                     <Input value={refNum} dir="ltr" className={`${softInputCls} text-right`} onChange={(e) => setRefNum(e.target.value)} placeholder="رقم العملية" />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium text-muted-foreground">حُوّل إلى حساب</Label>
+                    <Label>حُوّل إلى حساب</Label>
                     <VesselAccountSelect method={payment} value={transferAccount} className={softInputCls} onChange={setTransferAccount} placeholder="رقم/اسم الحساب" />
                   </div>
                   <div className="space-y-1.5 col-span-2">
-                    <Label className="text-xs font-medium text-muted-foreground">المستلم في الفرع</Label>
+                    <Label>المستلم في الفرع</Label>
                     <Input value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} className={softInputCls} placeholder="اسم المستلم" />
                   </div>
                   <div className="col-span-2">
@@ -297,7 +297,7 @@ export function PreOrderDialog({
 
           {/* Notes */}
           <div className="space-y-2">
-            <Label className="text-sm font-medium text-muted-foreground">ملاحظات إضافية</Label>
+            <Label>ملاحظات إضافية</Label>
             <Textarea
               rows={2}
               value={notes}

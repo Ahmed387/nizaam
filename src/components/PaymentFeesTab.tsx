@@ -177,7 +177,7 @@ export function PaymentFeesTab() {
                 />
               )}
               <div className="flex items-center gap-2">
-                <Label className="text-sm">{f.is_enabled ? "مُفعّل" : "معطّل"}</Label>
+                <Label>{f.is_enabled ? "مُفعّل" : "معطّل"}</Label>
                 <Switch checked={f.is_enabled} onCheckedChange={(v) => updateRow(f.payment_method, { is_enabled: v })} />
               </div>
               {!f.is_builtin && (

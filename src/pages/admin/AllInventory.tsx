@@ -648,7 +648,7 @@ function BulkEditDialog({ open, onClose, selectedIds, cats, onSaved }: {
           <div className="flex items-start gap-3 p-3 rounded-md border">
             <Checkbox checked={fields.use_category} onCheckedChange={(v) => setFields({ ...fields, use_category: !!v })} className="mt-2" />
             <div className="flex-1">
-              <Label className="text-sm">التصنيف</Label>
+              <Label>التصنيف</Label>
               <Select disabled={!fields.use_category} value={fields.category_id} onValueChange={(v) => setFields({ ...fields, category_id: v })}>
                 <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -668,7 +668,7 @@ function BulkEditDialog({ open, onClose, selectedIds, cats, onSaved }: {
             <div key={row.key} className="flex items-start gap-3 p-3 rounded-md border">
               <Checkbox checked={(fields as any)[row.useKey]} onCheckedChange={(v) => setFields({ ...fields, [row.useKey]: !!v })} className="mt-2" />
               <div className="flex-1">
-                <Label className="text-sm">{row.label}</Label>
+                <Label>{row.label}</Label>
                 <Input type="number" disabled={!(fields as any)[row.useKey]} value={(fields as any)[row.valueKey]}
                   onChange={(e) => setFields({ ...fields, [row.valueKey]: e.target.value })} className="mt-1.5" />
               </div>
@@ -677,7 +677,7 @@ function BulkEditDialog({ open, onClose, selectedIds, cats, onSaved }: {
 
           {(fields.use_cost || fields.use_selling || fields.use_market) && (
             <div className="p-3 rounded-md border border-warning/40 bg-warning/5">
-              <Label className="text-sm">سبب تعديل الأسعار (10 أحرف على الأقل — يتم تسجيل في سجل الأسعار)</Label>
+              <Label>سبب تعديل الأسعار (10 أحرف على الأقل — يتم تسجيل في سجل الأسعار)</Label>
               <Input value={fields.reason} onChange={(e) => setFields({ ...fields, reason: e.target.value })} placeholder="مثال: زيادة أسعار المورد" className="mt-1.5" />
             </div>
           )}
@@ -685,7 +685,7 @@ function BulkEditDialog({ open, onClose, selectedIds, cats, onSaved }: {
           <div className="flex items-start gap-3 p-3 rounded-md border">
             <Checkbox checked={fields.use_qty_op} onCheckedChange={(v) => setFields({ ...fields, use_qty_op: !!v })} className="mt-2" />
             <div className="flex-1">
-              <Label className="text-sm">الكمية</Label>
+              <Label>الكمية</Label>
               <div className="flex gap-2 mt-1.5">
                 <Select disabled={!fields.use_qty_op} value={fields.qty_op} onValueChange={(v: any) => setFields({ ...fields, qty_op: v })}>
                   <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>

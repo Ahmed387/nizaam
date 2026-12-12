@@ -249,7 +249,7 @@ export function StagedPaymentsPanel({
                 </div>
               )}
               <div>
-                <Label className="text-xs mb-1 block">سبب الحذف (اختياري)</Label>
+                <Label className="mb-1 block">سبب الحذف (اختياري)</Label>
                 <Textarea
                   value={deleteReason}
                   onChange={(e) => setDeleteReason(e.target.value)}
@@ -929,7 +929,7 @@ function PaymentFormDialog({
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label className="text-xs mb-1 block">طريقة الدفع</Label>
+            <Label className="mb-1 block">طريقة الدفع</Label>
             <PaymentMethodPicker
               amount={Number(amount) || 0}
               value={method}
@@ -939,7 +939,7 @@ function PaymentFormDialog({
             />
           </div>
           <div>
-            <Label className="text-xs mb-1 block">المبلغ</Label>
+            <Label className="mb-1 block">المبلغ</Label>
             <Input
               type="number"
               inputMode="decimal"
@@ -949,16 +949,16 @@ function PaymentFormDialog({
             />
           </div>
           <div>
-            <Label className="text-xs mb-1 block">رقم مرجعي (اختياري)</Label>
+            <Label className="mb-1 block">رقم مرجعي (اختياري)</Label>
             <Input value={reference} onChange={(e) => setReference(e.target.value)} className="h-9" />
           </div>
           <div>
-            <Label className="text-xs mb-1 block">استلم بواسطة (اختياري)</Label>
+            <Label className="mb-1 block">استلم بواسطة (اختياري)</Label>
             <Input value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} className="h-9" />
           </div>
           {requireReason && (
             <div>
-              <Label className="text-xs mb-1 block text-destructive">سبب التعديل *</Label>
+              <Label className="mb-1 block">سبب التعديل *</Label>
               <Textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}

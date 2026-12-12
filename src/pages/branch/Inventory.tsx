@@ -1251,15 +1251,15 @@ export default function Inventory() {
                   </div>
                   <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label className="text-xs font-semibold mb-1.5 block">اسم المنتج <span className="text-destructive">*</span></Label>
+                      <Label className="mb-1.5 block">اسم المنتج <span className="text-destructive">*</span></Label>
                       <Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="مثال: جوافة" />
                     </div>
                     <div>
-                      <Label className="text-xs font-semibold mb-1.5 block">كود الصنف (SKU) <span className="text-destructive">*</span></Label>
+                      <Label className="mb-1.5 block">كود الصنف (SKU) <span className="text-destructive">*</span></Label>
                       <Input value={editForm.sku} onChange={(e) => setEditForm({ ...editForm, sku: e.target.value })} className="font-mono" placeholder="SKU-100029" />
                     </div>
                     <div className="md:col-span-2">
-                      <Label className="text-xs font-semibold mb-1.5 block">التصنيف</Label>
+                      <Label className="mb-1.5 block">التصنيف</Label>
                       <Select value={editForm.category_id || "none"} onValueChange={(v) => setEditForm({ ...editForm, category_id: v === "none" ? "" : v })}>
                         <SelectTrigger><SelectValue placeholder="بدون" /></SelectTrigger>
                         <SelectContent>
@@ -1303,15 +1303,15 @@ export default function Inventory() {
                   <div className="p-4 space-y-3">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
                       <div>
-                        <Label className="text-xs font-semibold mb-1.5 block text-muted-foreground">الكمية الحالية</Label>
+                        <Label className="mb-1.5 block">الكمية الحالية</Label>
                         <Input value={editAll.quantity} disabled className="bg-muted/60 font-bold text-center" />
                       </div>
                       <div>
-                        <Label className="text-xs font-semibold mb-1.5 block">الكمية الجديدة</Label>
+                        <Label className="mb-1.5 block">الكمية الجديدة</Label>
                         <Input type="number" min="0" value={editForm.quantity} onChange={(e) => setEditForm({ ...editForm, quantity: e.target.value })} className="text-center font-bold" />
                       </div>
                       <div>
-                        <Label className="text-xs font-semibold mb-1.5 block text-muted-foreground">الفرق</Label>
+                        <Label className="mb-1.5 block">الفرق</Label>
                         <div className={`h-10 rounded-md border flex items-center justify-center font-bold text-sm ${qtyChanged ? (diff > 0 ? "bg-success/10 border-success/30 text-success" : "bg-destructive/10 border-destructive/30 text-destructive") : "bg-muted/30 text-muted-foreground"}`}>
                           {qtyChanged ? `${diff > 0 ? "+" : ""}${diff}` : "بدون تغيير"}
                         </div>
@@ -1320,7 +1320,7 @@ export default function Inventory() {
                     {qtyChanged && (
                       <>
                         <div>
-                          <Label className="text-xs font-semibold mb-1.5 block">ملاحظات (اختياري)</Label>
+                          <Label className="mb-1.5 block">ملاحظات (اختياري)</Label>
                           <Textarea value={editForm.qty_notes} onChange={(e) => setEditForm({ ...editForm, qty_notes: e.target.value })} rows={2} placeholder="سبب تعديل الكمية…" />
                         </div>
                         <div className="text-[11px] text-warning bg-warning/10 border border-warning/30 rounded px-3 py-2 leading-relaxed">
@@ -1341,22 +1341,22 @@ export default function Inventory() {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       {seeCost && (
                       <div>
-                        <Label className="text-xs font-semibold mb-1.5 block">سعر الشراء</Label>
+                        <Label className="mb-1.5 block">سعر الشراء</Label>
                         <Input type="number" step="0.01" value={editForm.cost_price} onChange={(e) => setEditForm({ ...editForm, cost_price: e.target.value })} className="text-center" />
                       </div>
                       )}
                       <div>
-                        <Label className="text-xs font-semibold mb-1.5 block text-success">سعر البيع</Label>
+                        <Label className="mb-1.5 block">سعر البيع</Label>
                         <Input type="number" step="0.01" value={editForm.selling_price} onChange={(e) => setEditForm({ ...editForm, selling_price: e.target.value })} className="text-center" />
                       </div>
                       <div>
-                        <Label className="text-xs font-semibold mb-1.5 block">سعر السوق</Label>
+                        <Label className="mb-1.5 block">سعر السوق</Label>
                         <Input type="number" step="0.01" value={editForm.market_price} onChange={(e) => setEditForm({ ...editForm, market_price: e.target.value })} className="text-center" />
                       </div>
                     </div>
                     {priceChanged && (
                       <div>
-                        <Label className="text-xs font-semibold mb-1.5 block">
+                        <Label className="mb-1.5 block">
                           سبب تعديل السعر <span className="text-destructive">*</span>
                           <span className="text-[10px] text-muted-foreground mr-1 font-normal">(10 أحرف على الأقل)</span>
                         </Label>
@@ -1491,7 +1491,7 @@ export default function Inventory() {
                       )}
                       {canHardDelete && deleteTarget && (
                         <div className="rounded-lg border bg-muted/30 p-4">
-                          <Label className="text-xs font-semibold mb-2 block">
+                          <Label className="mb-2 block">
                             اكتب اسم المنتج <span className="font-bold text-foreground">"{deleteTarget.name}"</span> للتأكيد
                           </Label>
                           <div className="flex gap-2">

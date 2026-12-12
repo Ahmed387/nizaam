@@ -71,7 +71,7 @@ export function PriceEditDialog({
             <Input type="number" value={market} onChange={(e) => setMarket(e.target.value)} />
           </div>
           <div>
-            <Label className="text-destructive">سبب تعديل السعر (إجباري — 10 أحرف على الأقل)</Label>
+            <Label>سبب تعديل السعر (إجباري — 10 أحرف على الأقل)</Label>
             <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثال: زيادة في تكلفة الاستيراد..." rows={3} />
             <div className="mt-1.5"><CancelReasonChips value={reason} onChange={setReason} kind="edit" /></div>
             <div className="text-xs text-muted-foreground mt-1">{reason.trim().length}/10</div>

@@ -68,7 +68,7 @@ interface Props {
 
 const Field = ({ label, children, className }: { label: string; children: ReactNode; className?: string }) => (
   <div className={cn("space-y-1.5 min-w-0", className)}>
-    <Label className="text-xs font-semibold text-muted-foreground">{label}</Label>
+    <Label>{label}</Label>
     {children}
   </div>
 );

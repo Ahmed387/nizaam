@@ -265,21 +265,21 @@ export default function SetupWizard() {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                       <div className="sm:col-span-1">
-                        <Label className="text-xs">الاسم</Label>
+                        <Label>الاسم</Label>
                         <Input value={p.name} onChange={(e) => { const c = [...partners]; c[i].name = e.target.value; setPartners(c); }} />
                       </div>
                       <div>
-                        <Label className="text-xs">رأس المال %</Label>
+                        <Label>رأس المال %</Label>
                         <Input type="number" step="0.01" value={p.capital_share}
                           onChange={(e) => { const c = [...partners]; c[i].capital_share = Number(e.target.value); setPartners(c); }} />
                       </div>
                       <div>
-                        <Label className="text-xs">التشغيل %</Label>
+                        <Label>التشغيل %</Label>
                         <Input type="number" step="0.01" value={p.operating_share}
                           onChange={(e) => { const c = [...partners]; c[i].operating_share = Number(e.target.value); setPartners(c); }} />
                       </div>
                       <div>
-                        <Label className="text-xs">مساهمة (ج.م)</Label>
+                        <Label>مساهمة (ج.م)</Label>
                         <Input type="number" step="0.01" value={p.initial_capital}
                           onChange={(e) => { const c = [...partners]; c[i].initial_capital = Number(e.target.value); setPartners(c); }} />
                       </div>

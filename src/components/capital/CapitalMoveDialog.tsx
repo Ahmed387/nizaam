@@ -141,11 +141,11 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
           {needsAccounts && (
             <div className="grid sm:grid-cols-2 gap-2">
               <div>
-                <Label className="text-xs">الحساب الذي سيتم تحويله منه *</Label>
+                <Label>الحساب الذي سيتم تحويله منه *</Label>
                 <VesselAccountSelect sending method={method} value={fromAcc} onChange={setFromAcc} className="mt-1" />
               </div>
               <div>
-                <Label className="text-xs">الحساب الذي سيصل عليه *</Label>
+                <Label>الحساب الذي سيصل عليه *</Label>
                 <VesselAccountSelect method={method} value={toAcc} onChange={setToAcc} className="mt-1" />
               </div>
             </div>

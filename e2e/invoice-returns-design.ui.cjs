@@ -90,6 +90,19 @@ async function open(browser, db, me, viewport = { width: 1440, height: 1000 }) {
 
 const results = [];
 const check = (name, ok, extra = "") => results.push(`${ok ? "✅" : "❌"} ${name}${extra ? " — " + extra : ""}`);
+/** owner 2026-12-12: the header row of a document — titles and boxes on one line with the same size */
+async function headerRow(page, testId) {
+  return page.evaluate((id) => {
+    const h = document.querySelector(`[data-testid="${id}"] [data-doc-header]`);
+    if (!h) return null;
+    return [...h.children].map((c) => {
+      const l = c.querySelector("label"); const t = l?.getBoundingClientRect();
+      const b = c.querySelector("button[role=combobox], input, [data-readonly-box], .h-10")?.getBoundingClientRect();
+      return { title: Math.round(t?.top ?? -1), box: Math.round(b?.top ?? -1), h: Math.round(b?.height ?? 0), font: l ? getComputedStyle(l).fontSize : "" };
+    });
+  }, testId);
+}
+const oneLine = (cells, n) => !!cells && cells.length === n && ["title", "box", "h", "font"].every((k) => new Set(cells.map((c) => c[k])).size === 1);
 const vis = (loc) => loc.first().isVisible().catch(() => false);
 const settle = async (page) => { await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(1000); };
 const num = (t) => t.replace(/٬/g, ",");
@@ -107,6 +120,7 @@ const num = (t) => t.replace(/٬/g, ",");
   await page.keyboard.press("Escape"); await page.waitForTimeout(300);
 
   await page.goto(`${BASE}/branch/${B1}/sale-returns/new?invoice=i1`); await settle(page);
+  { const r = await headerRow(page, "sr-party"); check("0. صف الرأس (مرتجع بيع): العميل، السبب، التاريخ على خط واحد", oneLine(r, 3), JSON.stringify(r)); }
   check("4. العميل اتملى من الفاتورة", await vis(page.getByTestId("sr-party").getByText("محمد علي")));
   const boxes = page.getByTestId("sr-lines-table").getByRole("checkbox");
   check("5. الأصناف ظاهرة ومحدش متعلّم عليه (كمية 0)", (await boxes.count()) === 2 && !(await boxes.nth(0).isChecked()) && /0/.test(num(await page.getByTestId("sr-total").innerText())));
@@ -131,6 +145,7 @@ const num = (t) => t.replace(/٬/g, ",");
   const db2 = makeDb();
   const p2 = await open(browser, db2, OWNER);
   await p2.page.goto(`${BASE}/branch/${B1}/purchase-returns/new?shipment=sh1`); await settle(p2.page);
+  { const r = await headerRow(p2.page, "pr-party"); check("0. صف الرأس (مرتجع شراء): المورد، السبب، التاريخ على خط واحد", oneLine(r, 3), JSON.stringify(r)); }
   const pg = p2.page;
   check("12. تبويب «مرتجع شراء | جديد» والمورد من الفاتورة", (await pg.getByTestId("doc-type-tabs").getByRole("link", { name: /مرتجع شراء \| جديد/ }).first().getAttribute("aria-current")) === "page"
     && await vis(pg.getByTestId("pr-party").getByText("كريازي")));
