@@ -6,6 +6,8 @@ import { cairoTodayDay as __today } from "@/lib/cairoDate";
 import { cairoNowTime } from "@/lib/movementTime";
 import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
 import { HandCoins } from "lucide-react";
+import { CountDocButton } from "@/components/payroll/CountDocButton";
+import { docInReason } from "@/lib/countDoc";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { deleteEmployee } from "@/lib/employeeDelete";
 import { useEffect, useState } from "react";
@@ -557,12 +559,13 @@ export default function EmployeeProfile() {
               { key: "month", header: "شهر المرتب" },
               { key: "kind", header: "النوع", render: (r: any) => r.kind === "bonus" ? <span className="text-success font-bold">بونص</span> : <span className="text-destructive font-bold">جزاء</span> },
               { key: "amount", header: "المبلغ", render: (r: any) => <b className={r.status === "cancelled" ? "line-through text-muted-foreground" : r.kind === "bonus" ? "text-success" : "text-destructive"}>{r.kind === "bonus" ? "+ " : "− "}{formatEGP(r.amount)}</b> },
-              { key: "reason", header: "السبب" },
+              { key: "reason", header: "السبب", render: (r: any) => <span title={r.reason ?? ""}>{r.reason ?? "—"}</span> },
               { key: "status", header: "الحالة", render: (r: any) => r.status === "cancelled"
                   ? <span className="text-xs text-destructive">ملغي{r.cancel_reason ? ` — ${r.cancel_reason}` : ""}</span>
                   : r.salary_id ? <span className="text-xs text-success">تم احتساب في المرتب</span> : <span className="text-xs text-warning">مستني صرف المرتب</span> },
-              { key: "actions", header: "", render: (r: any) => r.status === "active" && !r.salary_id
-                  ? <Button size="sm" variant="ghost" className="text-destructive" onClick={() => doCancelAdj(r)}>إلغاء</Button> : null },
+              { key: "actions", header: "", render: (r: any) => { const d = docInReason(r.reason); return (
+                  <div className="flex items-center gap-1">{d && <CountDocButton doc={d} />}
+                    {r.status === "active" && !r.salary_id && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => doCancelAdj(r)}>إلغاء</Button>}</div>); } },
             ]}
           />
         </TabsContent>
@@ -579,12 +582,13 @@ export default function EmployeeProfile() {
               { key: "amount", header: "المبلغ", render: (r: any) => formatEGP(r.amount) },
               { key: "monthly_deduct", header: "خصم شهري", render: (r: any) => formatEGP(r.monthly_deduct) },
               { key: "remaining", header: "المتبقي", render: (r: any) => <b className={Number(r.remaining) > 0 ? "text-warning" : "text-success"}>{formatEGP(r.remaining)}</b> },
-              { key: "reason", header: "السبب", render: (r: any) => r.reason ?? "—" },
+              { key: "reason", header: "السبب", render: (r: any) => <span title={r.reason ?? ""}>{r.reason ?? "—"}</span> },
               { key: "status", header: "الحالة", render: (r: any) => r.status === "cancelled"
                   ? <span className="text-xs text-destructive" title={r.cancel_reason ?? ""}>ملغية{r.cancel_reason ? ` — ${r.cancel_reason}` : ""}</span>
-                  : <span className="text-xs text-success">سارية</span> },
+                  : <span className="text-xs text-success" title={r.count_session_id ? "سلفة من عجز جرد — تُلغى مع «تعديل الجرد» أو «إلغاء الجرد»" : undefined}>سارية{r.count_session_id ? " — من الجرد" : ""}</span> },
               { key: "actions", header: "", render: (r: any) => canCancelAdvance(r, isAdmin)
-                  ? <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setCancelAdv(r)}>إلغاء السلفة</Button> : null },
+                  ? <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setCancelAdv(r)}>إلغاء السلفة</Button>
+                  : r.doc_number ? <CountDocButton doc={r.doc_number} /> : null },
             ]}
           />
         </TabsContent>

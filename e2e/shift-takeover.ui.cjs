@@ -216,6 +216,45 @@ const CL = (over = {}) => ({ id: "s2", branch_id: B1, branch_name: "معرض س�
   check("تاب «عجز في الورديات» فيه العجز اللي المالك سجله", await vis(tab.getByText("عند قفل الوردية")) && await vis(tab.getByText(/جزاء من مرتب 2026-12/)));
   check("السيرفر اتسأل عن نفس الموظف", db.calls.some((c) => c.rpc === "employee_shift_shortages" && c.body.p_employee === "e-cash"));
   await shot(page, "tk6-employee");
+  await ctx.close();
+
+  // 7) 0379: an advance a count put on him has its «سند عجز جرد» and is not cancelled from here
+  db = makeDb();
+  db.employees = [{ id: "e-cash", user_id: CASH, tenant_id: T, is_active: true, name: "mohayassr07", branch_id: B1, base_salary: 6000, job_title: "كاشير", hire_date: "2026-01-01", phone: null }];
+  db.advances = [
+    { id: "a1", employee_id: "e-cash", tenant_id: T, amount: 31776.54, remaining: 31776.54, monthly_deduct: 1000, status: "active", created_at: "2026-12-12T21:00:00Z",
+      reason: "عجز جرد معرض سكة تلة — سند SJ-0001 — JRD-20261212232903 (1 صنف)", doc_number: "SJ-0001", count_session_id: "sess-1" },
+    { id: "a2", employee_id: "e-cash", tenant_id: T, amount: 500, remaining: 500, monthly_deduct: 250, status: "active", created_at: "2026-12-01T10:00:00Z", reason: "سلفة عادية", doc_number: null, count_session_id: null },
+  ];
+  db.rpc = { employee_shift_shortages: [], count_doc: (b) => ({ doc: b.p_doc, kind: "advance", employee: "mohayassr07", branch: "معرض سكة تلة", entry: "JRD-20261212232903", day: "2026-12-12",
+    amount: 31776.54, monthly: 1000, status: "active", items: [{ code: "1700", name: "شاشة ارماديلو 55", qty: 2, cost: 15888.27, value: 31776.54 }] }) };
+  ({ ctx, page } = await open(browser, db, OWNER));
+  await page.goto(`${BASE}/admin/employees/e-cash`); await settle(page);
+  await page.getByRole("tab", { name: /^السلف/ }).first().click(); await page.waitForTimeout(800);
+  const body7 = await page.locator("body").innerText();
+  check("7. سلفة الجرد: «سارية — من الجرد» وسبب فيه رقم السند", body7.includes("سارية — من الجرد") && body7.includes("SJ-0001"));
+  await shot(page, "tk7-advances");
+  {
+    // the plain advance's actions sit behind its ⋮; the count advance has none
+    const rows = page.locator("tbody tr");
+    const r1 = rows.filter({ hasText: "SJ-0001" }), r2 = rows.filter({ hasText: "سلفة عادية" });
+    await r2.getByRole("button", { name: "إجراءات الصف" }).click(); await page.waitForTimeout(300);
+    check("7b. قائمة السلفة العادية فيها «إلغاء السلفة»", await vis(page.getByRole("menuitem").filter({ hasText: "إلغاء السلفة" })));
+    await page.keyboard.press("Escape"); await page.waitForTimeout(200);
+    // the count advance: print only, never «إلغاء السلفة»
+    const menu1 = r1.getByRole("button", { name: "إجراءات الصف" });
+    if (await menu1.count()) { await menu1.click(); await page.waitForTimeout(300); }
+    const items = await page.getByRole("menuitem").allInnerTexts();
+    check("7b2. سلفة الجرد: «طباعة السند» بدون «إلغاء السلفة»", (await menu1.count() ? items.some((t) => t.includes("طباعة السند SJ-0001")) : await vis(r1.getByTestId("count-doc-SJ-0001"))) && !items.some((t) => t.includes("إلغاء")), items.join(" | "));
+    await page.evaluate(() => { window.__printed = ""; window.open = () => ({ document: { write: (h) => { window.__printed += h; }, close() {} }, focus() {}, print() {} }); });
+    if (await menu1.count()) await page.getByRole("menuitem").filter({ hasText: "طباعة السند" }).click();
+    else await r1.getByTestId("count-doc-SJ-0001").click();
+    await page.waitForTimeout(800);
+  }
+  const printed = await page.evaluate(() => window.__printed);
+  check("7c. طباعة السند: الرقم والصنف والقسط والتوقيعات", db.calls.some((c) => c.rpc === "count_doc" && c.body.p_doc === "SJ-0001") && printed.includes("سند عجز جرد — سلفة بأقساط")
+    && printed.includes("شاشة ارماديلو 55") && printed.includes("نحو 32 شهرًا") && printed.includes("توقيع الموظف"), printed.slice(0, 120));
+  await page.setContent(printed); await page.setViewportSize({ width: 900, height: 900 }); await shot(page, "tk7-count-doc");
   const errs = db.calls.filter((c) => c.pageerror);
   check("لا أخطاء في الصفحات", errs.length === 0, errs.map((e) => e.pageerror).join(" | "));
   await ctx.close();

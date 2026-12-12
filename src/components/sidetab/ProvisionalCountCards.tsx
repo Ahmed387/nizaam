@@ -9,7 +9,7 @@ import { Check, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatEGP } from "@/lib/format";
 import { confirmAlert } from "@/components/ConfirmDialog";
-import { confirmProvisional, provisionalNet, reopenDoneText, reopenProvisional, reopenWarning, waitedText, type ProvisionalCount } from "@/lib/countProvisional";
+import { confirmProvisional, movedEmployeeText, provisionalNet, provisionalSplit, reopenDoneText, reopenProvisional, reopenWarning, waitedText, type ProvisionalCount } from "@/lib/countProvisional";
 
 export function ProvisionalCountCards({ rows, onChanged, compact }: { rows: ProvisionalCount[]; onChanged: () => void; compact?: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
@@ -32,6 +32,7 @@ export function ProvisionalCountCards({ rows, onChanged, compact }: { rows: Prov
     <div className="space-y-3" data-testid="prov-cards">
       {rows.map((p) => {
         const net = provisionalNet(p);
+        const split = provisionalSplit(p);
         return (
           <div key={p.id} className="rounded-xl border bg-card p-3 text-sm shadow-sm" data-testid={`prov-card-${p.id}`}>
             <div className="flex items-start justify-between gap-2">
@@ -43,11 +44,24 @@ export function ProvisionalCountCards({ rows, onChanged, compact }: { rows: Prov
             </div>
             <div className={`mt-2 grid gap-2 text-center text-xs ${compact ? "grid-cols-2" : "grid-cols-4"}`}>
               <div className="rounded-lg bg-muted/50 p-2"><div className="text-muted-foreground">الأصناف</div><div className="font-bold tabular-nums">{p.items}</div></div>
-              <div className="rounded-lg bg-muted/50 p-2"><div className="text-muted-foreground">الصافي على الربح</div>
+              <div className="rounded-lg bg-muted/50 p-2"><div className="text-muted-foreground">{split.moved ? "على ربح السنة" : "الصافي على الربح"}</div>
                 <div className={`font-bold tabular-nums ${net < 0 ? "text-destructive" : "text-success"}`} dir="ltr">{net < 0 ? "−" : "+"}{formatEGP(Math.abs(net))}</div></div>
               <div className="rounded-lg bg-muted/50 p-2"><div className="text-muted-foreground">العجز</div><div className="font-semibold tabular-nums text-destructive" dir="ltr">−{formatEGP(p.shortage)}</div></div>
               <div className="rounded-lg bg-muted/50 p-2"><div className="text-muted-foreground">الزيادة</div><div className="font-semibold tabular-nums text-success" dir="ltr">+{formatEGP(p.surplus)}</div></div>
             </div>
+            {split.moved && (
+              <div className="mt-2 space-y-1 rounded-lg border bg-muted/30 p-2 text-[11px] leading-5" data-testid={`prov-moved-${p.id}`}>
+                <div className="font-semibold text-muted-foreground">خارج ربح السنة (على مَن يقع الفرق):</div>
+                {split.prior !== 0 && <div className="flex justify-between gap-2"><span>أرباح السنوات السابقة</span>
+                  <b className={`tabular-nums ${split.prior < 0 ? "text-destructive" : "text-success"}`} dir="ltr">{split.prior < 0 ? "−" : "+"}{formatEGP(Math.abs(split.prior))}</b></div>}
+                {split.employees.map((e) => (
+                  <div key={e.doc} className="flex justify-between gap-2" title={movedEmployeeText(e, formatEGP)}>
+                    <span className="min-w-0">{e.name} — {e.mode === "advance" ? "سلفة" : "جزاء"} <span dir="ltr">{e.doc}</span>
+                      <span className="text-muted-foreground">{e.mode === "advance" ? (e.monthly ? ` (قسط ${formatEGP(e.monthly)} شهريًا)` : "") : " (مرة واحدة)"}</span></span>
+                    <b className="shrink-0 tabular-nums text-warning" dir="ltr">{formatEGP(e.amount)}</b>
+                  </div>))}
+              </div>
+            )}
             {p.sold_after > 0 && <div className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-2 py-1 text-[11px] leading-5">{p.sold_after} صنف بِيع منه بعد التسوية — «تعديل الجرد» قد يجعل رصيده بالسالب.</div>}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button size="sm" className="h-9 gap-1" disabled={busy === p.id} onClick={() => confirm(p)} data-testid={`prov-confirm-${p.id}`}><Check className="h-4 w-4" /> تأكيد نهائي</Button>

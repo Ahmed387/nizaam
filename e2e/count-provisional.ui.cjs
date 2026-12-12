@@ -181,7 +181,8 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
   const db = makeDb(OWNER);
   const S2 = "9d7975ae-0000-0000-0000-000000000002";
   db.prov = [
-    { id: S_SH, branch_id: SH, branch: "مكتب ومخزن شلبى", provisional_at: new Date(Date.now() - 26 * 3600e3).toISOString(), approved_at: "2026-12-11T10:00:00Z", items: 6, shortage: 82519.9, surplus: 88800, sold_after: 2 },
+    { id: S_SH, branch_id: SH, branch: "مكتب ومخزن شلبى", provisional_at: new Date(Date.now() - 26 * 3600e3).toISOString(), approved_at: "2026-12-11T10:00:00Z", items: 6, shortage: 82519.9, surplus: 88800, sold_after: 2,
+      moved: { prior_short: 20000, prior_surplus: 0, employees: [{ name: "ا/محمد طه", mode: "advance", amount: 31776.54, doc: "SJ-0001", monthly: 1000 }] } },
     { id: S2, branch_id: SK, branch: "معرض سكة تلة", provisional_at: new Date(Date.now() - 40 * 60e3).toISOString(), approved_at: "2026-12-12T10:00:00Z", items: 38, shortage: 188068.55, surplus: 184210.3, sold_after: 0 },
   ];
   db.rpc.count_provisional_list = () => db.prov;
@@ -206,11 +207,18 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
   const ptxt = (await panel.innerText().catch(() => "")).replace(/\s+/g, " ");
   check("4. الضغط يفتح اللوحة وفيها التسويتين بالفرع والصافي والمدة", await vis(panel) && ptxt.includes("جرد مكتب ومخزن شلبى") && ptxt.includes("جرد معرض سكة تلة") && ptxt.includes("منذ يوم") && ptxt.includes("3,858.25"), ptxt.slice(0, 300));
   check("5. تنبيه الأصناف المباعة بعد التسوية على كارت شلبى فقط", (await page.getByTestId(`prov-card-${S_SH}`).innerText()).includes("2 صنف بِيع منه") && !(await page.getByTestId(`prov-card-${S2}`).innerText()).includes("بِيع منه"));
+  {
+    const card = await page.getByTestId(`prov-card-${S_SH}`).innerText();
+    check("5b. كارت شلبى: «على ربح السنة» بدون ما راح للسنوات السابقة وللموظف (+58,056.64)", card.includes("على ربح السنة") && card.includes("58,056.64"), card.replace(/\s+/g, " ").slice(0, 300));
+    check("5c. «خارج ربح السنة»: السنوات السابقة −20,000 والسلفة بسندها", card.includes("أرباح السنوات السابقة") && card.includes("20,000") && card.includes("ا/محمد طه — سلفة SJ-0001") && card.includes("شهريًا"));
+    check("5d. كارت سكة بلا اختيارات: «الصافي على الربح» كما هو", (await page.getByTestId(`prov-card-${S2}`).innerText()).includes("الصافي على الربح") && (await page.getByTestId(`prov-moved-${S2}`).count()) === 0);
+    await shot(page, "prov-moved-card", page.getByTestId(`prov-card-${S_SH}`));
+  }
   await shot(page, "prov-2-open");
 
   await page.getByTestId(`prov-reopen-${S_SH}`).click(); await page.waitForTimeout(400);
   const ask = (await page.getByTestId("confirm-dialog").innerText().catch(() => "")).replace(/\s+/g, " ");
-  check("6. «تعديل الجرد» يسأل أولًا ويقول ماذا سيحدث (والسالب)", ask.includes("ترجع كميات 6 صنف") && ask.includes("بالسالب") && calls("count_provisional_reopen").length === 0, ask.slice(0, 200));
+  check("6. «تعديل الجرد» يسأل أولًا ويقول ماذا سيحدث (والسالب وسند الموظف)", ask.includes("ترجع كميات 6 صنف") && ask.includes("بالسالب") && ask.includes("SJ-0001") && calls("count_provisional_reopen").length === 0, ask.slice(0, 200));
   await shot(page, "prov-3-reopen-ask");
   await page.getByRole("button", { name: "رجّع التسوية وافتح الجرد" }).click(); await page.waitForTimeout(900);
   check("7. count_provisional_reopen بالجرد الصح", calls("count_provisional_reopen").length === 1 && calls("count_provisional_reopen")[0].body.p_session === S_SH);

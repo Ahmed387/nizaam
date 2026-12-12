@@ -19,3 +19,9 @@ describe("cancel-only advances (0138)", () => {
     expect(canCancelAdvance({ amount: "1000.00", remaining: "1000", status: null }, true)).toBe(true);
   });
 });
+
+describe("سلفة عجز جرد (0379)", () => {
+  it("is never cancelled from the employee page", () => {
+    expect(canCancelAdvance({ amount: 1000, remaining: 1000, status: "active", count_session_id: "s1" }, true)).toBe(false);
+  });
+});

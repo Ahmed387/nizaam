@@ -7,10 +7,23 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { rpcErrorText } from "@/lib/rpcError";
 
+/** what the owner's «على مَن يقع الفرق؟» moved away from this year's profit (0379) */
+export type MovedEmployee = { name: string; mode: "advance" | "penalty"; amount: number; doc: string; monthly: number | null };
+export type Moved = { prior_short: number; prior_surplus: number; employees: MovedEmployee[] };
+export const NO_MOVE: Moved = { prior_short: 0, prior_surplus: 0, employees: [] };
 export type ProvisionalCount = {
   id: string; branch_id: string; branch: string; provisional_at: string; approved_at: string | null;
-  items: number; shortage: number; surplus: number; sold_after: number;
+  items: number; shortage: number; surplus: number; sold_after: number; moved?: Moved;
 };
+
+export function normMoved(m: any): Moved {
+  if (!m || typeof m !== "object") return NO_MOVE;
+  return {
+    prior_short: Number(m.prior_short) || 0, prior_surplus: Number(m.prior_surplus) || 0,
+    employees: Array.isArray(m.employees) ? m.employees.map((e: any) => ({ name: String(e.name ?? ""), mode: e.mode === "penalty" ? "penalty" : "advance",
+      amount: Number(e.amount) || 0, doc: String(e.doc ?? ""), monthly: e.monthly == null ? null : Number(e.monthly) })) : [],
+  };
+}
 export type ReopenResult = { session: string; items: number; reverted_value: number; negative: { product_id: string; name: string; quantity: number }[] };
 
 export const PROVISIONAL_EVENT = "count-provisional-changed";
@@ -22,7 +35,8 @@ const rpc = (name: string, args?: Record<string, unknown>) => (supabase.rpc as a
 export async function fetchProvisionalCounts(): Promise<ProvisionalCount[]> {
   const { data, error } = await rpc("count_provisional_list");
   if (error || !Array.isArray(data)) return [];
-  return (data as any[]).map((r) => ({ ...r, items: Number(r.items) || 0, shortage: Number(r.shortage) || 0, surplus: Number(r.surplus) || 0, sold_after: Number(r.sold_after) || 0 }));
+  return (data as any[]).map((r) => ({ ...r, items: Number(r.items) || 0, shortage: Number(r.shortage) || 0, surplus: Number(r.surplus) || 0,
+    sold_after: Number(r.sold_after) || 0, moved: normMoved(r.moved) }));
 }
 
 /** is the server side there (0376 applied)? The «تسوية مؤقتة» buttons show only then — never a button that cannot work. */
@@ -55,8 +69,25 @@ export async function reopenProvisional(sessionId: string, reason: string): Prom
   return { ...(data as any), negative: (data as any)?.negative ?? [] } as ReopenResult;
 }
 
-/** + مكسب / − خسارة of the settlement on the profit */
-export const provisionalNet = (p: Pick<ProvisionalCount, "shortage" | "surplus">) => Math.round((p.surplus - p.shortage) * 100) / 100;
+const r2 = (n: number) => Math.round(n * 100) / 100;
+/** + مكسب / − خسارة of the settlement on THIS YEAR's profit — what went to prior years or to an employee is not in it */
+export function provisionalNet(p: Pick<ProvisionalCount, "shortage" | "surplus" | "moved">): number {
+  const m = p.moved ?? NO_MOVE;
+  const emp = m.employees.reduce((t, e) => t + e.amount, 0);
+  return r2((p.surplus - m.prior_surplus) - (p.shortage - m.prior_short - emp));
+}
+/** the whole picture: this year, prior years (net), each employee */
+export function provisionalSplit(p: Pick<ProvisionalCount, "shortage" | "surplus" | "moved">) {
+  const m = p.moved ?? NO_MOVE;
+  return { year: provisionalNet(p), prior: r2(m.prior_surplus - m.prior_short), employees: m.employees,
+    moved: m.prior_short > 0 || m.prior_surplus > 0 || m.employees.length > 0 };
+}
+/** «ا/محمد طه — سلفة SJ-0001: 63,156 (1,000 شهريًا)» */
+export function movedEmployeeText(e: MovedEmployee, money: (n: number) => string): string {
+  return e.mode === "advance"
+    ? `${e.name} — سلفة ${e.doc}: ${money(e.amount)}${e.monthly ? ` (${money(e.monthly)} شهريًا)` : ""}`
+    : `${e.name} — جزاء ${e.doc}: ${money(e.amount)} مرة واحدة`;
+}
 
 /** «منذ 3 أيام» — how long it has waited */
 export function waitedText(iso: string, now: Date = new Date()): string {
@@ -71,7 +102,9 @@ export function waitedText(iso: string, now: Date = new Date()): string {
 /** what «تعديل الجرد» will do, said before it runs */
 export function reopenWarning(p: ProvisionalCount): string {
   const base = `ترجع كميات ${p.items} صنف كما كانت قبل التسوية، ويُعكس قيد «فروقات الجرد» في يومه، ويُفتح الجرد للتعديل.`;
-  return p.sold_after > 0 ? `${base} ${p.sold_after} صنف منها بِيع منه بعد التسوية — رصيده قد يصبح بالسالب وستصلك قائمته.` : base;
+  const emp = (p.moved?.employees ?? []).map((e) => e.doc).filter(Boolean);
+  const withEmp = emp.length ? `${base} وتُلغى ${emp.length === 1 ? "سند" : "سندات"} عجز الجرد على الموظفين (${emp.join("، ")}).` : base;
+  return p.sold_after > 0 ? `${withEmp} ${p.sold_after} صنف منها بِيع منه بعد التسوية — رصيده قد يصبح بالسالب وستصلك قائمته.` : withEmp;
 }
 
 /** the sentence after «تعديل الجرد» */
