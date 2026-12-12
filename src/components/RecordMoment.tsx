@@ -3,23 +3,26 @@
 import { useEffect, useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { cairoTodayDay } from "@/lib/cairoDate";
-import { cairoNowTime } from "@/lib/movementTime";
+import { cairoDayOf, cairoTodayDay } from "@/lib/cairoDate";
+import { cairoNowTime, moveTimeValue } from "@/lib/movementTime";
 
-export function RecordMoment({ label = "التاريخ والوقت", className = "" }: { label?: string; className?: string }) {
+/** `at` = an edit: the saved moment, fixed (owner 2026-12-12 «أي تعديل يفتح الشاشة الأصلية … وأي بيانات فيها تظهر») */
+export function RecordMoment({ label = "التاريخ والوقت", className = "", at }: { label?: string; className?: string; at?: string | null }) {
   const [now, setNow] = useState({ day: cairoTodayDay(), time: cairoNowTime() });
   useEffect(() => {
+    if (at) return;
     const t = setInterval(() => setNow({ day: cairoTodayDay(), time: cairoNowTime() }), 20_000);
     return () => clearInterval(t);
-  }, []);
+  }, [at]);
+  const shown = at ? { day: cairoDayOf(at), time: moveTimeValue(at) } : now;
   return (
     <div className={className} data-testid="record-moment">
       <Label>{label}</Label>
       <div className="mt-1 flex gap-2">
-        <Input type="date" value={now.day} disabled className="h-9 flex-1" aria-label="التاريخ" />
-        <Input type="time" value={now.time} disabled className="h-9 w-28" aria-label="الساعة" />
+        <Input type="date" value={shown.day} disabled className="h-9 flex-1" aria-label="التاريخ" />
+        <Input type="time" value={shown.time} disabled className="h-9 w-28" aria-label="الساعة" />
       </div>
-      <p className="mt-0.5 text-[11px] text-muted-foreground">يُسجَّل بتاريخ ووقت الحفظ</p>
+      <p className="mt-0.5 text-[11px] text-muted-foreground">{at ? "التاريخ والوقت المحفوظان — لا يتغيران بالتعديل" : "يُسجَّل بتاريخ ووقت الحفظ"}</p>
     </div>
   );
 }

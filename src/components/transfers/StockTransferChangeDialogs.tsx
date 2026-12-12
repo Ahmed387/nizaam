@@ -30,73 +30,38 @@ export const stockSenderCanChange = (status: string) => status === "pending" || 
 /**
  * «تعديل التحويل» of one item (0362, owner 2026-12-09/10): the quantity, the receiving branch and the notes. Not received →
  * saved at once; received → within the grace a request the receiving branch or the owner answers; the owner saves at once.
+ * Owner 2026-12-12 «أي تعديل يفتح الشاشة الأصلية»: the edit is the «طلب نقل بضاعة» window itself (StockTransfers.tsx), filled
+ * with the saved transfer; these helpers give it «قبل ← بعد», what moves and the save.
  */
-export function EditStockTransferDialog({ row, branchId, branches, isOwner, graceHours, onClose, onDone }: {
-  row: any | null; branchId: string; branches: { id: string; name: string }[]; isOwner: boolean; graceHours: number; onClose: () => void; onDone: () => void;
-}) {
-  const [qty, setQty] = useState("");
-  const [to, setTo] = useState("");
-  const [note, setNote] = useState("");
-  const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => { if (row) { setQty(String(row.quantity)); setTo(row.to_branch_id ?? ""); setNote(row.reason ?? ""); setReason(""); } }, [row]);
-  if (!row) return null;
-  const q = Math.trunc(Number(qty) || 0);
-  const mode = stockEditMode(row, { isOwner, graceHours });
+export function stockTransferEditParts(row: any, form: { qty: string; to: string; note: string }, opts: { isOwner: boolean; graceHours: number; branchName: (id: string) => string }) {
+  const q = Math.trunc(Number(form.qty) || 0);
+  const mode = stockEditMode(row, { isOwner: opts.isOwner, graceHours: opts.graceHours });
   const received = row.status === "confirmed";
-  const nameOf = (id: string) => branches.find((b) => b.id === id)?.name ?? (id === row.to_branch_id ? row.to_branch?.name ?? row.to_name : "") ?? "—";
+  const nameOf = (id: string) => opts.branchName(id) || (id === row.to_branch_id ? row.to_branch?.name ?? row.to_name : "") || "—";
   const diff = stockEditDiff({ quantity: Number(row.quantity), to_branch: row.to_branch_id, note: row.reason },
-    { quantity: q, to_branch: to, note: note.trim() || null }, nameOf);
-  const problem = !(q > 0) ? "الكمية يجب أن تكون 1 أو أكثر — ولو تريد تشيله استخدم «إلغاء»" : !to ? "اختر الفرع" : !diff.length ? "لم يتغير شيء" : !reason.trim() ? "اكتب سبب التعديل" : null;
+    { quantity: q, to_branch: form.to, note: form.note.trim() || null }, nameOf);
+  const problem = !(q > 0) ? "الكمية يجب أن تكون 1 أو أكثر — ولو تريد تشيله استخدم «إلغاء»" : !form.to ? "اختر الفرع" : !diff.length ? "لم يتغير شيء" : null;
   const delta = q - Number(received ? (row.received_quantity ?? row.quantity) : row.quantity);
   const effect = !(q > 0) || !diff.length ? null
-    : to !== row.to_branch_id
-      ? (received ? `يرجع ${row.received_quantity ?? row.quantity} من ${nameOf(row.to_branch_id)} لمخزنك، ويخرج ${q} من جديد لـ${nameOf(to)} — يستلمه من جديد.`
-                  : `يتحول لـ${nameOf(to)} بدل ${nameOf(row.to_branch_id)}${delta ? ` ويتغير المخرج من مخزنك بـ${Math.abs(delta)}` : ""}.`)
-      : delta > 0 ? `يخرج ${delta} أيضاً من مخزنك${received ? ` ويدخل مخزن ${nameOf(to)}` : ""} — في يوم التحويل نفسه.`
-      : delta < 0 ? `يعود ${-delta} لمخزنك${received ? ` من مخزن ${nameOf(to)}` : ""} — في يوم التحويل نفسه.` : null;
-  const save = async () => {
-    if (problem) return toast.error(problem);
-    setBusy(true);
-    const { data, error } = await supabase.rpc("edit_stock_transfer_full" as any, {
-      p_id: row.id, p_quantity: q, p_to_branch: to, p_note: note.trim() || null, p_reason: reason.trim(),
-    } as any);
-    setBusy(false);
-    if (error) return toast.error(rpcErrorText(error));
-    toast.success((data as any)?.pending ? "تم إرسال طلب التعديل — يوافق الفرع المستلم أو المالك" : "تم تعديل التحويل");
-    onDone(); onClose();
-  };
-  return (
-    <FormShell open onOpenChange={(o) => !o && onClose()} busy={busy} testId="edit-stock-transfer" wide={false}
-      icon={<Pencil className="h-5 w-5" />} tone={mode === "request" ? "warning" : "primary"}
-      title={`تعديل تحويل ${row.products?.name ?? "الصنف"}`} subtitle={`× ${row.quantity} إلى ${nameOf(row.to_branch_id)}`}
-      description={mode === "request"
-        ? `الفرع الآخر استلمه — التعديل يذهب طلبًا للفرع المستلم وللمالك، وأول من يرد يعتمد. باقي ${stockGraceLeft(row, graceHours)} دقيقة من مدة السماح (${graceHours} ساعة).`
-        : received ? "التحويل تم استلامه — تتحرك القطع بين الفرعين في يوم التحويل نفسه، وتُعاد تكلفة المبيعات التي بعده."
-        : "يتغير التحويل في يومه نفسه، والفرع الآخر يُبلَّغ."}
-      chips={[{ label: "الحالة", value: received ? `مستلم ${row.received_quantity ?? row.quantity}` : "لم يُستلم بعد" }]}
-      primaryLabel={mode === "request" ? "إرسال طلب التعديل" : "حفظ التعديل"} onPrimary={save} problem={problem}
-      showProblem={diff.length > 0 || reason !== ""} primaryTestId="edit-stock-save"
-      review={{ rows: [{ label: "سبب التعديل", value: reason.trim() }], effects: diff.map((d: any) => ({ label: d.label, before: d.before, after: d.after })) }}>
-      <ShellField label="الكمية" required htmlFor="est-qty">
-        <Input id="est-qty" type="number" min={1} step={1} value={qty} onChange={(e) => setQty(e.target.value)} className="h-11 tabular-nums" data-testid="edit-stock-qty" />
-      </ShellField>
-      <ShellField label="الفرع المستلم" htmlFor="est-to" required hint={to !== row.to_branch_id ? "فرع جديد — يستلمه من جديد" : "يمكن تغييره"}>
-        <select id="est-to" className="h-11 w-full rounded-md border border-border bg-background px-3 text-sm" value={to} onChange={(e) => setTo(e.target.value)} data-testid="edit-stock-to">
-          {branches.filter((b) => b.id !== branchId).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-        </select>
-      </ShellField>
-      <ShellField label="الملاحظات"><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} data-testid="edit-stock-note" /></ShellField>
-      <EffectBox testId="edit-stock-diff" note={mode === "request" ? "لا يتغير شيء الآن — ينتظر موافقة الفرع المستلم أو المالك." : effect ?? undefined}>
-        {diff.length ? diff.map((d) => <EffectLine key={d.label} label={d.label} before={d.before} after={d.after} />)
-          : <div className="text-muted-foreground">غيّر أي خانة وستظهر هنا «قبل ← بعد».</div>}
-      </EffectBox>
-      <ShellField label="سبب التعديل" required>
-        <CancelReasonChips value={reason} onChange={setReason} kind="edit" />
-        <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5" data-testid="edit-stock-reason" />
-      </ShellField>
-    </FormShell>
-  );
+    : form.to !== row.to_branch_id
+      ? (received ? `يرجع ${row.received_quantity ?? row.quantity} من ${nameOf(row.to_branch_id)} لمخزنك، ويخرج ${q} من جديد لـ${nameOf(form.to)} — يستلمه من جديد.`
+                  : `يتحول لـ${nameOf(form.to)} بدل ${nameOf(row.to_branch_id)}${delta ? ` ويتغير المخرج من مخزنك بـ${Math.abs(delta)}` : ""}.`)
+      : delta > 0 ? `يخرج ${delta} أيضاً من مخزنك${received ? ` ويدخل مخزن ${nameOf(form.to)}` : ""} — في يوم التحويل نفسه.`
+      : delta < 0 ? `يعود ${-delta} لمخزنك${received ? ` من مخزن ${nameOf(form.to)}` : ""} — في يوم التحويل نفسه.` : null;
+  const description = mode === "request"
+    ? `الفرع الآخر استلمه — التعديل يذهب طلبًا للفرع المستلم وللمالك، وأول من يرد يعتمد. باقي ${stockGraceLeft(row, opts.graceHours)} دقيقة من مدة السماح (${opts.graceHours} ساعة).`
+    : received ? "التحويل تم استلامه — تتحرك القطع بين الفرعين في يوم التحويل نفسه، وتُعاد تكلفة المبيعات التي بعده."
+    : "يتغير التحويل في يومه نفسه، والفرع الآخر يُبلَّغ.";
+  const stateLabel = received ? `مستلم ${row.received_quantity ?? row.quantity}` : "لم يُستلم بعد";
+  return { mode, diff, problem, effect, description, stateLabel, args: { p_id: row.id, p_quantity: q, p_to_branch: form.to, p_note: form.note.trim() || null } };
+}
+
+/** Saves the edit; true when done. */
+export async function saveStockTransferEdit(args: Record<string, unknown>, reason: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("edit_stock_transfer_full" as any, { ...args, p_reason: reason.trim() } as any);
+  if (error) { toast.error(rpcErrorText(error)); return false; }
+  toast.success((data as any)?.pending ? "تم إرسال طلب التعديل — يوافق الفرع المستلم أو المالك" : "تم تعديل التحويل");
+  return true;
 }
 
 /** «إلغاء» of one item or of the whole transfer — before receipt the sender, after receipt the owner (0362). */

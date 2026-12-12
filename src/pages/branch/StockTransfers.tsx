@@ -1,3 +1,4 @@
+import { cairoDayOf } from "@/lib/cairoDate";
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
 import { useReview, useReviewBase } from "@/components/review/ReviewBeforeSave";
 import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
@@ -31,7 +32,7 @@ import { formatDateTime } from "@/lib/format";
 import { searchMatch } from "@/lib/search";
 import { matchProducts, similarCodes } from "@/lib/codeSuggest";
 import { toast } from "sonner";
-import { Plus, Check, X, ArrowLeftRight, Trash2, ChevronsUpDown, Inbox, Search, CalendarIcon, PackageCheck, AlertTriangle } from "lucide-react";
+import { Plus, Check, X, ArrowLeftRight, Trash2, ChevronsUpDown, Inbox, Search, CalendarIcon, PackageCheck, AlertTriangle, Pencil } from "lucide-react";
 import { AttachmentsDialogButton } from "@/components/AttachmentsDialogButton";
 import { useAttachmentCounts } from "@/hooks/useAttachmentCounts";
 import { confirmAlert } from "@/components/ConfirmDialog";
@@ -43,7 +44,9 @@ import { cn } from "@/lib/utils";
 import { BranchRequestButton } from "@/components/branchRequests/BranchRequestDialog";
 import { prefillSend, requestSummary, type BranchRequest } from "@/lib/branchRequests";
 import { rpcErrorText } from "@/lib/rpcError";
-import { CancelStockTransferDialog, DecideStockEditDialog, EditStockTransferDialog, StockTransferBadge, stockSenderCanChange } from "@/components/transfers/StockTransferChangeDialogs";
+import { CancelStockTransferDialog, DecideStockEditDialog, StockTransferBadge, saveStockTransferEdit, stockSenderCanChange, stockTransferEditParts } from "@/components/transfers/StockTransferChangeDialogs";
+import { Field, FieldTitle, ReadOnlyBox } from "@/components/forms/Field";
+import { EditReasonField } from "@/components/forms/EditWindow";
 import { useTransferGraceHours } from "@/components/treasury/MoneyTransferDialogs";
 import { stockCanCancel, stockEditMode } from "@/lib/stockTransferEdit";
 
@@ -81,7 +84,18 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
   const [rejReason, setRejReason] = useState("");
   const [busy, setBusy] = useState(false);
   // 0285: the sender edits the quantity / cancels while it is not received; who may send / receive is per person per branch
-  const [editRow, setEditRow] = useState<any | null>(null);
+  const [editRow, setEditRowState] = useState<any | null>(null);
+  // owner 2026-12-12 «أي تعديل يفتح الشاشة الأصلية»: «تعديل» opens «طلب نقل بضاعة» filled with the saved transfer
+  const [editReason, setEditReason] = useState("");
+  const setEditRow = (r: any | null) => {
+    setEditRowState(r); setEditReason("");
+    if (r) {
+      setToBranch(r.to_branch_id ?? ""); setReason(r.reason ?? ""); setTransferNotes(r.notes ?? "");
+      setItems([{ product_id: r.product_id, quantity: String(r.quantity) }]);
+      setTransferDate(cairoDayOf(r.transfer_date ?? r.created_at ?? "") || cairoToday());
+      setRecipientName(r.recipient_name ?? r.created_by_name ?? "");
+    } else resetForm();
+  };
   const [cancelTarget, setCancelTarget] = useState<{ kind: "row" | "group"; id: string; label: string; received?: number | null; from?: string; to?: string } | null>(null);
   // 0362: edit requests waiting on a received goods transfer, by transfer id
   const [editReqs, setEditReqs] = useState<Record<string, any>>({});
@@ -780,8 +794,6 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
         </TabsContent>
       </Tabs>
 
-      <EditStockTransferDialog row={editRow} branchId={editRow?.from_branch_id ?? branchId!} branches={allBranches} isOwner={isOwner}
-        graceHours={graceHours} onClose={() => setEditRow(null)} onDone={load} />
       <DecideStockEditDialog req={decideReq} row={decideReq ? [...outgoing, ...incoming].find((t: any) => t.id === decideReq.stock_transfer_id) ?? null : null}
         branches={allBranches} onClose={() => setDecideReq(null)} onDone={load} />
       <CancelStockTransferDialog target={cancelTarget} onClose={() => setCancelTarget(null)} onDone={load} />
@@ -859,75 +871,116 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
 
 
 
-      <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) resetForm(); }}>
-        <DialogContent className="max-w-2xl w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><ArrowLeftRight className="w-5 h-5" /> طلب نقل بضاعة</DialogTitle></DialogHeader>
-          <div className="space-y-3 min-w-0">
-            {fulfillReq && (
+      {(() => {
+        const ed = editRow ? stockTransferEditParts(editRow, { qty: items[0]?.quantity ?? "", to: toBranch, note: reason },
+          { isOwner, graceHours, branchName: (id) => allBranches.find((b) => b.id === id)?.name ?? "" }) : null;
+        const editProblem = ed ? (ed.problem ?? (!editReason.trim() ? "اكتب سبب التعديل" : null)) : null;
+        const fromId = editRow?.from_branch_id ?? branchId;
+        const close = () => { if (editRow) setEditRow(null); else { setOpen(false); resetForm(); } };
+        const saveEdit = async () => {
+          if (!ed) return;
+          if (editProblem) return toast.error(editProblem);
+          if (await saveStockTransferEdit(ed.args, editReason)) { setEditRow(null); load(); }
+        };
+        const branchOpts = ed ? allBranches.filter((b) => b.id !== fromId) : branches;
+        return (
+      <Dialog open={open || !!editRow} onOpenChange={(v) => { if (!v) close(); }}>
+        <DialogContent className="max-w-2xl w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto" data-testid={ed ? "edit-stock-transfer" : "new-stock-transfer"}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {ed ? <><Pencil className="w-5 h-5" /> تعديل تحويل {editRow.products?.name ?? "الصنف"}</> : <><ArrowLeftRight className="w-5 h-5" /> طلب نقل بضاعة</>}
+            </DialogTitle>
+            {ed && <p className="text-sm text-muted-foreground" data-testid="edit-stock-desc">{ed.description} — الحالة: {ed.stateLabel}</p>}
+          </DialogHeader>
+          <div className="space-y-4 min-w-0">
+            {!ed && fulfillReq && (
               <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="fulfill-banner">
                 <div className="font-semibold">تنفيذ الطلب {fulfillReq.request_number}</div>
                 <div className="text-muted-foreground">المطلوب: {requestSummary(fulfillReq, formatEGP)}</div>
                 <div className="text-xs text-muted-foreground">يمكنك إرسال الكل أو جزء منه أو أصناف أخرى — ما ترسله هو ما يصل إليهم.</div>
               </div>
             )}
-            <div className="min-w-0">
-              <Label>الفرع المستلم *</Label>
-              <select value={toBranch} onChange={(e) => setToBranch(e.target.value)} disabled={!!fulfillReq}
-                className="w-full mt-1 bg-surface border border-border rounded-md px-3 py-2 text-sm">
+            <Field label="الفرع المستلم" required hint={ed && toBranch !== editRow.to_branch_id ? "فرع جديد — يستلمه من جديد" : undefined}>
+              <select value={toBranch} onChange={(e) => setToBranch(e.target.value)} disabled={!ed && !!fulfillReq} data-testid="edit-stock-to"
+                className="h-10 w-full bg-surface border border-border rounded-md px-3 text-sm">
                 <option value="">— اختر —</option>
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.code})</option>)}
+                {branchOpts.map((b: any) => <option key={b.id} value={b.id}>{b.name}{b.code ? ` (${b.code})` : ""}</option>)}
               </select>
-            </div>
+            </Field>
 
             <div className="min-w-0">
-              <div className="flex items-center justify-between mb-2 gap-2">
-                <Label>الأصناف *</Label>
-                <Button type="button" size="sm" variant="outline" onClick={() => setItems([...items, { product_id: "", quantity: "" }])} className="gap-1 shrink-0">
-                  <Plus className="w-3 h-3" /> إضافة صنف
-                </Button>
+              <div className="flex items-center justify-between mb-1.5 gap-2">
+                <FieldTitle required>الأصناف</FieldTitle>
+                {!ed && (
+                  <Button type="button" size="sm" variant="outline" onClick={() => setItems([...items, { product_id: "", quantity: "" }])} className="gap-1 shrink-0">
+                    <Plus className="w-3 h-3" /> إضافة صنف
+                  </Button>
+                )}
               </div>
               <div className="space-y-2">
                 {items.map((it, idx) => {
                   const prod = products.find((p) => p.id === it.product_id);
                   return (
                     <div key={idx} className="flex gap-2 items-start min-w-0">
-                      <ProductCombobox
-                        products={products}
-                        value={it.product_id}
-                        excludeIds={items.map((x, i) => i !== idx ? x.product_id : "").filter(Boolean)}
-                        onChange={(id) => {
-                          const next = [...items]; next[idx] = { ...next[idx], product_id: id }; setItems(next);
-                        }}
-                      />
-                      <Input type="number" min={1} max={prod?.quantity} placeholder="الكمية" value={it.quantity}
+                      {ed ? (
+                        <div className="min-w-0 flex-1"><ReadOnlyBox testId="edit-stock-product" title="الصنف لا يتغير من التعديل — ألغِ وأرسل صنفًا آخر">{editRow.products?.name ?? prod?.name ?? "الصنف"}</ReadOnlyBox></div>
+                      ) : (
+                        <ProductCombobox
+                          products={products}
+                          value={it.product_id}
+                          excludeIds={items.map((x, i) => i !== idx ? x.product_id : "").filter(Boolean)}
+                          onChange={(id) => {
+                            const next = [...items]; next[idx] = { ...next[idx], product_id: id }; setItems(next);
+                          }}
+                        />
+                      )}
+                      <Input type="number" min={1} max={ed ? undefined : prod?.quantity} placeholder="الكمية" value={it.quantity} data-testid={ed ? "edit-stock-qty" : undefined}
                         onChange={(e) => { const next = [...items]; next[idx] = { ...next[idx], quantity: e.target.value }; setItems(next); }}
-                        className="w-24 shrink-0" />
-                      <Button type="button" size="icon" variant="ghost" onClick={() => {
-                        const next = items.filter((_, i) => i !== idx);
-                        setItems(next.length ? next : [{ product_id: "", quantity: "" }]);
-                      }} className="text-destructive shrink-0">
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                        className="h-10 w-24 shrink-0 tabular-nums" />
+                      {!ed && (
+                        <Button type="button" size="icon" variant="ghost" onClick={() => {
+                          const next = items.filter((_, i) => i !== idx);
+                          setItems(next.length ? next : [{ product_id: "", quantity: "" }]);
+                        }} className="text-destructive shrink-0">
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
                     </div>
                   );
                 })}
               </div>
             </div>
 
-            <div className="min-w-0"><Label>السبب</Label><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1.5 w-full" /></div>
-            <div className="min-w-0"><Label>المستلم</Label><LockedRecipientInput value={recipientName} className="mt-1.5 w-full" /></div>
-            <div className="min-w-0"><Label>الملاحظات</Label><Textarea rows={2} value={transferNotes} onChange={(e) => setTransferNotes(e.target.value)} className="mt-1.5 w-full" /></div>
-            <div className="min-w-0">
-              <Label>تاريخ ووقت التحويل</Label>
-              <DateTimeBoxes className="mt-1.5" date={transferDate} onDate={setTransferDate} max={cairoToday()} dateDisabled={!canTransferDate} testId="stock-transfer-moment" />
+            <Field label="السبب" hint={ed ? "يتغير من التعديل ويظهر للفرع الآخر" : undefined}>
+              <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="w-full" data-testid="edit-stock-note" />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="المستلم"><LockedRecipientInput value={recipientName} className="w-full" /></Field>
+              <Field label="تاريخ ووقت التحويل" hint={ed ? "يبقى يوم التحويل نفسه" : undefined}>
+                <DateTimeBoxes date={transferDate} onDate={setTransferDate} max={cairoToday()} dateDisabled={!!ed || !canTransferDate} timeDisabled={!!ed} testId="stock-transfer-moment" />
+              </Field>
             </div>
+            <Field label="الملاحظات" hint={ed ? "لا تتغير من التعديل" : undefined}>
+              <Textarea rows={2} value={transferNotes} onChange={(e) => setTransferNotes(e.target.value)} disabled={!!ed} className="w-full" />
+            </Field>
+            {ed && (<>
+              <EffectBox testId="edit-stock-diff" note={ed.mode === "request" ? "لا يتغير شيء الآن — ينتظر موافقة الفرع المستلم أو المالك." : ed.effect ?? undefined}>
+                {ed.diff.length ? ed.diff.map((d) => <EffectLine key={d.label} label={d.label} before={d.before} after={d.after} />)
+                  : <div className="text-muted-foreground">غيّر أي خانة وستظهر هنا «قبل ← بعد».</div>}
+              </EffectBox>
+              <EditReasonField value={editReason} onChange={setEditReason} />
+            </>)}
           </div>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>
-            <Button onClick={submit}>إرسال الطلب</Button>
+            <Button variant="outline" onClick={close}>إلغاء</Button>
+            {ed
+              ? <Button onClick={saveEdit} data-testid="edit-stock-save" disabled={!!editProblem && ed.diff.length === 0}>{ed.mode === "request" ? "إرسال طلب التعديل" : "حفظ التعديلات"}</Button>
+              : <Button onClick={submit}>إرسال الطلب</Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>
+        );
+      })()}
     </ConditionalLayout>
   );
 }

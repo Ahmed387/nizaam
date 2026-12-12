@@ -12,7 +12,6 @@ import { toast } from "sonner";
 import { formatEGP } from "@/lib/format";
 import { Plus, Pencil, Loader2, ShieldCheck, Info, RefreshCw, History as HistoryIcon } from "lucide-react";
 import { MultiMethodPaymentDialog } from "./MultiMethodPaymentDialog";
-import { EditPaymentDialog } from "./EditPaymentDialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PaymentMethodPicker, PaymentMethodValue } from "./PaymentMethodPicker";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
@@ -442,10 +441,12 @@ export function InvoicePaymentsDialog({
       />
 
       {/* Edit payment */}
-      <EditPaymentDialog
+      <MultiMethodPaymentDialog
         open={!!editTarget}
         onOpenChange={(o) => !o && setEditTarget(null)}
-        target={editTarget}
+        edit={editTarget}
+        direction={editTarget?.row?.direction === "out" ? "out" : "in"}
+        defaultAmount={0}
         onSuccess={() => {
           setEditTarget(null);
           onChanged?.();

@@ -187,13 +187,17 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   await page.getByTestId(`transfer-edit-${T1}`).click(); await page.waitForTimeout(500);
   let dlg = page.getByTestId("edit-transfer-dialog");
   check("5. نافذة التعديل بشكل FormShell فيها الفرع والمبلغ والوعاء والملاحظات", await vis(dlg) && await vis(dlg.getByTestId("edit-transfer-to")) && await vis(dlg.getByTestId("edit-transfer-amount")) && await vis(dlg.getByTestId("edit-transfer-note")));
+  // owner 2026-12-12 «أي تعديل يفتح الشاشة الأصلية … وأي بيانات فيها تظهر»: the «تحويل لفرع آخر» window, filled
+  check("5ب. هي نافذة «تحويل لفرع آخر» نفسها («الفرع المستهدف» و«طريقة التنفيذ») ومتملية: المبلغ 1000 والفرع",
+    /الفرع المستهدف/.test(await dlg.innerText()) && /طريقة التنفيذ/.test(await dlg.innerText()) && (await dlg.getByTestId("edit-transfer-amount").inputValue()) === "1000"
+    && (await dlg.getByTestId("edit-transfer-to").inputValue()) === B2, `${await dlg.getByTestId("edit-transfer-amount").inputValue()} / ${await dlg.getByTestId("edit-transfer-to").inputValue()}`);
   check("6. قبل أي تغيير: «لم يتغير شيء»", /غيّر أي خانة/.test(await dlg.getByTestId("edit-transfer-diff").innerText()));
   await dlg.getByTestId("edit-transfer-amount").fill("800");
   await dlg.getByTestId("edit-transfer-note").fill("بعد التعديل");
   const diffTxt = await dlg.getByTestId("edit-transfer-diff").innerText();
   check("7. «ما سيحدث»: المبلغ 1,000.00 ← 800.00 والملاحظات", /المبلغ/.test(diffTxt) && /1,000\.00/.test(diffTxt) && /800\.00/.test(diffTxt) && /الملاحظات/.test(diffTxt), diffTxt.replace(/\s+/g, " "));
   await page.screenshot({ path: `${OUT}/t0359-1-edit.png` });
-  await dlg.getByTestId("edit-transfer-reason").fill("غلطت في المبلغ");
+  await dlg.getByTestId("edit-reason").locator("textarea").fill("غلطت في المبلغ");
   await dlg.getByTestId("edit-transfer-save").click(); await page.waitForTimeout(700);
   const ed = rpc(db, "edit_money_transfer_full");
   check("8. edit_money_transfer_full: 800 + الملاحظات + الفرع + السبب", ed.length === 1 && ed[0].body.p_amount === 800 && ed[0].body.p_note === "بعد التعديل" && ed[0].body.p_to_branch === B2 && ed[0].body.p_reason === "غلطت في المبلغ" && ed[0].body.p_method === "instapay", JSON.stringify(ed[0]?.body));
@@ -205,7 +209,7 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   const dtxt = await dlg.innerText();
   check("9. بعد الاستلام: النافذة تقول طلب للفرع المستلم والمالك + الوقت الباقي", /فرع المستلم وللمالك/.test(dtxt) && /باقي \d+ دقيقة/.test(dtxt) && (await dlg.getByTestId("edit-transfer-save").innerText()).includes("إرسال طلب التعديل"), dtxt.replace(/\s+/g, " ").slice(0, 200));
   await dlg.getByTestId("edit-transfer-amount").fill("4000");
-  await dlg.getByTestId("edit-transfer-reason").fill("الصح 4000");
+  await dlg.getByTestId("edit-reason").locator("textarea").fill("الصح 4000");
   await dlg.getByTestId("edit-transfer-save").click(); await page.waitForTimeout(700);
   const toasts = await page.locator("[data-sonner-toast]").allInnerTexts().catch(() => []);
   check("10. أرسل الطلب: «تم إرسال طلب التعديل»", rpc(db, "edit_money_transfer_full").length === 2 && toasts.some((t) => /تم إرسال طلب التعديل/.test(t)), toasts.join(" | "));
@@ -235,10 +239,13 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   await page.getByTestId(`stock-edit-${S1}`).click(); await page.waitForTimeout(500);
   dlg = page.getByTestId("edit-stock-transfer");
   check("G1. تعديل بضاعة لم تُستلم: FormShell بالكمية والفرع والملاحظات", await vis(dlg) && await vis(dlg.getByTestId("edit-stock-qty")) && await vis(dlg.getByTestId("edit-stock-to")));
+  check("G1ب. هي نافذة «طلب نقل بضاعة» نفسها ومتملية: الكمية 2 والفرع والصنف", (await dlg.getByTestId("edit-stock-qty").inputValue()) === "2"
+    && (await dlg.getByTestId("edit-stock-to").inputValue()) === B2 && await vis(dlg.getByTestId("edit-stock-product")) && await vis(dlg.getByTestId("stock-transfer-moment-date").or(dlg.getByTestId("stock-transfer-moment")).first()),
+    `${await dlg.getByTestId("edit-stock-qty").inputValue()} / ${await dlg.getByTestId("edit-stock-to").inputValue()}`);
   await dlg.getByTestId("edit-stock-qty").fill("1");
   const gd = await dlg.getByTestId("edit-stock-diff").innerText();
   check("G2. «قبل ← بعد»: الكمية 2 ← 1 ويعود 1 لمخزنك", /الكمية/.test(gd) && /يعود 1 لمخزنك/.test(gd), gd.replace(/\s+/g, " "));
-  await dlg.getByTestId("edit-stock-reason").fill("واحدة بس");
+  await dlg.getByTestId("edit-reason").locator("textarea").fill("واحدة بس");
   await dlg.getByTestId("edit-stock-save").click(); await page.waitForTimeout(700);
   const gs = rpc(db, "edit_stock_transfer_full");
   check("G3. edit_stock_transfer_full بالكمية 1 والفرع والسبب", gs.length === 1 && gs[0].body.p_quantity === 1 && gs[0].body.p_to_branch === B2 && gs[0].body.p_reason === "واحدة بس", JSON.stringify(gs[0]?.body));
@@ -251,7 +258,7 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   dlg = page.getByTestId("edit-stock-transfer");
   check("G7. بعد الاستلام: «إرسال طلب التعديل» + الوقت الباقي", (await dlg.getByTestId("edit-stock-save").innerText()).includes("إرسال طلب التعديل") && /باقي \d+ دقيقة/.test(await dlg.innerText()));
   await dlg.getByTestId("edit-stock-qty").fill("3");
-  await dlg.getByTestId("edit-stock-reason").fill("كانوا 3");
+  await dlg.getByTestId("edit-reason").locator("textarea").fill("كانوا 3");
   await dlg.getByTestId("edit-stock-save").click(); await page.waitForTimeout(700);
   check("G8. اتبعت الطلب", rpc(db, "edit_stock_transfer_full").length === 2);
   await page.getByTestId(`stock-edit-decide-${S6}`).click(); await page.waitForTimeout(500);

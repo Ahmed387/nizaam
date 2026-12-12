@@ -19,7 +19,6 @@ import { fetchDocumentStatus, type DocumentStatus } from "@/lib/ledger";
 import { useAccountNet } from "@/components/contact/CurrentBalance";
 import { netBefore } from "@/lib/netBalance";
 import { Printer, X, FileDown, Pencil, Wallet, CheckCircle2, Clock, CircleDashed, Receipt } from "lucide-react";
-import { EditInvoiceDialog } from "@/components/EditInvoiceDialog";
 import { RestoreCancelledButton } from "@/components/docEdit/RestoreCancelledButton";
 import { MultiMethodPaymentDialog } from "@/components/MultiMethodPaymentDialog";
 import { CancelInvoiceDialog } from "@/components/CancelInvoiceDialog";
@@ -58,7 +57,6 @@ export default function InvoiceView() {
   const [branch, setBranch] = useState<any>(null);
   const [cashierName, setCashierName] = useState<string | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 

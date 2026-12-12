@@ -4,7 +4,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Wallet, Pencil, Loader2, RefreshCw, Plus } from "lucide-react";
 import { formatEGP, formatDate } from "@/lib/format";
-import { EditPaymentDialog } from "./EditPaymentDialog";
 import { MultiMethodPaymentDialog } from "./MultiMethodPaymentDialog";
 import { toast } from "sonner";
 import { useVesselNames } from "@/hooks/useVesselNames";
@@ -87,11 +86,12 @@ export function ShipmentPaymentsPanel({ shipmentId, canEdit, onChanged, compact 
 
   const dialogs = (
     <>
-      <EditPaymentDialog
+      <MultiMethodPaymentDialog
         open={!!editRow}
         onOpenChange={(o) => !o && setEditRow(null)}
-        target={editRow ? { kind: "tx", row: editRow } : null}
-        invoiceTotal={Number(plan?.total_amount ?? 0)}
+        edit={editRow ? { kind: "tx", row: editRow, invoiceTotal: Number(plan?.total_amount ?? 0) } : null}
+        direction="out"
+        defaultAmount={0}
         onSuccess={() => {
           setEditRow(null);
           load();

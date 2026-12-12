@@ -8,7 +8,6 @@ import { useState, useEffect, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,6 +30,9 @@ import { formatEGP } from "@/lib/format";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
 import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
 import { VesselAccountSelect } from "@/components/payments/VesselAccountSelect";
+import { Field } from "@/components/forms/Field";
+import { EditChangesBox, EditReasonField, changeLine } from "@/components/forms/EditWindow";
+import { vesselAccountError } from "@/lib/vesselAccounts";
 
 export interface PaymentLine {
   id: string;
@@ -52,10 +54,21 @@ type Mode =
   | { kind: "plan"; planId: string; installmentId?: string }
   | { kind: "contact"; contactId: string; branchId: string };
 
+/** An edit of ONE saved payment: the same window, filled with it (owner 2026-12-12 «أي تعديل يفتح الشاشة الأصلية»). */
+export interface PaymentEdit {
+  kind: "invpay" | "tx";
+  row: any;
+  /** the most the new amount may be (what the invoice still allows) */
+  maxAllowed?: number;
+  invoiceTotal?: number;
+}
+
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  mode: Mode;
+  /** not needed for an edit */
+  mode?: Mode;
+  edit?: PaymentEdit | null;
   /** الإجمالي المطلوب تحصيله/سداده */
   defaultAmount: number;
   /** 'in' = استلام من عميل، 'out' = سداد لمورد/موظف */
@@ -74,9 +87,40 @@ const newLine = (amount = 0): PaymentLine => ({
   fee_on_customer: false,
 });
 
+const NO_MODE: Mode = { kind: "plan", planId: "" };
+const methodLabel = (m: string) => PAYMENT_METHOD_OPTIONS.find((o) => o.value === m)?.label ?? m;
+
+/** The saved payment as the window's one line. */
+export function lineFromSaved(r: any): PaymentLine {
+  const fee = Number(r?.fee_amount || 0);
+  return {
+    id: crypto.randomUUID(), method: r?.payment_method || "cash", amount: Number(r?.amount || 0),
+    reference_number: r?.reference_number ?? undefined, transfer_to_account: r?.transfer_to_account ?? undefined,
+    transfer_from_account: r?.transfer_from_account ?? undefined, fee_amount: fee, fee_on_customer: !!r?.fee_on_customer,
+    ...(fee > 0 ? { fee_mode: "fixed" as const, fee_value: String(fee), fee_type: "fixed" as const } : {}),
+  };
+}
+
+/** «قبل ← بعد» of a payment edit. */
+export function paymentEditChanges(before: any, l: PaymentLine, receivedBy: string): string[] {
+  const money = (v: unknown) => `${Number(v || 0).toLocaleString("en-US")} ج.م`;
+  return [
+    ...changeLine("طريقة الدفع", methodLabel(before?.payment_method || "cash"), methodLabel(l.method)),
+    ...changeLine("المبلغ", Number(before?.amount || 0), Number(l.amount || 0), money),
+    ...changeLine("الرسوم", Number(before?.fee_amount || 0), Number(l.fee_amount || 0), money),
+    ...changeLine("رقم العملية", before?.reference_number, l.reference_number),
+    ...changeLine("حساب المُحوِّل", before?.transfer_from_account, l.transfer_from_account),
+    ...changeLine("حساب المُستلِم", before?.transfer_to_account, l.transfer_to_account),
+    ...changeLine("اسم المستلم", before?.received_by_name, receivedBy),
+  ];
+}
+
 export function MultiMethodPaymentDialog({
-  open, onOpenChange, mode, defaultAmount, direction, title, lockTotal = false, onSuccess,
+  open, onOpenChange, mode: modeIn, edit, defaultAmount, direction, title, lockTotal = false, onSuccess,
 }: Props) {
+  const mode = modeIn ?? NO_MODE;
+  const isEdit = !!edit;
+  const [editReason, setEditReason] = useState("");
   const { profile } = useAuth();
   const [lines, setLines] = useState<PaymentLine[]>([newLine(defaultAmount)]);
   const [receivedBy, setReceivedBy] = useState("");
@@ -87,24 +131,25 @@ export function MultiMethodPaymentDialog({
   const [liveOwed, setLiveOwed] = useState<number>(defaultAmount);
   const [supplierCredit, setSupplierCredit] = useState<number>(0);
 
-  const isContactOut = mode.kind === "contact" && direction === "out";
+  const isContactOut = !isEdit && mode.kind === "contact" && direction === "out";
   const effectiveRequired = isContactOut ? liveOwed : defaultAmount;
 
   useEffect(() => {
     if (open) {
-      setLines([newLine(isContactOut ? liveOwed : defaultAmount)]);
-      setReceivedBy(profile?.name ?? "");
+      setLines([edit ? lineFromSaved(edit.row) : newLine(isContactOut ? liveOwed : defaultAmount)]);
+      setReceivedBy(edit ? (edit.row?.received_by_name ?? "") : (profile?.name ?? ""));
       setNotes("");
+      setEditReason("");
       loadTransferFees().then(setFees);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const accountNet = useAccountNet(open && mode.kind === "contact" ? mode.contactId : null, mode.kind === "contact" ? mode.branchId : null, liveOwed);
+  const accountNet = useAccountNet(open && !isEdit && mode.kind === "contact" ? mode.contactId : null, mode.kind === "contact" ? mode.branchId : null, liveOwed);
 
   // Live balance subscription for contact-supplier mode
   useEffect(() => {
-    if (!open || mode.kind !== "contact") return;
+    if (!open || isEdit || mode.kind !== "contact") return;
     let cancelled = false;
     const refresh = async () => {
       // Supplier side of the unified ledger only (no netting with the customer side):
@@ -170,7 +215,46 @@ export function MultiMethodPaymentDialog({
   const diff = Math.round((effectiveRequired - sumAmounts) * 100) / 100;
   const overpayAmount = isContactOut && sumAmounts > effectiveRequired + 0.01 ? sumAmounts - effectiveRequired : 0;
 
+  const editChanges = edit && lines[0] ? paymentEditChanges(edit.row, lines[0], receivedBy) : [];
+
+  const submitEdit = async () => {
+    if (!edit) return;
+    const l = lines[0];
+    const amt = Number(l.amount);
+    if (!amt || amt <= 0) return toast.error("أدخل مبلغًا صحيحًا");
+    const err = vesselAccountError({ method: l.method, transfer_to_account: l.transfer_to_account, transfer_from_account: l.transfer_from_account })
+      ?? feeQuestionCheck([{ method: l.method, mode: l.fee_mode, amount: amt }]);
+    if (err) return toast.error(err);
+    if (typeof edit.maxAllowed === "number" && amt > edit.maxAllowed + 0.001)
+      return toast.error(`المبلغ الجديد أكبر من المسموح به على الفاتورة (${formatEGP(edit.maxAllowed)}${edit.invoiceTotal ? ` من إجمالي ${formatEGP(edit.invoiceTotal)}` : ""})`);
+    if (!editReason.trim()) return toast.error("سبب التعديل مطلوب");
+    setBusy(true);
+    const since = proofClock();
+    try {
+      const common = {
+        p_amount: amt, p_payment_method: l.method, p_reference_number: l.reference_number || null,
+        p_transfer_to_account: l.transfer_to_account || null, p_transfer_from_account: l.transfer_from_account || null,
+        p_fee_amount: Number(l.fee_amount || 0), p_received_by_name: receivedBy || null, p_reason: editReason.trim(),
+      };
+      const { error } = edit.kind === "invpay"
+        ? await supabase.rpc("edit_invoice_payment" as any, { p_payment_id: edit.row.id, ...common, p_fee_on_customer: !!l.fee_on_customer })
+        : await supabase.rpc("edit_payment_transaction" as any, { p_tx_id: edit.row.id, ...common });
+      if (error) throw error;
+      await attachPaymentProofs([{ files: l.proof_files, method: l.method, amount: amt, alt: amt + Number(l.fee_amount || 0) }], since);
+      toast.success(editChanges.length ? "تم تعديل الدفعة" : "تم الحفظ (لا يوجد تغيير)", {
+        description: editChanges.length ? `${editChanges.join(" • ")} — الخزينة وحساب الطرف ضُبطا تلقائيًا` : undefined, duration: 8000,
+      });
+      onOpenChange(false);
+      onSuccess?.();
+    } catch (e: any) {
+      toast.error(e.message ?? "فشل التعديل");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submit = async () => {
+    if (isEdit) return submitEdit();
     if (sumAmounts <= 0) return toast.error("أدخل مبلغ صحيح");
     if (lockTotal && Math.abs(diff) > 0.01) {
       return toast.error(`مجموع السطور ${formatEGP(sumAmounts)} لا يساوي المطلوب ${formatEGP(effectiveRequired)}`);
@@ -237,18 +321,18 @@ export function MultiMethodPaymentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{title ?? (direction === "in" ? "استلام دفعة" : "سداد دفعة")}</DialogTitle>
+          <DialogTitle>{isEdit ? `تعديل ${direction === "in" ? "دفعة مستلمة" : "دفعة مسددة"}` : title ?? (direction === "in" ? "استلام دفعة" : "سداد دفعة")}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3">
           {/* the account's ONE current balance, display only, and after this payment (owner PDF 2.6 option أ) */}
-          {mode.kind === "contact" && accountNet && (
+          {!isEdit && mode.kind === "contact" && accountNet && (
             <CurrentBalance net={accountNet.net} scope={accountNet.scope} label="الرصيد الحالي (للعرض فقط)" afterLabel="الرصيد بعد السند"
               after={sumAmounts > 0 ? netAfter(accountNet.net, direction === "in" ? "receipt" : "payment", sumAmounts) : null} />
           )}
 
-          {/* Header summary */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+          {/* Header summary (an edit has no «المطلوب»: its «قبل ← بعد» is at the bottom) */}
+          {!isEdit && <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
             <div className="card-elevated p-2.5 text-center">
               <div className="text-xs text-muted-foreground">{isContactOut ? "المبلغ المطلوب (جانب المورد)" : "المطلوب"}</div>
               <div className="font-bold">{formatEGP(effectiveRequired)}</div>
@@ -263,7 +347,7 @@ export function MultiMethodPaymentDialog({
                 {formatEGP(Math.abs(diff))}
               </div>
             </div>
-          </div>
+          </div>}
 
           {/* Overpayment alert for supplier */}
           {overpayAmount > 0 && (
@@ -299,73 +383,64 @@ export function MultiMethodPaymentDialog({
                   )}
                 </div>
 
-                <div className="grid sm:grid-cols-2 gap-2">
-                  <div>
-                    <Label>المبلغ</Label>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <Field label="المبلغ" required testId="pay-line-amount">
                     <Input
                       type="number" min={0} step="0.01" value={l.amount}
                       onChange={(e) => updateLine(l.id, { amount: Number(e.target.value) })}
-                      className="mt-1 h-9"
+                      className="h-10"
                     />
-                  </div>
-                  <div>
-                    <Label>الطريقة</Label>
+                  </Field>
+                  <Field label="الطريقة" required testId="pay-line-method">
                     <Select value={l.method} onValueChange={(v) => updateLine(l.id, { method: v, ...(v !== l.method ? { fee_mode: undefined, fee_value: "" } : {}) })}>
-                      <SelectTrigger className="mt-1 h-9"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {enabledOpts.map((o) => (
-                          <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                          <SelectItem key={o.value} value={o.value}>{fees.find((f) => f.payment_method === o.value)?.label || o.label}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
+                  </Field>
                 </div>
 
                 {requiresRef && (
-                  <div className="space-y-2">
-                    <div>
-                      <Label>رقم العملية (اختياري)</Label>
+                  <div className="space-y-3">
+                    <Field label="رقم العملية" hint="اختياري — مرجع التحويل">
                       <Input
                         value={l.reference_number ?? ""}
                         onChange={(e) => updateLine(l.id, { reference_number: e.target.value })}
-                        className="mt-1 h-9" placeholder="مرجع التحويل"
+                        className="h-10" placeholder="مرجع التحويل"
                       />
-                    </div>
-                    <div className="grid sm:grid-cols-2 gap-2">
-                      <div>
-                        <Label>
-                          {direction === "in" ? methodSenderLabel(l.method) : "حسابنا (المُحوَّل منه)"}
-                        </Label>
+                    </Field>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <Field label={direction === "in" ? methodSenderLabel(l.method) : "حسابنا (المُحوَّل منه)"}>
                         {direction === "out" ? (
-                          <VesselAccountSelect sending method={l.method} className="mt-1 h-9" value={l.transfer_from_account}
+                          <VesselAccountSelect sending method={l.method} className="h-10" value={l.transfer_from_account}
                                                onChange={(v) => updateLine(l.id, { transfer_from_account: v })}
                                                placeholder="حسابنا الذي تم تحويله منه" />
                         ) : (
                         <Input
-                          dir="ltr" className="text-right mt-1 h-9"
+                          dir="ltr" className="text-right h-10"
                           value={l.transfer_from_account ?? ""}
                           onChange={(e) => updateLine(l.id, { transfer_from_account: e.target.value })}
                           placeholder="حساب العميل"
                         />
                         )}
-                      </div>
-                      <div>
-                        <Label>
-                          {direction === "in" ? "حسابنا (المُستلِم)" : methodReceiverLabel(l.method)}
-                        </Label>
+                      </Field>
+                      <Field label={direction === "in" ? "حسابنا (المُستلِم)" : methodReceiverLabel(l.method)}>
                         {direction === "in" ? (
-                          <VesselAccountSelect method={l.method} className="mt-1 h-9" value={l.transfer_to_account}
+                          <VesselAccountSelect method={l.method} className="h-10" value={l.transfer_to_account}
                                                onChange={(v) => updateLine(l.id, { transfer_to_account: v })}
                                                placeholder="حسابنا الذي وصل عليه" />
                         ) : (
                         <Input
-                          dir="ltr" className="text-right mt-1 h-9"
+                          dir="ltr" className="text-right h-10"
                           value={l.transfer_to_account ?? ""}
                           onChange={(e) => updateLine(l.id, { transfer_to_account: e.target.value })}
                           placeholder="حساب المورد"
                         />
                         )}
-                      </div>
+                      </Field>
                     </div>
                     <PaymentProofInput compact files={l.proof_files} onChange={(f) => updateLine(l.id, { proof_files: f })} />
                   </div>
@@ -380,21 +455,21 @@ export function MultiMethodPaymentDialog({
             );
           })}
 
-          <Button variant="outline" onClick={addLine} className="w-full">
-            <Plus className="w-4 h-4 ml-1" /> إضافة طريقة دفع أخرى
-          </Button>
-
-          {direction === "in" && (
-            <div>
-              <Label>اسم المستلم</Label>
-              <Input value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} className="mt-1 h-9" />
-            </div>
+          {!isEdit && (
+            <Button variant="outline" onClick={addLine} className="w-full">
+              <Plus className="w-4 h-4 ml-1" /> إضافة طريقة دفع أخرى
+            </Button>
           )}
-          {mode.kind === "contact" && (
-            <div>
-              <Label>ملاحظات</Label>
-              <Input value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1 h-9" placeholder="اختياري" />
-            </div>
+
+          {(direction === "in" || isEdit) && (
+            <Field label="اسم المستلم" testId="pay-received-by">
+              <Input value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} className="h-10" />
+            </Field>
+          )}
+          {!isEdit && mode.kind === "contact" && (
+            <Field label="ملاحظات" hint="اختياري">
+              <Input value={notes} onChange={(e) => setNotes(e.target.value)} className="h-10" />
+            </Field>
           )}
 
           <div className="card-elevated p-3 flex justify-between items-center bg-primary/5">
@@ -408,11 +483,17 @@ export function MultiMethodPaymentDialog({
           )}
         </div>
 
-        <RecordMoment className="px-1" label="تاريخ ووقت الدفع" />
+        <RecordMoment className="px-1" label="تاريخ ووقت الدفع" at={isEdit ? (edit?.row?.payment_date ?? edit?.row?.created_at ?? null) : undefined} />
+        {isEdit && (
+          <div className="space-y-3 px-1">
+            <EditChangesBox changes={editChanges} />
+            <EditReasonField value={editReason} onChange={setEditReason} />
+          </div>
+        )}
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>إلغاء</Button>
-          <Button onClick={submit} disabled={busy} className="gap-2 btn-gradient">
-            {busy && <Loader2 className="w-4 h-4 animate-spin" />} تأكيد الدفع
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>إلغاء</Button>
+          <Button onClick={submit} disabled={busy} className="gap-2 btn-gradient" data-testid="pay-save">
+            {busy && <Loader2 className="w-4 h-4 animate-spin" />} {isEdit ? "حفظ التعديلات" : "تأكيد الدفع"}
           </Button>
         </DialogFooter>
       </DialogContent>

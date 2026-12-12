@@ -1,4 +1,6 @@
 import { fetchSpendable, spendableOf, sharedNote, type SpendMap } from "@/lib/spendable";
+import { Field, FieldTitle } from "@/components/forms/Field";
+import { EditChangesBox, EditReasonField } from "@/components/forms/EditWindow";
 import { fetchBranchOpenShift } from "@/lib/shiftClosingDiff";
 import { LockedRecipientInput, useCurrentUserName } from "@/components/LockedRecipient";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
@@ -9,7 +11,6 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -306,6 +307,21 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     return String(v);
   };
 
+  // «قبل ← بعد» of an edit — shown live in the window and sent with the request (0141)
+  const editChanges: string[] = (() => {
+    const ev: any = editingVoucher;
+    if (!ev) return [];
+    const catName = (id: string) => (cats as any[]).find((c) => c.id === id)?.name ?? "";
+    const before: [string, unknown, unknown][] = [
+      ["التصنيف", catName(ev.category_id), catName(form.category_id)],
+      ["المبلغ", Number(ev.amount), Number(form.amount) || 0], ["التاريخ", ev.voucher_date, form.voucher_date],
+      ["الوعاء", PAYMENT_METHOD_LABELS[ev.payment_method] ?? ev.payment_method, PAYMENT_METHOD_LABELS[pm.method] ?? pm.method],
+      ["البيان", ev.description ?? "", form.description.trim()],
+      ["الطرف", ev.party_name ?? "", form.party_name.trim()],
+    ];
+    return before.filter(([, a, b]) => String(a ?? "") !== String(b ?? "")).map(([k, a, b]) => `${k}: ${a || "—"} ← ${b || "—"}`);
+  })();
+
   const submit = async () => {
     const amt = Number(form.amount);
     if (!form.category_id) return toast.error("اختر التصنيف");
@@ -366,12 +382,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
       if (isEdit && editingVoucher) {
         // 0141: the owner's edit runs now; anybody else's goes to the owner as «طلب موافقة» with «قبل ← بعد»
         const ev: any = editingVoucher;
-        const before: [string, unknown, unknown][] = [
-          ["المبلغ", ev.amount, amt], ["التاريخ", ev.voucher_date, form.voucher_date],
-          ["الوعاء", ev.payment_method, pm.method], ["البيان", ev.description ?? "", form.description.trim()],
-          ["الطرف", ev.party_name ?? "", form.party_name.trim()],
-        ];
-        const diff = before.filter(([, a, b]) => String(a ?? "") !== String(b ?? "")).map(([k, a, b]) => `${k}: ${a || "—"} ← ${b || "—"}`);
+        const diff = editChanges;
         const label = `سند ${ev.voucher_number ?? ""}`.trim();
         const sub = await submitDocumentEdit({
           entity: "voucher", entityId: ev.id, label, reason: editReason.trim(),
@@ -516,10 +527,9 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Tag className="w-4 h-4 text-primary" /> بيانات السند الأساسية
             </h3>
-            <div>
-              <Label>التصنيف *</Label>
+            <Field label="التصنيف" required testId="voucher-category">
               <Select value={form.category_id} onValueChange={(v) => setForm({ ...form, category_id: v })}>
-                <SelectTrigger className="mt-1.5 h-10"><SelectValue placeholder="اختر التصنيف المناسب" /></SelectTrigger>
+                <SelectTrigger className="h-10"><SelectValue placeholder="اختر التصنيف المناسب" /></SelectTrigger>
                 <SelectContent>
                   {grouped.map(({ root, children }) => (
                     <div key={root.id}>
@@ -535,23 +545,22 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
             <div className="grid sm:grid-cols-2 gap-3">
-              <div>
-                <Label className="flex items-center gap-1"><Wallet className="w-3.5 h-3.5" /> المبلغ (ج.م) *</Label>
+              <Field label="المبلغ (ج.م)" required testId="voucher-amount">
                 <Input
                   type="number" min={0} step="0.01" value={form.amount}
                   onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                  className={cn("mt-1.5 h-11 text-lg font-bold tabular-nums", accentClass)}
+                  className={cn("h-10 text-base font-bold tabular-nums", accentClass)}
                   placeholder="0.00"
                 />
-              </div>
-              <div>
-                <Label className="flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" /> تاريخ السند</Label>
-                <div className="mt-1.5 flex gap-2">
+              </Field>
+              <div className="min-w-0">
+                <FieldTitle>تاريخ ووقت السند</FieldTitle>
+                <div className="flex gap-2">
                   <Input type="date" autoFocus={focusDate} value={form.voucher_date} max={cairoTodayDay()}
-                    onChange={(e) => { setDayTouched(true); setForm({ ...form, voucher_date: e.target.value }); }} className="h-11 flex-1" data-testid="voucher-day" />
-                  <Input type="time" value={voucherTime} onChange={(e) => { setTimeTouched(true); setVoucherTime(e.target.value); }} className="h-11 w-32"
+                    onChange={(e) => { setDayTouched(true); setForm({ ...form, voucher_date: e.target.value }); }} className="h-10 flex-1" data-testid="voucher-day" />
+                  <Input type="time" value={voucherTime} onChange={(e) => { setTimeTouched(true); setVoucherTime(e.target.value); }} className="h-10 w-32"
                     disabled={isEdit || !canTime} aria-label="الساعة" data-testid="voucher-time"
                     title={isEdit ? "ساعة السند" : !canTime ? "تُسجَّل بساعة الحفظ" : timeTouched ? "الساعة التي كتبتها" : "الساعة الآن — تتغير مع الوقت حتى تكتب غيرها"} />
                 </div>
@@ -598,10 +607,9 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                 : <span className="text-xs font-normal text-muted-foreground">(اختياري)</span>}
             </h3>
             <div className="grid sm:grid-cols-2 gap-3">
-              <div>
-                <Label>{isReceipt ? "نوع الحساب" : "نوع الجهة"}</Label>
+              <Field label={isReceipt ? "نوع الحساب" : "نوع الجهة"} required={!!partyRule}>
                 <Select value={form.party_type} onValueChange={(v) => setForm({ ...form, party_type: v as any })} disabled={!!partyRule}>
-                  <SelectTrigger className="mt-1.5 h-10" data-testid="party-type"><SelectValue placeholder={isReceipt ? "اختر نوع الحساب" : "اختر النوع"} /></SelectTrigger>
+                  <SelectTrigger className="h-10" data-testid="party-type"><SelectValue placeholder={isReceipt ? "اختر نوع الحساب" : "اختر النوع"} /></SelectTrigger>
                   <SelectContent>
                     {/* a receipt can't come from a supplier: branch money is a till transfer, supplier money back is a purchase return (DB enforces it too — migration 0070) */}
                     {partyTypeChoices(partyRule, isReceipt).map((k) => (
@@ -609,12 +617,10 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-              <div>
-                <Label>{form.party_type && form.party_type !== "other" ? (isReceipt ? "اختر الحساب" : "اختر الجهة") : (isReceipt ? "اسم الحساب" : "اسم الجهة")}</Label>
+              </Field>
+              <Field label={form.party_type && form.party_type !== "other" ? (isReceipt ? "اختر الحساب" : "اختر الجهة") : (isReceipt ? "اسم الحساب" : "اسم الجهة")} required={!!partyRule}>
                 {form.party_type === "customer" || form.party_type === "supplier" ? (
                   <ContactLookup
-                    className="mt-1.5"
                     triggerClassName="h-10"
                     branchId={branchId}
                     kind={form.party_type}
@@ -625,7 +631,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                 ) : form.party_type && form.party_type !== "other" ? (
                   <Popover open={partyOpen} onOpenChange={setPartyOpen}>
                     <PopoverTrigger asChild>
-                      <Button variant="outline" role="combobox" className="mt-1.5 w-full justify-between font-normal h-10" data-testid="party-pick">
+                      <Button variant="outline" role="combobox" className="w-full justify-between font-normal h-10" data-testid="party-pick">
                         {selectedParty?.name ?? (form.party_name || (form.party_type === "employee" ? "اختر الموظف..." : form.party_type === "partner" ? "اختر الشريك..." : "اختر..."))}
                         <ChevronsUpDown className="ms-2 h-4 w-4 opacity-50" />
                       </Button>
@@ -653,9 +659,9 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                   </Popover>
                 ) : (
                   <Input value={form.party_name} onChange={(e) => setForm({ ...form, party_name: e.target.value })}
-                    placeholder={isReceipt ? "استُلم من..." : "صُرف إلى..."} className="mt-1.5 h-10" />
+                    placeholder={isReceipt ? "استُلم من..." : "صُرف إلى..."} className="h-10" />
                 )}
-              </div>
+              </Field>
             </div>
 
             {partyRule === "partner" && (
@@ -695,15 +701,14 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
           </section>
 
           {/* 4. Notes */}
-          <section className="rounded-lg border bg-card p-4 space-y-2">
-            <Label>المستلم</Label>
-            <LockedRecipientInput value={recipient} className="" />
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <StickyNote className="w-4 h-4 text-primary" /> وصف / ملاحظات
-              <span className="text-xs font-normal text-muted-foreground">(اختياري)</span>
-            </h3>
-            <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
-              rows={2} placeholder="أضف ملاحظة أو وصف يوضّح سبب السند..." />
+          <section className="rounded-lg border bg-card p-4 space-y-4">
+            <Field label="المستلم">
+              <LockedRecipientInput value={recipient} className="" />
+            </Field>
+            <Field label="وصف / ملاحظات" hint="اختياري">
+              <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
+                rows={2} placeholder="أضف ملاحظة أو وصف يوضّح سبب السند..." />
+            </Field>
           </section>
 
           {/* 5. Attachments */}
@@ -771,17 +776,9 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
 
           {/* Edit reason - only shown in edit mode */}
           {isEdit && (
-            <section className="rounded-lg border-2 border-warning/40 bg-warning/5 p-4 space-y-2">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Pencil className="w-4 h-4 text-warning" /> سبب التعديل *
-              </h3>
-              <Textarea
-                value={editReason}
-                onChange={(e) => setEditReason(e.target.value)}
-                rows={2}
-                placeholder="اذكر سبب التعديل — سيُسجَّل في سجل التدقيق ويرافق السند الجديد"
-              />
-              <CancelReasonChips value={editReason} onChange={setEditReason} kind="edit" />
+            <section className="rounded-lg border-2 border-warning/40 bg-warning/5 p-4 space-y-4" data-testid="voucher-edit-part">
+              <EditChangesBox changes={editChanges} />
+              <EditReasonField value={editReason} onChange={setEditReason} />
               <p className="text-[11px] text-muted-foreground">
                 ⚠️ عند الحفظ: يُلغى السند الأصلي ({editingVoucher?.voucher_number}) ويُصدَر سند جديد. الأثر المحاسبي والقيود تُحدَّث تلقائياً.
               </p>
@@ -790,8 +787,8 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
         </div>
 
         <DialogFooter className="px-6 py-3 border-t shrink-0 bg-background/95 backdrop-blur sm:flex-row-reverse sm:justify-end">
-          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>إلغاء</Button>
-          <Button onClick={submit} data-primary="" disabled={busy} className="gap-2 min-w-32">
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>إلغاء</Button>
+          <Button onClick={submit} data-primary="" disabled={busy} className="gap-2 min-w-32" data-testid="voucher-save">
             {busy && <Loader2 className="w-4 h-4 animate-spin" />}
             {isEdit ? "حفظ التعديلات" : "حفظ السند"}
           </Button>

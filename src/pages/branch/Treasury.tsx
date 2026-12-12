@@ -42,7 +42,8 @@ import { ContactTransferButton } from "@/components/treasury/ContactTransfer";
 import { HawalasTable } from "@/components/treasury/HawalasTable";
 import { VesselCountButton, VesselCountsTable, useVesselCountBoard } from "@/components/treasury/VesselCounts";
 import { MONEY_TRANSFER_STATE_LABEL, canCancelTransfer, moneyTransferState, needsOwnerApproval, receiveSplit, receiverCanAct, sameAccountTransfer, transferEditMode } from "@/lib/treasuryTransfer";
-import { CancelMoneyTransferDialog, DecideTransferEditDialog, EditMoneyTransferDialog, useTransferGraceHours, useTransferLimits } from "@/components/treasury/MoneyTransferDialogs";
+import { CancelMoneyTransferDialog, DecideTransferEditDialog, moneyTransferEditParts, moneyTransferEditStart, saveMoneyTransferEdit, useTransferGraceHours, useTransferLimits } from "@/components/treasury/MoneyTransferDialogs";
+import { EditReasonField } from "@/components/forms/EditWindow";
 import { VesselAccountSelect, useHasVesselAccounts } from "@/components/payments/VesselAccountSelect";
 import { choosable, loadAllPaymentMethods, type PaymentMethodOption } from "@/lib/paymentMethods";
 import { REVERSAL_CATEGORIES } from "@/lib/treasuryReversals";
@@ -246,7 +247,15 @@ export default function Treasury() {
   const canTransferDate = isAdmin || isOwnerUser || (!!branchId && canInBranch("doc_backdate.create", branchId));
   const canTransferTime = isAdmin || isOwnerUser || (!!branchId && canInBranch("doc_time.create", branchId));
   const canMoveTime = isOwnerUser || (!!branchId && canInBranch("move_time.update", branchId));
-  const [editTransfer, setEditTransfer] = useState<any | null>(null);
+  const [editTransfer, setEditTransferRow] = useState<any | null>(null);
+  // owner 2026-12-12 «أي تعديل يفتح الشاشة الأصلية»: «تعديل» opens «تحويل لفرع آخر» filled with the saved transfer
+  const [editReason, setEditReason] = useState("");
+  const setEditTransfer = (row: any | null) => {
+    setEditTransferRow(row);
+    setEditReason("");
+    if (row) { const st = moneyTransferEditStart(row); setTForm(st.form); setTPayment(st.pay); }
+    else { setTForm({ to: "", amount: "", reason: "", date: cairoTodayDay(), time: "" }); setTPayment(emptyPaymentValue("cash")); }
+  };
   const [cancelTransfer, setCancelTransfer] = useState<any | null>(null);
   // 0359: edit requests waiting on a received transfer, by transfer id
   const [editReqs, setEditReqs] = useState<Record<string, any>>({});
@@ -1194,12 +1203,22 @@ export default function Treasury() {
         const avail = fromDrawer ? (branchAvail === null ? myDrawer : Math.min(branchAvail, myDrawer)) : branchAvail;
         const amt = Number(tForm.amount) || 0;
         const toName = branches.find((b) => b.id === tForm.to)?.name;
-        const tProblem = !tForm.to ? "اختر الفرع المستهدف" : !(amt > 0) ? "اكتب المبلغ" : null;
+        const ed = editTransfer ? moneyTransferEditParts(editTransfer, tForm, tPayment, { isOwner: isOwnerUser, graceHours,
+          branchName: (id) => branches.find((b) => b.id === id)?.name ?? (id === editTransfer.to_branch_id ? editTransfer.to_branch?.name : "") ?? "—", vesselName }) : null;
+        const tProblem = !tForm.to ? "اختر الفرع المستهدف" : !(amt > 0) ? "اكتب المبلغ" : ed && !ed.diff.length ? "لم يتغير شيء" : ed && !editReason.trim() ? "اكتب سبب التعديل" : null;
+        const saveEdit = async () => {
+          if (!ed) return;
+          if (tProblem) return toast.error(tProblem);
+          if (await saveMoneyTransferEdit(ed.args, editReason)) { setEditTransfer(null); load(); }
+        };
+        const fromId = editTransfer?.from_branch_id ?? branchId;
         return (
-          <FormShell open={openTransfer} onOpenChange={(v) => { setOpenTransfer(v); if (!v) setFulfillReq(null); }} testId="branch-transfer-dialog"
-            icon={<ArrowLeftRight className="h-5 w-5" />} title="تحويل لفرع آخر" subtitle={`من ${branches.find((b) => b.id === branchId)?.name ?? "الفرع الحالي"}`}
-            description="تُخصم الأموال من خزينتك مباشرة، ولا تدخل خزينة الفرع الآخر إلا عندما يؤكد الاستلام. وما دام لم يُستلم يمكنك تعديله أو إلغاؤه."
-            chips={[
+          <FormShell open={openTransfer || !!editTransfer} onOpenChange={(v) => { if (!v && editTransfer) { setEditTransfer(null); return; } setOpenTransfer(v); if (!v) setFulfillReq(null); }} testId={ed ? "edit-transfer-dialog" : "branch-transfer-dialog"}
+            icon={ed ? <Pencil className="h-5 w-5" /> : <ArrowLeftRight className="h-5 w-5" />} tone={ed?.mode === "request" ? "warning" : "primary"}
+            title={ed ? `تعديل تحويل ${formatEGP(Number(editTransfer.amount))}${editTransfer.reference_number ? ` — ${editTransfer.reference_number}` : ""}` : "تحويل لفرع آخر"}
+            subtitle={`من ${branches.find((b) => b.id === fromId)?.name ?? "الفرع الحالي"}`}
+            description={ed ? ed.description : "تُخصم الأموال من خزينتك مباشرة، ولا تدخل خزينة الفرع الآخر إلا عندما يؤكد الاستلام. وما دام لم يُستلم يمكنك تعديله أو إلغاؤه."}
+            chips={ed ? [{ label: "الحالة", value: ed.stateLabel }, { label: "التاريخ", value: editTransfer.transfer_date ?? "—" }] : [
               { label: "الوعاء", value: vesselWordOf(tPayment.method) },
               ...(avail !== null ? [{ label: fromDrawer ? "في درج ورديتك" : spendMap?.[tPayment.method]?.shared ? "المتاح في المحفظة المشتركة" : "المتاح فيه", value: formatEGP(avail) }, { label: "الإجمالي في خزنتك", value: formatEGP(walletBalances.total_balance) }] : []),
               ...(toName ? [{ label: "إلى", value: toName }] : []),
@@ -1210,9 +1229,11 @@ export default function Treasury() {
                 <div className="text-xs text-muted-foreground">يمكنك تحويل المبلغ كله أو جزء منه.</div>
               </div>
             ) : undefined}
-            primaryLabel="تحويل" onPrimary={transfer} primaryTestId="branch-transfer-save" backLabel="إلغاء"
-            problem={tProblem ?? (fromDrawer && avail !== null && amt > avail + 0.009 ? `الدرج فيه ${formatEGP(avail)} فقط — اكتب مبلغًا أقل أو اختر وعاءً آخر` : null)} showProblem={tForm.amount !== "" || !!tForm.to}
-            reviewBranchId={branchId} review={() => ({
+            primaryLabel={ed ? (ed.mode === "request" ? "إرسال طلب التعديل" : "حفظ التعديلات") : "تحويل"} onPrimary={ed ? saveEdit : transfer}
+            primaryTestId={ed ? "edit-transfer-save" : "branch-transfer-save"} backLabel="إلغاء"
+            problem={ed ? tProblem : tProblem ?? (fromDrawer && avail !== null && amt > avail + 0.009 ? `الدرج فيه ${formatEGP(avail)} فقط — اكتب مبلغًا أقل أو اختر وعاءً آخر` : null)}
+            showProblem={ed ? ed.diff.length > 0 || editReason !== "" : tForm.amount !== "" || !!tForm.to}
+            reviewBranchId={branchId} review={ed ? { rows: [{ label: "سبب التعديل", value: editReason.trim() }], effects: ed.diff.map((d) => ({ label: d.label, before: d.before, after: d.after })) } : () => ({
               title: `تحويل لفرع ${toName ?? ""}`.trim(),
               rows: [...reviewBase(tForm.date, canTransferTime ? tForm.time : ""),
                 { label: "إلى فرع", value: toName ?? "" },
@@ -1228,13 +1249,14 @@ export default function Treasury() {
               ].filter(Boolean) as any,
               note: needsOwnerApproval(amt, limits.money, isOwnerUser) ? "المبلغ فوق الحد — يذهب لصاحب الشركة يوافق عليه أولاً." : undefined,
             })}>
-            <ShellField label="الفرع المستهدف" htmlFor="tf-to" required hint="الفرع الذي سيستلم الأموال ويؤكد الاستلام">
-              <select id="tf-to" className="h-11 w-full rounded-md border border-border bg-background px-3 text-sm" value={tForm.to} disabled={!!fulfillReq} onChange={(e) => setTForm({ ...tForm, to: e.target.value })}>
+            <ShellField label="الفرع المستهدف" htmlFor="tf-to" required
+              hint={ed && tForm.to !== editTransfer.to_branch_id ? "فرع جديد — يستلمه من جديد ويخرج من الفرع القديم" : "الفرع الذي سيستلم الأموال ويؤكد الاستلام"}>
+              <select id="tf-to" className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm" value={tForm.to} disabled={!!fulfillReq && !ed} onChange={(e) => setTForm({ ...tForm, to: e.target.value })} data-testid="edit-transfer-to">
                 <option value="">— اختر —</option>
-                {otherBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                {(ed ? branches.filter((b) => b.id !== fromId) : otherBranches).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
             </ShellField>
-            <AmountField id="tf-amount" required value={tForm.amount} onChange={(v) => setTForm({ ...tForm, amount: v })} testId="transfer-amount" hint="يخرج من الوعاء المختار تحت" />
+            <AmountField id="tf-amount" required value={tForm.amount} onChange={(v) => setTForm({ ...tForm, amount: v })} testId={ed ? "edit-transfer-amount" : "transfer-amount"} hint="يخرج من الوعاء المختار تحت" />
             <PaymentMethodPicker amount={amt} value={tPayment} onChange={setTPayment} label="طريقة التنفيذ" direction="both" />
             {tPayment.method !== "cash" && sameAccountTransfer(tPayment.transfer_from_account, tPayment.transfer_to_account) && (
               <div className="rounded-lg border border-success/40 bg-success/10 p-3 text-sm" data-testid="same-account">
@@ -1245,17 +1267,24 @@ export default function Treasury() {
               <section className="grid gap-4 sm:grid-cols-2">
                 <ShellField label="تاريخ ووقت التحويل" hint="اليوم والساعة التي خرجت فيها الأموال فعلاً">
                   <DateTimeBoxes date={tForm.date} onDate={(d) => setTForm((x: any) => ({ ...x, date: d }))} time={tForm.time} onTime={(t) => setTForm((x: any) => ({ ...x, time: t }))}
-                    dateDisabled={!canTransferDate} timeDisabled={!canTransferTime} testId="transfer-moment" />
+                    dateDisabled={!canTransferDate} timeDisabled={!canTransferTime || !!ed} testId="transfer-moment" />
                 </ShellField>
               </section>
             )}
-            <ShellField label="السبب" hint="يظهر للفرع الآخر مع التحويل"><Textarea value={tForm.reason} onChange={(e) => setTForm({ ...tForm, reason: e.target.value })} rows={2} /></ShellField>
-            {needsOwnerApproval(amt, limits.money, isOwnerUser) && (
+            <ShellField label="السبب" hint="يظهر للفرع الآخر مع التحويل"><Textarea value={tForm.reason} onChange={(e) => setTForm({ ...tForm, reason: e.target.value })} rows={2} data-testid="edit-transfer-note" /></ShellField>
+            {ed && (<>
+              <EffectBox testId="edit-transfer-diff" note={ed.mode === "request" ? "لا يتغير شيء الآن — ينتظر موافقة الفرع المستلم أو المالك." : undefined}>
+                {ed.diff.length ? ed.diff.map((d) => <EffectLine key={d.label} label={d.label} before={d.before} after={d.after} />)
+                  : <div className="text-muted-foreground">غيّر أي خانة وستظهر هنا «قبل ← بعد».</div>}
+              </EffectBox>
+              <EditReasonField value={editReason} onChange={setEditReason} />
+            </>)}
+            {!ed && needsOwnerApproval(amt, limits.money, isOwnerUser) && (
               <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="needs-approval">
                 المبلغ فوق {formatEGP(limits.money)} — التحويل سيذهب لصاحب الشركة يوافق عليه أولاً، ولا توجد أموال سيتم تحريكه حتى يوافق.
               </div>
             )}
-            {amt > 0 && toName && (
+            {!ed && amt > 0 && toName && (
               <EffectBox testId="branch-transfer-effect" note="تدخل خزينة الفرع الآخر عندما يؤكد الاستلام؛ لو استلم أقل يعود الفرق لك في يوم التحويل.">
                 {avail !== null && <EffectLine label={fromDrawer ? "درج ورديتك (نقدي)" : vesselWordOf(tPayment.method)} before={formatEGP(avail)} after={formatEGP(avail - amt)} warn={avail - amt < 0} />}
                 <EffectLine label={toName} before={<>يصله {formatEGP(amt)} بعد تأكيد الاستلام</>} />
@@ -1349,8 +1378,6 @@ export default function Treasury() {
         );
       })()}
 
-      <EditMoneyTransferDialog row={editTransfer} branchId={editTransfer?.from_branch_id ?? branchId!} branches={branches} vesselName={vesselName}
-        isOwner={isOwnerUser} canDate={canTransferDate} graceHours={graceHours} onClose={() => setEditTransfer(null)} onDone={load} />
       <DecideTransferEditDialog req={decideReq} row={decideReq ? transfers.find((t) => t.id === decideReq.transfer_id) ?? null : null}
         branches={branches} vesselName={vesselName} onClose={() => setDecideReq(null)} onDone={load} />
       <CancelMoneyTransferDialog row={cancelTransfer} onClose={() => setCancelTransfer(null)} onDone={load} />

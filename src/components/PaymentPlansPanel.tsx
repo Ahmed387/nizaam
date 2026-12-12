@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatEGP } from "@/lib/format";
 import { MultiMethodPaymentDialog } from "./MultiMethodPaymentDialog";
-import { EditPaymentDialog } from "./EditPaymentDialog";
 import { toast } from "sonner";
 import { AlertCircle, Calendar, CreditCard, Pencil, Trash2 } from "lucide-react";
 import {
@@ -236,10 +235,12 @@ export function PaymentPlansPanel({ entityType, entityId, direction }: Props) {
         />
       )}
 
-      <EditPaymentDialog
+      <MultiMethodPaymentDialog
         open={!!editTarget}
         onOpenChange={(o) => !o && setEditTarget(null)}
-        target={editTarget}
+        edit={editTarget}
+        direction={editTarget?.row?.direction === "out" ? "out" : "in"}
+        defaultAmount={0}
         onSuccess={load}
       />
 
