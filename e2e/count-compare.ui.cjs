@@ -31,6 +31,7 @@ for (const [code, name, ss, sa, ks, ka] of REAL) {
   if (ks !== null) lines.push({ branch_id: SK, branch_name: "معرض سكة تلة", made_at: "2026-12-09T15:38:00Z", code, name, unit: "قطعة", system: ks, actual: ka, not_counted: false });
 }
 lines.push({ branch_id: SH, branch_name: "مكتب ومخزن شلبى", made_at: "2026-12-10T14:31:00Z", code: "1613", name: "غسالة فريش 8 ك الشبح اليجانت", unit: "قطعة", system: 15, actual: 0, not_counted: true });
+for (const l of lines) l.session_id = l.branch_id === SH ? S_SH : l.branch_id === SK ? S_SK : S_AB;
 // BIG=1 (owner 2026-12-10 video «شلبى مش موجود»): ≈ 2,814 lines like the real three counts, شلبى's LAST — the fake server
 // answers 1,000 rows per call like the real one, so the page must read every page or شلبى disappears.
 // REALFILE=<json of count_compare_lines> runs the same page on the real lines and prints its counts.
@@ -74,7 +75,7 @@ function makeDb(me) {
       { id: SK, name: "معرض سكة تلة", code: "FR-003", tenant_id: T, is_active: true, is_system: false, platform_paused: false },
       { id: AB, name: "معرض عبدالمنعم الغربى مجمع المحاكم", code: "FR-004", tenant_id: T, is_active: true, is_system: false, platform_paused: false }],
     tenants: [{ id: T, name: "A & N", slug: "an", is_suspended: false, owner_user_id: OWNER, setup_completed: true }],
-    employees: [], role_permissions: [], user_permissions: [], permission_templates: [], settings: [],
+    employees: [{ id: "emp-sk-1", name: "أمين مخزن سكة", branch_id: SK, is_active: true, tenant_id: T }], role_permissions: [], user_permissions: [], permission_templates: [], settings: [],
     inventory_sessions: [{ id: S_SH, branch_id: SH, tenant_id: T, status: "reviewing", created_at: "2026-12-10T14:31:00Z", created_by: OWNER, notes: null }],
     inventory_session_items: items, inventory_item_doc_links: [],
     rpc: {
@@ -248,18 +249,37 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
         await shot(page, `${tag}-bulk-4-provisional-ask`);
         await page.getByTestId("confirm-dialog").getByRole("button", { name: "رجوع" }).click(); await page.waitForTimeout(300);
         console.log("BULK TEXT", (await dlg.innerText()).replace(/\s+/g, " ").slice(0, 900));
+        // 0379 «الفرق على مين؟» per branch (owner): prior years for عبدالمنعم, an employee for سكة (advance 1,000 / month)
+        check("«الفرق على مين؟» قسم لكل فرع مختار", await page.getByTestId("cc-bearer").isVisible() && await page.getByTestId(`cc-bearer-${SK}`).isVisible() && await page.getByTestId(`cc-bearer-${AB}`).isVisible());
+        check("فرع بلا عجز: لا اختيار «يتحمله موظف»", (await page.getByTestId(`cc-bearer-${AB}-opt-employee`).count()) === 0);
+        await page.getByTestId(`cc-bearer-${AB}-opt-prior`).click();
+        await page.getByTestId(`cc-bearer-${SK}-opt-employee`).click(); await page.waitForTimeout(300);
+        check("«يتحمله موظف» بلا موظف: رسالة والزر مقفول", (await page.getByTestId("cc-bulk").innerText()).includes("اختر الموظف الذي يتحمل العجز") && await page.getByTestId("cc-bulk-provisional").isDisabled());
+        await page.getByTestId(`cc-bearer-${SK}-employee`).click(); await page.waitForTimeout(300);
+        await page.getByRole("option", { name: "أمين مخزن سكة" }).click(); await page.waitForTimeout(200);
+        await page.getByTestId(`cc-bearer-${SK}-monthly`).fill("1000"); await page.waitForTimeout(200);
+        await page.getByTestId("cc-bearer").scrollIntoViewIfNeeded();
+        await shot(page, `${tag}-bulk-5-bearer`, page.getByRole("dialog"));
+        check("بعد اختيار الموظف والقسط: الزر يفتح", !(await page.getByTestId("cc-bulk-provisional").isDisabled()));
         // the server's p_moves is text[]: a plain string is refused («malformed array literal») — every line failed (2026-12-12)
         await page.getByTestId("cc-bulk-provisional").click(); await page.waitForTimeout(400);
         await page.getByTestId("confirm-dialog").getByRole("button", { name: /سوِّ الآن/ }).click(); await page.waitForTimeout(1500);
         const acts = db.calls.filter((c) => c.rpc === "count_compare_act");
         check("«تسوية مؤقتة» ترسل الملاحظات قائمة (p_moves مصفوفة) لكل صنف", acts.length > 0 && acts.every((c) => Array.isArray(c.body.p_moves)), JSON.stringify(acts[0]?.body?.p_moves));
+        const sb = db.calls.filter((c) => c.rpc === "count_set_bearer").map((c) => c.body);
+        const firstAct = db.calls.findIndex((c) => c.rpc === "count_compare_act"), firstBearer = db.calls.findIndex((c) => c.rpc === "count_set_bearer");
+        check("الاختيار يُحفظ على جرد كل فرع قبل التسجيل: عبدالمنعم سنين فاتت، سكة موظف بقسط 1,000",
+          sb.some((x) => x.p_bearer === "prior" && x.p_code === null) && sb.some((x) => x.p_bearer === "employee" && x.p_employee === "emp-sk-1" && x.p_mode === "advance" && x.p_monthly === 1000)
+          && firstBearer >= 0 && firstBearer < firstAct, JSON.stringify(sb));
         check("ثم تسوية مؤقتة لكل فرع مختار", db.calls.filter((c) => c.rpc === "count_settle_provisional").length === 2, String(db.calls.filter((c) => c.rpc === "count_settle_provisional").length));
         await page.keyboard.press("Escape"); await page.waitForTimeout(300);
       }
       check("«إخفاء المطابق» يرجّع القايمة", (await page.getByTestId("cc-tab-matched").count()) === 0 && (await page.getByTestId("cc-tab-transfer").getAttribute("class")).includes("bg-primary"));
     } else if (EXAMPLE) {
       await shot(page, `${tag}-3-transfer`);
-      await page.getByTestId("cc-move-1105").first().click(); await page.waitForTimeout(500);
+      // actions sit behind the row's ⋮ «إجراءات الصف» menu
+      await page.locator("tr", { has: page.getByTestId("cc-arrow-1105") }).getByRole("button", { name: "إجراءات الصف" }).click(); await page.waitForTimeout(300);
+      await page.getByRole("menuitem").filter({ hasText: "نقل 2" }).first().click(); await page.waitForTimeout(500);
       await page.getByTestId("cc-reason").fill("اتنقلوا يوم المعرض ومحدش عمل تحويل"); await page.waitForTimeout(200);
       await shot(page, `${tag}-5-${who}`, page.getByRole("dialog"));
       // the button really calls count_compare_act (0365) with the transfer FROM the short branch TO the over one
@@ -274,6 +294,29 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
       check(`${who}: المقارنة اتحملت تاني بعد التنفيذ`, db.calls.filter((c) => c.rpc === "count_compare_lines").length >= 2);
       check(`${who}: النافذة اتقفلت`, !(await page.getByRole("dialog").isVisible().catch(() => false)));
       await shot(page, `${tag}-6-${who}-after`);
+      if (me === OWNER) {
+        // 0379: one item settled alone carries its own «على مَن يقع الفرق؟» (owner) — employee, one-time penalty
+        await page.getByTestId("cc-tab-shortage").click(); await page.waitForTimeout(400);
+        await page.locator("tbody tr").filter({ has: page.getByRole("button", { name: "إجراءات الصف" }) }).first().getByRole("button", { name: "إجراءات الصف" }).click(); await page.waitForTimeout(300);
+        await page.getByRole("menuitem").filter({ hasText: "تسوية" }).first().click(); await page.waitForTimeout(500);
+        const dlg = page.getByRole("dialog");
+        check("تسوية صنف لوحده: خانة «على مَن يقع الفرق؟» للمالك", await dlg.getByTestId("cc-item-bearer-opt-employee").isVisible());
+        await dlg.getByTestId("cc-item-bearer-opt-employee").click(); await page.waitForTimeout(200);
+        await page.getByTestId("cc-reason").fill("عجز بعد المراجعة"); await page.waitForTimeout(200);
+        const n0 = db.calls.length;
+        check("بلا موظف: رسالة «اختر الموظف» في أسفل النافذة", (await dlg.getByTestId("shell-problem").innerText()).includes("اختر الموظف الذي يتحمل العجز"));
+        await dlg.getByRole("button", { name: "تأكيد التسوية" }).click(); await page.waitForTimeout(500);
+        check("بلا موظف: الضغط لا يرسل شيئًا والنافذة تبقى", !db.calls.slice(n0).some((c) => c.rpc === "count_set_bearer" || c.rpc === "count_compare_act") && await dlg.isVisible());
+        await dlg.getByTestId("cc-item-bearer-employee").click(); await page.waitForTimeout(300);
+        await page.getByRole("option", { name: "أمين مخزن سكة" }).click(); await page.waitForTimeout(200);
+        await dlg.getByTestId("cc-item-bearer-mode").click(); await page.waitForTimeout(300);
+        await page.getByRole("option", { name: "جزاء مرة واحدة" }).click(); await page.waitForTimeout(200);
+        await shot(page, `${tag}-7-item-bearer`, dlg);
+        const before = db.calls.length;
+        await dlg.getByRole("button", { name: "تأكيد التسوية" }).click(); await page.waitForTimeout(1200);
+        const after = db.calls.slice(before), sbi = after.findIndex((c) => c.rpc === "count_set_bearer"), ai = after.findIndex((c) => c.rpc === "count_compare_act");
+        check("الصنف: يُحفظ على مَن يقع الفرق (موظف، جزاء) قبل التسوية", sbi >= 0 && sbi < ai && after[sbi].body.p_code && after[sbi].body.p_mode === "penalty" && after[sbi].body.p_employee === "emp-sk-1", JSON.stringify(after[sbi]?.body));
+      }
     } else {
       await shot(page, `${tag}-3-transfer`);
       await page.getByTestId("cc-tab-shortage").click(); await page.waitForTimeout(400);

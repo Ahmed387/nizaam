@@ -1,3 +1,5 @@
+import { BearerPicker } from "@/components/inventory/BearerPicker";
+import { DEFAULT_BEARER, bearerProblem, bearerText, saveBearer, useBearerAvailable, type BearerChoice } from "@/lib/countBearer";
 import { rpcErrorText } from "@/lib/rpcError";
 import { Button } from "@/components/ui/button";
 import { settleProvisional, useProvisionalAvailable } from "@/lib/countProvisional";
@@ -43,6 +45,21 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
   const [mode, setMode] = useState<"record" | "approve">("record");
   const [open, setOpen] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  // 0379 «الفرق على مين؟» — per branch, the owner's money decision
+  const canBearer = useBearerAvailable(isOwner);
+  const [bearer, setBearer] = useState<Record<string, BearerChoice>>({});
+  const bearerOf = (b: string) => bearer[b] ?? DEFAULT_BEARER;
+  /** saves each chosen branch's choice on its count before anything is recorded; false = stop */
+  const saveBearers = async (): Promise<boolean> => {
+    if (!canBearer) return true;
+    for (const b of chosen) {
+      const sid = sessionOf(b.branch), c = bearerOf(b.branch);
+      if (!sid) { if (c.bearer === "year") continue; toast.error(`${short(b.branch)}: تعذّر معرفة جرد الفرع — حدّث الصفحة`); return false; }
+      try { await saveBearer(sid, null, c); }
+      catch (e: any) { toast.error(`${short(b.branch)}: ${e.message}`, { duration: 10000 }); return false; }
+    }
+    return true;
+  };
 
   const ids = useMemo(() => {
     const s = new Set<string>();
@@ -77,17 +94,19 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
   const nameOf = (id: string) => branches.find((b) => b.id === id)?.name ?? "";
   const short = (id: string) => nameOf(id).replace(/^(معرض|مكتب ومخزن)\s+/, "").replace(/\s+مجمع المحاكم$/, "");
   const money = (n: number) => <span className="tabular-nums" dir="ltr">{formatEGP(n)}</span>;
+  const bearerIssue = canBearer ? chosen.map((b) => { const why = bearerProblem(bearerOf(b.branch)); return why ? `${short(b.branch)}: ${why}` : null; }).find(Boolean) ?? null : null;
 
   return (
     <FormShell open onOpenChange={(v) => !v && onClose()} testId="cc-bulk" xwide icon={<Layers className="h-5 w-5" />} tone="warning"
       title="تسوية جماعية" subtitle={`${branches.length} فروع — ${sum.branches.reduce((s, b) => s + b.shortages.length + b.surpluses.length, 0)} سطر فيه فرق`}
       primaryLabel={!isOwner ? "أرسل لصاحب الشركة للموافقة" : mode === "approve" ? "سوِّ واعتمد الجرد الآن" : "سجّل التسوية"}
       footerExtra={canProvisional ? (
-        <Button type="button" variant="outline" className="border-warning/60 text-warning hover:bg-warning/10" disabled={busy || !chosen.length || !reason.trim()}
+        <Button type="button" variant="outline" className="border-warning/60 text-warning hover:bg-warning/10" disabled={busy || !chosen.length || !reason.trim() || !!bearerIssue}
           title={!reason.trim() ? "اكتب السبب أولًا" : "تسوية فعلية الآن — ترجع إليها: تأكيد نهائي أو تعديل الجرد"} data-testid="cc-bulk-provisional" onClick={async () => {
             if (!(await confirmAlert({ title: "تسوية مؤقتة", tone: "warning", confirmLabel: "سوِّ الآن (مؤقتة)", cancelLabel: "رجوع",
               description: `تُعدَّل الكميات الآن وتُسجَّل «فروقات الجرد» لـ ${chosen.length} فرع (الصافي ${tot.o - tot.s < 0 ? "−" : "+"}${formatEGP(Math.abs(tot.o - tot.s))}). تبقى التسوية «مؤقتة» في اللسان الجانبي وصندوق الوارد حتى تختار «تأكيد نهائي» أو «تعديل الجرد».` }))) return;
             setBusy(true);
+            if (!(await saveBearers())) { setBusy(false); return; }
             let ok = 0; const errs: string[] = [];
             for (const b of chosen) {
               let lineFailed = false; let firstErr: string | undefined;
@@ -111,6 +130,7 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
       ) : undefined}
       busy={busy} onPrimary={async () => {
         setBusy(true);
+        if (isOwner && !(await saveBearers())) { setBusy(false); return; }
         let done = 0, sent = 0, failed = 0, approved = 0; let firstErr: string | undefined;
         for (const b of chosen) {
           for (const x of [...b.shortages, ...b.surpluses]) {
@@ -134,12 +154,13 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
       review={() => ({
         title: "تسوية جماعية",
         rows: [...chosen.map((b) => ({ label: nameOf(b.branch), value: `عجز ${b.shortages.length} صنف (−${formatEGP(b.shortValue)}) — زيادة ${b.surpluses.length} صنف (+${formatEGP(b.overValue)})` })),
+          ...(canBearer ? chosen.map((b) => ({ label: `${short(b.branch)} — يقع الفرق على`, value: bearerText(bearerOf(b.branch), b.shortValue) })) : []),
           { label: "الطريقة", value: !isOwner ? "تُرسل لصاحب الشركة للموافقة" : mode === "approve" ? "سجّل واعتمد الجرد الآن" : "سجّل القرار فقط" },
           { label: "السبب", value: reason.trim() }],
         amount: `${tot.o - tot.s < 0 ? "−" : "+"}${formatEGP(Math.abs(tot.o - tot.s))}`, amountLabel: "الصافي على الربح",
         note: mode === "approve" && isOwner ? "تتعدل الكميات ويُسجَّل مستند التسوية لكل فرع مختار." : "لا تتغير الكميات ولا الأموال قبل اعتماد الجرد.",
       })}
-      problem={!chosen.length ? "اختر فرعًا واحدًا على الأقل" : reason.trim() ? null : "اكتب السبب"} showProblem={false} backLabel="رجوع">
+      problem={!chosen.length ? "اختر فرعًا واحدًا على الأقل" : !reason.trim() ? "اكتب السبب" : bearerIssue} showProblem={!!bearerIssue} backLabel="رجوع">
       <div className="space-y-4">
         {sum.moves.length > 0 && (
           <section className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="cc-bulk-moves">
@@ -204,6 +225,24 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
           </table>
         </section>
 
+        {canBearer && chosen.length > 0 && (
+          <section className="space-y-3 rounded-xl border p-3" data-testid="cc-bearer">
+            <div>
+              <h4 className="text-sm font-bold leading-6">على مَن يقع الفرق؟</h4>
+              <p className="text-xs leading-6 text-muted-foreground">لكل فرع: أين يُسجَّل فرقه عند اعتماد جرده. الصنف الذي سوّيته منفردًا من المقارنة يبقى على اختياره هو.</p>
+            </div>
+            {chosen.map((b) => (
+              <div key={b.branch} className="space-y-2 border-t pt-3 first:border-t-0 first:pt-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                  <b className="leading-6">{nameOf(b.branch)}</b>
+                  <span className="text-xs text-muted-foreground">عجز <span className="text-destructive">{money(b.shortValue)}</span> · زيادة <span className="text-success">{money(b.overValue)}</span></span>
+                </div>
+                <BearerPicker value={bearerOf(b.branch)} onChange={(v) => setBearer((m) => ({ ...m, [b.branch]: v }))} branchId={b.branch}
+                  shortage={b.shortValue} hasShortage={b.shortages.length > 0} testId={`cc-bearer-${b.branch}`} />
+              </div>
+            ))}
+          </section>
+        )}
         {canProvisional && (
           <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 text-xs leading-6" data-testid="cc-bulk-provisional-note">
             <b>«تسوية مؤقتة»</b>: تُنفَّذ التسوية فعلًا الآن (الكميات وفروقات الجرد)، وتبقى في اللسان الجانبي وصندوق الوارد حتى تقرر: <b>تأكيد نهائي</b> أو <b>تعديل الجرد</b> (يرجع كل شيء ويُفتح الجرد للتعديل).

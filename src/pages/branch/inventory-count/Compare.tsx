@@ -1,3 +1,5 @@
+import { BearerPicker } from "@/components/inventory/BearerPicker";
+import { DEFAULT_BEARER, bearerProblem, bearerText, saveBearer, useBearerAvailable, type BearerChoice } from "@/lib/countBearer";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeftRight, ArrowRight, ChevronDown, ChevronLeft, Eye, EyeOff, Layers, Scale, Send } from "lucide-react";
@@ -45,6 +47,17 @@ export default function CountCompare() {
   const [moves, setMoves] = useState<Record<string, Move[]>>({});
   const [act, setAct] = useState<Act | null>(null);
   const [reason, setReason] = useState("");
+  // 0379 «الفرق على مين؟» for ONE item settled alone (owner)
+  const canBearer = useBearerAvailable(isOwner);
+  const [itemBearer, setItemBearer] = useState<BearerChoice>(DEFAULT_BEARER);
+  const [itemCost, setItemCost] = useState(0);
+  useEffect(() => {
+    setItemBearer(DEFAULT_BEARER); setItemCost(0);
+    if (!act || act.kind === "transfer" || !canBearer) return;
+    const pid = productOf(act.branch, act.row.code);
+    if (pid) supabase.from("products").select("avg_cost, cost_price").eq("id", pid).maybeSingle()
+      .then(({ data }) => setItemCost(Number((data as any)?.avg_cost) || Number((data as any)?.cost_price) || 0));
+  }, [act, canBearer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the server answers at most 1,000 rows per call and three branches are ≈ 2,800 lines: read them ALL, page by page,
   // in a stable order (owner 2026-12-10 video: شلبى vanished because only the first 1,000 came back)
@@ -110,7 +123,17 @@ export default function CountCompare() {
   });
   const run = async () => {
     if (!act || !reason.trim()) return;
+    if (act.kind !== "transfer" && canBearer) {
+      const bp = bearerProblem(itemBearer);
+      if (bp) return toast.error(bp);
+    }
     setBusy(true);
+    if (act.kind !== "transfer" && canBearer) {
+      const sid = (lines ?? []).find((l) => l.branch_id === act.branch)?.session_id;
+      if (!sid) { setBusy(false); return toast.error("تعذّر معرفة جرد الفرع — حدّث الصفحة وحاول مرة أخرى"); }
+      try { await saveBearer(sid, act.row.code, itemBearer); }
+      catch (e: any) { setBusy(false); return toast.error(e.message); }
+    }
     const list = await loadMoves(act.row.code);
     const { data, error } = await (supabase.rpc as any)("count_compare_act", {
       p_session: sessionId, p_kind: act.kind === "transfer" ? "transfer" : "settle", p_code: act.row.code,
@@ -255,7 +278,8 @@ export default function CountCompare() {
           title={act.kind === "transfer" ? `نقل ${act.qty} — ${act.row.name}` : `تسوية ${act.kind === "shortage" ? "عجز" : "زيادة"} ${act.qty} — ${act.row.name}`}
           subtitle={`كود ${act.row.code}`}
           primaryLabel={isOwner ? (act.kind === "transfer" ? "نفّذ النقل" : "تأكيد التسوية") : "أرسل لصاحب الشركة للموافقة"}
-          onPrimary={run} busy={busy} problem={reason.trim() ? null : "اكتب السبب"} showProblem={false} backLabel="رجوع"
+          onPrimary={run} busy={busy} problem={!reason.trim() ? "اكتب السبب" : act.kind !== "transfer" && canBearer ? bearerProblem(itemBearer) : null}
+          showProblem={act.kind !== "transfer" && canBearer && !!bearerProblem(itemBearer)} backLabel="رجوع"
           reviewBranchId={act.kind === "transfer" ? act.from : act.branch}
           review={() => {
             const sys = (b: string) => { const c = act.row.cells[b]; return c && c !== "not_counted" ? c.system : null; };
@@ -281,6 +305,7 @@ export default function CountCompare() {
                 { label: "الصنف", value: `${act.row.name} (كود ${act.row.code})` },
                 { label: "الفرع", value: nameOf(act.branch) },
                 { label: "النوع", value: act.kind === "shortage" ? "عجز (خسارة في «فروقات الجرد»)" : "زيادة (مكسب في «فروقات الجرد»)" },
+                ...(canBearer ? [{ label: "يقع الفرق على", value: bearerText(itemBearer, act.kind === "shortage" ? act.qty * itemCost : 0) }] : []),
                 { label: "الكمية", value: `${act.qty} ${act.row.unit}` },
                 { label: "السبب", value: reason.trim() },
               ],
@@ -304,6 +329,12 @@ export default function CountCompare() {
                 : <EffectLine label={nameOf(act.branch)} before={`${act.kind === "shortage" ? "−" : "+"}${act.qty} ${act.row.unit}`}
                     after={act.kind === "shortage" ? "خسارة في «فروقات الجرد» مع اعتماد جرده" : "مكسب في «فروقات الجرد» مع اعتماد جرده"} warn />}
             </EffectBox>
+            {canBearer && act.kind !== "transfer" && (
+              <ShellField label="على مَن يقع الفرق؟">
+                <BearerPicker value={itemBearer} onChange={setItemBearer} branchId={act.branch} testId="cc-item-bearer"
+                  shortage={act.kind === "shortage" ? Math.round(act.qty * itemCost * 100) / 100 : 0} hasShortage={act.kind === "shortage"} />
+              </ShellField>
+            )}
             <ShellField label="السبب" required>
               <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلًا: نُقلت يوم المعرض ولم يُعمل تحويل" data-testid="cc-reason" />
             </ShellField>
