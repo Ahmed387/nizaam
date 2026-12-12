@@ -11,6 +11,9 @@ describe("«البحث والعرض» (owner 2026-12-10)", () => {
       .toEqual([50, false, "auto", 2, "a4"]);
   });
   it("the other choices keep only known values", () => {
+    expect(DEFAULT_DISPLAY.sideTab).toBe(true);
+    expect(normDisplay({ sideTab: false }).sideTab).toBe(false);
+    expect(normDisplay({ sideTab: "no" }).sideTab).toBe(true);
     const s = normDisplay({ pageSize: 100, filtersOpen: true, decimals: "always", searchMin: 1, print: "thermal" });
     expect([s.pageSize, s.filtersOpen, s.decimals, s.searchMin, s.print]).toEqual([100, true, "always", 1, "thermal"]);
     const b = normDisplay({ pageSize: 7, decimals: "x", searchMin: 5, print: "pdf" });

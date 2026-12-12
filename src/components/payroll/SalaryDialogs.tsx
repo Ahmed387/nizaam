@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { useReview, useReviewBase, reviewBeforeSave } from "@/components/review/ReviewBeforeSave";
 import { PAYMENT_METHOD_LABELS as PML } from "@/lib/paymentMethods";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
+import { usePayrollAvailable } from "@/lib/payroll";
 
 /** What `employee_salary_preview` returns (migration 0074) — the server is the only place the absence deduction is computed. */
 export interface SalaryPreview {
@@ -65,6 +66,21 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
   const [notes, setNotes] = useState("");
   const [pm, setPm] = useState<PaymentMethodValue>(emptyPaymentValue());
   const [saving, setSaving] = useState(false);
+  // 0378: allowances, overtime and insurance — the same door as «مسير الشهر» once the server side is there
+  const payrollOn = usePayrollAvailable();
+  const [otDay, setOtDay] = useState("");
+  const [otNight, setOtNight] = useState("");
+  const [parts, setParts] = useState<{ allowances: number; overtime_amount: number; insured: boolean; insured_wage: number | null; insurance_employee: number } | null>(null);
+  useEffect(() => {
+    if (!payrollOn) { setParts(null); return; }
+    let off = false;
+    const t = setTimeout(() => {
+      (supabase.rpc as any)("payroll_parts", { p_employee: employee.id, p_ot_day: n(otDay), p_ot_night: n(otNight) })
+        .then(({ data }: any) => { if (!off && data) setParts({ allowances: n(data.allowances), overtime_amount: n(data.overtime_amount), insured: !!data.insured, insured_wage: data.insured_wage, insurance_employee: n(data.insurance_employee) }); });
+    }, 250);
+    return () => { off = true; clearTimeout(t); };
+  }, [payrollOn, employee.id, otDay, otNight]);
+  const allow = n(parts?.allowances), ot = n(parts?.overtime_amount), insEmp = n(parts?.insurance_employee);
 
   useEffect(() => {
     if (!/^\d{4}-\d{2}$/.test(month)) { setPv(null); return; }
@@ -79,7 +95,7 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
   const afterAttendance = n(pv?.attendance_amount);
   const recBonus = n(pv?.adjustments?.bonus);
   const recPenalty = n(pv?.adjustments?.penalty);
-  const gross = r2(afterAttendance + recBonus - recPenalty + n(bonus) - n(extraDed));
+  const gross = r2(afterAttendance + recBonus - recPenalty + n(bonus) - n(extraDed) + allow + ot - insEmp);
   const required = r2(Math.min(n(pv?.advance_due), Math.max(0, gross)));
   useEffect(() => { if (pv) setAdvDed(String(required)); }, [pv, required]);
   const adv = n(advDed);
@@ -114,7 +130,12 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
     if (!ok) return;
     setSaving(true);
     const since = proofClock();
-    const { data: salaryId, error } = await supabase.rpc("pay_employee_salary" as any, {
+    const { data: salaryId, error } = parts ? await (supabase.rpc as any)("payroll_pay", {
+      p_employee: employee.id, p_month: month, p_ot_day: n(otDay), p_ot_night: n(otNight), p_bonuses: n(bonus), p_deductions: n(extraDed), p_advance_deduct: adv,
+      p_payment_method: pm.method, p_reference_number: pm.reference_number ?? null,
+      p_transfer_to_account: pm.transfer_to_account ?? null, p_transfer_from_account: pm.transfer_from_account ?? null,
+      p_fee_amount: pm.fee_amount ?? 0, p_notes: notes.trim() || null,
+    }) : await supabase.rpc("pay_employee_salary" as any, {
       p_employee_id: employee.id, p_month: month, p_bonuses: n(bonus), p_deductions: n(extraDed), p_advance_deduct: adv,
       p_payment_method: pm.method, p_reference_number: pm.reference_number ?? null,
       p_transfer_to_account: pm.transfer_to_account ?? null, p_transfer_from_account: pm.transfer_from_account ?? null,
@@ -202,6 +223,18 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
                   <Input type="number" min={0} value={extraDed} onChange={(e) => setExtraDed(e.target.value)} className="mt-1.5" />
                 </div>
               </div>
+              {parts && (
+                <div className="grid grid-cols-2 gap-3" data-testid="salary-overtime">
+                  <div>
+                    <FieldTitle>ساعات إضافي نهارًا</FieldTitle>
+                    <Input type="number" min={0} max={300} step="0.5" value={otDay} onChange={(e) => setOtDay(e.target.value)} placeholder="0" className="mt-1.5" />
+                  </div>
+                  <div>
+                    <FieldTitle>ساعات إضافي ليلًا</FieldTitle>
+                    <Input type="number" min={0} max={300} step="0.5" value={otNight} onChange={(e) => setOtNight(e.target.value)} placeholder="0" className="mt-1.5" />
+                  </div>
+                </div>
+              )}
               <div>
                 <FieldTitle>قسط السلف (المستحق إجباري {formatEGP(required)} — رصيد السلف {formatEGP(pv.advance_remaining)})</FieldTitle>
                 <Input type="number" min={required} value={advDed} onChange={(e) => setAdvDed(e.target.value)} className="mt-1.5" />
@@ -215,6 +248,9 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
                 <Row label="الأساسي" value={pv.base} />
                 {pv.attendance_deduction > 0 && <Row label="خصم الغياب" value={pv.attendance_deduction} tone="text-destructive" sign="− " />}
                 {n(pv.extra_amount) > 0 && <Row label="أيام إجازة اشتغلها" value={n(pv.extra_amount)} tone="text-success" sign="+ " />}
+                {allow > 0 && <Row label="البدلات" value={allow} tone="text-success" sign="+ " />}
+                {ot > 0 && <Row label="الإضافي" value={ot} tone="text-success" sign="+ " />}
+                {insEmp > 0 && <Row label={<>تأمينات — حصة الموظف <span className="text-[11px] text-muted-foreground">(من أجر اشتراك {formatEGP(n(parts?.insured_wage))})</span></>} value={insEmp} tone="text-destructive" sign="− " />}
                 {recBonus > 0 && <Row label="بونص مسجَّل" value={recBonus} tone="text-success" sign="+ " />}
                 {recPenalty > 0 && <Row label="جزاءات مسجَّلة" value={recPenalty} tone="text-destructive" sign="− " />}
                 {n(bonus) > 0 && <Row label="بونص إضافي" value={n(bonus)} tone="text-success" sign="+ " />}

@@ -124,6 +124,11 @@ export function DisplaySettingsTab() {
           <span className="block text-xs text-muted-foreground">إذا كان مقفولًا: يظهر شريط البحث فقط، والفلتر يُفتح بالسهم.</span></span>
         <Switch checked={s.filtersOpen} onCheckedChange={(v) => setS({ ...s, filtersOpen: v })} data-testid="ds-filters-open" />
       </label>
+      <label className="flex items-start justify-between gap-3">
+        <span><span className="font-medium text-sm">إظهار اللسان الجانبي «صفحاتي المفضلة»</span>
+          <span className="block text-xs text-muted-foreground">الماسكة الصغيرة على حرف الشاشة الأيسر في كل الصفحات. إذا أُخفي: تختفي لكل المستخدمين، والتسويات التي تنتظر قرارك تبقى في صندوق الوارد والإشعارات.</span></span>
+        <Switch checked={s.sideTab} onCheckedChange={(v) => setS({ ...s, sideTab: v })} data-testid="ds-side-tab" />
+      </label>
       <p className="text-xs text-muted-foreground">بعض الاختيارات (عدد الصفوف، الكسور، البحث) تظهر على الأجهزة الأخرى بعد تحديث الصفحة.</p>
       <div className="flex justify-end">
         <Button onClick={save} disabled={busy || !changed} data-testid="ds-save">

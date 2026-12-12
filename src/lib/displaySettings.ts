@@ -29,6 +29,8 @@ export interface DisplaySettings {
   searchMin: 1 | 2;
   /** the size the print button offers first */
   print: "a4" | "thermal";
+  /** the side tab on the left edge («صفحاتي المفضلة» + what waits for the owner) shows on every page (owner 2026-12-12) */
+  sideTab: boolean;
 }
 
 export const PERIOD_LABEL: Record<PeriodKey, string> = {
@@ -39,7 +41,7 @@ export const PAGE_LABEL: Record<PageKey, string> = {
   treasury: "الخزينة", documents: "الفواتير والمستندات", statement: "كشف الحساب", journal: "القيود وسجل المستندات", shifts: "الورديات",
 };
 export const DEFAULT_DISPLAY: DisplaySettings = { period: "this_month", pages: {}, remember: true, hideZero: true,
-  pageSize: 50, filtersOpen: false, decimals: "auto", searchMin: 2, print: "a4" };
+  pageSize: 50, filtersOpen: false, decimals: "auto", searchMin: 2, print: "a4", sideTab: true };
 
 const PERIODS = Object.keys(PERIOD_LABEL) as PeriodKey[];
 const PAGES = Object.keys(PAGE_LABEL) as PageKey[];
@@ -60,6 +62,7 @@ export function normDisplay(raw: unknown): DisplaySettings {
     decimals: v.decimals === "always" ? "always" : "auto",
     searchMin: v.searchMin === 1 ? 1 : 2,
     print: v.print === "thermal" ? "thermal" : "a4",
+    sideTab: typeof v.sideTab === "boolean" ? v.sideTab : DEFAULT_DISPLAY.sideTab,
   };
 }
 

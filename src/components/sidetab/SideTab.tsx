@@ -9,6 +9,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Check, ChevronLeft, ChevronRight, ClipboardCheck, ExternalLink, Plus, Star, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDisplaySettings } from "@/lib/displaySettings";
 import { confirmLeave } from "@/lib/leaveGuard";
 import { fetchProvisionalCounts, PROVISIONAL_EVENT, type ProvisionalCount } from "@/lib/countProvisional";
 import { addProblem, addShortcut, loadShortcuts, MAX_SHORTCUTS, pageLabel, removeShortcut, shortcutPath, type ShortcutStore } from "@/lib/shortcuts";
@@ -25,6 +26,7 @@ export function SideTab({ shellTitle }: { shellTitle?: string }) {
   const [here, setHere] = useState("");
   const [busy, setBusy] = useState(false);
   const uid = user?.id;
+  const shown = useDisplaySettings().sideTab;   // settings ← «البحث والعرض» (owner 2026-12-12 «زرار في الاعدادات اخفاء او عدم اظهاره»)
 
   const loadWaiting = useCallback(() => { if (isOwner && uid) fetchProvisionalCounts().then(setRows).catch(() => setRows([])); }, [isOwner, uid]);
   useEffect(() => {
@@ -51,7 +53,7 @@ export function SideTab({ shellTitle }: { shellTitle?: string }) {
     return () => { document.removeEventListener("mousedown", out); document.removeEventListener("keydown", esc); };
   }, [open]);
 
-  if (!uid) return null;
+  if (!uid || !shown) return null;
   const path = shortcutPath(loc.pathname, loc.search);
   const problem = addProblem(store.list, path);
   const waiting = rows.length;

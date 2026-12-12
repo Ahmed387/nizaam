@@ -1,3 +1,5 @@
+import { PayrollRun } from "@/components/payroll/PayrollRun";
+import { usePayrollAvailable } from "@/lib/payroll";
 import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { PermGate } from "@/components/ProtectedRoute";
@@ -17,7 +19,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatEGP, formatDate } from "@/lib/format";
 import { toast } from "sonner";
 import { edgeErrorMessage } from "@/lib/edgeError";
-import { Plus, ArrowRight, Eye, EyeOff, FileSpreadsheet, Users, Clock, HandCoins, KeyRound } from "lucide-react";
+import { Plus, ArrowRight, Eye, EyeOff, FileSpreadsheet, Users, Clock, HandCoins, KeyRound, Banknote } from "lucide-react";
 import { BulkLoginsDialog } from "@/components/BulkLoginsDialog";
 import { ExcelImportDialog } from "@/components/ExcelImportDialog";
 import { ShiftEditor, ShiftValue, emptyShift } from "@/components/ShiftEditor";
@@ -43,7 +45,9 @@ const POSITIONS = [
 export default function Employees() {
   const { id: branchId } = useParams<{ id: string }>();
   const nav = useNavigate();
-  const { tenant, isAdmin } = useAuth();
+  const { tenant, isAdmin, isOwner, hasRole, canInBranch } = useAuth();
+  // 0378: «مسير الشهر» for whoever pays salaries in this branch (the server checks the same roles + the switch)
+  const payrollOn = usePayrollAvailable((isAdmin || isOwner || hasRole("branch_manager") || hasRole("accountant")) && canInBranch("salaries.create", branchId));
   // 0264: «الموظفين ← يضيف» in this branch; anyone but the owner / admin adds only regular roles (the server checks the same)
   const limitedRoles = !isAdmin;
   const [rows, setRows] = useState<any[]>([]);
@@ -156,6 +160,7 @@ export default function Employees() {
           <TabsTrigger value="list" className="gap-2"><Users className="w-4 h-4 shrink-0" /> قائمة الموظفين</TabsTrigger>
           <TabsTrigger value="attendance" className="gap-2 whitespace-nowrap" title="الحضور والانصراف"><Clock className="w-4 h-4 shrink-0" /> الحضور والانصراف</TabsTrigger>
           <TabsTrigger value="advances" className="gap-2"><HandCoins className="w-4 h-4 shrink-0" /> طلبات السلف</TabsTrigger>
+          {payrollOn && <TabsTrigger value="payroll" className="gap-2"><Banknote className="w-4 h-4 shrink-0" /> مسير الشهر</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="list" className="mt-4">
@@ -215,6 +220,11 @@ export default function Employees() {
         <TabsContent value="advances" className="mt-4">
           <AdvanceRequests embedded />
         </TabsContent>
+        {payrollOn && branchId && (
+          <TabsContent value="payroll" className="mt-4">
+            <PayrollRun branchId={branchId} />
+          </TabsContent>
+        )}
       </Tabs>
 
       <Dialog open={open} onOpenChange={setOpen}>

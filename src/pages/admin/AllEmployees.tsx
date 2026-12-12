@@ -1,4 +1,5 @@
-import { FieldTitle } from "@/components/forms/Field";
+import { CheckField, FieldHint, FieldTitle } from "@/components/forms/Field";
+import { rpcErrorText } from "@/lib/rpcError";
 import { useEffect, useMemo, useState } from "react";
 import { deleteEmployee } from "@/lib/employeeDelete";
 import { PermCard, autoButtons } from "@/contexts/PermCustomize";
@@ -24,7 +25,10 @@ import { isTplRole, tplId, tplRole } from "@/lib/companyRoles";
 import { MANAGED_ROLES } from "@/lib/roles";
 import { formatEGP, formatDate } from "@/lib/format";
 import { toast } from "sonner";
-import { Plus, FileSpreadsheet, Users, UserCheck, UserX, Wallet, Pencil, Trash2, ClipboardCheck, Eye, EyeOff, CalendarRange, UserCircle, CalendarDays, Coins, RotateCcw } from "lucide-react";
+import { Plus, FileSpreadsheet, Users, UserCheck, UserX, Wallet, Pencil, Trash2, ClipboardCheck, Eye, EyeOff, CalendarRange, UserCircle, CalendarDays, Coins, RotateCcw, Banknote, SlidersHorizontal, ShieldCheck } from "lucide-react";
+import { PayrollRun } from "@/components/payroll/PayrollRun";
+import { PayrollSettingsTab } from "@/components/payroll/PayrollSettingsTab";
+import { usePayrollAvailable } from "@/lib/payroll";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FinancialAmount } from "@/components/FinancialAmount";
 import AllAttendance from "./AllAttendance";
@@ -52,7 +56,9 @@ export default function AllEmployees() {
   const nav = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") ?? "list";
-  const { can, isAdmin, isViewer, hasRole, roleLabel, roleSettings } = useAuth();
+  const { can, isAdmin, isOwner, isViewer, hasRole, roleLabel, roleSettings } = useAuth();
+  // 0378: «مسير الشهر» / «إعدادات المرتبات» show once the server side is there
+  const payrollOn = usePayrollAvailable(isAdmin || isOwner);
   // company roles (migration 0115): «مندوب مبيعات» … are picked like any role; the account gets their ready role
   const [companyRoles, setCompanyRoles] = useState<{ id: string; name: string; base_role: string }[]>([]);
   const [companyRoleByUser, setCompanyRoleByUser] = useState<Record<string, string>>({});
@@ -75,6 +81,8 @@ export default function AllEmployees() {
   const [accessFilter, setAccessFilter] = useState<"all" | "with" | "without">("all");
   const [payFilter, setPayFilter] = useState<"all" | PayType>("all");
   const [payEdit, setPayEdit] = useState<{ payType: PayType; dailyWage: string }>({ payType: "monthly", dailyWage: "" });
+  // 0378: insurance is the owner's choice per employee; allowances are added to every monthly salary
+  const [ins, setIns] = useState<{ insured: boolean; wage: string; allowances: string }>({ insured: false, wage: "", allowances: "" });
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
@@ -165,6 +173,7 @@ export default function AllEmployees() {
   const openNew = () => {
     setForm({ name: "", job_title: "", phone: "", email: "", login_password: "", national_id: "", base_salary: "", hire_date: cairoTodayDay(), branch_id: "", role: "", is_active: true });
     setPayEdit({ payType: "monthly", dailyWage: "" });
+    setIns({ insured: false, wage: "", allowances: "" });
     setShift(emptyShift());
     setAllowedBranchIds([]);
     setEditing(null);
@@ -191,6 +200,7 @@ export default function AllEmployees() {
   const openEdit = (e: any) => {
     setEditing(e);
     setPayEdit({ payType: payTypeOf(e), dailyWage: e.daily_wage != null ? String(e.daily_wage) : "" });
+    setIns({ insured: !!e.insured, wage: e.insurable_wage ? String(e.insurable_wage) : "", allowances: Number(e.allowances) ? String(e.allowances) : "" });
     setForm({
       name: e.name ?? "", job_title: e.job_title ?? "", phone: e.phone ?? "", email: e.email ?? "", login_password: "",
       national_id: e.national_id ?? "",
@@ -257,6 +267,11 @@ export default function AllEmployees() {
     if (empId) {
       const { error: ptErr } = await supabase.from("employees").update(payTypePatch(payEdit.payType, payEdit.dailyWage) as any).eq("id", empId);
       if (ptErr) toast.error(`تم حفظ الموظف، لكن نوع القبض لم يُحفظ: ${ptErr.message}`);
+      if (payrollOn) {
+        const { error: insErr } = await (supabase.rpc as any)("set_employee_payroll", {
+          p_employee: empId, p_insured: ins.insured, p_insurable_wage: Number(ins.wage) || null, p_allowances: Number(ins.allowances) || 0 });
+        if (insErr) toast.error(`تم حفظ الموظف، لكن التأمينات والبدلات لم تُحفظ: ${rpcErrorText(insErr)}`);
+      }
     }
 
     // company role: link him after the account exists; a ready role takes him off his company role
@@ -334,6 +349,8 @@ export default function AllEmployees() {
           <TabsTrigger value="monthly" className="gap-2"><CalendarDays className="w-4 h-4" /> التقرير الشهري</TabsTrigger>
           {showShifts && <TabsTrigger value="shifts" className="gap-2"><CalendarRange className="w-4 h-4" /> سجل الورديات</TabsTrigger>}
           {showPresence && <TabsTrigger value="presence" className="gap-2"><UserCircle className="w-4 h-4" /> تتبع المستخدمين</TabsTrigger>}
+          {payrollOn && <TabsTrigger value="payroll" className="gap-2"><Banknote className="w-4 h-4" /> مسير الشهر</TabsTrigger>}
+          {payrollOn && <TabsTrigger value="payroll-settings" className="gap-2"><SlidersHorizontal className="w-4 h-4" /> إعدادات المرتبات</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="list" className="mt-4 space-y-4">
@@ -503,6 +520,17 @@ export default function AllEmployees() {
           <MonthlyAttendanceReport embedded />
         </TabsContent>
 
+        {payrollOn && (
+          <TabsContent value="payroll" className="mt-4">
+            <PayrollRun />
+          </TabsContent>
+        )}
+        {payrollOn && (
+          <TabsContent value="payroll-settings" className="mt-4">
+            <PayrollSettingsTab />
+          </TabsContent>
+        )}
+
         {showShifts && (
           <TabsContent value="shifts" className="mt-4">
             <ShiftsHistory embedded />
@@ -582,6 +610,26 @@ export default function AllEmployees() {
                 <div className="sm:col-span-2">
                   <PayTypeFields payType={payEdit.payType} dailyWage={payEdit.dailyWage} onChange={setPayEdit} />
                 </div>
+                {payrollOn && payEdit.payType !== "daily" && (
+                  <div className="sm:col-span-2 grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-3" data-testid="emp-payroll">
+                    <div className="sm:col-span-3">
+                      <CheckField id="emp-insured" checked={ins.insured} onChange={(v) => setIns({ ...ins, insured: v })} testId="emp-insured"
+                        hint="تُخصم حصته من مرتبه، وتُسجَّل حصة الشركة عليها — حسب «إعدادات المرتبات»">مؤمَّن عليه في التأمينات الاجتماعية</CheckField>
+                    </div>
+                    {ins.insured && (
+                      <div className="sm:col-span-2">
+                        <FieldTitle>أجر الاشتراك التأميني</FieldTitle>
+                        <Input type="number" min={0} value={ins.wage} onChange={(e) => setIns({ ...ins, wage: e.target.value })} placeholder="فارغ = الراتب الأساسي" data-testid="emp-ins-wage" />
+                        <FieldHint>يُحصر بين الحد الأدنى والأقصى في الإعدادات</FieldHint>
+                      </div>
+                    )}
+                    <div className={ins.insured ? "" : "sm:col-span-3"}>
+                      <FieldTitle>البدلات الشهرية</FieldTitle>
+                      <Input type="number" min={0} value={ins.allowances} onChange={(e) => setIns({ ...ins, allowances: e.target.value })} placeholder="0" data-testid="emp-allowances" />
+                      <FieldHint>انتقال، وجبة… تُضاف لكل مرتب شهري</FieldHint>
+                    </div>
+                  </div>
+                )}
                 <div>
                   <FieldTitle>تاريخ التعيين</FieldTitle>
                   <Input type="date" value={form.hire_date} onChange={(e) => setForm({ ...form, hire_date: e.target.value })} className="mt-1.5" />
