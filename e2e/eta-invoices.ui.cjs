@@ -1,6 +1,6 @@
 // UI test of «الفواتير الإلكترونية الواردة» (/admin/eta-invoices, migrations 0220–0222): cards, state chips, the
 // «في السيستم» column (recorded with its purchase / missing / supplier not linked / credit note), the invoice page (summary, lines, actions),
-// the link dialog (calls eta_set_match with the chosen purchase), «مش فاتورة شراء», the suppliers tab (a suggestion
+// the link dialog (calls eta_set_match with the chosen purchase), «ليست فاتورة شراء», the suppliers tab (a suggestion
 // links the ETA supplier: eta_link_issuer), and the settings wizard page. Database faked in the browser with the
 // shapes the real RPCs returned on 2026-11-15.
 // Run: npm run build && npx vite preview --host 127.0.0.1 --port 4173, then: node e2e/eta-invoices.ui.cjs
@@ -28,7 +28,7 @@ const DOCS = [
   { ...base, id: "d4", eta_uuid: "AAAAAAAAAAAA04", internal_id: "10147065", type_name: "C", issuer_id: "431184372", issuer_name: "اليكترولكس مصر للاجهزه المنزليه",
     date_issued: "2026-10-26T00:00:00Z", date_received: "2026-10-26T09:00:00Z", net_amount: 6078.95, vat: 851.05, total: 6930, public_url: null, linked: false, match_mode: null, match: null },
   { ...base, id: "d5", eta_uuid: "AAAAAAAAAAAA05", internal_id: "18521460210262", type_name: "I", issuer_id: "205010725", issuer_name: "Vodafone Egypt Telecommunications",
-    date_issued: "2026-10-28T00:00:00Z", date_received: "2026-10-28T09:00:00Z", net_amount: 1671.89, vat: 234.06, total: 1905.95, public_url: null, linked: false, match_mode: "ignored", match_note: "مش فاتورة شراء", match: null },
+    date_issued: "2026-10-28T00:00:00Z", date_received: "2026-10-28T09:00:00Z", net_amount: 1671.89, vat: 234.06, total: 1905.95, public_url: null, linked: false, match_mode: "ignored", match_note: "ليست فاتورة شراء", match: null },
 ];
 const ISSUERS = [
   { issuer_id: "729238687", issuer_name: "شركة صادكو للتجارة والتوكيلات", count: 9, total: 3208639.98, matched: 0, ignored: 0, open: 9, links: [], suggest: [] },
@@ -163,9 +163,9 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   await box.getByRole("button", { name: "بحث" }).click(); await page.waitForTimeout(300);
   check("supplier صادكو + amount → nothing, the empty line shows", (await rowsShown()) === 0 && (await page.getByText("مفيش فواتير بالشروط دي").count()) === 1);
   await box.getByRole("button", { name: "مسح الفلتر" }).click(); await page.waitForTimeout(200);
-  await box.getByLabel("الحالة").click(); await page.getByRole("option", { name: "مش فاتورة شراء" }).click();
+  await box.getByLabel("الحالة").click(); await page.getByRole("option", { name: "ليست فاتورة شراء" }).click();
   await box.getByRole("button", { name: "بحث" }).click(); await page.waitForTimeout(300);
-  check("status «مش فاتورة شراء» → Vodafone + the «بتعرض» line", (await rowsShown()) === 1 && (await page.getByTestId("eta-pick-d5").count()) === 1 && (await page.getByText("بتعرض:").count()) === 1);
+  check("status «ليست فاتورة شراء» → Vodafone + the «بتعرض» line", (await rowsShown()) === 1 && (await page.getByTestId("eta-pick-d5").count()) === 1 && (await page.getByText("بتعرض:").count()) === 1);
   const al = await page.evaluate(() => {
     const row = document.querySelector('[data-testid="eta-pick-d1"]')?.closest("tr");
     const tds = row ? Array.from(row.querySelectorAll("td")) : [];
@@ -186,7 +186,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   check("missing row", body.includes("مش متسجلة عندنا"));
   check("unlinked supplier row", body.includes("المورد مش مربوط"));
   check("credit note row", body.includes("إشعار — راجعه"));
-  check("ignored row", body.includes("مش فاتورة شراء"));
+  check("ignored row", body.includes("ليست فاتورة شراء"));
   check("new badge", body.includes("جديد"));
   check("mark-all-seen button with count", body.includes("علّم الكل اتشاف (1)"));
 
@@ -234,8 +234,8 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   const pgRow = await page.locator("body").innerText();
   check("row click opens the invoice page", page.url().endsWith("/admin/eta-invoices/d2") && pgRow.includes("9405743485") && pgRow.includes("92,237.02"));
   check("opening a new invoice marks it seen", db.calls.some((c) => c.rpc === "eta_mark_seen" && Array.isArray(c.body.p_ids) && c.body.p_ids[0] === "d2"));
-  // its actions are on the page: link to a purchase, «مش فاتورة شراء», and the supplier linker
-  check("page: link / ignore actions", pgRow.includes("اربطها بفاتورة شراء") && pgRow.includes("مش فاتورة شراء (مصروف)"));
+  // its actions are on the page: link to a purchase, «ليست فاتورة شراء», and the supplier linker
+  check("page: link / ignore actions", pgRow.includes("اربطها بفاتورة شراء") && pgRow.includes("ليست فاتورة شراء (مصروف)"));
 
   // a notification opens the invoice page directly (/admin/eta-invoices/<id>); an old «?doc=» address goes there too
   await page.goto(`${BASE}/admin/eta-invoices/d3`); await settle(page);
@@ -259,8 +259,8 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   const setCall = db.calls.find((c) => c.rpc === "eta_set_match" && c.body.p_action === "link");
   check("link calls eta_set_match with the purchase", !!setCall && setCall.body.p_shipment === "s9" && setCall.body.p_doc === "d2");
 
-  // «مش فاتورة شراء»
-  await page.locator("tbody tr", { hasText: "INV/2026/12243" }).getByTitle("مش فاتورة شراء (مصروف)").click(); await settle(page);
+  // «ليست فاتورة شراء»
+  await page.locator("tbody tr", { hasText: "INV/2026/12243" }).getByTitle("ليست فاتورة شراء (مصروف)").click(); await settle(page);
   check("ignore calls eta_set_match ignore", db.calls.some((c) => c.rpc === "eta_set_match" && c.body.p_action === "ignore" && c.body.p_doc === "d3"));
 
   // suppliers tab

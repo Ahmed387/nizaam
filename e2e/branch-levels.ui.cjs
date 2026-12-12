@@ -124,9 +124,9 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: f
   const ups = db.calls.filter((c) => c.table === "branch_users" && c.method === "PATCH").map((c) => c.body);
   check("الحفظ: سكة تلة full_access، وعبدالمنعم branch_template", ups.some((b) => b.full_access === true) && ups.some((b) => b.branch_template === "tpl-1" && b.full_access === false), JSON.stringify(ups));
   await page.getByRole("tab", { name: /^الشركاء/ }).click(); await page.getByRole("button", { name: /الحاج ناصر/ }).click(); await settle(page);
-  await page.getByRole("tab", { name: /^العمليات/ }).click(); await page.waitForTimeout(300);
-  const lockedBtn = page.getByRole("button", { name: /الشريك عرض بس/ }).first();
-  check("الشريك: أزرار التعديل مقفولة ومكتوب «الشريك عرض بس»", await vis(lockedBtn) && await lockedBtn.isDisabled());
+  await page.getByRole("tab", { name: /^صفحات الفرع/ }).click(); await page.waitForTimeout(300);
+  const lockedBtn = page.getByRole("button", { name: /الشريك عرض فقط/ }).first();
+  check("الشريك: أزرار التعديل مقفولة ومكتوب «الشريك عرض فقط»", await vis(lockedBtn) && await lockedBtn.isDisabled());
   await shot(page, "partner-locked");
   await page.getByRole("tab", { name: /^الموظفين/ }).click(); await page.waitForTimeout(200);
   await page.getByRole("button", { name: /حساب مراقبة جديد/ }).click(); await page.waitForTimeout(300);

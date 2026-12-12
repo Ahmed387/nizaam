@@ -182,10 +182,11 @@ async function open(browser, db, me) {
           { id: uuid("c0000001", 2), name: "شركة فريش", type: "supplier", branch_id: B1, account_no: 102, phone: null, customer_balance: 0, supplier_balance: 5000 },
         ], total: 2, counts: { all: 2, customer: 0, supplier: 1, both: 1 }, totals: {}, sides: { customer: true, supplier: true } });
       if (name === "branch_doc_users") return json([{ id: OWNER, name: "احمد ناصر" }, { id: CASHIER, name: "ا/محمود علاء ضيف" }]);
+      if (name === "get_open_shift") return json({ id: "shift-e2e", status: "open", opening_status: "accepted", opening_diff_state: "none", opened_at: new Date().toISOString(), opening_cash: 0 });
       if (name === "contact_account_movements") return json(contactLines());
       if (name === "ledger_contact_overview") return json({ contact: { id: CONTACT, name: "اسامة الراعى الصالح", type: "customer", phone: "01000000001" }, customer: { balance: 21000, debit: 21000, credit: 0 }, supplier: null });
       if (name === "product_document_movements") return json(productLines());
-      // «دمج صنف تاني» (0298) — the owner's dialog
+      // «دمج صنف آخر» (0298) — the owner's dialog
       if (name === "merge_product_candidates") return json({ mode: body.p_query ? "search" : "similar", words: ["ثلاجه"], results: [
         { sku: "1001-ش", name: "ثلاجة توشيبا 16 قدم نوفروست", legacy_code: null, branches: 1, branch_names: "معرض سكة تلة", quantity: 2, selling_price: 18000, documents: 4, shared_words: 2 }] });
       if (name === "merge_products") { db.merges = (db.merges ?? []).concat([body]); return json({
@@ -327,10 +328,12 @@ async function countChecks(page, label, sc) {
     await look("«منتج جديد»", p.newProduct, page.getByRole("button", { name: "منتج جديد", exact: true }));
     await look("تعديل الصنف", p.editProduct, page.getByTitle("تعديل بيانات المنتج"));
     await look("أرشفة الصنف", p.archiveProduct, page.getByTitle("حذف / أرشفة المنتج"));
-    await look("«دمج صنف تاني» (للمالك بس)", false, page.getByTitle("دمج صنف تاني"));
+    await look("«دمج صنف آخر» (للمالك بس)", false, page.getByTitle("دمج صنف آخر"));
     // sales list: cancel
     await page.evaluate(() => sessionStorage.setItem("keepRowMenu", "1"));
     await page.goto(`${BASE}/branch/${B1}/invoices?tab=sale`); await settle(page);
+    // the page opens on the current month; the fixture rows are older → show every period
+    { const clr = page.getByRole("button", { name: "مسح الكل" }); if (await vis(clr)) { await clr.click(); await settle(page); } }
     // the document tables group a row's buttons in ONE «⋮» menu (owner PDF 2026-11-28): look inside it
     {
       const ra = page.getByTestId("row-actions").first();
@@ -400,10 +403,12 @@ async function countChecks(page, label, sc) {
     check("صاحب الشركة: الجرد — «إلغاء الجرد المعتمد» ظاهر", v, `ظاهر=${v}`);
     const errs = db.calls.filter((c) => c.pageerror);
     check("صاحب الشركة: مفيش أخطاء في صفحة الجرد", errs.length === 0, errs.map((e) => e.pageerror).join(" | ").slice(0, 200));
-    // «دمج صنف تاني» (0298): only the owner has it; preview first, then the same call with p_apply
+    // «دمج صنف آخر» (0298): only the owner has it; preview first, then the same call with p_apply
     await page.goto(`${BASE}/branch/${B1}/inventory`); await settle(page);
-    const mb = page.getByTitle("دمج صنف تاني");
-    check("صاحب الشركة: «دمج صنف تاني» ظاهر في صف الصنف", await vis(mb), `عدد=${await mb.count()}`);
+    // the row's buttons sit in its «⋮» menu: open it, then «دمج صنف آخر» is a menu item
+    { const ra = page.getByTestId("row-actions").first(); if (await ra.count()) { await ra.click(); await page.waitForTimeout(200); } }
+    const mb = page.locator('[data-testid="row-actions-menu"] [role=menuitem]').filter({ hasText: "دمج صنف آخر" }).or(page.getByTitle("دمج صنف آخر"));
+    check("صاحب الشركة: «دمج صنف آخر» ظاهر في صف الصنف", await vis(mb), `عدد=${await mb.count()}`);
     if (await mb.count()) {
       await mb.first().click(); await page.waitForTimeout(800);
       const dlg = page.getByRole("dialog");

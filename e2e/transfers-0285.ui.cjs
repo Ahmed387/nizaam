@@ -86,6 +86,8 @@ async function open(browser, db, me) {
   // these checks click a row's own buttons: keep them in the row (the «⋮» menu itself is tested in column-resize / roles-buttons)
   await ctx.addInitScript(() => { const on = () => document.documentElement?.setAttribute("data-no-row-menu", ""); on(); document.addEventListener("readystatechange", on); });
   const page = await ctx.newPage();
+  // the fixture rows are of late November 2026 and the lists open on the current month: run the page in that month
+  await page.clock.setFixedTime(new Date("2026-11-26T10:00:00+02:00"));
   page.on("pageerror", (e) => db.calls.push({ pageerror: `${String(e).slice(0, 200)} @ ${db.step ?? ""} ${String(e.stack ?? "").split("\n").slice(0, 6).join(" | ").slice(0, 600)}` }));
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await ctx.route(`${SB}/**`, async (route) => {
@@ -143,6 +145,25 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "✅" : "❌"} ${na
 const vis = (loc) => loc.first().isVisible().catch(() => false);
 const settle = async (page) => { await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(1000); };
 
+
+// a row's buttons sit in its «⋮» menu (2026-12-11: one button too) — look for the button, else inside the menu
+const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+async function rowBtn(page, r, name) {
+  const ra = r.getByTestId("row-actions");
+  if (!(await ra.count())) return await vis(r.getByRole("button", { name, exact: true })) || await vis(r.getByTitle(name, { exact: true }));
+  await ra.first().click(); await page.waitForTimeout(150);
+  const n = await page.locator('[data-testid="row-actions-menu"] [role=menuitem]').filter({ hasText: new RegExp(`^\\s*${esc(name)}\\s*$`) }).count();
+  await page.keyboard.press("Escape"); await page.waitForTimeout(100);
+  return n > 0;
+}
+async function rowClick(page, r, name) {
+  const ra = r.getByTestId("row-actions");
+  // a sticky layer over the table can swallow Playwright's pointer click: press the button itself
+  if (!(await ra.count())) return r.getByRole("button", { name, exact: true }).or(r.getByTitle(name, { exact: true })).first().evaluate((b) => b.click());
+  await ra.first().click(); await page.waitForTimeout(150);
+  return page.locator('[data-testid="row-actions-menu"] [role=menuitem]').filter({ hasText: new RegExp(`^\\s*${esc(name)}\\s*$`) }).first().evaluate((b) => b.click());
+}
+
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const rpc = (db, n) => db.calls.filter((c) => c.rpc === n);
@@ -156,38 +177,38 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   await page.goto(`${BASE}/branch/${B1}/treasury?tab=transfers`); await settle(page);
   const row = (amt) => page.locator("tr", { hasText: amt });
   // «عرض» + «إذن تحويل» A4 / 80مم on every transfer row (owner 2026-11-28)
-  check("1a. كل تحويل فيه «عرض» و«طباعة A4» و«طباعة 80مم»", await vis(row("1,000").getByTitle("عرض")) && await vis(row("1,000").getByTitle("طباعة A4")) && await vis(row("1,000").getByTitle("طباعة 80مم")));
-  const [slip] = await Promise.all([page.waitForEvent("popup", { timeout: 5000 }).catch(() => null), row("1,000").getByTitle("طباعة A4").click()]);
+  check("1a. كل تحويل فيه «عرض» و«طباعة A4» و«طباعة 80مم»", await rowBtn(page, row("1,000"), "عرض") && await rowBtn(page, row("1,000"), "طباعة A4") && await rowBtn(page, row("1,000"), "طباعة 80مم"));
+  const [slip] = await Promise.all([page.waitForEvent("popup", { timeout: 5000 }).catch(() => null), rowClick(page, row("1,000"), "طباعة A4")]);
   const slipText = slip ? await slip.locator("body").innerText().catch(() => "") : "";
-  check("1b. «إذن تحويل بين الفروع»: من، إلى، المبلغ، العمولة، اتستلم، رجع", !!slip && ["إذن تحويل بين الفروع", "من", "إلى", "المبلغ", "العمولة", "اتستلم", "رجع للمرسل"].every((x) => slipText.includes(x)), slipText.replace(/\s+/g, " ").slice(0, 100));
+  check("1b. «إذن تحويل بين الفروع»: من، إلى، المبلغ، العمولة، اتستلم، رجع", !!slip && ["إذن تحويل بين الفروع", "من", "إلى", "المبلغ", "العمولة", "تم استلام", "عاد للمرسل"].every((x) => slipText.includes(x)), slipText.replace(/\s+/g, " ").slice(0, 100));
   if (slip) await slip.close().catch(() => {});
-  check("1. المرسل: «تعديل» و«إلغاء» على تحويل لسه ما اتستلمش", await vis(row("1,000").getByRole("button", { name: "تعديل" })) && await vis(row("1,000").getByRole("button", { name: "إلغاء" })));
-  check("2. «بانتظار موافقة المالك» على التحويل الكبير وفيه تعديل / إلغاء", await vis(row("5,000").getByText(/بانتظار موافقة المالك/)) && await vis(row("5,000").getByRole("button", { name: "إلغاء" })));
-  check("3. الملغي: «اتلغى — غلط» ومفيش زراير", await vis(row("300").getByText(/اتلغى — غلط/)) && !(await vis(row("300").getByRole("button", { name: "تعديل" }))));
-  check("4. اللي اتستلم: مفيش تعديل", !(await vis(row("200").getByRole("button", { name: "تعديل" }))));
-  check("5. الوارد لفرعه: «تأكيد» و«رفض»", await vis(row("700").getByRole("button", { name: "تأكيد" })) && await vis(row("700").getByRole("button", { name: "رفض" })));
+  check("1. المرسل: «تعديل» و«إلغاء» على تحويل لسه ما اتستلمش", await rowBtn(page, row("1,000"), "تعديل") && await rowBtn(page, row("1,000"), "إلغاء"));
+  check("2. «بانتظار موافقة المالك» على التحويل الكبير وفيه تعديل / إلغاء", await vis(row("5,000").getByText(/بانتظار موافقة المالك/)) && await rowBtn(page, row("5,000"), "إلغاء"));
+  check("3. الملغي: «اتلغى — غلط» ومفيش زراير", await vis(row("300").getByText(/تم إلغاؤه — غلط/)) && !(await rowBtn(page, row("300"), "تعديل")));
+  check("4. اللي اتستلم: مفيش تعديل", !(await rowBtn(page, row("200"), "تعديل")));
+  check("5. الوارد لفرعه: «تأكيد» و«رفض»", await rowBtn(page, row("700"), "تأكيد") && await rowBtn(page, row("700"), "رفض"));
   await page.screenshot({ path: `${OUT}/t0285-1-transfers.png`, fullPage: true });
 
-  await row("1,000").getByRole("button", { name: "تعديل" }).click(); await page.waitForTimeout(400);
+  await rowClick(page, row("1,000"), "تعديل"); await page.waitForTimeout(400);
   let dlg = page.getByRole("dialog");
   await dlg.locator('input[type="number"]').first().fill("800");
-  await dlg.getByRole("button", { name: "رقم ثابت" }).click();
+  await dlg.getByRole("button", { name: "عمولة ثابتة" }).click();
   await dlg.getByLabel("مبلغ العمولة").fill("15");
   const hint = await dlg.getByTestId("fee-hint").innerText();
-  check("6. التعديل: العمولة رقم ثابت 15 والتنبيه بيقول هيطلع 815 والعمولة بتفضل مصروف لو اترفض", /815/.test(hint) && /العمولة بتفضل مصروف/.test(hint), hint);
+  check("6. التعديل: العمولة رقم ثابت 15 والتنبيه بيقول هيطلع 815 والعمولة بتفضل مصروف لو اترفض", /815/.test(hint) && /العمولة تبقى مصروف/.test(hint), hint);
   await dlg.getByRole("textbox").last().fill("غلطت في المبلغ");
   await dlg.getByRole("button", { name: "حفظ التعديل" }).click(); await page.waitForTimeout(600);
   const ed = rpc(db, "edit_money_transfer");
   check("7. edit_money_transfer: 800 + fixed 15 + السبب", ed.length === 1 && ed[0].body.p_amount === 800 && ed[0].body.p_fee_mode === "fixed" && ed[0].body.p_fee_value === 15 && ed[0].body.p_reason === "غلطت في المبلغ", JSON.stringify(ed[0]?.body));
 
-  await row("1,000").getByRole("button", { name: "إلغاء" }).click(); await page.waitForTimeout(400);
+  await rowClick(page, row("1,000"), "إلغاء"); await page.waitForTimeout(400);
   dlg = page.getByRole("dialog");
   check("8. الإلغاء بيقول الفلوس بترجع في يوم التحويل", /بيرجعوا لخزنتك في يوم التحويل/.test(await dlg.innerText()));
   await dlg.getByRole("textbox").fill("مش محتاجه");
   await dlg.getByRole("button", { name: "تأكيد الإلغاء" }).click(); await page.waitForTimeout(600);
   check("9. cancel_money_transfer بالسبب", rpc(db, "cancel_money_transfer")[0]?.body?.p_reason === "مش محتاجه");
 
-  await row("700").getByRole("button", { name: "تأكيد" }).click(); await page.waitForTimeout(400);
+  await rowClick(page, row("700"), "تأكيد"); await page.waitForTimeout(400);
   dlg = page.getByRole("dialog");
   check("10. الاستلام بيسأل «وصلت على أنهي وعاء؟»", await vis(dlg.getByText("وصلت على أنهي وعاء؟")));
   await dlg.getByRole("combobox", { name: "وصلت على أنهي وعاء" }).click(); await page.waitForTimeout(300);

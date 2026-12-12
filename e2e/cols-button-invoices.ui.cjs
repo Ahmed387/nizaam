@@ -176,19 +176,27 @@ const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
   const usama = live.filter((r) => r.contacts?.name === "اسامة الراعى الصالح");
   const { ctx, page } = await open(browser, db, OWNER);
   await page.goto(`${BASE}/branch/${B1}/invoices?tab=sale`); await settle(page);
+  // the page opens on the current month; the fixture rows are older → show every period
+  const clearAll = page.getByRole("button", { name: "مسح الكل" });
+  if (await vis(clearAll)) { await clearAll.click(); await settle(page); }
   const table = page.locator("table").filter({ has: page.getByRole("columnheader", { name: /العميل/ }) }).first();
   const bodyRows = () => table.locator(":scope > tbody > tr:not([hidden])");
   // owner screenshot 2026-11-29: the ⋯ columns button sat in the middle of the rows on this page (offsetTop counted
   // from a box above the table) — it must sit inside the title row
   await page.waitForTimeout(300);
   const colsAt = await page.evaluate(() => {
-    const b = document.querySelector('[data-testid="cols-button"]'); const t = b && b.closest("[data-cols-host]")?.nextElementSibling;
+    // the page may hold several tables (cards / sub-tables): take the ⋯ of the invoices table (its title row has «العميل»)
+    const all = [...document.querySelectorAll('[data-testid="cols-button"]')];
+    const b = all.find((x) => { const t = x.closest("[data-cols-host]")?.nextElementSibling; return t && /العميل/.test(t.querySelector(":scope > thead")?.textContent || ""); }) || null;
+    const t = b && b.closest("[data-cols-host]")?.nextElementSibling;
     const row = t && t.querySelector(":scope > thead > tr:last-child");
+    if (!b) return { buttons: all.length, hosts: document.querySelectorAll("[data-cols-host]").length };
     if (!b || !row) return null;
     const r = b.getBoundingClientRect(), h = row.getBoundingClientRect();
     return { btn: [Math.round(r.top), Math.round(r.bottom)], row: [Math.round(h.top), Math.round(h.bottom)] };
   });
-  check("زرار الأعمدة ⋯ جوه صف العناوين في صفحة الفواتير (مش في نص الصفوف)", !!colsAt && colsAt.btn[0] >= colsAt.row[0] - 1 && colsAt.btn[1] <= colsAt.row[1] + 1, JSON.stringify(colsAt));
+  check("زرار الأعمدة ⋯ جوه صف العناوين في صفحة الفواتير (مش في نص الصفوف)", !!colsAt?.btn && colsAt.btn[0] >= colsAt.row[0] - 1 && colsAt.btn[1] <= colsAt.row[1] + 1, JSON.stringify(colsAt));
+  await shot(page, "cols-invoices");
   console.log(results.join("\n")); await browser.close(); process.exit(0);
   check("الصفحة الأولى 50 صف من 117", (await bodyRows().count()) === 50 && await vis(page.getByText(/من أصل 117 مستند/)), String(await bodyRows().count()));
 

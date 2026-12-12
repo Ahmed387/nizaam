@@ -127,7 +127,7 @@ const errsOf = (db) => db.calls.filter((c) => c.pageerror).map((c) => c.pageerro
   await tr.getByRole("button", { name: "تفاصيل الخزينة" }).click(); await page.waitForTimeout(300);
   check("السندات جوه كارت الخزينة", await vis(tr.getByTestId("perm-row-receipt_vouchers")) && await vis(tr.getByTestId("perm-row-payment_vouchers")));
   await page.getByRole("tab", { name: /تعديل بموافقة المالك/ }).click(); await page.waitForTimeout(300);
-  check("تاب «تعديل بموافقة المالك» فيه مفاتيحه", await vis(page.getByRole("switch", { name: /تعديل فواتير البيع/ })) && await vis(page.getByRole("radiogroup", { name: /البيع بأقل/ })));
+  check("تاب «تعديل بموافقة المالك» فيه مفاتيحه", (await vis(page.getByRole("radiogroup", { name: /تعديل فواتير البيع/ })) || await vis(page.getByText("تعديل فواتير البيع (المالك يحددها)"))) && await vis(page.getByRole("radiogroup", { name: /البيع بأقل/ })));
   await page.screenshot({ path: `${OUT}/perm-cards-owner.png`, fullPage: true });
   await page.getByRole("tab", { name: /صفحات الشركة/ }).click(); await page.waitForTimeout(300);
   check("تاب صفحات الشركة فيه صندوق الوارد والمالية", await vis(page.getByTestId("perm-card-c_inbox")) && await vis(page.getByTestId("perm-card-c_finance")));

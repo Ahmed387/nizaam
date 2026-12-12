@@ -115,7 +115,8 @@ const DIFF = (over = {}) => ({ id: "s1", branch_id: B1, status: "open", opened_a
   let { ctx, page } = await open(browser, db, CASH);
   await page.goto(`${BASE}/branch/${B1}/shifts/open`); await settle(page);
   check("المتوقع في الدرج 5,000 ظاهر", await vis(page.getByText("المتوقع في الدرج")));
-  check("الخانة مكتوب فيها المتوقع 5000", (await page.getByTestId("shift-counted").inputValue()) === "5000");
+  // 0368: the count starts EMPTY — the cashier types what he counted, never the system's number
+  check("خانة العدّ فاضية (يكتب اللي عدّه)", (await page.getByTestId("shift-counted").inputValue()) === "");
   await page.getByTestId("shift-counted").fill("4700"); await page.waitForTimeout(300);
   const reasons = page.getByRole("radiogroup", { name: "سبب الفرق" });
   check("الفرق بيسأل عن السبب في نفس الشاشة (3 اختيارات)", (await reasons.getByRole("radio").count()) === 3 && await vis(page.getByText(/يوجد عجز/)));

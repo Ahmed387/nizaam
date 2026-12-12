@@ -289,7 +289,7 @@ async function menuItems(page, testId) {
     && !(await vis(row.getByRole("button", { name: /منتج جديد/ }))) && !(await vis(page.getByTestId("inventory-actions")))
     && (await page.getByTitle("تعديل بيانات المنتج").count()) === 0);
   await shot(page, "pdf1130-2-other-store");
-  await page.getByRole("button", { name: "ارجع لمخزن الفرع ده" }).click(); await settle(page);
+  await page.getByRole("button", { name: "العودة إلى مخزن هذا الفرع" }).click(); await settle(page);
   check("ارجع لمخزن الفرع: أصناف الفرع ورجع «منتج جديد»", /ثلاجة توشيبا/.test(await page.locator("main").innerText()) && await vis(row.getByRole("button", { name: /منتج جديد/ })));
   // «قائمة اسعار الشركات» = the company price lists page
   await page.getByRole("tab", { name: "قائمة اسعار الشركات" }).click(); await settle(page); await page.waitForTimeout(800);

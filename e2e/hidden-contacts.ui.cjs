@@ -26,7 +26,7 @@ const DOCS = [
   { ...base, id: "d4", eta_uuid: "AAAAAAAAAAAA04", internal_id: "10147065", type_name: "C", issuer_id: "431184372", issuer_name: "اليكترولكس مصر للاجهزه المنزليه",
     date_issued: "2026-10-26T00:00:00Z", date_received: "2026-10-26T09:00:00Z", net_amount: 6078.95, vat: 851.05, total: 6930, public_url: null, linked: false, match_mode: null, match: null },
   { ...base, id: "d5", eta_uuid: "AAAAAAAAAAAA05", internal_id: "18521460210262", type_name: "I", issuer_id: "205010725", issuer_name: "Vodafone Egypt Telecommunications",
-    date_issued: "2026-10-28T00:00:00Z", date_received: "2026-10-28T09:00:00Z", net_amount: 1671.89, vat: 234.06, total: 1905.95, public_url: null, linked: false, match_mode: "ignored", match_note: "مش فاتورة شراء", match: null },
+    date_issued: "2026-10-28T00:00:00Z", date_received: "2026-10-28T09:00:00Z", net_amount: 1671.89, vat: 234.06, total: 1905.95, public_url: null, linked: false, match_mode: "ignored", match_note: "ليست فاتورة شراء", match: null },
 ];
 const ISSUERS = [
   { issuer_id: "729238687", issuer_name: "شركة صادكو للتجارة والتوكيلات", count: 9, total: 3208639.98, matched: 0, ignored: 0, open: 9, links: [], suggest: [] },
@@ -148,13 +148,13 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
     return t.map((x) => x.trim());
   };
   const it1 = await ownerItems(page, "أ/ منتصر صالح");
-  check("owner: a hidden account's ⋮ has «إظهار», «دمج حساب تاني» and both settlements", ["إظهار", "دمج حساب تاني", "تسوية رصيد بدون فلوس"].every((x) => it1.some((y) => y.includes(x))) && it1.some((y) => y.includes("تسوية برصيد")), it1.join(" | "));
+  check("owner: a hidden account's ⋮ has «إظهار», «دمج حساب آخر» and both settlements", ["إظهار", "دمج حساب آخر", "تسوية رصيد بدون فلوس"].every((x) => it1.some((y) => y.includes(x))) && it1.some((y) => y.includes("تسوية برصيد")), it1.join(" | "));
   check("owner: «أرشفة» last in the menu", /أرشفة/.test(it1[it1.length - 1] ?? ""), it1[it1.length - 1]);
   await page.keyboard.press("Escape");
   const it2 = await ownerItems(page, "محمد حسن");
   check("owner: a visible account's ⋮ has «إخفاء»", it2.some((y) => y.includes("إخفاء")), it2.join(" | "));
-  await page.locator('[data-testid="row-actions-menu"] [role=menuitem]').filter({ hasText: "دمج حساب تاني" }).click(); await page.waitForTimeout(400);
-  check("owner: «دمج حساب تاني» from the menu opens the merge dialog", (await page.getByRole("dialog").count()) >= 1 && (await page.getByTestId("row-actions-menu").count()) === 0);
+  await page.locator('[data-testid="row-actions-menu"] [role=menuitem]').filter({ hasText: "دمج حساب آخر" }).click(); await page.waitForTimeout(400);
+  check("owner: «دمج حساب آخر» from the menu opens the merge dialog", (await page.getByRole("dialog").count()) >= 1 && (await page.getByTestId("row-actions-menu").count()) === 0);
   await page.keyboard.press("Escape"); await page.waitForTimeout(200);
   check("owner: the list asks for the hidden accounts ONCE (not per row)", db.calls.filter((c) => c.rpc === "hidden_contacts_list").length === 1 && !db.calls.some((c) => c.rpc === "contact_is_hidden"),
     `list=${db.calls.filter((c) => c.rpc === "hidden_contacts_list").length}, per-row=${db.calls.filter((c) => c.rpc === "contact_is_hidden").length}`);
@@ -176,7 +176,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   const fItems = await fileMenu(page);
   check("owner: contact file has ONE «⋮ إجراءات», its buttons hidden", !!fItems && ownBtnsHidden, String(fItems && fItems.length));
   check("owner: contact file menu lists tahseel / sadad / settlements / merge / hide / edit, «أرشفة» last",
-    !!fItems && ["تسوية رصيد بدون فلوس", "دمج حساب تاني", "إخفاء", "تعديل"].every((x) => fItems.some((y) => y.includes(x))) && fItems.some((y) => y.includes("تسوية برصيد")) && /أرشفة/.test(fItems[fItems.length - 1] ?? ""),
+    !!fItems && ["تسوية رصيد بدون فلوس", "دمج حساب آخر", "إخفاء", "تعديل"].every((x) => fItems.some((y) => y.includes(x))) && fItems.some((y) => y.includes("تسوية برصيد")) && /أرشفة/.test(fItems[fItems.length - 1] ?? ""),
     (fItems ?? []).join(" | "));
   check("owner: «رجوع» stays a button outside the menu", (await page.getByRole("button", { name: /رجوع/ }).count()) >= 1);
   await shot(page, "contact-file-menu");

@@ -104,7 +104,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: f
   let { ctx, page } = await open(browser, db, OWNER);
   await page.goto(`${BASE}/admin/settings?tab=user-permissions`); await settle(page);
   await page.getByRole("button", { name: /mohayassr07/ }).click(); await page.waitForTimeout(800);
-  await page.getByRole("tab", { name: /العمليات/ }).first().click(); await page.waitForTimeout(400);
+  await page.getByRole("tab", { name: /تعديل بموافقة المالك/ }).first().click(); await page.waitForTimeout(400);
   const group = page.getByRole("radiogroup", { name: /البيع بأقل من سعر الشراء/ });
   check("ثلاث اختيارات بدل المفتاح", (await group.getByRole("radio").count()) === 3);
   check("المختار الآن «غير مسموح»", (await group.getByRole("radio", { name: /غير مسموح/ }).getAttribute("aria-checked")) === "true");

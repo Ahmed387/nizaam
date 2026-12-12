@@ -111,7 +111,8 @@ const today = new Date().toISOString();
   await page.goto(`${BASE}/branch/${B1}/contacts`); await settle(page);
   check("أي صفحة تانية برضه → فتح الوردية", page.url().endsWith("/shifts/open"), page.url().replace(BASE, ""));
   await page.goto(`${BASE}/branch/${B1}/inventory`); await settle(page);
-  // 0342: one screen, one button («أقر باستلام العهدة وافتح الوردية»)
+  // 0342: one screen, one button («أقر باستلام العهدة وافتح الوردية»); 0368: the count is typed (the box starts empty)
+  await page.getByTestId("shift-counted").fill("1000"); await page.waitForTimeout(200);
   await page.getByTestId("shift-open-btn").click(); await page.waitForTimeout(1500);
   check("بعد الفتح رجع للصفحة اللي كان رايحها (المخزون)", page.url().endsWith(`/branch/${B1}/inventory`), page.url().replace(BASE, ""));
   await page.goto(`${BASE}/branch/${B1}/contacts`); await settle(page);

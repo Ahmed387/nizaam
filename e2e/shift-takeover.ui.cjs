@@ -122,7 +122,8 @@ const CL = (over = {}) => ({ id: "s2", branch_id: B1, branch_name: "معرض س�
   let { ctx, page } = await open(browser, db, CASH);
   await page.goto(`${BASE}/branch/${B1}/shifts/open`); await settle(page);
   check("كارت «وردية مدير الفرع ما زالت مفتوحة»", await vis(page.getByText("وردية مدير الفرع ما زالت مفتوحة")));
-  check("المعدود مكتوب فيه متوقع درجه 6000", (await page.getByTestId("shift-counted").inputValue()) === "6000");
+  // 0368: the count starts EMPTY — he types what he counted
+  check("خانة العدّ فاضية (يكتب اللي عدّه)", (await page.getByTestId("shift-counted").inputValue()) === "");
   await page.getByTestId("shift-counted").fill("5800"); await page.waitForTimeout(300);
   check("بيبين عجز 200 وإنه على ورديته وينتظر المالك", await vis(page.getByTestId("shift-effect").getByText(/عجز/)) && await vis(page.getByText(/يُسجَّل على ورديته وينتظر قرار المالك/)));
   check("مفيش سؤال سبب في الاستلام", (await page.getByRole("radiogroup", { name: "سبب الفرق" }).count()) === 0);
@@ -144,8 +145,10 @@ const CL = (over = {}) => ({ id: "s2", branch_id: B1, branch_name: "معرض س�
   await page.goto(`${BASE}/branch/${B1}/shifts/open`); await settle(page);
   check("شاشة واحدة بزرار «أقر باستلام العهدة وافتح الوردية»", await vis(page.getByTestId("shift-open-btn")) && (await page.getByTestId("shift-open-btn").innerText()).includes("أقر باستلام العهدة وافتح الوردية"));
   check("مفيش رسالة «بانتظار الاعتماد»", !(await vis(page.getByText(/بانتظار الاعتماد/))));
+  await page.getByTestId("shift-counted").fill("5000"); await page.waitForTimeout(200);
   await page.getByTestId("shift-open-btn").click(); await page.waitForTimeout(1200);
-  check("رفض السيرفر قلب الشاشة لاستلام الوردية", await vis(page.getByTestId("shift-takeover")) && (await page.getByTestId("shift-counted").inputValue()) === "5300");
+  // 0368: the takeover count starts empty again (he counts the drawer he takes)
+  check("رفض السيرفر قلب الشاشة لاستلام الوردية", await vis(page.getByTestId("shift-takeover")) && (await page.getByTestId("shift-counted").inputValue()) === "");
   await ctx.close();
 
   // 3) a day off: warning only, no owner box, opens normally
@@ -158,6 +161,7 @@ const CL = (over = {}) => ({ id: "s2", branch_id: B1, branch_name: "معرض س�
   check("تنبيه يوم الإجازة ظاهر", await vis(page.getByTestId("shift-offday")) && await vis(page.getByText(/سيصل إشعار للمالك/)));
   check("مفيش خانة «تأكيد المالك»", (await page.getByTestId("shift-offday").getByRole("checkbox").count()) === 0 && !(await vis(page.getByText(/تأكيد المالك/))));
   await shot(page, "tk3-offday");
+  await page.getByTestId("shift-counted").fill("5000"); await page.waitForTimeout(200);
   await page.getByTestId("shift-open-btn").click(); await page.waitForTimeout(1200);
   const o3 = db.calls.find((c) => c.rpc === "open_cashier_shift_secure");
   check("اتفتحت في يوم الإجازة من غير سبب (مطابق) + حضور", !!o3 && o3.body.p_reported_cash === 5000 && o3.body.p_reason === null && o3.body.p_auto_attendance === true, JSON.stringify(o3?.body));

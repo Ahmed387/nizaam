@@ -91,6 +91,13 @@ async function open(browser, db, me) {
     if (path.startsWith("/rest/v1/rpc/")) {
       const name = path.split("/").pop(); let body = {}; try { body = req.postDataJSON() || {}; } catch {}
       db.calls.push({ rpc: name, body });
+      // 0141: one door — the owner's edit runs at once through request_document_edit (its payload carries the rpc + args)
+      if (name === "request_document_edit" && body.p_payload?.rpc === "edit_sale_return") {
+        db.calls.push({ rpc: "edit_sale_return", body: body.p_payload.args });
+        return json({ mode: "applied", result: { ok: true, id: "e0000001-0000-4000-8000-000000000002", return_number: "SR00095", old_return_number: "SR00076",
+          old_total: 2080, total_refund: 280, cash_refund: 280, transfer_refund: 0, applied_to_debt: 0, refund_method: "cash" } });
+      }
+      if (name === "get_open_shift") return json({ id: "shift-e2e", status: "open", opening_status: "accepted", opening_diff_state: "none", opened_at: new Date().toISOString(), opening_cash: 0 });
       if (name === "edit_sale_return") {
         return json({ ok: true, id: "e0000001-0000-4000-8000-000000000002", return_number: "SR00095", old_return_number: "SR00076",
           old_total: 2080, total_refund: 280, cash_refund: 280, transfer_refund: 0, applied_to_debt: 0, refund_method: "cash" });
@@ -135,11 +142,11 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   const qty = page.locator('input[type="number"]:not([aria-label^="سعر الوحدة"])');
   const q0 = await qty.nth(0).inputValue().catch(() => "?"), q1 = await qty.nth(1).inputValue().catch(() => "?");
   check("3. الكميات القديمة متملية (كنكة 1 + غسالة 1)", q0 === "1" && q1 === "1", `${q0} / ${q1}`);
-  check("4. التاريخ مقفول على تاريخ القديم والفاتورة مقفولة", await vis(page.getByText(/نفس تاريخ المرتجع القديم/)) && await vis(page.getByText("IN03400")) && !(await vis(page.getByRole("button", { name: /تغيير الفاتورة/ }))));
+  check("4. التاريخ مقفول على تاريخ القديم والفاتورة مقفولة", await vis(page.getByText(/نفس التاريخ/)) && await vis(page.getByText("IN03400")) && !(await vis(page.getByRole("button", { name: /تغيير الفاتورة/ }))));
 
   // 2b. owner 2026-11-29: the price per piece is editable, never above the invoice's
   const price = page.locator('input[aria-label^="سعر الوحدة"]');
-  check("4b. سعر الوحدة بيتكتب، وأقصاه سعره في الفاتورة", (await price.count()) === 2 && (await price.nth(0).getAttribute("max")) === "280" && await vis(page.getByText(/سعره في الفاتورة/).first()));
+  check("4b. سعر الوحدة بيتكتب، وأقصاه سعره في الفاتورة", (await price.count()) === 2 && (await price.nth(0).getAttribute("max")) === "280" && /سعره في الفاتورة/.test(await price.nth(0).getAttribute("title") || ""));
   await price.nth(0).fill("500"); await page.waitForTimeout(200);
   check("4c. سعر أعلى من الفاتورة بيرجع لسعرها (280)", (await price.nth(0).inputValue()) === "280", await price.nth(0).inputValue());
 
@@ -166,11 +173,12 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   await shot(page, "return-edit-3-saved");
   await ctx.close();
 
-  // 6. a cashier: the button is there by default (للكل) and opens the edit screen
+  // 6. a cashier the owner opened «تعديل المرتجعات» for (0257: owner-granted only) sees the button and opens the edit screen
   const db2 = makeDb();
+  db2.user_permissions = [...(db2.user_permissions || []), { user_id: CASHIER, tenant_id: T, permission_key: "doc_edit_returns.update", allowed: true, branch_id: null }];
   const c2 = await open(browser, db2, CASHIER);
   await c2.page.goto(`${BASE}/branch/${B1}/sale-returns/${R1}`); await settle(c2.page);
-  check("10. الكاشير شايف «تعديل المرتجع» (مفتوح للكل)", await vis(c2.page.getByRole("button", { name: /تعديل المرتجع/ })));
+  check("10. الكاشير اللي المالك فتحله «تعديل المرتجعات» شايف الزرار", await vis(c2.page.getByRole("button", { name: /تعديل المرتجع/ })));
   await c2.page.goto(`${BASE}/branch/${B1}/sale-returns/new?edit=${R1}`); await settle(c2.page); await c2.page.waitForTimeout(800);
   check("11. الكاشير بيفتح شاشة التعديل", c2.page.url().includes(`edit=${R1}`) && await vis(c2.page.getByText(/تعديل مرتجع بيع SR00076/)), c2.page.url());
   await c2.ctx.close();

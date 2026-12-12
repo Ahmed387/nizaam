@@ -349,7 +349,8 @@ async function stockTransferEdit(browser) {
   const { ctx, page } = await open(browser, db, OWNER);
   await page.goto(`${BASE}/branch/${B1}/transfers`); await settle(page);
   await page.getByRole("tab", { name: /صادرة/ }).click(); await page.waitForTimeout(800);
-  await page.locator("button:visible", { hasText: /تعديل الكمية/ }).first().click({ timeout: 10000 }); await page.waitForTimeout(800);
+  // the line's button is now «تعديل» (it opens «تعديل الكمية»)
+  await page.locator("button:visible", { hasText: /^تعديل( الكمية)?$/ }).first().click({ timeout: 10000 }); await page.waitForTimeout(800);
   const dlg = page.getByRole("dialog");
   const s = { inputs: await dlg.locator("input, textarea").evaluateAll((els) => els.map((e) => e.value)), text: await dlg.innerText() };
   const L = "تعديل تحويل بضاعة";
