@@ -1265,10 +1265,10 @@ export default function Treasury() {
             )}
             {(canTransferDate || canTransferTime) && (
               <section className="grid gap-4 sm:grid-cols-2">
-                <ShellField label="تاريخ ووقت التحويل" hint="اليوم والساعة التي خرجت فيها الأموال فعلاً">
-                  <DateTimeBoxes date={tForm.date} onDate={(d) => setTForm((x: any) => ({ ...x, date: d }))} time={tForm.time} onTime={(t) => setTForm((x: any) => ({ ...x, time: t }))}
+                <div>
+                  <DateTimeBoxes dateLabel="تاريخ التحويل" note="اليوم والساعة التي خرجت فيها الأموال فعلاً" date={tForm.date} onDate={(d) => setTForm((x: any) => ({ ...x, date: d }))} time={tForm.time} onTime={(t) => setTForm((x: any) => ({ ...x, time: t }))}
                     dateDisabled={!canTransferDate} timeDisabled={!canTransferTime || !!ed} testId="transfer-moment" />
-                </ShellField>
+                </div>
               </section>
             )}
             <ShellField label="السبب" hint="يظهر للفرع الآخر مع التحويل"><Textarea value={tForm.reason} onChange={(e) => setTForm({ ...tForm, reason: e.target.value })} rows={2} data-testid="edit-transfer-note" /></ShellField>

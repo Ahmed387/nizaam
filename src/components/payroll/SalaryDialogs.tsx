@@ -327,7 +327,7 @@ export function AdjustmentDialog({ employee, kind: initialKind = "bonus", onClos
       </div>
       <section className="grid gap-4 sm:grid-cols-2">
         <AmountField id="adj-amount" required value={amount} onChange={setAmount} />
-        <ShellField label="التاريخ والوقت" hint="التاريخ يحدد شهر المرتب"><DateTimeBoxes date={date} onDate={setDate} max="9999-12-31" testId="salary-moment" /></ShellField>
+        <DateTimeBoxes date={date} onDate={setDate} max="9999-12-31" testId="salary-moment" note="التاريخ يحدد شهر المرتب" />
       </section>
       <ShellField label="السبب" required><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></ShellField>
     </FormShell>

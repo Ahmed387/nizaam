@@ -156,7 +156,6 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
               <Input type="number" min={0} step="0.01" dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
             <div>
-              <FieldTitle>التاريخ</FieldTitle>
               <DateTimeBoxes date={date} onDate={setDate} testId="capital-moment" />
             </div>
           </div>

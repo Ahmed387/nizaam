@@ -13,7 +13,7 @@ export const FIELD_TITLE_CLASS = "mb-1.5 flex min-h-5 items-center gap-1.5 white
 export function FieldTitle({ children, hint, required, htmlFor }: { children: ReactNode; hint?: string; required?: boolean; htmlFor?: string }) {
   return (
     <Label htmlFor={htmlFor} className={FIELD_TITLE_CLASS}>
-      <span className="truncate">{children}</span>
+      <span className="truncate px-0.5 -mx-0.5 py-px">{children}</span>
       {required && <span className="text-destructive" aria-hidden="true">*</span>}
       {hint && <span dir="ltr" className="text-[10px] font-normal text-muted-foreground">({hint})</span>}
     </Label>

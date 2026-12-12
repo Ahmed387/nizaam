@@ -105,7 +105,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><FieldTitle>العميل</FieldTitle><ContactLookup branchId={branchId} kind="customer" value={contactId} onChange={(id) => setContactId(id || null)} placeholder="عميل نقدي" emptyLabel="عميل نقدي" /></div>
-          <div><FieldTitle>تاريخ ووقت المرتجع</FieldTitle><DateTimeBoxes date={date} onDate={setDate} min="2026-01-01" testId="prior-return-moment" /></div>
+          <div><DateTimeBoxes dateLabel="تاريخ المرتجع" date={date} onDate={setDate} min="2026-01-01" testId="prior-return-moment" /></div>
         </div>
         <div className="space-y-2">
           <Label>الأصناف التي عادت</Label>

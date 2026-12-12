@@ -437,9 +437,9 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
       )}
       {(
         <section className="grid gap-4 sm:grid-cols-2">
-          <ShellField label={edit ? "تاريخ ووقت العدّ" : "التاريخ والوقت"} hint={canBackCount ? "اليوم والساعة التي عددت فيها" : "يُسجَّل العدّ بتاريخ وساعة الحفظ"} className="sm:col-span-2">
-            <DateTimeBoxes date={date} onDate={setDate} time={time} onTime={setTime} min="2026-01-01" testId="vc" dateDisabled={!canBackCount} timeDisabled={!canBackCount} />
-          </ShellField>
+          <div className="sm:col-span-2">
+            <DateTimeBoxes dateLabel="تاريخ العدّ" note={canBackCount ? "اليوم والساعة التي عددت فيها" : "يُسجَّل العدّ بتاريخ وساعة الحفظ"} date={date} onDate={setDate} time={time} onTime={setTime} min="2026-01-01" testId="vc" dateDisabled={!canBackCount} timeDisabled={!canBackCount} />
+          </div>
         </section>
       )}
       <ShellField label="ملاحظات"><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></ShellField>

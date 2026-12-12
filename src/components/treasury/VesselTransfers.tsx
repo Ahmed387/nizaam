@@ -161,9 +161,9 @@ export function VesselTransferButton({ branchId, onDone }: { branchId: string; o
         </ShellField>
         {(canBackdate || canTime) && (
           <section className="grid gap-4 sm:grid-cols-2">
-            <ShellField label="التاريخ والوقت" hint="اليوم والساعة التي تم فيها التحويل فعلاً" className="sm:col-span-2">
-              <DateTimeBoxes date={date} onDate={setDate} time={time} onTime={setTime} dateDisabled={!canBackdate} timeDisabled={!canTime} testId="vessel-transfer-moment" />
-            </ShellField>
+            <div className="sm:col-span-2">
+              <DateTimeBoxes dateLabel="تاريخ التحويل" note="اليوم والساعة التي تم فيها التحويل فعلاً" date={date} onDate={setDate} time={time} onTime={setTime} dateDisabled={!canBackdate} timeDisabled={!canTime} testId="vessel-transfer-moment" />
+            </div>
           </section>
         )}
         <ShellField label="ملاحظات"><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></ShellField>

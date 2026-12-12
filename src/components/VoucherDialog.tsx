@@ -556,13 +556,18 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                 />
               </Field>
               <div className="min-w-0">
-                <FieldTitle>تاريخ ووقت السند</FieldTitle>
-                <div className="flex gap-2">
+                <div className="flex items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                  <FieldTitle>تاريخ السند</FieldTitle>
                   <Input type="date" autoFocus={focusDate} value={form.voucher_date} max={cairoTodayDay()}
-                    onChange={(e) => { setDayTouched(true); setForm({ ...form, voucher_date: e.target.value }); }} className="h-10 flex-1" data-testid="voucher-day" />
-                  <Input type="time" value={voucherTime} onChange={(e) => { setTimeTouched(true); setVoucherTime(e.target.value); }} className="h-10 w-32"
+                    onChange={(e) => { setDayTouched(true); setForm({ ...form, voucher_date: e.target.value }); }} className="h-10 w-full" data-testid="voucher-day" />
+                  </div>
+                  <div className="w-32 shrink-0">
+                  <FieldTitle>الوقت</FieldTitle>
+                  <Input type="time" value={voucherTime} onChange={(e) => { setTimeTouched(true); setVoucherTime(e.target.value); }} className="h-10 w-full"
                     disabled={isEdit || !canTime} aria-label="الساعة" data-testid="voucher-time"
                     title={isEdit ? "ساعة السند" : !canTime ? "تُسجَّل بساعة الحفظ" : timeTouched ? "الساعة التي كتبتها" : "الساعة الآن — تتغير مع الوقت حتى تكتب غيرها"} />
+                  </div>
                 </div>
                 {!isEdit && (
                   <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground" data-testid="voucher-moment-note">

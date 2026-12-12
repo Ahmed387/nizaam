@@ -62,7 +62,6 @@ const LABEL_BEFORE: string[] = [
   "src/components/PreOrderDialog.tsx",
   "src/components/PriceEditDialog.tsx",
   "src/components/ProductPicker.tsx",
-  "src/components/RecordMoment.tsx",
   "src/components/ShiftEditor.tsx",
   "src/components/StagedPaymentsPanel.tsx",
   "src/components/VariantAttributesFields.tsx",

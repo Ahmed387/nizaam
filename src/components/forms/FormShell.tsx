@@ -89,12 +89,12 @@ export function EffectBox({ children, note, testId }: { children: ReactNode; not
 
 export function FormShell({
   open, onOpenChange, icon, tone = "primary", title, subtitle, description, chips = [], top, children,
-  primaryLabel, onPrimary, busy, problem, showProblem = true, backLabel = "رجوع", primaryTestId, testId, wide, footerExtra, blocked, review, reviewBranchId,
+  primaryLabel, onPrimary, busy, problem, showProblem = true, backLabel = "رجوع", primaryTestId, testId, wide, xwide, footerExtra, blocked, review, reviewBranchId,
 }: {
   open: boolean; onOpenChange: (v: boolean) => void; icon: ReactNode; tone?: ShellTone; title: ReactNode; subtitle?: ReactNode;
   description?: ReactNode; chips?: ShellChip[]; top?: ReactNode; children: ReactNode;
   primaryLabel: ReactNode; onPrimary: () => void; busy?: boolean; problem?: string | null; showProblem?: boolean; backLabel?: string;
-  primaryTestId?: string; testId?: string; wide?: boolean; footerExtra?: ReactNode;
+  primaryTestId?: string; testId?: string; wide?: boolean; /** a window that holds a table (owner 2026-12-12 «كبر النافذة شوي وبالعرض») */ xwide?: boolean; footerExtra?: ReactNode;
   /** the button cannot be pressed at all (e.g. a request is still waiting) */ blocked?: boolean;
   /** «راجع قبل التنفيذ» (owner 2026-12-11): built when the button is pressed on a complete form; null = no page */
   review?: (() => ReviewSpec | null) | { rows: ReviewSpec["rows"]; amount?: ReviewSpec["amount"]; effects?: ReviewSpec["effects"] };
@@ -119,7 +119,7 @@ export function FormShell({
   };
   return (
     <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
-      <DialogContent dir="rtl" data-shell="" className={`${wide ? "max-w-2xl" : "max-w-xl"} w-[calc(100vw-2rem)] p-0 gap-0 overflow-hidden max-h-[92vh] flex flex-col text-right`} data-testid={testId}>
+      <DialogContent dir="rtl" data-shell="" className={`${xwide ? "max-w-5xl max-h-[96vh]" : wide ? "max-w-2xl max-h-[92vh]" : "max-w-xl max-h-[92vh]"} w-[calc(100vw-2rem)] p-0 gap-0 overflow-hidden flex flex-col text-right`} data-testid={testId}>
         <DialogHeader className={`px-6 pt-6 pb-4 border-b ${t.band}`}>
           <div className="flex items-start gap-3">
             <div className={`shrink-0 rounded-full p-2.5 ${t.icon}`}>{icon}</div>

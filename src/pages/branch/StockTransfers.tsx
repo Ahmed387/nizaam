@@ -955,9 +955,9 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="المستلم"><LockedRecipientInput value={recipientName} className="w-full" /></Field>
-              <Field label="تاريخ ووقت التحويل" hint={ed ? "يبقى يوم التحويل نفسه" : undefined}>
-                <DateTimeBoxes date={transferDate} onDate={setTransferDate} max={cairoToday()} dateDisabled={!!ed || !canTransferDate} timeDisabled={!!ed} testId="stock-transfer-moment" />
-              </Field>
+              <div className="min-w-0">
+                <DateTimeBoxes dateLabel="تاريخ التحويل" note={ed ? "يبقى يوم التحويل نفسه" : undefined} date={transferDate} onDate={setTransferDate} max={cairoToday()} dateDisabled={!!ed || !canTransferDate} timeDisabled={!!ed} testId="stock-transfer-moment" />
+              </div>
             </div>
             <Field label="الملاحظات" hint={ed ? "لا تتغير من التعديل" : undefined}>
               <Textarea rows={2} value={transferNotes} onChange={(e) => setTransferNotes(e.target.value)} disabled={!!ed} className="w-full" />

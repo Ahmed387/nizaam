@@ -280,8 +280,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
 
             <section className="grid gap-4 md:grid-cols-2">
               <div className="md:col-span-2">
-                <FieldTitle>تم التحويل متى</FieldTitle>
-                <DateTimeBoxes date={date} onDate={setDate} time={time} onTime={setTime} dateDisabled={!canBackdate || cross} timeDisabled={!canTime || cross} testId="ct" />
+                <DateTimeBoxes dateLabel="تاريخ التحويل" date={date} onDate={setDate} time={time} onTime={setTime} dateDisabled={!canBackdate || cross} timeDisabled={!canTime || cross} testId="ct" />
                 <div className="mt-0.5 text-[11px] text-muted-foreground">{cross ? "بين فرعين: تاريخ يوم الطلب" : canBackdate ? "اليوم الذي حوّل فيه فعلاً" : "تاريخ قديم يحتاج صلاحية من صاحب الشركة"}</div>
               </div>
             </section>

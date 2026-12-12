@@ -38,7 +38,7 @@ const normalize = (v: string): string => {
  * For other roles the field is locked to the current moment (matches the DB trigger that
  * blocks backdating after creation).
  */
-export function InvoiceDateInput({ value, onChange, label = "تاريخ ووقت الفاتورة" }: Props) {
+export function InvoiceDateInput({ value, onChange, label = "تاريخ الفاتورة" }: Props) {
   const { isAdmin, canInBranch } = useAuth();
   const { id: branchId } = useParams<{ id: string }>();
   // 0330: the owner / manager, or an employee the owner opened «تسجيل مستند بتاريخ قديم» for in this branch
@@ -60,17 +60,22 @@ export function InvoiceDateInput({ value, onChange, label = "تاريخ ووقت
 
   return (
     <div data-testid="invoice-moment">
-      <FieldTitle>
-        {label}
-        {!canBackdate && <Lock className="inline h-3 w-3 text-muted-foreground" aria-label="مقفول" />}
-      </FieldTitle>
-      <div className="flex gap-2">
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+        <FieldTitle>
+          {label}
+          {!canBackdate && <Lock className="inline h-3 w-3 text-muted-foreground" aria-label="مقفول" />}
+        </FieldTitle>
         <Input type="date" value={day} max={cairoTodayDay()} onChange={(e) => setDay(e.target.value)} disabled={!canBackdate}
-          className="h-10 flex-1 min-w-0" aria-label="التاريخ" data-testid="invoice-day"
+          className="h-10 w-full min-w-0" aria-label="التاريخ" data-testid="invoice-day"
           title={canBackdate ? "اختر التاريخ" : "التاريخ بتاريخ قديم يحتاج صلاحية «التاريخ والوقت» من صاحب الشركة"} />
+        </div>
+        <div className="w-32 shrink-0">
+        <FieldTitle>الوقت</FieldTitle>
         <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} disabled={!canBackdate}
-          className="h-10 w-28" aria-label="الساعة" data-testid="invoice-time"
+          className="h-10 w-full" aria-label="الساعة" data-testid="invoice-time"
           title={live ? "الساعة الآن — تتغير مع الوقت حتى تكتب غيرها" : "الساعة التي كتبتها"} />
+        </div>
       </div>
       <FieldHint>
         <span>{live ? "التاريخ والوقت الآن — يتغيّران مع الساعة حتى تغيّرهما" : "التاريخ والوقت كما كتبتهما"}</span>

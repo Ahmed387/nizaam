@@ -74,7 +74,7 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
   const money = (n: number) => <span className="tabular-nums" dir="ltr">{formatEGP(n)}</span>;
 
   return (
-    <FormShell open onOpenChange={(v) => !v && onClose()} testId="cc-bulk" wide icon={<Layers className="h-5 w-5" />} tone="warning"
+    <FormShell open onOpenChange={(v) => !v && onClose()} testId="cc-bulk" xwide icon={<Layers className="h-5 w-5" />} tone="warning"
       title="تسوية جماعية" subtitle={`${branches.length} فروع — ${sum.branches.reduce((s, b) => s + b.shortages.length + b.surpluses.length, 0)} سطر فيه فرق`}
       primaryLabel={!isOwner ? "أرسل لصاحب الشركة للموافقة" : mode === "approve" ? "سوِّ واعتمد الجرد الآن" : "سجّل التسوية"}
       busy={busy} onPrimary={async () => {

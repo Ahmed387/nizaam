@@ -168,7 +168,6 @@ export function SettleWithoutMoneyDialog({ contactId, contactName, side, sides, 
                     <Input type="number" inputMode="decimal" data-testid="swm-amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
                   </div>
                   <div>
-                    <FieldTitle>التاريخ</FieldTitle>
                     <DateTimeBoxes date={date} onDate={setDate} min="2026-01-01" testId="settle-moment" />
                   </div>
                 </div>

@@ -172,7 +172,6 @@ export function SettleToBalanceDialog({ contactId, contactName, side, sides, def
                 )}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <FieldTitle>التاريخ</FieldTitle>
                     <DateTimeBoxes date={date} onDate={setDate} min="2026-01-01" testId="settle-balance-moment" />
                   </div>
                   <div>
