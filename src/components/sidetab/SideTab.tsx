@@ -2,7 +2,7 @@
  * «اللسان الجانبي» (owner 2026-12-12, after the side tab of the bank's site in his video): a small handle on the left
  * edge of every page; a click slides a panel out, another click hides it. It holds
  *  1) what waits for the owner on every page — the provisional count settlements (0376, owner only, red count), and
- *  2) «اختصاراتي» (0377, every user): his own pages, added with «+» from the page he stands on.
+ *  2) «صفحاتي المفضلة» (0377, every user; not «اختصارات» — that word is the keyboard guide on the invoice screen): his own pages, added with «+» from the page he stands on.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -58,7 +58,7 @@ export function SideTab({ shellTitle }: { shellTitle?: string }) {
 
   const add = async () => {
     setBusy(true);
-    try { setStore({ ...store, list: await addShortcut(uid, store, { label: here || "صفحة", hint: shellTitle || null, path }) }); toast.success("أُضيفت الصفحة إلى اختصاراتك"); }
+    try { setStore({ ...store, list: await addShortcut(uid, store, { label: here || "صفحة", hint: shellTitle || null, path }) }); toast.success("أُضيفت الصفحة إلى صفحاتك المفضلة"); }
     catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
   };
   const remove = async (id: string) => {
@@ -84,12 +84,12 @@ export function SideTab({ shellTitle }: { shellTitle?: string }) {
           <section data-testid="side-tab-shortcuts">
             <div className="mb-2 flex items-center gap-2 border-b pb-2">
               <Star className="h-5 w-5 shrink-0 text-primary" />
-              <div className="font-bold leading-6">اختصاراتي</div>
+              <div className="font-bold leading-6">صفحاتي المفضلة</div>
               <span className="mr-auto text-xs tabular-nums text-muted-foreground">{store.list.length} من {MAX_SHORTCUTS}</span>
             </div>
             {store.list.length === 0 && (
               <div className="rounded-lg border border-dashed p-3 text-center text-xs leading-6 text-muted-foreground" data-testid="shortcuts-empty">
-                لا توجد اختصارات بعد. افتح أي صفحة أو تبويب واضغط «+» لإضافته هنا.
+                لا توجد صفحات مفضلة بعد. افتح أي صفحة أو تبويب واضغط «+» لإضافته هنا.
               </div>
             )}
             <div className="space-y-1.5">
@@ -102,7 +102,7 @@ export function SideTab({ shellTitle }: { shellTitle?: string }) {
                       {s.hint && <span className="block truncate text-[11px] leading-4 text-muted-foreground">{s.hint}</span>}
                     </span>
                   </button>
-                  <button type="button" onClick={() => remove(s.id)} title="حذف الاختصار" aria-label={`حذف اختصار ${s.label}`}
+                  <button type="button" onClick={() => remove(s.id)} title="حذف من المفضلة" aria-label={`حذف ${s.label} من المفضلة`}
                     className="ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive" data-testid={`shortcut-remove-${s.id}`}>
                     <X className="h-4 w-4" />
                   </button>
@@ -111,8 +111,8 @@ export function SideTab({ shellTitle }: { shellTitle?: string }) {
             </div>
             <button type="button" onClick={add} disabled={busy || !!problem} data-testid="shortcut-add"
               className={`mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed px-3 py-2.5 text-sm font-bold leading-6 ${problem ? "cursor-default text-muted-foreground" : "border-primary/60 text-primary hover:bg-primary/5"}`}>
-              {problem === "exists" ? <><Check className="h-4 w-4 shrink-0" /> هذه الصفحة في اختصاراتك</>
-                : problem === "max" ? <>الحد الأقصى {MAX_SHORTCUTS} اختصارات — احذف اختصارًا أولاً</>
+              {problem === "exists" ? <><Check className="h-4 w-4 shrink-0" /> هذه الصفحة في المفضلة</>
+                : problem === "max" ? <>الحد الأقصى {MAX_SHORTCUTS} صفحات — احذف صفحة أولاً</>
                 : problem === "bad" ? <>لا يمكن إضافة هذه الصفحة</>
                 : <><Plus className="h-4 w-4 shrink-0" /> <span className="truncate">أضف الصفحة الحالية{here ? ` «${here}»` : ""}</span></>}
             </button>
@@ -120,7 +120,7 @@ export function SideTab({ shellTitle }: { shellTitle?: string }) {
         </div>
       )}
       <button type="button" onClick={() => setOpen((o) => !o)} data-testid="side-tab-handle" aria-expanded={open}
-        title={open ? "إخفاء" : waiting ? `${waiting} تسوية مؤقتة تنتظر قرارك` : "اختصاراتي"}
+        title={open ? "إخفاء" : waiting ? `${waiting} تسوية مؤقتة تنتظر قرارك` : "صفحاتي المفضلة"}
         className={`box-border flex w-5 min-w-0 lg:w-6 flex-col items-center justify-center gap-1.5 rounded-r-xl p-0 shadow-lg transition-colors hover:brightness-95 ${waiting ? "h-24 bg-warning text-warning-foreground" : "h-16 border border-l-0 bg-card text-muted-foreground hover:text-primary"}`}>
         {waiting > 0 && <span className="min-w-[18px] rounded-full bg-destructive px-1 text-center text-[11px] font-bold leading-[18px] text-destructive-foreground" data-testid="side-tab-count">{waiting}</span>}
         {waiting > 0 ? <ClipboardCheck className="h-4 w-4" /> : <Star className="h-4 w-4" />}

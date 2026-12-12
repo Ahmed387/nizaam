@@ -71,6 +71,6 @@ describe("the store", () => {
     expect(readLocal(U)).toHaveLength(1);
   });
   it("says the limit in words", async () => {
-    await expect(addShortcut(U, { list: many(MAX_SHORTCUTS), server: false }, { label: "x", path: "/admin/x" })).rejects.toThrow("الحد الأقصى 8 اختصارات");
+    await expect(addShortcut(U, { list: many(MAX_SHORTCUTS), server: false }, { label: "x", path: "/admin/x" })).rejects.toThrow("الحد الأقصى 8 صفحات في المفضلة");
   });
 });

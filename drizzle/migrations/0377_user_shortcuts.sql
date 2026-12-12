@@ -1,4 +1,4 @@
--- 0377 «اختصاراتي» in the side tab (owner 2026-12-12 «في اللسان دة اضيف اختيارات تاني … اختيار + ادوس عليه واضيف اللي عاوزة»،
+-- 0377 «صفحاتي المفضلة» in the side tab (owner 2026-12-12 «في اللسان دة اضيف اختيارات تاني … اختيار + ادوس عليه واضيف اللي عاوزة»،
 -- «نفذ و لكل المستخدمين (علي حسب رغبتهم)»): every user keeps his OWN list of pages (a page address with its tab), at most 8.
 -- A shortcut is only an address: opening it goes through the page's own permission as any link does.
 
@@ -41,7 +41,7 @@ BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'يجب تسجيل الدخول'; END IF;
   IF EXISTS (SELECT 1 FROM user_shortcuts WHERE user_id = auth.uid() AND path = p_path) THEN RETURN public.my_shortcuts(); END IF;
   SELECT count(*), coalesce(max(sort), 0) + 1 INTO v_n, v_sort FROM user_shortcuts WHERE user_id = auth.uid();
-  IF v_n >= 8 THEN RAISE EXCEPTION 'الحد الأقصى 8 اختصارات — احذف اختصارًا أولاً'; END IF;
+  IF v_n >= 8 THEN RAISE EXCEPTION 'الحد الأقصى 8 صفحات في المفضلة — احذف صفحة أولاً'; END IF;
   INSERT INTO user_shortcuts (label, hint, path, sort)
   VALUES (left(btrim(p_label), 80), nullif(left(btrim(coalesce(p_hint, '')), 80), ''), p_path, v_sort);
   RETURN public.my_shortcuts();

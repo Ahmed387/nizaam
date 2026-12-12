@@ -195,12 +195,12 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
     check("2. اللسان على الحرف الأيسر ولا يغطي محتوى الصفحة (عرضه ≤ 27 = هامش الصفحة)", !!box && box.x <= 1 && box.width <= 27, JSON.stringify(box));
     await handle.click(); await page.waitForTimeout(400);
     const addBtn = page.getByTestId("shortcut-add");
-    check("3. اللوحة: «اختصاراتي» فارغة وزر «+» يسمّي الصفحة الحالية", await vis(page.getByTestId("shortcuts-empty")) && (await addBtn.innerText()).includes("أضف الصفحة الحالية «جرد الفرع»"), await addBtn.innerText().catch(() => ""));
+    check("3. اللوحة: «صفحاتي المفضلة» فارغة وزر «+» يسمّي الصفحة الحالية", await vis(page.getByTestId("shortcuts-empty")) && (await addBtn.innerText()).includes("أضف الصفحة الحالية «جرد الفرع»"), await addBtn.innerText().catch(() => ""));
     check("4. لا قسم «تنتظر قرارك» لغير المالك", (await page.getByTestId("side-tab-waiting").count()) === 0);
     await shot(page, "sc-1-empty");
     await addBtn.click(); await page.waitForTimeout(500);
     const rowTxt = (await page.getByTestId("side-tab-shortcuts").innerText()).replace(/\s+/g, " ");
-    check("5. «+» أضاف الصفحة باسمها واسم الفرع، والزر أصبح «هذه الصفحة في اختصاراتك»", rowTxt.includes("جرد الفرع") && rowTxt.includes("مكتب ومخزن شلبى") && rowTxt.includes("هذه الصفحة في اختصاراتك") && rowTxt.includes("1 من 8"), rowTxt.slice(0, 200));
+    check("5. «+» أضاف الصفحة باسمها واسم الفرع، والزر أصبح «هذه الصفحة في المفضلة»", rowTxt.includes("جرد الفرع") && rowTxt.includes("مكتب ومخزن شلبى") && rowTxt.includes("هذه الصفحة في المفضلة") && rowTxt.includes("1 من 8"), rowTxt.slice(0, 200));
     check("6. الخادم بلا 0377: لم يُرسل أي حفظ إليه (الحفظ على الجهاز)", calls("my_shortcut_add").length === 0);
     await shot(page, "sc-2-added");
     await page.mouse.click(900, 700); await page.waitForTimeout(300);
@@ -217,6 +217,7 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
     check("10. ✕ يحذف الاختصار", await vis(page.getByTestId("shortcuts-empty")));
     await page.keyboard.press("Escape"); await page.waitForTimeout(300);
     check("11. Esc يغلق اللوحة", !(await vis(page.getByTestId("side-tab-panel"))));
+    check("12ب. اسم اللسان «صفحاتي المفضلة» — لا يشتبه بزر «اختصارات» لوحة المفاتيح", (await page.getByTestId("side-tab-handle").getAttribute("title")) === "صفحاتي المفضلة" && (await page.getByRole("button", { name: /اختصارات/ }).count()) === 0);
     check("12. لا أخطاء في الصفحة", !db.calls.some((c) => c.pageerror), JSON.stringify(db.calls.filter((c) => c.pageerror)));
     await page.close();
   }
@@ -235,7 +236,7 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
     const calls = (n) => db.calls.filter((c) => c.rpc === n);
     await page.goto(`${BASE}/admin/inbox?cat=count_provisional`); await settle(page);
     await page.getByTestId("side-tab-handle").click(); await page.waitForTimeout(400);
-    check("13. المالك: قسم «تنتظر قرارك» فوق و«اختصاراتي» تحته", await vis(page.getByTestId("side-tab-waiting")) && await vis(page.getByTestId("side-tab-shortcuts")) && (await page.getByTestId("side-tab-count").innerText()) === "1");
+    check("13. المالك: قسم «تنتظر قرارك» فوق و«صفحاتي المفضلة» تحته", await vis(page.getByTestId("side-tab-waiting")) && await vis(page.getByTestId("side-tab-shortcuts")) && (await page.getByTestId("side-tab-count").innerText()) === "1");
     await page.getByTestId("shortcut-add").click(); await page.waitForTimeout(500);
     const sent = calls("my_shortcut_add")[0]?.body ?? {};
     check("14. «+» حفظ على الحساب: العنوان بتبويبه واسم الصفحة", sent.p_path === "/admin/inbox?cat=count_provisional" && String(sent.p_label).startsWith("صندوق الوارد"), JSON.stringify(sent));
@@ -245,7 +246,7 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
     await page.goto(`${BASE}${HOME}`); await settle(page);
     await page.getByTestId("side-tab-handle").click(); await page.waitForTimeout(400);
     const maxTxt = await page.getByTestId("shortcut-add").innerText();
-    check("15. عند 8 اختصارات: الزر يقول الحد الأقصى ولا يضيف", maxTxt.includes("الحد الأقصى 8") && (await page.getByTestId("shortcut-add").isDisabled()) && (await page.locator("[data-testid^=shortcut-open-]").count()) === 8, maxTxt);
+    check("15. عند 8 صفحات: الزر يقول الحد الأقصى ولا يضيف", maxTxt.includes("الحد الأقصى 8") && (await page.getByTestId("shortcut-add").isDisabled()) && (await page.locator("[data-testid^=shortcut-open-]").count()) === 8, maxTxt);
     await page.getByTestId("shortcut-remove-srv-1").click(); await page.waitForTimeout(500);
     check("16. الحذف يذهب إلى الحساب", calls("my_shortcut_remove").length === 1 && calls("my_shortcut_remove")[0].body.p_id === "srv-1" && (await page.locator("[data-testid^=shortcut-open-]").count()) === 7);
     check("17. لا أخطاء في الصفحة", !db.calls.some((c) => c.pageerror), JSON.stringify(db.calls.filter((c) => c.pageerror)));

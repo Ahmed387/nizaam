@@ -1,5 +1,5 @@
 /**
- * «اختصاراتي» in the side tab (migration 0377, owner 2026-12-12 «اختيار + ادوس عليه واضيف اللي عاوزة … لكل المستخدمين»):
+ * «صفحاتي المفضلة» in the side tab (migration 0377, owner 2026-12-12 «اختيار + ادوس عليه واضيف اللي عاوزة … لكل المستخدمين»):
  * every user keeps his own list of pages (the address with its tab), at most 8. The list lives on his account
  * (`my_shortcuts` …); the device keeps a copy, and is the only store while the server side is not there yet —
  * the first load after it arrives uploads what the device holds, so nothing is lost.
@@ -74,8 +74,8 @@ export async function loadShortcuts(uid: string): Promise<ShortcutStore> {
 export async function addShortcut(uid: string, store: ShortcutStore, s: Omit<Shortcut, "id">): Promise<Shortcut[]> {
   const why = addProblem(store.list, s.path);
   if (why === "exists") return store.list;
-  if (why === "max") throw new Error(`الحد الأقصى ${MAX_SHORTCUTS} اختصارات — احذف اختصارًا أولاً`);
-  if (why === "bad") throw new Error("لا يمكن إضافة هذه الصفحة إلى الاختصارات");
+  if (why === "max") throw new Error(`الحد الأقصى ${MAX_SHORTCUTS} صفحات في المفضلة — احذف صفحة أولاً`);
+  if (why === "bad") throw new Error("لا يمكن إضافة هذه الصفحة إلى المفضلة");
   let list: Shortcut[] = [...store.list, { ...s, id: `l-${Date.now()}` }];
   if (store.server) {
     const { data, error } = await rpc("my_shortcut_add", { p_label: s.label, p_path: s.path, p_hint: s.hint ?? null });
