@@ -185,7 +185,7 @@ export default function ShiftOpen() {
   if (existing) {
     return (
       <BranchLayout>
-        <PageHeader title="وردية أمين الصندوق" subtitle="لديك وردية مفتوحة بالفعل" />
+        <PageHeader title="وردية الكاشير" subtitle="لديك وردية مفتوحة بالفعل" />
         <Card className="p-6 max-w-2xl mx-auto space-y-4">
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div><div className="text-muted-foreground">تاريخ الفتح</div><div className="font-semibold">{new Date(existing.opened_at).toLocaleString("ar-EG")}</div></div>
@@ -248,7 +248,7 @@ export default function ShiftOpen() {
           {unc && !other && (
             <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 space-y-2" data-testid="shift-uncounted">
               <div className="font-bold text-sm text-destructive">
-                {unc.mine ? "ورديتك السابقة أُغلقت تلقائيًا بدون عدّ" : `وردية ${unc.cashier_name ?? "أمين الصندوق"} السابقة أُغلقت تلقائيًا بدون عدّ`}
+                {unc.mine ? "ورديتك السابقة أُغلقت تلقائيًا بدون عدّ" : `وردية ${unc.cashier_name ?? "الكاشير"} السابقة أُغلقت تلقائيًا بدون عدّ`}
               </div>
               <div className="text-xs text-muted-foreground">
                 السبب: {autoCloseWhy(unc.reason)}. عدّك الآن يُقفلها: أي فرق بين ما عددته والمتوقع يُسجَّل على تلك الوردية وينتظر قرار المالك، وورديتك تبدأ بلا فرق.

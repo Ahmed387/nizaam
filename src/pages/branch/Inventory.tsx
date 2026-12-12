@@ -1465,7 +1465,7 @@ export default function Inventory() {
                       </div>
 
                       <div className="rounded-lg border border-success/30 bg-success/5 p-4 text-sm leading-relaxed text-foreground">
-                        <span className="font-extrabold text-success">الحل الآمن: أرشفة المنتج</span>— سيختفي من المخزون ومن شاشة البيع (الشاشة التي ينشئ منها أمين الصندوق فواتير البيع للعملاء)، وستبقى الفواتير القديمة سليمة ويمكن استرجاعه من تبويب المؤرشفة.
+                        <span className="font-extrabold text-success">الحل الآمن: أرشفة المنتج</span>— سيختفي من المخزون ومن شاشة البيع (الشاشة التي ينشئ منها الكاشير فواتير البيع للعملاء)، وستبقى الفواتير القديمة سليمة ويمكن استرجاعه من تبويب المؤرشفة.
                       </div>
 
                       {hasActiveReservations && (

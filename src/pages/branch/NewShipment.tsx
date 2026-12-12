@@ -64,9 +64,9 @@ import { filterProductsBySearch } from "@/lib/search";
 import { isTyping, moveIndex, saleShortcut } from "@/lib/saleShortcuts";
 import { ShortcutsGuide } from "@/components/ShortcutsGuide";
 import { exportToExcel } from "@/lib/export";
-import { Search, Pencil, Lock } from "lucide-react";
+import { Search, Pencil } from "lucide-react";
 import { confirmLeave } from "@/lib/leaveGuard";
-import { Field, FieldHint, ReadOnlyBox } from "@/components/forms/Field";
+import { Field, FieldHint } from "@/components/forms/Field";
 
 interface Line {
   id?: string | null;
@@ -274,7 +274,9 @@ export default function NewShipment() {
   const [editReason, setEditReason] = useState("");
   // 0141: the lines as they were (for «قبل ← بعد»), the total, and the questions before the edit is sent
   type EditHead = { arrival: string; shipping: number; customs: number; other: number; otherDesc: string; admin: number; discount: string; vat: string; notes: string };
-  const origEdit = useRef<{ lines: DiffLine[]; total: number; paid: number; number: string; savedAt: string | null; dateInput: string; head: EditHead; supplierName: string } | null>(null);
+  const origEdit = useRef<{ lines: DiffLine[]; total: number; paid: number; number: string; savedAt: string | null; dateInput: string; head: EditHead; supplierName: string; supplierId: string } | null>(null);
+  // 0375: the supplier chosen in the edit (its name for «قبل ← بعد»)
+  const [editSupplierName, setEditSupplierName] = useState("");
   const { ask: askEdit, dialog: editQuestionsDialog } = useDocEditQuestions();
   const [loadedEdit, setLoadedEdit] = useState(false);
   // «هل تريد مغادرة الصفحة؟»: a new invoice once it has lines; an edit only once something changed (like the sale edit)
@@ -347,8 +349,9 @@ export default function NewShipment() {
           vat: amountText((s as any).vat_type === "amount" ? "amount" : "percent", Number((s as any).vat_value ?? 0)),
           notes: s.notes ?? "",
         },
-        supplierName,
+        supplierName, supplierId: s.contact_id ?? "",
       };
+      setEditSupplierName(supplierName);
       setLoadedEdit(true);
       // Count related batches for the edit-confirmation modal
       const { count } = await supabase
@@ -468,7 +471,8 @@ export default function NewShipment() {
   const editHeadChanges = (): string[] => {
     const o = origEdit.current;
     if (!o) return [];
-    return fieldDiff([
+    const supplier = supplierId && supplierId !== o.supplierId ? [`المورد: «${o.supplierName || "—"}» ← «${editSupplierName || "المورد الجديد"}»`] : [];
+    return [...supplier, ...fieldDiff([
       { label: "تاريخ الوصول", before: o.head.arrival, after: arrival },
       { label: "مصاريف الشحن", before: o.head.shipping, after: shipping, money: true },
       { label: "الجمارك", before: o.head.customs, after: customs, money: true },
@@ -478,7 +482,7 @@ export default function NewShipment() {
       { label: "خصم الفاتورة", before: o.head.discount, after: amountText(invDiscType, invDiscValue) },
       { label: "الضريبة", before: o.head.vat, after: amountText(vatType, vatValue) },
       { label: "الملاحظات", before: o.head.notes, after: notes },
-    ]);
+    ])];
   };
   const editDateChanged = () => !!origEdit.current && invoiceDate !== origEdit.current.dateInput && !!momentIso(invoiceDate);
   const editChanges = (): string[] => {
@@ -620,6 +624,8 @@ export default function NewShipment() {
       return;
     }
     const header = {
+      // 0375: another supplier moves the invoice (the server ignores the same one)
+      ...(supplierId && supplierId !== origEdit.current?.supplierId ? { contact_id: supplierId } : {}),
       arrival_date: arrival,
       received_by: receivedBy.trim(),
       shipping_cost: Number(shipping || 0),
@@ -651,7 +657,9 @@ export default function NewShipment() {
       const orig = origEdit.current;
       const rets = bodyChanged ? await activeReturnsOf("purchase", shipmentId) : { ids: [] as string[], numbers: [] as string[], qtyByProduct: {} as Record<string, number>, value: 0 };
       let returnAction: "cancel" | "keep" | undefined;
-      if (rets.ids.length && editDirect) {
+      // only the supplier / expenses / notes changed: the returns simply move with the invoice (owner 2026-12-12)
+      if (rets.ids.length && editLineChanges().length === 0) returnAction = "keep";
+      else if (rets.ids.length && editDirect) {
         const pids = Object.keys(rets.qtyByProduct);
         const { data: stockRows } = pids.length
           ? await supabase.from("products").select("id, quantity").in("id", pids)
@@ -1036,12 +1044,10 @@ export default function NewShipment() {
             party={<div id="ship-supplier">
               <FieldLabel hint={isEdit ? undefined : "F4"}>المورد *</FieldLabel>
               {isEdit ? (<>
-                {/* the edit never changed the supplier (edit_shipment has no supplier) — shown locked instead of a box that did nothing */}
-                <ReadOnlyBox testId="ship-supplier-locked" title="لا يتغيّر المورد من التعديل">
-                  <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                  <span className="truncate">{origEdit.current?.supplierName || "—"}</span>
-                </ReadOnlyBox>
-                <FieldHint>لا يتغيّر المورد من التعديل — لتغييره ألغِ الفاتورة وسجّلها من جديد.</FieldHint>
+                {/* 0375: the supplier changes from the edit — the invoice, its returns and its payments move with it */}
+                <div data-testid="ship-supplier-edit"><PartyCombobox type="supplier" branchId={branchId} value={supplierId}
+                  onChange={(id, name) => { setSupplierId(id); setEditSupplierName(name ?? ""); }} placeholder="— اختر مورد —" /></div>
+                <FieldHint>تغيير المورد ينقل الفاتورة ومرتجعاتها ودفعاتها إلى المورد الجديد، بنفس الرقم والتاريخ.</FieldHint>
               </>) : (
                 <div className="flex gap-2">
                   <div className="flex-1 min-w-0"><PartyCombobox type="supplier" branchId={branchId} value={supplierId} onChange={(id) => setSupplierId(id)} placeholder="— اختر مورد —" /></div>

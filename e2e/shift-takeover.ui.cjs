@@ -178,9 +178,9 @@ const CL = (over = {}) => ({ id: "s2", branch_id: B1, branch_name: "معرض س�
   check("بيقول مين عدّ الدرج عند الاستلام", await vis(page.getByText(/عدّ الدرج مدير الفرع عند استلام الوردية/)));
   await page.getByTestId("closing-decide").click(); await page.waitForTimeout(400);
   const dlg = page.getByTestId("closing-dialog");
-  check("اختياران: على أمين الصندوق / على الشركة", await vis(dlg.getByText(/على أمين الصندوق: mohayassr07/)) && await vis(dlg.getByText(/على الشركة/)));
+  check("اختياران: على الكاشير / على الشركة", await vis(dlg.getByText(/على الكاشير: mohayassr07/)) && await vis(dlg.getByText(/على الشركة/)));
   check("الزرار باهت لحد ما يختار", await vis(dlg.getByTestId("shell-problem")));
-  await dlg.getByText(/على أمين الصندوق/).click();
+  await dlg.getByText(/على الكاشير/).click();
   await dlg.getByText(/جزاء يُخصم مرة واحدة/).click();
   check("«ما سيحدث» جزاء على mohayassr07", await vis(dlg.getByText(/جزاء على mohayassr07/)));
   await shot(page, "tk4-closing");

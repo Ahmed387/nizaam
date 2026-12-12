@@ -58,7 +58,7 @@ export function ShiftDiffPanel({ shiftId, owner = false, onChange }: { shiftId: 
               <div><div className="text-muted-foreground">مستندات سُجِّلت</div><div className="font-semibold tabular-nums">{formatEGP(d.fixes)}</div></div>
               <div><div className="text-muted-foreground">الباقي</div><div className={`font-semibold tabular-nums ${hasDiff(d.remaining) ? "text-destructive" : "text-success"}`}>{formatEGP(d.remaining)}</div></div>
             </div>
-            <div className="text-xs text-muted-foreground">السبب كما قال أمين الصندوق: {reasonLabel(d.reason)}{d.reason_note ? ` — ${d.reason_note}` : ""}</div>
+            <div className="text-xs text-muted-foreground">السبب كما قال الكاشير: {reasonLabel(d.reason)}{d.reason_note ? ` — ${d.reason_note}` : ""}</div>
             {d.state === "open" && <div className="text-xs font-semibold text-foreground" data-testid="diff-drawer-note">يبقى الدرج على رقم النظام {formatEGP(d.expected + d.fixes)} حتى قرار المالك. إذا قُفلت الوردية قبل القرار يدخل الفرق في فرق القفل.</div>}
           </div>
           {owner && d.state === "open" && (

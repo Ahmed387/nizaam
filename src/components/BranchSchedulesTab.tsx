@@ -131,7 +131,7 @@ export function BranchSchedulesTab() {
       <Card className="p-4 space-y-3" data-testid="long-alert-company">
         <div className="flex items-center gap-2 font-bold"><BellRing className="w-4 h-4 text-primary" /> تنبيه «وردية مفتوحة من فترة طويلة»</div>
         <p className="text-sm text-muted-foreground">
-          يظهر للمالك وأمين الصندوق عندما تبقى الوردية مفتوحة أكثر من الساعات المحددة لكل فرع بالأسفل، ويعود بعد «تأجيل» بالدقائق المحددة.
+          يظهر للمالك والكاشير عندما تبقى الوردية مفتوحة أكثر من الساعات المحددة لكل فرع بالأسفل، ويعود بعد «تأجيل» بالدقائق المحددة.
           الحالة الآن: <b>{allOn ? "شغّال في كل الفروع" : allOff ? "موقوف في كل الفروع" : "شغّال في بعض الفروع"}</b>.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -201,7 +201,7 @@ export function BranchSchedulesTab() {
               {/* 0342 (owner 2026-12-09): opening on a day off is allowed — the owner is told (notification + Telegram) */}
               <div className="rounded-lg border p-3 bg-muted/30 text-xs text-muted-foreground" data-testid="offday-note">
                 <div className="text-sm font-semibold text-foreground">فتح وردية في يوم الإجازة</div>
-                يستطيع أمين الصندوق فتح الوردية في يوم الإجازة، ويصل للمالك إشعار فوراً (وتنبيه تليجرام إذا كانت الخدمة في الاشتراك) فيه الاسم واليوم والساعة.
+                يستطيع الكاشير فتح الوردية في يوم الإجازة، ويصل للمالك إشعار فوراً (وتنبيه تليجرام إذا كانت الخدمة في الاشتراك) فيه الاسم واليوم والساعة.
               </div>
 
               <Button onClick={() => save(b.id)} disabled={saving === b.id}>

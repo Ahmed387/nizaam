@@ -75,7 +75,7 @@ export function ShiftAlertBar() {
       if (!mine && !isAdmin && !isOwner) continue;
       // 0369: «من يرى الرسالة» — the owner may keep it to the cashier only
       if (!mine && (sc as any)?.alert_audience === "cashier") continue;
-      const who = mine ? "ورديتك" : `وردية أمين الصندوق`;
+      const who = mine ? "ورديتك" : `وردية الكاشير`;
       const branch = names[s.branch_id] ? ` — فرع ${names[s.branch_id]}` : "";
       const hrs = hoursOpen(s.opened_at, now);
       const autoAt = sc?.auto_close_hours ?? 16;

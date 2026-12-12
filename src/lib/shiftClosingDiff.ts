@@ -32,7 +32,7 @@ export type ShiftShortage = {
 export function closingSettleChoices(d: Pick<ClosingDiff, "variance" | "cashier">) {
   if (d.variance > 0) return [{ target: "company" as ClosingTarget, label: "تُسجَّل إيراداً للشركة (زيادة عهدة وردية)", disabled: false }];
   return [
-    { target: "cashier" as ClosingTarget, label: d.cashier.employee_id ? `على أمين الصندوق: ${d.cashier.name ?? "—"}` : `على أمين الصندوق: ${d.cashier.name ?? "—"} (غير مسجل في الموظفين)`,
+    { target: "cashier" as ClosingTarget, label: d.cashier.employee_id ? `على الكاشير: ${d.cashier.name ?? "—"}` : `على الكاشير: ${d.cashier.name ?? "—"} (غير مسجل في الموظفين)`,
       disabled: !d.cashier.employee_id },
     { target: "company" as ClosingTarget, label: "على الشركة (مصروف عجز عهدة وردية)", disabled: false },
   ];

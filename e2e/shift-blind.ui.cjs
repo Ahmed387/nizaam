@@ -190,7 +190,7 @@ const today = new Date().toISOString();
   await page.getByTestId("shifts-actions").click(); await page.waitForTimeout(200);
   await page.locator('[data-testid="shifts-actions-menu"] [role=menuitem]').filter({ hasText: "إعدادات الورديات" }).first().click(); await page.waitForTimeout(500);
   await page.getByRole("tab", { name: "إخفاء المتوقع" }).click(); await page.waitForTimeout(400);
-  check("كارت «إخفاء المتوقع عن أمين الصندوق» للمالك", await vis(page.getByTestId("blind-settings")));
+  check("كارت «إخفاء المتوقع عن الكاشير» للمالك", await vis(page.getByTestId("blind-settings")));
   await page.getByTestId("blind-company").click(); await page.waitForTimeout(600);
   const s1 = db.calls.find((c) => c.rpc === "set_shift_blind_count");
   check("زرار الشركة → مُخفي", !!s1 && s1.body.p_branch === null && s1.body.p_mode === "hidden", JSON.stringify(s1?.body));

@@ -94,21 +94,21 @@ export function ShiftSettingsDialog({ open, onOpenChange }: { open: boolean; onO
                   </div>
                   <ShellField label="من يرى الرسالة">
                     <select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" disabled={!f.long_alert_enabled} value={f.alert_audience} onChange={(e) => set({ alert_audience: e.target.value as any })} data-testid="ss-audience">
-                      <option value="all">أمين الصندوق والمالك والمديرون</option>
-                      <option value="cashier">أمين الصندوق فقط</option>
+                      <option value="all">الكاشير والمالك والمديرون</option>
+                      <option value="cashier">كاشير فقط</option>
                     </select>
                   </ShellField>
                   {!problem && (
                     <EffectBox testId="ss-close-effect">
                       <EffectLine label="الوردية مفتوحة" before={`${f.auto_close_hours} ساعة`} after="تُقفل تلقائيًا بدون عدّ" warn />
-                      {f.long_alert_enabled && <EffectLine label="قبلها بـ" before={`${f.alert_lead_minutes} دقيقة`} after={f.alert_audience === "cashier" ? "تظهر الرسالة لأمين الصندوق" : "تظهر الرسالة له وللمالك والمديرين"} />}
+                      {f.long_alert_enabled && <EffectLine label="قبلها بـ" before={`${f.alert_lead_minutes} دقيقة`} after={f.alert_audience === "cashier" ? "تظهر الرسالة للكاشير" : "تظهر الرسالة له وللمالك والمديرين"} />}
                     </EffectBox>
                   )}
                 </TabsContent>
 
                 <TabsContent value="presence" className="space-y-3 pt-3">
                   <label className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
-                    <span><span className="font-semibold">سؤال «هل أنت موجود؟»</span><span className="block text-xs text-muted-foreground">سؤال قصير (عن النظام أو معلومة عامة) يتأكد أن أمين الصندوق أمام الجهاز. لا يظهر أثناء كتابته.</span></span>
+                    <span><span className="font-semibold">سؤال «هل أنت موجود؟»</span><span className="block text-xs text-muted-foreground">سؤال قصير (عن النظام أو معلومة عامة) يتأكد أن الكاشير أمام الجهاز. لا يظهر أثناء كتابته.</span></span>
                     <Switch checked={f.presence_enabled} onCheckedChange={(v) => set({ presence_enabled: v })} data-testid="ss-presence-on" />
                   </label>
                   <div className="grid sm:grid-cols-3 gap-3">

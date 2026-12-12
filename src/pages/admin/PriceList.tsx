@@ -374,7 +374,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
       const noSell = parsed.filter((p) => !(Number(p.suggested_sell_price) > 0)).length;
       if (noSell > 0) {
         toast.warning(
-          `${noSell} صنف بدون سعر بيع في الملف — استخدم "تعديل جماعي للأسعار %" بعد الحفظ لإضافة هامش الربح واحتساب سعر أمين الصندوق.`
+          `${noSell} صنف بدون سعر بيع في الملف — استخدم "تعديل جماعي للأسعار %" بعد الحفظ لإضافة هامش الربح واحتساب سعر الكاشير.`
         );
       }
     } catch (e: any) {

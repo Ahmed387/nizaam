@@ -178,7 +178,7 @@ export function ThermalReceiptPrint(props: ThermalReceiptProps) {
     props.kind === "purchase" || props.kind === "purchase_return" ? "أمين المخزن"
     : props.kind === "quote" ? "أصدر العرض"
     : props.kind === "stock_transfer" ? "أصدر النقل"
-    : "أمين الصندوق";
+    : "الكاشير";
   const hidePrices = props.hidePrices || props.kind === "stock_transfer";
   const isTransfer = props.kind === "stock_transfer";
   const vatAmount = Number(props.vatAmount ?? 0);

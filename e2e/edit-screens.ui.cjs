@@ -231,6 +231,10 @@ async function purchaseInvoice(browser) {
     { id: "si2", shipment_id: "sh1", product_id: "p2", product_name: "ثلاجة تجربة", quantity: 1, cost_price: 8200, discount_percent: 0, discount_amount: 150, tenant_id: T },
   ];
   db.product_batches = [];
+  // 0375: a second supplier to move the invoice to
+  const SUPP2 = { ...SUPP, id: "s2", name: "مورد ثاني للتجربة", phone: "01000000003" };
+  db.contacts.push(SUPP2);
+  db.rpc.search_branch_contacts = (b) => [CUST, SUPP, SUPP2].filter((c) => !b.p_ids || b.p_ids.includes(c.id));
   const { ctx, page } = await open(browser, db, OWNER);
   await page.goto(`${BASE}/branch/${B1}/shipments/sh1/edit`); await settle(page);
   // open every collapsed section so its fields are on the page
@@ -258,7 +262,8 @@ async function purchaseInvoice(browser) {
   // Owner 2026-12-12 «كل العمليات دي تكون زي عمل فاتورة البيع»
   const vis = async (id) => page.getByTestId(id).first().isVisible().catch(() => false);
   check(`${L}: شريط وضع التعديل`, await vis("edit-banner") && /PO09001/.test(await page.getByTestId("edit-banner").innerText()));
-  check(`${L}: المورد ظاهر ومقفول (التعديل لا يغيّر المورد)`, await vis("ship-supplier-locked") && /مورد التجربة/.test(await page.getByTestId("ship-supplier-locked").innerText()));
+  // 0375 (owner 2026-12-12 «طبق»): the supplier is a normal box in the edit, filled with the saved one
+  check(`${L}: المورد خانة اختيار فيها المورد المحفوظ`, await vis("ship-supplier-edit") && /مورد التجربة/.test(await page.getByTestId("ship-supplier-edit").innerText()));
   check(`${L}: «لا توجد تغييرات بعد» قبل أي تعديل`, await vis("edit-no-changes"));
   // every title on ONE line: the height of the title's own text, not of the cell (all cells of a row share its height)
   const head = await page.$$eval('[data-testid="ship-lines-table"] th', (ths) => ths.map((t) => {
@@ -267,16 +272,21 @@ async function purchaseInvoice(browser) {
   }));
   check(`${L}: عناوين الجدول في سطر واحد («المتاح»)`, head.length > 0 && head.filter((x) => x.t).every((x) => x.h > 0 && x.h < 24), JSON.stringify(head));
   await page.screenshot({ path: `${OUT}/edit-purchase.png`, fullPage: true });
+  await page.getByTestId("ship-supplier-edit").getByRole("combobox").click(); await page.waitForTimeout(300);
+  await page.getByPlaceholder("اكتب أي حرف من الاسم أو رقم الهاتف...").fill("ثاني"); await page.waitForTimeout(700);
+  await page.getByRole("option", { name: /مورد ثاني للتجربة/ }).first().click().catch(() => {}); await page.waitForTimeout(400);
   await page.getByLabel("الشحن", { exact: true }).fill("450"); await page.waitForTimeout(400);
   await page.getByTestId("invoice-day").first().fill("2026-11-17"); await page.waitForTimeout(400);
   const ch = await page.getByTestId("edit-changes").innerText().catch(() => "");
   check(`${L}: «قبل ← بعد» يعرض المصاريف والتاريخ والإجمالي`, /مصاريف الشحن: 300 ← 450/.test(ch) && /تاريخ ووقت الفاتورة/.test(ch) && /الإجمالي/.test(ch), ch.replace(/\n/g, " | "));
+  check(`${L}: «قبل ← بعد» يعرض تغيير المورد`, /المورد: «مورد التجربة» ← «مورد ثاني للتجربة»/.test(ch), ch.replace(/\n/g, " | "));
   check(`${L}: فرق الإجمالي عن المحفوظ`, await vis("edit-delta") && /زيادة/.test(await page.getByTestId("edit-delta").innerText()));
   await page.screenshot({ path: `${OUT}/edit-purchase-changed.png`, fullPage: true });
   await page.getByTestId("save-invoice").first().click(); await page.waitForTimeout(1500);
   const sent = db.calls.find((c) => c.rpc === "request_document_edit")?.body?.p_payload;
   check(`${L}: الحفظ يرسل الأصناف والمصاريف ثم التاريخ في طلب واحد`, sent?.rpc === "edit_shipment" && sent?.args?.p_header?.shipping_cost === 450
     && sent?.then?.rpc === "update_shipment_date" && String(sent?.then?.args?.p_new_date || "").startsWith("2026-11-17"), JSON.stringify(sent?.then ?? null));
+  check(`${L}: الحفظ يرسل المورد الجديد (contact_id)`, sent?.args?.p_header?.contact_id === "s2", JSON.stringify(sent?.args?.p_header ?? null));
   await ctx.close();
 }
 

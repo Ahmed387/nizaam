@@ -33,7 +33,7 @@ export function ShiftClosingDiffPanel({ shiftId, owner = false, onChange }: { sh
               : <>تم البت في فرق القفل: {closingSettleText(d.settlement)}</>}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <div><div className="text-muted-foreground">أمين الصندوق</div><div className="font-semibold">{d.cashier.name ?? "—"}</div></div>
+            <div><div className="text-muted-foreground">الكاشير</div><div className="font-semibold">{d.cashier.name ?? "—"}</div></div>
             <div><div className="text-muted-foreground">المتوقع في الدرج</div><div className="font-semibold tabular-nums">{formatEGP(d.expected)}</div></div>
             <div><div className="text-muted-foreground">المعدود</div><div className="font-semibold tabular-nums">{formatEGP(d.counted)}</div></div>
             <div><div className="text-muted-foreground">قُفلت</div><div className="font-semibold">{d.closed_at ? formatDateTime(d.closed_at) : "—"}</div></div>
@@ -82,7 +82,7 @@ function ClosingSettleDialog({ open, onOpenChange, d, onDone }: { open: boolean;
       title={`قرار المالك: ${d.variance < 0 ? "عجز" : "زيادة"} ${formatEGP(amount)}`} subtitle={`وردية ${d.cashier.name ?? "—"} — ${d.branch_name ?? ""}`}
       chips={[{ label: "المتوقع", value: formatEGP(d.expected) }, { label: "المعدود", value: formatEGP(d.counted) }]}
       primaryLabel="تأكيد القرار" onPrimary={save} busy={busy} problem={problem} primaryTestId="closing-save" testId="closing-dialog"
-      review={{ rows: [{ label: "على من", value: target === "cashier" ? `على أمين الصندوق ${d.cashier.name ?? ""}${kind === "advance" ? ` — سلفة تُخصم ${formatEGP(m)} شهريًا` : ""}` : "على الشركة" },
+      review={{ rows: [{ label: "على من", value: target === "cashier" ? `على الكاشير ${d.cashier.name ?? ""}${kind === "advance" ? ` — سلفة تُخصم ${formatEGP(m)} شهريًا` : ""}` : "على الشركة" },
         { label: "ملاحظة", value: note.trim() }], amount }}>
       <ShellField label="على من يُحمَّل؟">
         <div role="radiogroup" aria-label="على من" className="space-y-1.5">

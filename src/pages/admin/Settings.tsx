@@ -374,7 +374,7 @@ export default function Settings() {
               <Percent className="w-5 h-5 text-primary shrink-0 mt-0.5" />
               <div>
                 <h3 className="font-bold">إعدادات الخصم</h3>
-                <p className="text-sm text-muted-foreground">حدّد أقصى نسبة خصم يقدر أمين الصندوق يطبّقها بدون موافقة. أي تجاوز يتم إرساله للأدمن.</p>
+                <p className="text-sm text-muted-foreground">حدّد أقصى نسبة خصم يقدر الكاشير يطبّقها بدون موافقة. أي تجاوز يتم إرساله للأدمن.</p>
               </div>
             </div>
 
@@ -416,7 +416,7 @@ export default function Settings() {
             <div className="max-w-md pt-2 border-t">
               <Label>الحد الأدنى لسعر البيع (للكاشير)</Label>
               <p className="text-xs text-muted-foreground mt-1">
-لن يستطيع أمين الصندوق البيع بأقل من هذا الحد حتى مع تطبيق خصم.
+لن يستطيع الكاشير البيع بأقل من هذا الحد حتى مع تطبيق خصم.
               </p>
               <RadioGroup value={minPriceFloor} onValueChange={(v) => setMinPriceFloor(v as any)} className="grid sm:grid-cols-3 gap-2 mt-2">
                 <label className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer ${minPriceFloor === "cost" ? "border-primary bg-primary/5" : ""}`}>
@@ -682,7 +682,7 @@ export default function Settings() {
                 <div>
                   <h2 className="text-lg font-bold">سياسة الإرجاع</h2>
                   <p className="text-sm text-muted-foreground mt-1">
-                    حدد عدد الأيام المسموح فيها بإرجاع المبيعات. بعد انتهاء الفترة يتم منع أمين الصندوق والمدير من عمل مرتجع،
+                    حدد عدد الأيام المسموح فيها بإرجاع المبيعات. بعد انتهاء الفترة يتم منع الكاشير والمدير من عمل مرتجع،
                     ويسمح <b>للمالك فقط</b> بالتجاوز مع تسجيل السبب في سجل التدقيق.
                     <br />
                     <span className="text-xs">استثناءات (لا يتم تطبيق الفترة عليها): الفواتير المرتبطة بخطط تقسيط، الحجوزات المكتملة، معاملات الشركاء.</span>

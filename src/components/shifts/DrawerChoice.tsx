@@ -33,10 +33,10 @@ export function DrawerChoice({ branchId, direction, method }: { branchId?: strin
   return (
     <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 space-y-2" data-testid="drawer-choice" role="radiogroup" aria-label={q}>
       <div className="text-sm font-semibold">{q}</div>
-      <div className="text-xs text-muted-foreground">وردية {shift.cashier_name ?? "أمين الصندوق"} مفتوحة في هذا الفرع.</div>
+      <div className="text-xs text-muted-foreground">وردية {shift.cashier_name ?? "الكاشير"} مفتوحة في هذا الفرع.</div>
       <label className="flex items-center gap-2 text-sm cursor-pointer">
         <input type="radio" name="drawer-choice" checked={choice === true} onChange={() => pick(true)} data-testid="drawer-in" />
-        {direction === "out" ? "نعم، من الدرج — يُخصم من وردية أمين الصندوق" : "نعم، يدخل الدرج — يُضاف إلى وردية أمين الصندوق"}
+        {direction === "out" ? "نعم، من الدرج — يُخصم من وردية الكاشير" : "نعم، يدخل الدرج — يُضاف إلى وردية الكاشير"}
       </label>
       <label className="flex items-center gap-2 text-sm cursor-pointer">
         <input type="radio" name="drawer-choice" checked={choice === false} onChange={() => pick(false)} data-testid="drawer-out" />

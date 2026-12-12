@@ -150,7 +150,7 @@ export function CancelReturnDialog({ target, onClose, onDone }: { target: Cancel
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 rows={2}
-                placeholder="مثال: أمين الصندوق سجّل 3 قطع بالغلط والمفروض 2"
+                placeholder="مثال: الكاشير سجّل 3 قطع بالغلط والمفروض 2"
                 className="mt-1 w-full rounded-xl border-2 border-border bg-background p-2.5 text-sm font-medium outline-none focus:border-primary"
               />
             </div>

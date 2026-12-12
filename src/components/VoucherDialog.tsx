@@ -340,7 +340,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
       rows: [
         { label: "التاريخ والوقت", value: momentText(form.voucher_date, isEdit ? "" : (canTime && timeTouched ? voucherTime : cairoNowTime()), cairoTodayDay()), testId: "review-moment" },
         { label: "الفرع", value: branchName },
-        { label: type === "receipt" ? "المستلم (أمين الصندوق)" : "الصارف (أمين الصندوق)", value: recipient || __me },
+        { label: type === "receipt" ? "المستلم (الكاشير)" : "الصارف (الكاشير)", value: recipient || __me },
         { label: "طريقة الدفع", value: `${vesselName}${pm.reference_number ? ` — رقم العملية ${pm.reference_number}` : ""}${pm.transfer_to_account ? ` — إلى ${pm.transfer_to_account}` : ""}${pm.transfer_from_account ? ` — من ${pm.transfer_from_account}` : ""}` },
         fee > 0 && { label: "العمولة", value: formatEGP(fee) },
         { label: type === "receipt" ? "المدفوع منه" : "المستلم", value: form.party_name.trim() ? `${form.party_name.trim()}${form.party_type ? ` (${PARTY_TYPE_LABEL[form.party_type as VoucherPartyType] ?? ""})` : ""}` : "" },
@@ -352,8 +352,8 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
       amount: amt, day: form.voucher_date,
       effects: [
         !isEdit && availableForMethod !== null && type === "payment" && { label: `${vesselName} في خزينة ${branchName}`, before: availableForMethod, after: Math.round((availableForMethod - amt - fee) * 100) / 100 },
-        !isEdit && pm.method === "cash" && shiftNow?.expected != null && { label: `درج وردية ${shiftNow.name ?? "أمين الصندوق"}`, before: shiftNow.expected, after: Math.round((shiftNow.expected + (type === "receipt" ? amt : -(amt + fee))) * 100) / 100 },
-        !isEdit && pm.method === "cash" && shiftNow && shiftNow.expected == null && { label: `درج وردية ${shiftNow.name ?? "أمين الصندوق"}`, after: type === "receipt" ? `+${formatEGP(amt)}` : `−${formatEGP(amt + fee)}` },
+        !isEdit && pm.method === "cash" && shiftNow?.expected != null && { label: `درج وردية ${shiftNow.name ?? "الكاشير"}`, before: shiftNow.expected, after: Math.round((shiftNow.expected + (type === "receipt" ? amt : -(amt + fee))) * 100) / 100 },
+        !isEdit && pm.method === "cash" && shiftNow && shiftNow.expected == null && { label: `درج وردية ${shiftNow.name ?? "الكاشير"}`, after: type === "receipt" ? `+${formatEGP(amt)}` : `−${formatEGP(amt + fee)}` },
         !isEdit && accountNet && contactParty && { label: `حساب ${form.party_name.trim()}`, before: netText(accountNet.net), after: netText(netAfter(accountNet.net, type === "receipt" ? "receipt" : "payment", amt)) },
       ].filter(Boolean) as any,
       note: isEdit && !isOwner ? "التعديل يُرسل للمالك للموافقة قبل أن يُنفَّذ." : undefined,

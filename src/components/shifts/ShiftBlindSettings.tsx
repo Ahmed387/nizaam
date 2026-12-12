@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { BLIND_MODE_LABEL, fetchBlindState, setBlindMode, type BlindMode, type BlindState } from "@/lib/shiftBlind";
 
 /**
- * «إخفاء المتوقع عن أمين الصندوق» (0345, owner 2026-12-09): one switch for the company + a choice per branch
+ * «إخفاء المتوقع عن الكاشير» (0345, owner 2026-12-09): one switch for the company + a choice per branch
  * («مثل الشركة / مُخفي / ظاهر»). Only the owner changes it; an admin sees it. Owner / admin always see the expected amount.
  */
 export function ShiftBlindSettings() {
@@ -18,7 +18,7 @@ export function ShiftBlindSettings() {
     setBusy(branch ?? "company");
     try {
       setSt(await setBlindMode(branch, mode));
-      toast.success(branch ? "تم حفظ إعداد الفرع" : mode === "hidden" ? "المتوقع مُخفي عن أمين الصندوق في الشركة" : "المتوقع ظاهر لأمين الصندوق في الشركة");
+      toast.success(branch ? "تم حفظ إعداد الفرع" : mode === "hidden" ? "المتوقع مُخفي عن الكاشير في الشركة" : "المتوقع ظاهر للكاشير في الشركة");
     } catch (e: any) { toast.error(e.message); } finally { setBusy(null); }
   };
   return (
@@ -28,9 +28,9 @@ export function ShiftBlindSettings() {
         <div className="flex items-start gap-2">
           <EyeOff className="w-5 h-5 text-primary mt-0.5" />
           <div>
-            <div className="font-bold text-sm">إخفاء المتوقع عن أمين الصندوق</div>
+            <div className="font-bold text-sm">إخفاء المتوقع عن الكاشير</div>
             <div className="text-xs text-muted-foreground">
-              أمين الصندوق يعدّ الدرج ويكتب المبلغ بدون أن يرى المتوقع. إذا اختلف يُطلب منه العدّ مرة أخرى، وإذا كتب نفس الرقم تُفتح أو تُغلق الوردية ويصل إشعار للمسؤول.
+              الكاشير يعدّ الدرج ويكتب المبلغ بدون أن يرى المتوقع. إذا اختلف يُطلب منه العدّ مرة أخرى، وإذا كتب نفس الرقم تُفتح أو تُغلق الوردية ويصل إشعار للمسؤول.
             </div>
           </div>
         </div>

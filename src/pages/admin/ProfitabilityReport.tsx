@@ -297,7 +297,7 @@ export default function ProfitabilityReport({ embedded }: { embedded?: boolean }
         shows={[
           "المبيعات (Revenue) − تكلفة البضاعة المباعة (COGS) = صافي الربح (Net Profit) + هامش الربح (Profit Margin) %",
           "ربح كل فاتورة، كل منتج، وكل دفعة شراء (Drill-down)",
-          "فلاتر بالفرع، أمين الصندوق، الفئة، والفترة الزمنية",
+          "فلاتر بالفرع، الكاشير، الفئة، والفترة الزمنية",
           "أعلى/أقل 10 منتجات بالهامش (جودة الربح)",
         ]}
         unique="المصدر الرئيسي لحساب الأرباح بدقة؛ كل أرقام الربح في النظام تعتمد عليه."
@@ -330,7 +330,7 @@ export default function ProfitabilityReport({ embedded }: { embedded?: boolean }
           </select>
         </div>
         <div>
-          <Label>أمين الصندوق / البائع</Label>
+          <Label>الكاشير / البائع</Label>
           <select className="w-full h-9 rounded-md border border-input bg-background px-2 text-sm" value={cashierId} onChange={(e) => setCashierId(e.target.value)}>
             <option value="">الكل</option>
             {cashiers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

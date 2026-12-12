@@ -183,7 +183,7 @@ export default function ShiftClose() {
 
   return (
     <BranchLayout>
-      <PageHeader title={otherShiftId ? `إغلاق وردية ${cashierName ?? "أمين الصندوق"}` : logout ? (step === "summary" ? "قفل الوردية وخروج — ملخص اليوم" : "قفل الوردية وخروج — عدّ الدرج") : "إغلاق الوردية"}
+      <PageHeader title={otherShiftId ? `إغلاق وردية ${cashierName ?? "الكاشير"}` : logout ? (step === "summary" ? "قفل الوردية وخروج — ملخص اليوم" : "قفل الوردية وخروج — عدّ الدرج") : "إغلاق الوردية"}
         subtitle={otherShiftId ? "تغلق وردية كاشير آخر — اكتب النقد الفعلي الذي في الصندوق" : "عدّ النقد الفعلي في الصندوق قبل القفل"} />
       {step === "summary" ? (
         <Card className="p-6 max-w-2xl mx-auto space-y-5" data-testid="close-step-summary">
@@ -216,7 +216,7 @@ export default function ShiftClose() {
               {handovers.map((h) => (
                 <div key={h.id} className="text-xs flex flex-wrap items-center justify-between gap-2 border-b border-border/50 last:border-0 pb-1.5 last:pb-0">
                   <span>
-                    أمين الصندوق <span className="font-semibold">{h.cashier_name ?? "—"}</span> سلّم لمدير الفرع{" "}
+                    الكاشير <span className="font-semibold">{h.cashier_name ?? "—"}</span> سلّم لمدير الفرع{" "}
                     <span className="font-semibold">{h.manager_name ?? "—"}</span> في {new Date(h.occurred_at).toLocaleString("ar-EG")}
                     {h.notes ? ` — ${h.notes}` : ""}
                   </span>
@@ -273,7 +273,7 @@ export default function ShiftClose() {
           </div>
           {Math.abs(variance) >= 0.01 && (
             <div className="text-xs text-muted-foreground" data-testid="close-diff-note">
-              الفرق يصل للمالك وينتظر قراره (على أمين الصندوق أو على الشركة) — لا يُسجَّل في ملف الموظف إلا بقرار المالك.
+              الفرق يصل للمالك وينتظر قراره (على الكاشير أو على الشركة) — لا يُسجَّل في ملف الموظف إلا بقرار المالك.
             </div>
           )}
           </>)}
@@ -286,7 +286,7 @@ export default function ShiftClose() {
           <label className="flex items-start gap-2 text-sm cursor-pointer rounded-lg border border-border p-3">
             <input type="checkbox" className="mt-1" checked={autoCheckout} onChange={(e) => setAutoCheckout(e.target.checked)} />
             <span>
-              <span className="font-semibold">{otherShiftId ? "سجّل انصراف أمين الصندوق تلقائي بتوقيت إغلاق الوردية" : "سجّل انصرافي تلقائي بتوقيت إغلاق الوردية"}</span>
+              <span className="font-semibold">{otherShiftId ? "سجّل انصراف الكاشير تلقائي بتوقيت إغلاق الوردية" : "سجّل انصرافي تلقائي بتوقيت إغلاق الوردية"}</span>
               <span className="block text-xs text-muted-foreground">إذا سجّلت انصرافك يدوياً اليوم فلن يتغير.</span>
             </span>
           </label>

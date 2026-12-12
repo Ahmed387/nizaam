@@ -608,12 +608,12 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
               ]} />
           </div></PermCard>
 
-          <PermCard label="المبيعات حسب أمين الصندوق / البائع"><div className="card-elevated p-4">
-            <h4 className="font-bold mb-1">المبيعات حسب أمين الصندوق / البائع</h4>
-            <p className="text-[11px] text-muted-foreground mb-3">أداء تشغيلي لكل بائع — لتفاصيل الربحية والهامش لكل كاشير، فلتر "أمين الصندوق" متاح في <Link to="/admin/reports-hub?tab=profitability" className="text-primary hover:underline">📊 الربحية</Link></p>
+          <PermCard label="المبيعات حسب الكاشير / البائع"><div className="card-elevated p-4">
+            <h4 className="font-bold mb-1">المبيعات حسب الكاشير / البائع</h4>
+            <p className="text-[11px] text-muted-foreground mb-3">أداء تشغيلي لكل بائع — لتفاصيل الربحية والهامش لكل كاشير، فلتر "الكاشير" متاح في <Link to="/admin/reports-hub?tab=profitability" className="text-primary hover:underline">📊 الربحية</Link></p>
             <DataTable rows={salesByCashier} loading={loading} empty="لا توجد فواتير"
               columns={[
-                { key: "name", header: "أمين الصندوق", render: (r: any) => <b>{r.name}</b> },
+                { key: "name", header: "الكاشير", render: (r: any) => <b>{r.name}</b> },
                 { key: "count", header: "عدد الفواتير" },
                 { key: "total", header: "الإجمالي", render: (r: any) => <b className="text-primary">{formatEGP(r.total)}</b> },
                 { key: "avg", header: "متوسط الفاتورة", render: (r: any) => formatEGP(r.count > 0 ? r.total / r.count : 0) },

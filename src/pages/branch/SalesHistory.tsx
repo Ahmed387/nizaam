@@ -125,7 +125,7 @@ export default function SalesHistory() {
             header: "الخصم",
             render: (r: any) => (Number(r.discount_amount) > 0 ? formatEGP(r.discount_amount) : "—"),
           },
-          { key: "cashier", header: "أمين الصندوق", render: (r: any) => r.cashier_name ?? "—" },
+          { key: "cashier", header: "الكاشير", render: (r: any) => r.cashier_name ?? "—" },
           {
             key: "invoice_date",
             header: "تاريخ الفاتورة",

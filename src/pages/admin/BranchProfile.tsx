@@ -168,7 +168,7 @@ export default function BranchProfile() {
       })) },
       { name: "المبيعات", rows: (views.invoices ?? invoices).map((i: any) => ({
         "رقم الفاتورة": i.invoice_number, التاريخ: formatDateTime(i.created_at),
-        "أمين الصندوق": i.profiles?.name ?? "—", الإجمالي: Number(i.total),
+        "الكاشير": i.profiles?.name ?? "—", الإجمالي: Number(i.total),
         "طريقة الدفع": i.payment_method, الحالة: i.status,
       })) },
       { name: "فواتير الشراء", rows: (views.shipments ?? shipments).map((s: any) => ({
@@ -305,7 +305,7 @@ export default function BranchProfile() {
             columns={[
               { key: "invoice_number", header: "رقم الفاتورة", render: (r: any) => <span className="font-mono">{r.invoice_number}</span> },
               { key: "created_at", header: "التاريخ", render: (r: any) => formatDateTime(r.created_at) },
-              { key: "cashier", header: "أمين الصندوق", render: (r: any) => r.cashier_name ?? "—" },
+              { key: "cashier", header: "الكاشير", render: (r: any) => r.cashier_name ?? "—" },
               { key: "payment_method", header: "الدفع" },
               { key: "status", header: "الحالة", render: (r: any) => (
                 <Badge variant={r.status === "active" ? "default" : "secondary"}>

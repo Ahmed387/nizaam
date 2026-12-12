@@ -89,7 +89,7 @@ export default function PendingDiscountApprovals({ embedded, branchId: branchPro
 
   return (
     <Wrapper>
-      {!embedded && <PageHeader title="موافقات الخصم" subtitle="طلبات أمين الصندوق لتخفيض الأسعار"  />}
+      {!embedded && <PageHeader title="موافقات الخصم" subtitle="طلبات الكاشير لتخفيض الأسعار"  />}
 
       <div className="flex gap-2 mb-4">
         <Button variant={tab === "pending" ? "default" : "outline"} onClick={() => setTab("pending")}>
@@ -102,7 +102,7 @@ export default function PendingDiscountApprovals({ embedded, branchId: branchPro
 
       <DataTable loading={loading} rows={filtered as any} columns={[
         { key: "created_at", header: "الوقت", render: (r: Req) => <span className="text-xs">{formatDateTime(r.created_at)}</span> },
-        { key: "cashier_name", header: "أمين الصندوق" },
+        { key: "cashier_name", header: "الكاشير" },
         { key: "product_name", header: "المنتج", render: (r: Req) => <span className="font-semibold">{r.product_name}</span> },
         { key: "quantity", header: "الكمية", render: (r: Req) => r.quantity },
         { key: "original_price", header: "السعر الأصلي", render: (r: Req) => formatEGP(r.original_price) },
@@ -131,7 +131,7 @@ export default function PendingDiscountApprovals({ embedded, branchId: branchPro
             <DialogTitle>{decision?.type === "approve" ? "تأكيد الموافقة" : "تأكيد الرفض"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-2 text-sm">
-            <div><b>أمين الصندوق:</b> {decision?.req.cashier_name}</div>
+            <div><b>الكاشير:</b> {decision?.req.cashier_name}</div>
             <div><b>المنتج:</b> {decision?.req.product_name}</div>
             <div><b>السعر الأصلي:</b> {formatEGP(decision?.req.original_price ?? 0)}</div>
             <div><b>السعر المطلوب:</b> {formatEGP(decision?.req.requested_price ?? 0)}</div>

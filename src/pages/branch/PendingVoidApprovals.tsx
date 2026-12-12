@@ -82,7 +82,7 @@ export default function PendingVoidApprovals({ embedded, branchId: branchProp }:
 
   return (
     <Wrapper>
-      {!embedded && <PageHeader title="طلبات إلغاء الدفعات" subtitle="مراجعة طلبات أمين الصندوق لإلغاء دفعة مع سبب الإلغاء"  />}
+      {!embedded && <PageHeader title="طلبات إلغاء الدفعات" subtitle="مراجعة طلبات الكاشير لإلغاء دفعة مع سبب الإلغاء"  />}
 
       <div className="flex gap-2 mb-4">
         <Button variant={tab === "pending" ? "default" : "outline"} size="sm" onClick={() => setTab("pending")} className="gap-1">
@@ -112,7 +112,7 @@ export default function PendingVoidApprovals({ embedded, branchId: branchProp }:
               </div>
 
               <div className="grid gap-1 text-sm text-muted-foreground sm:grid-cols-3">
-                <span>أمين الصندوق: <b className="text-foreground">{r.requested_by_name}</b></span>
+                <span>الكاشير: <b className="text-foreground">{r.requested_by_name}</b></span>
                 <span>المبلغ: <b className="text-foreground">{formatEGP(Number(r.payload?.amount ?? 0))}</b></span>
                 <span>الطريقة: <b className="text-foreground">{r.payload?.payment_method ?? "-"}</b></span>
                 <span className="sm:col-span-3">التاريخ: {formatDateTime(r.created_at)}</span>
@@ -164,7 +164,7 @@ export default function PendingVoidApprovals({ embedded, branchId: branchProp }:
                 : "الدفعة ستبقى كما هي والطلب سيتم إغلاقه كمرفوض."}
             </p>
             <div className="rounded-md bg-surface-2 p-3">
-              <span className="text-muted-foreground block text-xs mb-1">سبب أمين الصندوق</span>
+              <span className="text-muted-foreground block text-xs mb-1">سبب الكاشير</span>
               {decision?.req.reason || "—"}
             </div>
             <label className="text-sm font-semibold block">
