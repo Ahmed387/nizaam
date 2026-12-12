@@ -51,7 +51,7 @@ describe("«دمج حسابين» search (migration 0223, owner answer «ب»)",
     fireEvent.click(screen.getByRole("button", { name: /دمج حساب آخر/ }));
     fireEvent.click(await screen.findByRole("button", { name: /نقابة المعلمين/ }));
     // the other account carries the opening → it is the one kept; its name and branch come first
-    expect(await screen.findByText("الاسم الذي سيظهر بيه الحساب")).toBeInTheDocument();
+    expect(await screen.findByText("الاسم الذي سيظهر به الحساب")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("معرض سكة تلة"));
     fireEvent.click(screen.getByLabelText("اسم آخر"));
     fireEvent.change(screen.getByLabelText("الاسم الجديد"), { target: { value: "نقابة  المعلمين بسوهاج" } });

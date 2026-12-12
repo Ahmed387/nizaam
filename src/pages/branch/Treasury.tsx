@@ -554,7 +554,8 @@ export default function Treasury() {
       p_amount: amt,
       p_reason: tForm.reason || null,
       p_payment_method: tPayment.method,
-      p_fee_amount: tPayment.fee_amount,
+      // the same account on both sides / cash = no commission: the amount follows the mode (it sent 15 with «none»)
+      p_fee_amount: tPayment.method === "cash" || sameAcc ? 0 : tPayment.fee_amount,
       p_fee_mode: tPayment.method === "cash" || sameAcc ? "none" : (tPayment.fee_mode ?? "none"),
       p_fee_value: Number(tPayment.fee_value) || 0,
       p_reference_number: tPayment.reference_number || null,
@@ -1322,7 +1323,7 @@ export default function Treasury() {
                 {got > 0 && (
                   <ShellField label="وصلت على أي وعاء؟" hint={receiveMethod !== (r.payment_method ?? "cash") ? `أُرسلت ${vesselName(r.payment_method ?? "cash")} — ستدخل خزينتك على ${vesselName(receiveMethod)}.` : undefined}>
                     <Select value={receiveMethod} onValueChange={(v) => { setReceiveMethod(v); setReceiveAccount(v === r.payment_method ? (r.transfer_to_account ?? "") : ""); }}>
-                      <SelectTrigger aria-label="وصلت على أنهي وعاء"><SelectValue /></SelectTrigger>
+                      <SelectTrigger aria-label="وصلت على أي وعاء"><SelectValue /></SelectTrigger>
                       <SelectContent>{vesselOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
                     </Select>
                   </ShellField>

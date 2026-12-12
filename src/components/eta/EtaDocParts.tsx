@@ -38,7 +38,7 @@ export function EtaDocLines({ doc, canFetch }: { doc: EtaDoc; canFetch: boolean 
       if (!canFetch) { setBusy(false); setErr("لم تُجلب البنود من المنظومة بعد — يفتحها المالك أو المدير مرة واحدة ثم تُحفظ"); return; }
       const r = await supabase.functions.invoke("eta-sync", { body: { mode: "detail", uuid: doc.eta_uuid } });
       setBusy(false);
-      if (r.error || !(r.data as any)?.ok) { setErr((r.data as any)?.error ?? "لم نستطع نجيب البنود من المنظومة الآن — حاول مرة أخرى"); return; }
+      if (r.error || !(r.data as any)?.ok) { setErr((r.data as any)?.error ?? "لم نستطع جلب البنود من المنظومة الآن — حاول مرة أخرى"); return; }
       setDetail((r.data as any).detail);
     })();
   }, [doc.id]);
@@ -147,7 +147,7 @@ export function LinkDialog({ doc, onClose, onLink }: { doc: EtaDoc | null; onClo
       <DialogContent dir="rtl" className="max-w-4xl">
         <DialogHeader><DialogTitle>اربط {doc?.internal_id} ({fmt(doc?.total)}) بفاتورة شراء لدينا</DialogTitle></DialogHeader>
         <div className="text-sm text-muted-foreground leading-6">
-          {doc?.linked ? "هذه فواتير الشراء الخاصة الحسابات المربوطة بهذا المورد" : "هذا المورد غير مربوط بحساب — هذه فواتير الشراء من كل الموردين"} في الفترة ± 60 يوم، الأقرب في المبلغ الأول.
+          {doc?.linked ? "هذه فواتير الشراء الخاصة بالحسابات المربوطة بهذا المورد" : "هذا المورد غير مربوط بحساب — هذه فواتير الشراء من كل الموردين"} في الفترة ± 60 يوم، الأقرب في المبلغ الأول.
           الربط لا يغيّر أي شيء في فاتورة الشراء ولا في الحسابات.
         </div>
         <div className="grid md:grid-cols-2 gap-2">

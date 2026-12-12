@@ -52,7 +52,7 @@ describe("incomeOf / balanceOf", () => {
 
 describe("ratiosOf", () => {
   const r = Object.fromEntries(ratiosOf(OCT).map((x) => [x.key, x]));
-  it("gross margin of October ≈ 1.3 % → «محتاج انتباه»", () => {
+  it("gross margin of October ≈ 1.3 % → «يحتاج انتباهاً»", () => {
     expect(r.gross_margin.cur).toBeCloseTo((116545.76 / 8868573.14) * 100, 4);
     expect(r.gross_margin.verdict).toBe("watch");
   });

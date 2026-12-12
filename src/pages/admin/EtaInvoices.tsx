@@ -139,14 +139,14 @@ export default function EtaInvoices() {
         if (s2.last_error) toast.error("السحب لم يكتمل — راجع السبب فوق الجدول");
         else {
           const added = Math.max(0, (s2.documents ?? 0) - docsBefore);
-          toast.success(added ? `تم سحب — ${added} فاتورة جديدة` : "تم سحب — لا توجد فواتير جديدة");
+          toast.success(added ? `تم السحب — ${added} فاتورة جديدة` : "تم السحب — لا توجد فواتير جديدة");
         }
         return;
       }
       if (Date.now() - started > 150_000) {
         setSyncing(false);
         await load();
-        toast.error("السحب أخد وقت أطول من العادي — سيظهر تلقائياً بمجرد أن ينتهي، أو حاول مرة أخرى بعد دقيقتين");
+        toast.error("استغرق السحب وقتاً أطول من المعتاد — سيظهر تلقائياً بمجرد أن ينتهي، أو حاول مرة أخرى بعد دقيقتين");
         return;
       }
     }
@@ -223,7 +223,7 @@ export default function EtaInvoices() {
                 {v.problem && (
                   <div className={`text-sm rounded-md p-2 space-y-1 ${v.tone === "error" ? "bg-destructive/10" : "bg-muted/50"}`}>
                     <div><b>{v.tone === "error" ? "السحب فشل:" : v.tone === "off" ? "متوقف:" : "تنبيه:"}</b> {v.problem.reason}</div>
-                    <div><b>تعمل ماذا:</b> {v.problem.todo}</div>
+                    <div><b>ماذا تفعل:</b> {v.problem.todo}</div>
                     {v.tone === "error" && settings.is_owner && /إعدادات الربط/.test(v.problem.todo) && (
                       <Button size="sm" variant="link" className="h-auto p-0" asChild><Link to="/admin/settings?tab=eta">افتح إعدادات الربط</Link></Button>
                     )}
@@ -250,7 +250,7 @@ export default function EtaInvoices() {
           <MetricCardWithHint label="غير مسجَّلة لدينا" value={t.notRecorded.total} currency tone="destructive" icon={<FileWarning />}
             footer={<span>{t.notRecorded.count} فاتورة</span>} active={stateFilter === "not_recorded"} onClick={() => filterBy("not_recorded")}
             metricHint={{ meaning: "فواتير على المنظومة لم نجد لها فاتورة شراء لدينا، أو أن المورد غير مربوط بحساب لدينا.", source: "الربط بين المنظومة وفواتير الشراء.", formula: "الفواتير الصحيحة غير المربوطة وغير المعلَّمة «ليست فاتورة شراء»" }} />
-          <MetricCardWithHint label="موردين غير مربوطين" value={t.unlinkedSuppliers} currency={false} tone="warning" icon={<Users />}
+          <MetricCardWithHint label="موردون غير مربوطين" value={t.unlinkedSuppliers} currency={false} tone="warning" icon={<Users />}
             footer={<span>{t.unlinked.count} فاتورة تخصّهم</span>}
             active={stateFilter === "unlinked"} onClick={() => filterBy("unlinked")}
             metricHint={{ meaning: "موردون على المنظومة لم تُحدَّد بعد هويتهم بين حساباتنا.", source: "تبويب «الموردين».", formula: "عدد الأرقام الضريبية من غير حساب مورد مربوط" }} />
@@ -289,8 +289,8 @@ export default function EtaInvoices() {
             <div ref={tableRef} className="scroll-mt-4" />
             {stateFilter !== "all" && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm">
-                <span>تعرض: <b>{stateFilter === "valid" || stateFilter === "not_recorded" ? ETA_VIEW_LABEL[stateFilter] : ETA_STATE[stateFilter].label}</b> — {shown.length} فاتورة</span>
-                <Button size="sm" variant="ghost" onClick={() => setStateFilter("all")}><X className="w-4 h-4 ml-1" />اعرض الكل</Button>
+                <span>المعروض: <b>{stateFilter === "valid" || stateFilter === "not_recorded" ? ETA_VIEW_LABEL[stateFilter] : ETA_STATE[stateFilter].label}</b> — {shown.length} فاتورة</span>
+                <Button size="sm" variant="ghost" onClick={() => setStateFilter("all")}><X className="w-4 h-4 ml-1" />عرض الكل</Button>
               </div>
             )}
             <div className="flex flex-wrap gap-2">
@@ -330,7 +330,7 @@ export default function EtaInvoices() {
                 </TableHeader>
                 <TableBody>
                   {loading && <TableRow><TableCell colSpan={10} className="text-center py-6"><Loader2 className="w-5 h-5 animate-spin inline" /></TableCell></TableRow>}
-                  {!loading && shown.length === 0 && <TableRow><TableCell colSpan={10} className="text-center text-muted-foreground py-6">لا توجد فواتير بالشروط هذه</TableCell></TableRow>}
+                  {!loading && shown.length === 0 && <TableRow><TableCell colSpan={10} className="text-center text-muted-foreground py-6">لا توجد فواتير بهذه الشروط</TableCell></TableRow>}
                   {!loading && shown.map(d => {
                     const s = STATUS[d.status ?? ""] ?? { label: d.status ?? "—", cls: "bg-muted" };
                     const es = etaState(d);
@@ -374,7 +374,7 @@ export default function EtaInvoices() {
                             {canWrite && d.status === "Valid" && !d.match && d.match_mode !== "ignored" && (
                               <>
                                 <Button size="sm" variant="ghost" title="اربطها بفاتورة شراء" onClick={() => setLinkDoc(d)}><Link2 className="w-4 h-4" /></Button>
-                                <Button size="sm" variant="ghost" title="غير فاتورة شراء (مصروف)" onClick={() => setMatch(d, "ignore", undefined, "غير فاتورة شراء")}><EyeOff className="w-4 h-4" /></Button>
+                                <Button size="sm" variant="ghost" title="ليست فاتورة شراء (مصروف)" onClick={() => setMatch(d, "ignore", undefined, "ليست فاتورة شراء")}><EyeOff className="w-4 h-4" /></Button>
                               </>
                             )}
                             {canWrite && (d.match || d.match_mode === "ignored") && (

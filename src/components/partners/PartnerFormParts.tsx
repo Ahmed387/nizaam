@@ -45,7 +45,7 @@ export function CountsFromFields({ dir, day, onDay, month, onMonth, touched, onT
   return (
     <section className="space-y-2">
       <div className="grid gap-4 sm:grid-cols-2">
-        <DayField id={`${prefix}-day`} label={dayLabel ?? (dir === "in" ? "تم دفع متى" : "تم سحب متى")} value={day} min={minDay} max={today} onChange={setDay}
+        <DayField id={`${prefix}-day`} label={dayLabel ?? (dir === "in" ? "تاريخ الدفع" : "تاريخ السحب")} value={day} min={minDay} max={today} onChange={setDay}
           hint={`اليوم الذي الأموال ${dir === "in" ? "دخلت" : "خرجت"} فيه فعلاً`} />
         <div>
           <Label htmlFor={`${prefix}-month`} className="text-sm font-semibold">يُحتسب من بداية شهر</Label>

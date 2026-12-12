@@ -105,7 +105,7 @@ export function FinancialAnalysisView({ from, to, branch, cmpFrom, cmpTo }: Stat
 
       {/* what needs attention */}
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-base">الخلاصة — ما الذي محتاج انتباه</CardTitle></CardHeader>
+        <CardHeader className="pb-2"><CardTitle className="text-base">الخلاصة — ما الذي يحتاج انتباهاً</CardTitle></CardHeader>
         <CardContent className="space-y-2 text-sm">
           {attention.length === 0 ? <div className="text-success">لا شيء مقلقة في النسب في هذه الفترة.</div> : attention.map((r) => (
             <div key={r.key} className="flex flex-wrap items-start gap-2">

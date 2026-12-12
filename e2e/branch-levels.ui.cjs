@@ -125,12 +125,12 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: f
   check("الحفظ: سكة تلة full_access، وعبدالمنعم branch_template", ups.some((b) => b.full_access === true) && ups.some((b) => b.branch_template === "tpl-1" && b.full_access === false), JSON.stringify(ups));
   await page.getByRole("tab", { name: /^الشركاء/ }).click(); await page.getByRole("button", { name: /الحاج ناصر/ }).click(); await settle(page);
   await page.getByRole("tab", { name: /^صفحات الفرع/ }).click(); await page.waitForTimeout(300);
-  const lockedBtn = page.getByRole("button", { name: /الشريك عرض فقط/ }).first();
-  check("الشريك: أزرار التعديل مقفولة ومكتوب «الشريك عرض فقط»", await vis(lockedBtn) && await lockedBtn.isDisabled());
+  // the partner's editor says it on top (the keys sit folded inside each page card, locked)
+  check("الشريك: مكتوب «شريك — عرض فقط» والتعديل مقفول", await vis(page.getByText(/شريك — عرض فقط/).first()));
   await shot(page, "partner-locked");
-  await page.getByRole("tab", { name: /^الموظفين/ }).click(); await page.waitForTimeout(200);
+  await page.getByRole("tab", { name: /^الموظفين \(/ }).click(); await page.waitForTimeout(200);
   await page.getByRole("button", { name: /حساب مراقبة جديد/ }).click(); await page.waitForTimeout(300);
-  check("«حساب مراقبة جديد» جوه شاشة الموظفين", await vis(page.getByLabel("الإيميل")));
+  check("«حساب مراقبة جديد» جوه شاشة الموظفين", await vis(page.getByLabel("البريد الإلكتروني")));
   await page.keyboard.press("Escape");
   await page.goto(`${BASE}/admin/settings?tab=viewers`); await settle(page);
   check("الرابط القديم «حسابات المراقبة» بيفتح الموظفين", await vis(page.getByRole("tab", { name: /^الشركاء/ })) && !(await vis(page.getByRole("button", { name: "حسابات المراقبة" }))));

@@ -225,7 +225,7 @@ export function ratiosOf(a: Analysis): Ratio[] {
 
 export const VERDICT: Record<Verdict, { label: string; tone: string }> = {
   good: { label: "جيد", tone: "bg-success/15 text-success" },
-  watch: { label: "محتاج انتباه", tone: "bg-warning/15 text-warning" },
+  watch: { label: "يحتاج انتباهاً", tone: "bg-warning/15 text-warning" },
   bad: { label: "مشكلة", tone: "bg-destructive/15 text-destructive" },
   none: { label: "—", tone: "bg-muted text-muted-foreground" },
 };

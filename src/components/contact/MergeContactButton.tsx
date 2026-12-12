@@ -188,7 +188,7 @@ export function MergeContactButton({ contactId, contactName, branchId = null, br
               {advice?.note && <p className={`text-xs ${advice.blocked ? "text-destructive font-semibold" : "text-muted-foreground"}`}>{advice.note}</p>}
               <div className="grid gap-3 sm:grid-cols-2 text-sm">
                 <div className="space-y-1.5">
-                  <Label>الاسم الذي سيظهر بيه الحساب</Label>
+                  <Label>الاسم الذي سيظهر به الحساب</Label>
                   {[...nameOptions, "__custom"].map((n) => (
                     <label key={n} className="flex items-center gap-2 cursor-pointer">
                       <input type="radio" name="merge-name" checked={(nameChoice || keptName) === n}

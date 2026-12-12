@@ -138,7 +138,7 @@ export default function EtaInvoiceDetail() {
                 {doc.status === "Valid" && !doc.match && doc.match_mode !== "ignored" && (
                   <>
                     <Button size="sm" onClick={() => setLinkOpen(true)}><Link2 className="w-4 h-4 ml-2" />اربطها بفاتورة شراء</Button>
-                    <Button size="sm" variant="outline" onClick={() => setMatch("ignore", undefined, "غير فاتورة شراء")}><EyeOff className="w-4 h-4 ml-2" />غير فاتورة شراء (مصروف)</Button>
+                    <Button size="sm" variant="outline" onClick={() => setMatch("ignore", undefined, "ليست فاتورة شراء")}><EyeOff className="w-4 h-4 ml-2" />ليست فاتورة شراء (مصروف)</Button>
                   </>
                 )}
                 {(doc.match || doc.match_mode === "ignored") && (

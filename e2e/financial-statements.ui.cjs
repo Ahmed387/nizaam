@@ -167,8 +167,8 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   await page.getByRole("tab", { name: "تحليل القوائم المالية" }).click(); await settle(page);
   t = await body();
   check("analysis: compare with the period before by default", t.includes("قارن بـ") && db.calls.some((c) => c.rpc === "financial_analysis" && c.body.p_cmp_to < c.body.p_from));
-  check("analysis: summary + ratio groups", t.includes("إيه اللي محتاج انتباه") && ["الربحية", "السيولة", "النشاط", "المديونية"].every((x) => t.includes(x)));
-  check("analysis: gross margin 1.3% «محتاج انتباه»", /هامش مجمل الربح[\s\S]{0,60}1\.3%/.test(t) && t.includes("محتاج انتباه"));
+  check("analysis: summary + ratio groups", t.includes("الذي يحتاج انتباهاً") && ["الربحية", "السيولة", "النشاط", "المديونية"].every((x) => t.includes(x)));
+  check("analysis: gross margin 1.3% «يحتاج انتباهاً»", /هامش مجمل الربح[\s\S]{0,60}1\.3%/.test(t) && t.includes("يحتاج انتباهاً"));
   check("analysis: income side by side with % of sales", t.includes("% من المبيعات") && t.includes("8,868,573.14"));
   check("analysis: balance at both ends", t.includes("% من الأصول") && t.includes("إجمالي الأصول"));
   await shot(page, "fs-3-analysis");

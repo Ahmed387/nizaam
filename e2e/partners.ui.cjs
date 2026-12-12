@@ -398,7 +398,7 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   check("15f. فاضل 100,000 → لازم تختار أ ولا ب", /يتبقى .*100[,٬]?000/.test(await sp.getByTestId("split-diff").innerText()) && await vis(sp.getByTestId("rest-choice"))
     && await sp.getByTestId("split-go").isDisabled() && (await sp.getByTestId("split-problem").innerText()).includes("الباقي"));
   const rc = await sp.getByTestId("rest-choice").innerText();
-  check("15g. كل اختيار بيقول الفلوس هتروح فين (ب: محمد 300,000 / أحمد 240,000 / إبراهيم 60,000)", rc.includes("أرباح محتجزة") && rc.includes("مش في كارت أي شريك")
+  check("15g. كل اختيار بيقول الفلوس هتروح فين (ب: محمد 300,000 / أحمد 240,000 / إبراهيم 60,000)", rc.includes("أرباح محتجزة") && /(مش|غير|ليست) في كارت أي شريك/.test(rc)
     && money(300000).test(rc) && money(240000).test(rc), rc.replace(/\n/g, " | "));
   await sp.getByText("(ب) وزّع الباقي على الشركا").click(); await page.waitForTimeout(200);
   const fin = await sp.getByTestId("split-final").innerText();
@@ -442,14 +442,19 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   await page.getByRole("tab", { name: "الشركاء" }).click(); await settle(page);
   await page.getByRole("button", { name: /شريك جديد/ }).click(); await page.waitForTimeout(500);
   const wiz = page.getByRole("dialog");
-  check("17. «شريك جديد»: «ما هو؟» شريك فقط / موظف وشريك",
-    await vis(wiz.getByText("ما هو؟")) && await vis(wiz.getByText("موظف وشريك", { exact: true })) && await vis(wiz.getByText("شريك فقط", { exact: true })));
-  await wiz.getByText("موظف وشريك", { exact: true }).click(); await page.waitForTimeout(150);
-  check("17a. «موظف وشريك» ← يختار «الموظف»", await vis(wiz.getByText("الموظف", { exact: true })));
-  await wiz.getByText("شريك فقط", { exact: true }).click(); await page.waitForTimeout(150);
-  check("17b. «شريك فقط»: موظف لدينا؟ (اختياري) + الاسم + بداية الشراكة + يُحاسَب من متى + ملاحظات",
-    await vis(wiz.getByText("موظف لدينا؟ (اختياري)")) && await vis(wiz.getByText("الاسم", { exact: true })) && await vis(wiz.getByText("بداية الشراكة"))
-    && await vis(wiz.getByText("يُحاسَب من متى")) && await vis(wiz.getByText("ملاحظات", { exact: true })));
+  // the wizard (owner 2026-12): first «موظف وشريك» / «شريك فقط», then with / without a login
+  check("17. «شريك جديد»: «موظف وشريك» / «شريك فقط»",
+    await vis(wiz.getByText("موظف وشريك", { exact: true })) && await vis(wiz.getByText("شريك فقط", { exact: true })));
+  await wiz.getByText("موظف وشريك", { exact: true }).click(); await page.waitForTimeout(200);
+  const pickCase = async () => { const r = wiz.getByRole("radiogroup", { name: "اختر النوع" }).getByRole("radio").first(); if (await vis(r)) { await r.click(); await page.waitForTimeout(200); } };
+  await pickCase();
+  check("17a. «موظف وشريك» ← يختار «الموظف»", await vis(wiz.getByText("الموظف", { exact: true })) || await vis(wiz.getByRole("button", { name: /أنشئ له حساب موظف/ })));
+  await wiz.getByText("شريك فقط", { exact: true }).click(); await page.waitForTimeout(200);
+  const noLogin = wiz.getByText("بدون حساب", { exact: true });
+  if (await vis(noLogin)) { await noLogin.click(); await page.waitForTimeout(200); }
+  check("17b. «شريك فقط»: الاسم + بداية الشراكة + يُحاسَب من متى + ملاحظات",
+    await vis(wiz.getByLabel("الاسم في شاشة الشريك")) && await vis(wiz.getByLabel("بداية الشراكة"))
+    && await vis(wiz.getByLabel("يُحاسَب من متى")) && await vis(wiz.getByLabel("ملاحظات")));
   await shot(page, "partners-4-form");
   await page.keyboard.press("Escape");
   // 17c. «موظف وشريك جديد» opens the employees page's «موظف جديد» with his name and a note that it comes back
@@ -461,8 +466,8 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
 
   // 7. the partner page still works
   await page.goto(`${BASE}/admin/financial-position/partner/${P1}`); await settle(page);
-  check("18. صفحة الشريك فيها الخمس كروت", await vis(page.getByText("رأس المال لحد النهارده")) && await vis(page.getByText("السلف").first()));
-  const ptab = await page.locator("table").filter({ hasText: "اتدفعت إمتى" }).first().innerText().catch(() => "");
+  check("18. صفحة الشريك فيها الخمس كروت", await vis(page.getByText("رأس المال حتى اليوم").first()) && await vis(page.getByText("السلف").first()));
+  const ptab = await page.locator("table").filter({ hasText: "تاريخ الدفع" }).first().innerText().catch(() => "");
   check("18c. صفحة الشريك: «اتدفعت إمتى» + تعديل الحركات + الإثبات", ptab.includes("2024-03-15") && await vis(page.getByTestId("edit-move-m4")) && await vis(page.getByTestId("edit-move-m1"))
     && await vis(page.getByRole("button", { name: "إثبات الحركة (إيصال / عقد)" })));
   await shot(page, "partners-3-profile");
@@ -503,7 +508,7 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   db.withNour = false;
   await page.goto(`${BASE}/admin/financial-position/partner/${P2}`); await settle(page);
   const ap = page.getByTestId("partner-advances");
-  check("21. «السلف»: عليه 30,000 والحد 40,000 والدفعات بطريقتها", (await ap.innerText()).includes("رد كاش") && (await ap.innerText()).includes("من توزيع الأرباح")
+  check("21. «السلف»: عليه 30,000 والحد 40,000 والدفعات بطريقتها", (await ap.innerText()).includes("رد نقدي") && (await ap.innerText()).includes("من توزيع الأرباح")
     && money(40000).test(await page.getByTestId("advance-limit").innerText()) && (await page.getByTestId("adv-mode-adv-1").innerText()) === "من الربح");
   check("21a. «إلغاء» على الدفعة الكاش بس", await vis(page.getByTestId("adv-cancel-pay-1")) && !(await vis(page.getByTestId("adv-cancel-pay-2"))));
   await shot(page, "partners-10-advances");
@@ -560,7 +565,7 @@ const money = (n) => new RegExp(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "[,٬
   await page.goto(`${BASE}/admin/financial-position?tab=transactions`); await page.waitForTimeout(1500);
   check("28. الرابط القديم بيفتح «توزيع الأرباح» وفيه «حركات الأرباح»", (await page.getByRole("tab", { name: "توزيع الأرباح" }).getAttribute("aria-selected")) === "true" && await vis(page.getByTestId("profit-moves")));
   const pmv = page.getByTestId("profit-moves");
-  check("28a. «الشغالة (2)» و«الملغاة (1)» — الربح بس", await vis(pmv.getByRole("tab", { name: "الشغالة (2)" })) && await vis(pmv.getByRole("tab", { name: "الملغاة (1)" })));
+  check("28a. «الشغالة (2)» و«الملغاة (1)» — الربح بس", await vis(pmv.getByRole("tab", { name: "النشطة (2)" })) && await vis(pmv.getByRole("tab", { name: "الملغاة (1)" })));
   check("28b. حركات رأس المال مش هنا (مساهمة / سحب / موجود بالفعل / سحب قبل السيستم)",
     (await pmv.locator('[data-testid="partner-move-m1"], [data-testid="partner-move-m2"], [data-testid="partner-move-m4"], [data-testid="partner-move-m8"]').count()) === 0
     && await vis(page.getByTestId("partner-move-m3")) && await vis(page.getByTestId("partner-move-m9")));

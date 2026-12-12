@@ -37,7 +37,7 @@ describe("etaSyncView", () => {
   it("stale: no pull for more than two hours", () => {
     const v = etaSyncView({ ...base, last_sync_at: "2026-11-15T05:07:00Z" }, now);
     expect(v.tone).toBe("warn");
-    expect(v.problem?.reason).toMatch(/واقف/);
+    expect(v.problem?.reason).toMatch(/متوقف/);
   });
   it("error wins over stale and explains", () => {
     const v = etaSyncView({ ...base, last_sync_at: "2026-11-15T05:07:00Z", last_error: "ETA search 503: down" }, now);
@@ -67,7 +67,7 @@ describe("etaErrorAdvice", () => {
     expect(etaErrorAdvice("ETA search 429: too many", n, true).todo).toMatch(/11:07/);
   });
   it("server down / unreachable → nothing for the user to do", () => {
-    expect(etaErrorAdvice("غير قادرين نوصل لسيرفر الضرائب الآن — جرّب آخر بعد قليلاً", n, true).reason).toMatch(/المشكلة لديهم/);
+    expect(etaErrorAdvice("غير قادرين نوصل لسيرفر الضرائب الآن — جرّب آخر بعد قليل", n, true).reason).toMatch(/المشكلة لديهم/);
     expect(etaErrorAdvice("تعذّر الوصول إلى خادم الضرائب الآن — حاول مرة أخرى بعد قليل", n, true).reason).toMatch(/المشكلة لديهم/);
     expect(etaErrorAdvice("ETA search 500: x", n, true).reason).toMatch(/المشكلة لديهم/);
   });

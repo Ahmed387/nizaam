@@ -173,7 +173,7 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
       <DialogContent dir="rtl" className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>شريك جديد</DialogTitle>
-          <DialogDescription>للمالك فقط، وبيتسجل في سجل العمليات. رأس ماله بعد ذلك من تبويب «رأس المال».</DialogDescription>
+          <DialogDescription>للمالك فقط، ويُسجَّل في سجل العمليات. رأس ماله بعد ذلك من تبويب «رأس المال».</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4">
@@ -202,7 +202,7 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
           {kind && (
             <>
               <div>
-                <Label>الاسم الذي يظهر بيه في شاشة الشريك</Label>
+                <Label>الاسم الذي يظهر به في شاشة الشريك</Label>
                 <Input value={name} onChange={(e) => setName(e.target.value)} aria-label="الاسم في شاشة الشريك" />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -226,7 +226,7 @@ export function PartnerWizard({ onClose, onDone, onSetPay, resume }: {
 
         <DialogFooter className="gap-2 sm:justify-start">
           <Button onClick={save} disabled={busy || !kind}>
-            {busy ? "يتم حفظ…" : kind === "new_employee" ? "ضيف — واعمله حساب موظف" : "ضيف"}
+            {busy ? "يتم حفظ…" : kind === "new_employee" ? "أضف — وأنشئ له حساب موظف" : "أضف"}
           </Button>
           <Button variant="ghost" onClick={onClose}>رجوع</Button>
         </DialogFooter>

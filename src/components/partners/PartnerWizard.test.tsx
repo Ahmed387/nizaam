@@ -55,7 +55,7 @@ describe("«شريك جديد» wizard (agreed steps)", () => {
     fireEvent.change(screen.getByLabelText("الاسم في شاشة الشريك"), { target: { value: "الحاج ناصر" } });
     fireEvent.change(screen.getByLabelText("بداية الشراكة"), { target: { value: "2026-01-01" } });
     fireEvent.change(screen.getByLabelText("يُحاسَب من متى"), { target: { value: "2026-03-01" } });
-    fireEvent.click(screen.getByRole("button", { name: "ضيف" }));
+    fireEvent.click(screen.getByRole("button", { name: "أضف" }));
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("partner-account", { body: { partner_id: "p1", email: "naser@gmail.com", password: "abc12345", phone: "01012345678" } }));
     expect(rpc).toHaveBeenCalledWith("save_partner", expect.objectContaining({ p: expect.objectContaining({
       role_kind: "partner", name: "الحاج ناصر", start_date: "2026-01-01", accounting_from: "2026-03-01" }) }));
@@ -69,11 +69,11 @@ describe("«شريك جديد» wizard (agreed steps)", () => {
     fireEvent.change(screen.getByLabelText("الاسم في شاشة الشريك"), { target: { value: "س" } });
     fireEvent.change(screen.getByLabelText("بداية الشراكة"), { target: { value: "2026-05-01" } });
     fireEvent.change(screen.getByLabelText("يُحاسَب من متى"), { target: { value: "2026-04-01" } });
-    fireEvent.click(screen.getByRole("button", { name: "ضيف" }));
+    fireEvent.click(screen.getByRole("button", { name: "أضف" }));
     await new Promise((r) => setTimeout(r, 20));
     expect(rpc).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("يُحاسَب من متى"), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "ضيف" }));
+    fireEvent.click(screen.getByRole("button", { name: "أضف" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
     expect(invoke).not.toHaveBeenCalled();
   });
@@ -84,7 +84,7 @@ describe("«شريك جديد» wizard (agreed steps)", () => {
       resume={{ employeeId: "e1", draft: { name: "", start_date: "2026-02-01", accounting_from: "", notes: "" } }} />);
     await waitFor(() => expect((screen.getByLabelText("الاسم في شاشة الشريك") as HTMLInputElement).value).toBe("م/محمد ناصر"));
     fireEvent.change(screen.getByLabelText("الاسم في شاشة الشريك"), { target: { value: "محمد" } });
-    fireEvent.click(screen.getByRole("button", { name: "ضيف" }));
+    fireEvent.click(screen.getByRole("button", { name: "أضف" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "تحديد حصة التشغيل" })).toBeInTheDocument());
     expect(rpc).toHaveBeenCalledWith("save_partner", expect.objectContaining({ p: expect.objectContaining({
       role_kind: "employee_partner", employee_id: "e1", name: "محمد", start_date: "2026-02-01" }) }));
@@ -99,7 +99,7 @@ describe("«شريك جديد» wizard (agreed steps)", () => {
     expect(screen.queryByLabelText("الموظف")).toBeNull();
     fireEvent.change(screen.getByLabelText("الاسم في شاشة الشريك"), { target: { value: "كريم" } });
     fireEvent.change(screen.getByLabelText("يُحاسَب من متى"), { target: { value: "2099-01-01" } });
-    fireEvent.click(screen.getByRole("button", { name: "ضيف — واعمله حساب موظف" }));
+    fireEvent.click(screen.getByRole("button", { name: "أضف — وأنشئ له حساب موظف" }));
     expect(rpc).not.toHaveBeenCalled();
     expect(invoke).not.toHaveBeenCalled();
     expect(nav).toHaveBeenCalledWith(expect.stringMatching(/^\/admin\/employees\?new=1&for_partner=1&name=/));

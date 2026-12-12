@@ -148,7 +148,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
     return t.map((x) => x.trim());
   };
   const it1 = await ownerItems(page, "أ/ منتصر صالح");
-  check("owner: a hidden account's ⋮ has «إظهار», «دمج حساب آخر» and both settlements", ["إظهار", "دمج حساب آخر", "تسوية رصيد بدون فلوس"].every((x) => it1.some((y) => y.includes(x))) && it1.some((y) => y.includes("تسوية برصيد")), it1.join(" | "));
+  check("owner: a hidden account's ⋮ has «إظهار», «دمج حساب آخر» and both settlements", ["إظهار", "دمج حساب آخر", "تسوية رصيد بدون أموال"].every((x) => it1.some((y) => y.includes(x))) && it1.some((y) => y.includes("تسوية برصيد")), it1.join(" | "));
   check("owner: «أرشفة» last in the menu", /أرشفة/.test(it1[it1.length - 1] ?? ""), it1[it1.length - 1]);
   await page.keyboard.press("Escape");
   const it2 = await ownerItems(page, "محمد حسن");
@@ -176,7 +176,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   const fItems = await fileMenu(page);
   check("owner: contact file has ONE «⋮ إجراءات», its buttons hidden", !!fItems && ownBtnsHidden, String(fItems && fItems.length));
   check("owner: contact file menu lists tahseel / sadad / settlements / merge / hide / edit, «أرشفة» last",
-    !!fItems && ["تسوية رصيد بدون فلوس", "دمج حساب آخر", "إخفاء", "تعديل"].every((x) => fItems.some((y) => y.includes(x))) && fItems.some((y) => y.includes("تسوية برصيد")) && /أرشفة/.test(fItems[fItems.length - 1] ?? ""),
+    !!fItems && ["تسوية رصيد بدون أموال", "دمج حساب آخر", "إخفاء", "تعديل"].every((x) => fItems.some((y) => y.includes(x))) && fItems.some((y) => y.includes("تسوية برصيد")) && /أرشفة/.test(fItems[fItems.length - 1] ?? ""),
     (fItems ?? []).join(" | "));
   check("owner: «رجوع» stays a button outside the menu", (await page.getByRole("button", { name: /رجوع/ }).count()) >= 1);
   await shot(page, "contact-file-menu");
@@ -195,9 +195,11 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   check("sidebar link for the owner", (await page.getByRole("link", { name: "الحسابات المخفية" }).count()) >= 1);
   check("hidden account listed with number, branch, reason, documents", body.includes("أ/ منتصر صالح") && body.includes("337") && body.includes("تجربة") && body.includes("معرض عبدالمنعم الغربى"));
   check("balance shown as مدين", /1,500(\.00)?[\s\S]{0,20}مدين/.test(body));
-  await page.getByRole("button", { name: /إظهار/ }).click(); await settle(page);
+  // the row's buttons sit in its «⋮» menu
+  await page.getByTestId("row-actions").first().click(); await page.waitForTimeout(200);
+  await page.locator('[data-testid="row-actions-menu"] [role=menuitem]').filter({ hasText: /إظهار/ }).first().click(); await settle(page);
   check("«إظهار» calls set_contact_hidden(false)", db.calls.some((c) => c.rpc === "set_contact_hidden" && c.body.p_hidden === false && c.body.p_contact === "c1"));
-  check("list empty after showing", (await page.locator("body").innerText()).includes("مفيش حسابات مخفية"));
+  check("list empty after showing", (await page.locator("body").innerText()).includes("لا توجد حسابات مخفية"));
   check("no page errors (owner)", !db.calls.some((c) => c.pageerror), db.calls.filter((c) => c.pageerror).map((c) => c.pageerror).join(" | "));
 
   // a manager (admin, not the owner)
@@ -224,7 +226,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   await shot(p2, "hidden-2-manager");
   const b2 = await p2.locator("body").innerText();
   check("manager: no sidebar link", (await p2.getByRole("link", { name: "الحسابات المخفية" }).count()) === 0);
-  check("manager: page says owner only, lists nothing", b2.includes("لمالك الشركة بس") && !b2.includes("أ/ منتصر صالح"));
+  check("manager: page says owner only, lists nothing", b2.includes("لمالك الشركة فقط") && !b2.includes("أ/ منتصر صالح"));
   check("manager: never asks for the list", !db2.calls.some((c) => c.rpc === "hidden_contacts_list" || c.rpc === "contact_is_hidden"));
   check("no page errors (manager)", !db2.calls.some((c) => c.pageerror), db2.calls.filter((c) => c.pageerror).map((c) => c.pageerror).join(" | "));
 

@@ -31,7 +31,7 @@ export function PartnerMovementsTable({ rows, branchName, methodName, canWrite, 
         <PermTable className="w-full text-sm" permTable={cancelled ? "partner_moves_cancelled" : "partner_moves"}>
           <thead className="bg-muted/40">
             <tr className="text-right">
-              <th className="p-2">التاريخ</th>{showDeposit && <th className="p-2">تم دفع متى</th>}<th className="p-2">الحركة</th><th className="p-2">المبلغ</th>
+              <th className="p-2">التاريخ</th>{showDeposit && <th className="p-2">تاريخ الدفع</th>}<th className="p-2">الحركة</th><th className="p-2">المبلغ</th>
               <th className="p-2">الفرع / الوعاء</th><th className="p-2">البيان</th><th className="p-2">الحالة</th>
               <th className="p-2">إجراءات</th>
             </tr>

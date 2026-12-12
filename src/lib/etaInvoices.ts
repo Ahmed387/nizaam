@@ -27,7 +27,7 @@ export const ETA_STATE: Record<EtaState, { label: string; tone: string }> = {
   recorded: { label: "مسجَّلة لدينا", tone: "bg-success/15 text-success" },
   missing: { label: "غير مسجَّلة لدينا", tone: "bg-destructive/15 text-destructive" },
   unlinked: { label: "المورد غير مربوط", tone: "bg-warning/15 text-warning" },
-  ignored: { label: "غير فاتورة شراء", tone: "bg-muted text-muted-foreground" },
+  ignored: { label: "ليست فاتورة شراء", tone: "bg-muted text-muted-foreground" },
   credit: { label: "إشعار — راجعه", tone: "bg-primary/10 text-primary" },
   void: { label: "ملغاة / مرفوضة", tone: "bg-muted text-muted-foreground" },
 };

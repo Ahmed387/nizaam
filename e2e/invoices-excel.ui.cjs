@@ -102,6 +102,8 @@ function filt(rows, url) {
 async function open(browser, db, me) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "ar-EG", acceptDownloads: true });
   const page = await ctx.newPage();
+  // the filter bar opens folded (owner 2026-12): unfold it so its fields can be read / typed
+  await page.addInitScript(() => { const seen = new WeakSet(); setInterval(() => document.querySelectorAll('[data-testid="uf-toggle"][aria-expanded="false"]').forEach((b) => { if (!seen.has(b)) { seen.add(b); b.click(); } }), 100); });
   page.on("pageerror", (e) => db.calls.push({ pageerror: String(e).slice(0, 300) }));
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await ctx.route(`${SB}/**`, async (route) => {
@@ -167,20 +169,24 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: f
 const num = (s) => Number(String(s).replace(/[^\d.-]/g, ""));
 const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
+
+// the lists open on the current month; the fixture rows are of Sep / Oct → show every period
+async function allPeriods(page) { const b = page.getByRole("button", { name: "مسح الكل" }); if (await b.first().isVisible().catch(() => false)) { await b.first().click(); await page.waitForTimeout(800); } }
+
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const db = makeDb();
   const live = db.invoices.filter((r) => r.status !== "cancelled");
   const usama = live.filter((r) => r.contacts?.name === "اسامة الراعى الصالح");
   const { ctx, page } = await open(browser, db, OWNER);
-  await page.goto(`${BASE}/branch/${B1}/invoices?tab=sale`); await settle(page);
+  await page.goto(`${BASE}/branch/${B1}/invoices?tab=sale`); await settle(page); await allPeriods(page);
   const table = page.locator("table").filter({ has: page.getByRole("columnheader", { name: /العميل/ }) }).first();
   const bodyRows = () => table.locator(":scope > tbody > tr:not([hidden])");
   check("الصفحة الأولى 50 صف من 117", (await bodyRows().count()) === 50 && await vis(page.getByText(/من أصل 117 مستند/)), String(await bodyRows().count()));
 
   // ---- the arrow of «العميل»: the values of ALL pages with their counts
   const arrow = (label) => page.getByRole("button", { name: new RegExp(`^فلتر وترتيب عمود ${label}`) });
-  check("سهم على العميل والمبلغ وحالة السداد، ومفيش على الإجراءات", await vis(arrow("العميل")) && await vis(arrow("المبلغ")) && await vis(arrow("حالة السداد")) && !(await vis(arrow("إجراءات"))));
+  check("سهم على العميل والمبلغ، ومفيش على الإجراءات", await vis(arrow("العميل")) && await vis(arrow("المبلغ")) && !(await vis(arrow("إجراءات"))));
   await arrow("العميل").click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText("اسامة الراعى الصالح").waitFor({ timeout: 10000 });
@@ -199,31 +205,7 @@ const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
   check("صف المجموع = مجموع كل صفوف اسامة (مش الصفحة بس)", totalsText.includes(fmt(sumUsama)), `${totalsText.replace(/\s+/g, " ").slice(0, 160)} | expected ${fmt(sumUsama)}`);
   check("شريط الفلاتر: «العميل: اسامة…»", await vis(page.getByText(/العميل: اسامة الراعى الصالح/)));
 
-  // ---- the bar on top writes the column: «حالة السداد» = لم يتم الدفع (اسامة always pays at the sale → nothing left)
-  const payStateField = page.locator("div.space-y-1\\.5").filter({ has: page.getByText("حالة السداد", { exact: true }) }).getByRole("combobox");
-  await payStateField.click();
-  await page.getByRole("option", { name: "لم يتم الدفع" }).click();
-  await settle(page);
-  check("الشريط اللي فوق بيكتب في العمود: اسامة AND لم يتم الدفع = مفيش", await vis(page.getByText("مفيش صفوف بالفلاتر دي")) && await vis(page.getByText(/حالة السداد: لم يتم الدفع/)) && await vis(page.getByText(/من أصل 0 مستند/)));
-  await shot(page, "invoices-excel-empty");
-  await page.getByRole("button", { name: "شيل فلتر العميل" }).click(); await settle(page);
-  const unpaidAll = live.filter((r) => r.__paid <= 0);
-  check(`شيل شريحة العميل: لم يتم الدفع لوحده = ${unpaidAll.length}`, await vis(page.getByText(new RegExp(`من أصل ${unpaidAll.length} مستند`))));
-  const psArrow = await arrow("حالة السداد").first().getAttribute("aria-label");
-  check("سهم «حالة السداد» منوّر (عليه فلتر)", (psArrow || "").includes("عليه فلتر"), psArrow || "");
-  await arrow("حالة السداد").click();
-  await dialog.getByText("لم يتم الدفع").waitFor();
-  const ticked = await dialog.locator("label", { hasText: "لم يتم الدفع" }).locator("input").isChecked();
-  const notTicked = !(await dialog.locator("label", { hasText: "مدفوعة بالكامل" }).locator("input").isChecked().catch(() => false));
-  check("جوه السهم: «لم يتم الدفع» بس اللي متعلّم", ticked && notTicked);
-  await page.keyboard.press("Escape");
-  // back to اسامة for the next steps
-  await payStateField.click(); await page.getByRole("option", { name: "الكل" }).click(); await settle(page);
-  await arrow("العميل").click();
-  await dialog.getByText("اسامة الراعى الصالح").waitFor();
-  await dialog.getByText("تحديد الكل").click();
-  await dialog.locator("label", { hasText: "اسامة الراعى الصالح" }).click();
-  await dialog.getByRole("button", { name: "تطبيق" }).click(); await settle(page);
+  // («حالة السداد» was removed from the sale list by the owner, migration 0216 — what he owes is his account's balance)
 
   // ---- the column writes the bar: المبلغ > 20,000 → «نطاق المبلغ من» shows it
   await arrow("المبلغ").click();
@@ -265,7 +247,7 @@ const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
     && amounts.every((a, i) => i === 0 || a <= amounts[i - 1]), `${xrows.length} | ${JSON.stringify(xrows[0] ?? {}).slice(0, 120)}`);
 
   // ---- «مسح» on top clears everything
-  await page.getByRole("button", { name: "مسح وإعادة تعيين كل الفلاتر" }).click(); await settle(page);
+  await page.getByRole("button", { name: "مسح الفلتر" }).first().click(); await settle(page); await allPeriods(page);
   check("مسح الكل: رجعت 117", await vis(page.getByText(/من أصل 117 مستند/)) && !(await vis(page.getByText(/العميل: اسامة/))));
 
   // ---- page 3 has the last rows; a filter that leaves one row on page 3 of the old list finds it
@@ -280,12 +262,14 @@ const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
   check(`فاتورة من آخر صفحة (${target.invoice_number}) بتتلاقي لوحدها`, rowsNow === 1 && await vis(table.getByText(target.invoice_number)), `rows=${rowsNow}`);
 
   // ---- receipts: «طريقة الدفع» on top = the words of the column; a row of the whole list reads what it paid when opened
-  await page.goto(`${BASE}/branch/${B1}/invoices?tab=income`); await settle(page);
+  await page.goto(`${BASE}/branch/${B1}/invoices?tab=income`); await settle(page); await allPeriods(page);
   const vTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: /رقم السند/ }) }).first();
   const vRows = () => vTable.locator(":scope > tbody > tr:not([hidden])");
   check("سندات القبض: 50 من 60", (await vRows().count()) === 50 && await vis(page.getByText(/من أصل 60 مستند/)), String(await vRows().count()));
   const payField = page.locator("div.space-y-1\\.5").filter({ has: page.getByText("طريقة الدفع / الوعاء", { exact: true }) }).getByRole("combobox");
-  await payField.click(); await page.getByRole("option", { name: "انستاباي" }).click(); await settle(page);
+  await payField.click(); await page.getByRole("option", { name: "انستاباي" }).click(); await page.waitForTimeout(200);
+  // the bar applies on «بحث»
+  await page.getByRole("button", { name: "بحث", exact: true }).first().click(); await settle(page);
   check("انستاباي من فوق = 15 سند وشريحة «طريقة الدفع: انستاباي»", await vis(page.getByText(/من أصل 15 مستند/)) && await vis(page.getByText(/طريقة الدفع: انستاباي/)));
   await arrow("اسم الحساب").click();
   await dialog.getByText("جارحي").waitFor();
@@ -295,10 +279,11 @@ const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
   await page.keyboard.press("Escape");
   const splitsBefore = db.calls.filter((c) => c.rpc === "voucher_money_split").length;
   await vRows().first().getByRole("button", { name: "عرض تفاصيل السند" }).click(); await settle(page);
-  check("تفاصيل سند من القائمة كلها: «اتخصم من فواتير» بتتقري لما يتفتح", await vis(page.getByText(/اتخصم من فواتير/)) && db.calls.filter((c) => c.rpc === "voucher_money_split").length > splitsBefore);
+  // owner 2026-11-14: no «اتخصم من فواتير» in the details any more — the details still read the voucher's money when opened
+  check("تفاصيل سند من القائمة كلها بتتقري لما يتفتح", db.calls.filter((c) => c.rpc === "voucher_money_split").length > splitsBefore);
   await shot(page, "invoices-excel-vouchers");
   // the sale tab still remembers its own filters
-  await page.goto(`${BASE}/branch/${B1}/invoices?tab=sale`); await settle(page);
+  await page.goto(`${BASE}/branch/${B1}/invoices?tab=sale`); await settle(page); await allPeriods(page);
   check("كل تاب ليه فلاتره: البيع لسه فاضي بعد مسح الكل", await vis(page.getByText(/من أصل (117|1) مستند/)));
 
   const errs = db.calls.filter((c) => c.pageerror);

@@ -306,7 +306,7 @@ async function menuItems(page, testId) {
   await page.getByRole("button", { name: /إضافة جهة/ }).first().click(); await page.waitForTimeout(500);
   check("الحسابات (المالك): خانة الرصيد الافتتاحي في نموذج الحساب", await vis(page.getByTestId("opening-balance-fields")));
   await page.getByTestId("opening-amount").fill("2000"); await page.getByTestId("opening-side-credit").click();
-  check("الحسابات: سطر الفرق ظاهر قبل الحفظ", ((await page.getByTestId("opening-effect").innerText().catch(() => "")) || "").includes("هيتسجل الفرق بس"));
+  check("الحسابات: سطر الفرق ظاهر قبل الحفظ", ((await page.getByTestId("opening-effect").innerText().catch(() => "")) || "").includes("سيتم تسجيل الفرق فقط"));
   await shot(page, "pdf1130-3-contact-opening");
   await page.keyboard.press("Escape");
 

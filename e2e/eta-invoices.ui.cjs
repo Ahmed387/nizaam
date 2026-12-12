@@ -135,7 +135,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   await shot(page, "eta-1-list");
   const body = await page.locator("body").innerText();
   check("page title", body.includes("الفواتير الإلكترونية الواردة"));
-  check("status: last pull today + next pull", body.includes("آخر سحب من المنظومة: النهارده") && body.includes("السحب الجاي"));
+  check("status: last pull today + next pull", body.includes("آخر سحب من المنظومة: اليوم") && body.includes("السحب القادم"));
 
   // the filter box (owner 2026-11-27 «زي صفحة السندات والبيع والشراء») + the column order / alignment
   const rowsShown = () => page.locator('[data-testid^="eta-pick-d"]').count();
@@ -143,7 +143,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
     (await page.locator("[data-unified-filters]").count()) === 1 && (await page.locator("[data-unified-filters]").getByLabel("المورد", { exact: true }).count()) > 0 && (await page.locator("[data-unified-filters]").getByLabel("النوع", { exact: true }).count()) > 0
     && (await page.locator("[data-unified-filters]").getByLabel("حالتها على المنظومة", { exact: true }).count()) > 0 && (await page.locator("[data-unified-filters]").getByLabel("المبلغ من", { exact: true }).count()) > 0);
   const heads = (await page.locator('table').first().locator("thead th").allInnerTexts()).map((x) => x.trim()).filter(Boolean);
-  check("columns: number · supplier · amounts · status · date · actions", heads.join("|") === "الفاتورة|المورد|الإجمالي|قبل الضريبة|الضريبة|في السيستم|على المنظومة|التاريخ|إجراءات", heads.join("|"));
+  check("columns: number · supplier · amounts · status · date · actions", heads.join("|") === "الفاتورة|المورد|الإجمالي|قبل الضريبة|الضريبة|في النظام|على المنظومة|التاريخ|إجراءات", heads.join("|"));
   const n0 = await rowsShown();
   const box = page.locator("[data-unified-filters]");
   await box.getByPlaceholder("أي كلمة بأي ترتيب…").fill("الاجهزه فريش");
@@ -161,11 +161,11 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   check("amount 10,000 → 100,000 → d1 + d2", (await rowsShown()) === 2 && (await page.getByTestId("eta-pick-d1").count()) === 1 && (await page.getByTestId("eta-pick-d2").count()) === 1);
   await box.getByLabel("المورد").click(); await page.getByRole("option", { name: /صادكو/ }).click();
   await box.getByRole("button", { name: "بحث" }).click(); await page.waitForTimeout(300);
-  check("supplier صادكو + amount → nothing, the empty line shows", (await rowsShown()) === 0 && (await page.getByText("مفيش فواتير بالشروط دي").count()) === 1);
+  check("supplier صادكو + amount → nothing, the empty line shows", (await rowsShown()) === 0 && (await page.getByText("لا توجد فواتير بهذه الشروط").count()) === 1);
   await box.getByRole("button", { name: "مسح الفلتر" }).click(); await page.waitForTimeout(200);
   await box.getByLabel("الحالة").click(); await page.getByRole("option", { name: "ليست فاتورة شراء" }).click();
   await box.getByRole("button", { name: "بحث" }).click(); await page.waitForTimeout(300);
-  check("status «ليست فاتورة شراء» → Vodafone + the «بتعرض» line", (await rowsShown()) === 1 && (await page.getByTestId("eta-pick-d5").count()) === 1 && (await page.getByText("بتعرض:").count()) === 1);
+  check("status «ليست فاتورة شراء» → Vodafone + the «بتعرض» line", (await rowsShown()) === 1 && (await page.getByTestId("eta-pick-d5").count()) === 1 && (await page.getByText("المعروض:").count()) === 1);
   const al = await page.evaluate(() => {
     const row = document.querySelector('[data-testid="eta-pick-d1"]')?.closest("tr");
     const tds = row ? Array.from(row.querySelectorAll("td")) : [];
@@ -176,22 +176,22 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
     const row = document.querySelector('[data-testid="eta-pick-d1"]')?.closest("tr");
     return row ? Array.from(row.querySelectorAll("td")).map((td) => getComputedStyle(td).textAlign + "/" + getComputedStyle(td).verticalAlign) : [];
   });
-  check("alignment: name columns right, numbers / status / date / actions centred, all middle", al2.length === 10 && al2[1].startsWith("right") && al2[2].startsWith("right")
-    && al2.slice(3).every((x) => x.startsWith("center")) && al2.every((x) => x.endsWith("middle")), al2.join(" ") + (al.length ? "" : ""));
+  // every table cell is centred now (one table look, owner 2026-11-28) and vertically in the middle
+  check("alignment: every column centred, all middle", al2.length === 10 && al2.every((x) => x.startsWith("center") && x.endsWith("middle")), al2.join(" ") + (al.length ? "" : ""));
   await shot(page, "eta-1b-filters");
   check("status: no problem shown when ok", !body.includes("السحب فشل") && !body.includes("تنبيه:"));
-  check("«اسحب دلوقتي» button enabled", await page.getByRole("button", { name: /^اسحب دلوقتي$/ }).isEnabled());
+  check("«اسحب الآن» button enabled", await page.getByRole("button", { name: /^اسحب الآن$/ }).isEnabled());
   check("card: valid count = 5", /الفواتير الصحيحة[\s\S]{0,40}5/.test(body));
-  check("recorded row shows its purchase", body.includes("PO24941") && body.includes("متسجلة عندنا"));
-  check("missing row", body.includes("مش متسجلة عندنا"));
-  check("unlinked supplier row", body.includes("المورد مش مربوط"));
+  check("recorded row shows its purchase", body.includes("PO24941") && body.includes("مسجَّلة لدينا"));
+  check("missing row", body.includes("غير مسجَّلة لدينا"));
+  check("unlinked supplier row", body.includes("المورد غير مربوط"));
   check("credit note row", body.includes("إشعار — راجعه"));
   check("ignored row", body.includes("ليست فاتورة شراء"));
   check("new badge", body.includes("جديد"));
-  check("mark-all-seen button with count", body.includes("علّم الكل اتشاف (1)"));
+  check("mark-all-seen button with count", body.includes("علّم الكل كمقروء (1)"));
 
   // state chip filter
-  await page.getByRole("button", { name: /^مش متسجلة عندنا \(/ }).click(); await page.waitForTimeout(300);
+  await page.getByRole("button", { name: /^غير مسجَّلة لدينا \(/ }).click(); await page.waitForTimeout(300);
   const rowsMissing = await page.locator("tbody tr").count();
   check("chip «مش متسجلة عندنا» filters to 1 row", rowsMissing === 1, `rows=${rowsMissing}`);
   await page.getByRole("button", { name: /^الكل \(/ }).click(); await page.waitForTimeout(300);
@@ -200,23 +200,23 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   const cardRows = async (label) => {
     await page.getByText(label, { exact: true }).first().click(); await page.waitForTimeout(600);
     const n = await page.locator("tbody tr").count();
-    const banner = (await page.locator("body").innerText()).match(/بتعرض: [^\n]*— (\d+) فاتورة/);
+    const banner = (await page.locator("body").innerText()).match(/المعروض: [^\n]*— (\d+) فاتورة/);
     return { n, banner: banner ? Number(banner[1]) : null };
   };
-  const nr = await cardRows("مش متسجلة عندنا");
+  const nr = await cardRows("غير مسجَّلة لدينا");
   check("card «مش متسجلة عندنا» shows missing + supplier not linked", nr.n === 2 && nr.banner === 2, JSON.stringify(nr));
   await shot(page, "eta-9-card-filter");
-  await page.getByRole("button", { name: "اعرض الكل" }).click(); await page.waitForTimeout(300);
-  const rc = await cardRows("متسجلة عندنا");
+  await page.getByRole("button", { name: "عرض الكل" }).click(); await page.waitForTimeout(300);
+  const rc = await cardRows("مسجَّلة لدينا");
   check("card «متسجلة عندنا» shows the recorded one", rc.n === 1 && rc.banner === 1, JSON.stringify(rc));
-  await page.getByRole("button", { name: "اعرض الكل" }).click(); await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "عرض الكل" }).click(); await page.waitForTimeout(300);
   const vt = await cardRows("الإجمالي شامل الضريبة");
   check("card «الإجمالي» shows the valid invoices", vt.n === 5 && vt.banner === 5, JSON.stringify(vt));
   const again = await cardRows("الإجمالي شامل الضريبة");
   check("second click on the same card shows all again", again.banner === null);
-  const un = await cardRows("موردين مش مربوطين");
+  const un = await cardRows("موردون غير مربوطين");
   check("card «موردين مش مربوطين» shows their invoices", un.n === 1 && un.banner === 1, JSON.stringify(un));
-  await page.getByRole("button", { name: "اعرض الكل" }).click(); await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "عرض الكل" }).click(); await page.waitForTimeout(300);
 
   // the details button opens the invoice on its own page: summary, state in the system, lines
   await page.locator("tbody tr").first().getByTitle("تفاصيل الفاتورة").click(); await settle(page);
@@ -241,19 +241,19 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   await page.goto(`${BASE}/admin/eta-invoices/d3`); await settle(page);
   const pgN = await page.locator("body").innerText();
   check("notification address opens the invoice page", pgN.includes("INV/2026/12243") && pgN.includes("صادكو"));
-  check("unlinked supplier: linker with suggestion on the page", pgN.includes("المورد ده عندنا") && pgN.includes("اربط بحساب مورد"));
+  check("unlinked supplier: linker with suggestion on the page", pgN.includes("هذا المورد") && pgN.includes("اربط بحساب مورد"));
   await shot(page, "eta-8-from-notification");
   await page.goto(`${BASE}/admin/eta-invoices?doc=d3`); await settle(page);
   check("old ?doc= address redirects to the page", page.url().endsWith("/admin/eta-invoices/d3"));
   await page.goto(`${BASE}/admin/eta-invoices/nope`); await settle(page);
-  check("missing invoice shows a message", (await page.locator("body").innerText()).includes("مش موجودة في الفواتير الواردة"));
+  check("missing invoice shows a message", (await page.locator("body").innerText()).includes("غير موجودة في الفواتير الواردة"));
   await page.goto(`${BASE}/admin/eta-invoices`); await settle(page);
 
   // link dialog on the missing فريش invoice
   const missingRow = page.locator("tbody tr", { hasText: "9405743485" });
   await missingRow.getByTitle("اربطها بفاتورة شراء").click(); await settle(page);
   const ldlg = await page.locator("[role=dialog]").innerText();
-  check("link dialog lists candidates, the taken one is marked", ldlg.includes("PO25010") && ldlg.includes("مربوطة بفاتورة تانية"));
+  check("link dialog lists candidates, the taken one is marked", ldlg.includes("PO25010") && ldlg.includes("مربوطة بفاتورة أخرى"));
   await shot(page, "eta-3-link");
   await page.locator("[role=dialog]").getByRole("button", { name: "اربط" }).first().click(); await settle(page);
   const setCall = db.calls.find((c) => c.rpc === "eta_set_match" && c.body.p_action === "link");
@@ -282,20 +282,20 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   check("wizard: test calls eta-sync mode test", db.calls.some((c) => c.fn === "eta-sync" && c.body.mode === "test"));
 
   const errs = db.calls.filter((c) => c.pageerror);
-  // «اسحب دلوقتي»: calls eta_sync_now, waits for the run, then shows the result and the 2-minute wait
+  // «اسحب الآن»: calls eta_sync_now, waits for the run, then shows the result and the 2-minute wait
   await page.goto(`${BASE}/admin/eta-invoices`); await settle(page);
-  await page.getByRole("button", { name: /^اسحب دلوقتي$/ }).click();
+  await page.getByRole("button", { name: /^اسحب الآن$/ }).click();
   check("sync calls eta_sync_now", db.calls.some((c) => c.rpc === "eta_sync_now"));
-  await page.getByText("اتسحب — 1 فاتورة جديدة").waitFor({ timeout: 15000 }).then(() => check("sync result toast", true), () => check("sync result toast", false));
-  const waitBtn = page.getByRole("button", { name: /اسحب دلوقتي \(استنى \d:\d\d\)/ });
+  await page.getByText("تم السحب — 1 فاتورة جديدة").waitFor({ timeout: 15000 }).then(() => check("sync result toast", true), () => check("sync result toast", false));
+  const waitBtn = page.getByRole("button", { name: /اسحب الآن \(انتظر \d:\d\d\)/ });
   check("button waits 2 minutes after a pull", (await waitBtn.count()) === 1 && (await waitBtn.isDisabled()));
   await shot(page, "eta-6-synced");
   // a failed pull: reason + what to do
   SETTINGS.last_error = "ETA search 503: Service Unavailable"; SETTINGS.manual_ready_at = null;
   await page.goto(`${BASE}/admin/eta-invoices`); await settle(page);
   const eb = await page.locator("body").innerText();
-  check("error: reason in plain words", eb.includes("السحب فشل:") && eb.includes("المشكلة عندهم"));
-  check("error: what to do + next try time", eb.includes("تعمل إيه:") && eb.includes("هيحاول تاني لوحده"));
+  check("error: reason in plain words", eb.includes("السحب فشل:") && eb.includes("المشكلة لديهم"));
+  check("error: what to do + next try time", eb.includes("ماذا تفعل:") && eb.includes("سيحاول مرة أخرى تلقائياً"));
   await shot(page, "eta-7-error");
   SETTINGS.last_error = "Client ID أو Client Secret غلط، أو النظام مش متسجّل في بيئة «الحقيقية» على البوابة";
   await page.goto(`${BASE}/admin/eta-invoices`); await settle(page);
@@ -303,7 +303,7 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: t
   // stopped: no pull for 3 hours
   SETTINGS.last_error = null; SETTINGS.last_sync_at = new Date(Date.now() - 3 * 3600_000).toISOString();
   await page.goto(`${BASE}/admin/eta-invoices`); await settle(page);
-  check("stale: «السحب التلقائي واقف»", (await page.locator("body").innerText()).includes("السحب التلقائي واقف"));
+  check("stale: «السحب التلقائي متوقف»", (await page.locator("body").innerText()).includes("السحب التلقائي متوقف"));
 
   check("no page errors", errs.length === 0, errs.map((e) => e.pageerror).join(" | "));
   console.log(results.join("\n"));

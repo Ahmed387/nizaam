@@ -87,8 +87,8 @@ export default function FinancialStatements({ embedded }: { embedded?: boolean }
                 <div className="space-y-1">
                   <Label>قارن بـ</Label>
                   <select className="h-10 rounded-md border bg-background px-3 text-sm" value={cmpMode} onChange={(e) => setCmpMode(e.target.value as any)}>
-                    <option value="prev">الفترة التي قبلها ({prev.from} → {prev.to})</option>
-                    <option value="custom">فترة أنا أختارها</option>
+                    <option value="prev">الفترة السابقة ({prev.from} → {prev.to})</option>
+                    <option value="custom">فترة أختارها</option>
                   </select>
                 </div>
                 {cmpMode === "custom" && (

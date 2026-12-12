@@ -175,7 +175,7 @@ function RepayCashDialog({ cards, onClose, onDone }: { cards: PartnerCards; onCl
     <Shell title={`رد سلفة — ${cards.partner.name}`} desc={`الأموال تدخل خزينة الفرع والوعاء الذي تختارهم، والسلف تقل (الأقدم الأول). عليه الآن ${formatEGP(open)}.`}
       onClose={onClose} onSave={save} busy={busy} problem={problem} testId="adv-cash-dialog">
       <Amount value={amount} onChange={setAmount} max={open} />
-      <DayField id="adv-day" label="تم دفع متى" value={day} min="2026-01-01" max={today} onChange={setDay} />
+      <DayField id="adv-day" label="تاريخ الدفع" value={day} min="2026-01-01" max={today} onChange={setDay} />
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <Label className="text-sm font-semibold">تدخل خزينة فرع</Label>

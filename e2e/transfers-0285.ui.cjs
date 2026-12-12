@@ -184,7 +184,8 @@ async function rowClick(page, r, name) {
   if (slip) await slip.close().catch(() => {});
   check("1. المرسل: «تعديل» و«إلغاء» على تحويل لسه ما اتستلمش", await rowBtn(page, row("1,000"), "تعديل") && await rowBtn(page, row("1,000"), "إلغاء"));
   check("2. «بانتظار موافقة المالك» على التحويل الكبير وفيه تعديل / إلغاء", await vis(row("5,000").getByText(/بانتظار موافقة المالك/)) && await rowBtn(page, row("5,000"), "إلغاء"));
-  check("3. الملغي: «اتلغى — غلط» ومفيش زراير", await vis(row("300").getByText(/تم إلغاؤه — غلط/)) && !(await rowBtn(page, row("300"), "تعديل")));
+  // 0363: a cancelled transfer lives in «الحركات الملغاة»; wherever it shows it has no edit
+  check("3. الملغي: مفيش «تعديل» عليه (ومكانه «الملغاة»)", !(await rowBtn(page, row("300"), "تعديل")) && (!(await vis(row("300"))) || await vis(row("300").getByText(/تم إلغاؤه/))));
   check("4. اللي اتستلم: مفيش تعديل", !(await rowBtn(page, row("200"), "تعديل")));
   check("5. الوارد لفرعه: «تأكيد» و«رفض»", await rowBtn(page, row("700"), "تأكيد") && await rowBtn(page, row("700"), "رفض"));
   await page.screenshot({ path: `${OUT}/t0285-1-transfers.png`, fullPage: true });
@@ -196,24 +197,27 @@ async function rowClick(page, r, name) {
   await dlg.getByLabel("مبلغ العمولة").fill("15");
   const hint = await dlg.getByTestId("fee-hint").innerText();
   check("6. التعديل: العمولة رقم ثابت 15 والتنبيه بيقول هيطلع 815 والعمولة بتفضل مصروف لو اترفض", /815/.test(hint) && /العمولة تبقى مصروف/.test(hint), hint);
+  // instapay asks for both accounts (0257 transfer receipt fields)
+  // two different accounts (the same account on both sides means no commission, 0317)
+  for (const [ph, v] of [["حسابنا الذي تم تحويله منه", "01018232539"], ["الحساب الذي تم تحويله إليه", "01032890092"]]) { const inp = dlg.getByPlaceholder(ph); if (await vis(inp)) await inp.first().fill(v); }
   await dlg.getByRole("textbox").last().fill("غلطت في المبلغ");
   await dlg.getByRole("button", { name: "حفظ التعديل" }).click(); await page.waitForTimeout(600);
-  const ed = rpc(db, "edit_money_transfer");
-  check("7. edit_money_transfer: 800 + fixed 15 + السبب", ed.length === 1 && ed[0].body.p_amount === 800 && ed[0].body.p_fee_mode === "fixed" && ed[0].body.p_fee_value === 15 && ed[0].body.p_reason === "غلطت في المبلغ", JSON.stringify(ed[0]?.body));
+  const ed = rpc(db, "edit_money_transfer_full");   // 0291: the full edit (amount, fee, vessel, accounts, branch, date)
+  check("7. edit_money_transfer_full: 800 + fixed 15 + السبب", ed.length === 1 && ed[0].body.p_amount === 800 && ed[0].body.p_fee_mode === "fixed" && ed[0].body.p_fee_value === 15 && ed[0].body.p_reason === "غلطت في المبلغ", JSON.stringify(ed[0]?.body));
 
   await rowClick(page, row("1,000"), "إلغاء"); await page.waitForTimeout(400);
   dlg = page.getByRole("dialog");
-  check("8. الإلغاء بيقول الفلوس بترجع في يوم التحويل", /بيرجعوا لخزنتك في يوم التحويل/.test(await dlg.innerText()));
+  check("8. الإلغاء بيقول الفلوس بترجع في يوم التحويل", /يعودون لخزنتك في يوم التحويل/.test(await dlg.innerText()));
   await dlg.getByRole("textbox").fill("مش محتاجه");
   await dlg.getByRole("button", { name: "تأكيد الإلغاء" }).click(); await page.waitForTimeout(600);
   check("9. cancel_money_transfer بالسبب", rpc(db, "cancel_money_transfer")[0]?.body?.p_reason === "مش محتاجه");
 
   await rowClick(page, row("700"), "تأكيد"); await page.waitForTimeout(400);
   dlg = page.getByRole("dialog");
-  check("10. الاستلام بيسأل «وصلت على أنهي وعاء؟»", await vis(dlg.getByText("وصلت على أنهي وعاء؟")));
-  await dlg.getByRole("combobox", { name: "وصلت على أنهي وعاء" }).click(); await page.waitForTimeout(300);
+  check("10. الاستلام بيسأل «وصلت على أنهي وعاء؟»", await vis(dlg.getByText("وصلت على أي وعاء؟")));
+  await dlg.getByRole("combobox", { name: "وصلت على أي وعاء" }).click(); await page.waitForTimeout(300);
   await page.getByRole("option", { name: /نقدي|كاش/ }).first().click(); await page.waitForTimeout(300);
-  check("11. اختار كاش: بيقول «هتدخل خزنتك على» كاش", /هتدخل خزنتك على/.test(await dlg.innerText()));
+  check("11. اختار كاش: بيقول «ستدخل خزينتك على» كاش", /ستدخل خزينتك على/.test(await dlg.innerText()));
   await dlg.getByRole("button", { name: "تأكيد الاستلام" }).click(); await page.waitForTimeout(600);
   const rc = rpc(db, "receive_treasury_transfer");
   check("12. receive_treasury_transfer بالمبلغ كله و p_method = cash", rc.length === 1 && rc[0].body.p_received === 700 && rc[0].body.p_method === "cash", JSON.stringify(rc[0]?.body));
@@ -226,13 +230,13 @@ async function rowClick(page, r, name) {
   check("13. فوق الحد (1,000): «هيروح لصاحب الشركة يوافق الأول»", await vis(dlg.getByTestId("needs-approval")));
   await dlg.getByRole("combobox").nth(1).click(); await page.waitForTimeout(300);
   await page.getByRole("option", { name: /انستاباي/ }).first().click(); await page.waitForTimeout(400);
-  await dlg.getByRole("button", { name: "نسبة %" }).click();
+  await dlg.getByRole("button", { name: "عمولة بنسبة %" }).click();
   await dlg.getByLabel("نسبة العمولة").fill("1");
   const h2 = await dlg.getByTestId("fee-hint").innerText();
   check("14. نسبة 1% من 1,500 = 15 والتنبيه بيقول هيطلع 1,515", /1,515/.test(h2), h2);
-  for (const ph of ["حسابنا اللي اتحول منه", "الحساب اللي اتحول إليه"]) {
+  for (const [ph, v] of [["حسابنا الذي تم تحويله منه", "01018232539"], ["الحساب الذي تم تحويله إليه", "01032890092"]]) {
     const inp = dlg.getByPlaceholder(ph);
-    if (await vis(inp)) await inp.first().fill("01018232539");
+    if (await vis(inp)) await inp.first().fill(v);
   }
   await page.screenshot({ path: `${OUT}/t0285-2-send.png` });
   await dlg.getByRole("button", { name: "تحويل", exact: true }).click(); await page.waitForTimeout(700);
@@ -243,15 +247,15 @@ async function rowClick(page, r, name) {
   // goods
   await page.goto(`${BASE}/branch/${B1}/transfers`); await settle(page);
   await page.getByRole("tab", { name: /صادرة/ }).click(); await page.waitForTimeout(500);
-  check("16. البضاعة الصادرة: «تعديل الكمية» و«إلغاء» و«إلغاء التحويل كله»", await vis(page.getByRole("button", { name: "تعديل الكمية" })) && await vis(page.getByRole("button", { name: "إلغاء التحويل كله" })));
+  check("16. البضاعة الصادرة: «تعديل الكمية» و«إلغاء» و«إلغاء التحويل كله»", await vis(page.getByRole("button", { name: "تعديل", exact: true })) && await vis(page.getByRole("button", { name: "إلغاء التحويل كله" })));
   check("17. «بانتظار موافقة المالك» على تحويل البضاعة الكبير", await vis(page.getByText(/بانتظار موافقة المالك/)));
-  await page.getByRole("button", { name: "تعديل الكمية" }).first().click(); await page.waitForTimeout(400);
+  await page.getByRole("button", { name: "تعديل", exact: true }).first().click(); await page.waitForTimeout(400);
   dlg = page.getByRole("dialog");
   await dlg.locator('input[type="number"]').fill("1");
-  check("18. تعديل 2 ← 1: «هيرجع 1 لمخزنك»", /هيرجع 1 لمخزنك/.test(await dlg.innerText()));
+  check("18. تعديل 2 ← 1: «هيرجع 1 لمخزنك»", /يعود 1 لمخزنك/.test(await dlg.innerText()));
   await dlg.getByRole("textbox").last().fill("واحدة بس");
   await dlg.getByRole("button", { name: "حفظ" }).click(); await page.waitForTimeout(600);
-  const es = rpc(db, "edit_stock_transfer");
+  const es = rpc(db, "edit_stock_transfer_full");
   check("19. edit_stock_transfer بالكمية 1", es.length === 1 && es[0].body.p_quantity === 1);
   await page.getByRole("button", { name: "إلغاء التحويل كله" }).click(); await page.waitForTimeout(400);
   dlg = page.getByRole("dialog");
@@ -275,12 +279,12 @@ async function rowClick(page, r, name) {
   const o = await open(browser, dbo, OWNER);
   await o.page.goto(`${BASE}/admin/approvals-hub?tab=approvals`); await settle(o.page);
   const ot = await o.page.locator("main").innerText();
-  check("23. طلبات الموافقة: «موافقة على تحويل» + «تحويل فلوس بين الفروع»", /موافقة على تحويل/.test(ot) && /تحويل فلوس بين الفروع/.test(ot));
+  check("23. طلبات الموافقة: «موافقة على تحويل» + «تحويل فلوس بين الفروع»", /موافقة على تحويل/.test(ot) && /تحويل أموال بين الفروع/.test(ot));
   await o.page.getByRole("button", { name: "موافقة" }).first().click(); await o.page.waitForTimeout(400);
-  check("24. نافذة الموافقة بتقول الفلوس بتتخصم النهارده لو وافقت", /بتتخصم من الفرع المرسل النهارده/.test(await o.page.getByTestId("transfer-approval-effect").innerText()));
+  check("24. نافذة الموافقة بتقول الفلوس بتتخصم النهارده لو وافقت", /تُخصم الأموال من الفرع المرسل اليوم/.test(await o.page.getByTestId("transfer-approval-effect").innerText()));
   await o.page.keyboard.press("Escape");
   await o.page.goto(`${BASE}/admin/settings`); await settle(o.page);
-  await o.page.getByText("الفلوس والخزائن").first().click({ timeout: 8000 }); await settle(o.page);
+  await o.page.getByText("الأموال والخزائن").first().click({ timeout: 8000 }); await settle(o.page);
   await o.page.getByText("طرق الدفع والعمولات").first().click({ timeout: 8000 }); await settle(o.page);
   const card = o.page.getByTestId("transfer-limits");
   check("25. كارت «موافقة المالك على التحويلات» فيه الحدين", await vis(card) && (await card.locator("input").first().inputValue()) === "1000");

@@ -161,10 +161,10 @@ export default function ApprovalRequests({ embedded, branchId }: { embedded?: bo
                 <span className="mt-2 block rounded-lg border bg-muted/40 p-3 text-sm text-foreground" data-testid="transfer-approval-effect">
                   {decision.type === "approve"
                     ? decision.req.entity_type === "treasury_transfer"
-                      ? "لو وافقت: الأموال يتم خصمها من الفرع المرسل اليوم وتستنى الفرع الآخر يستلمها."
-                      : "لو وافقت: البضاعة تخرج من مخزن الفرع المرسل اليوم وتستنى الفرع الآخر يستلمها."
-                    : "لو رفضت: لا يوجد أي شيء يتم تحريكه، والمرسل يتم إبلاغه بالرفض."}
-                  {Number(decision.req.payload?.limit) > 0 && <span className="block text-xs text-muted-foreground mt-1">الحد الذي أنت محدده: {Number(decision.req.payload.limit).toLocaleString("en-US")} ج.م</span>}
+                      ? "لو وافقت: تُخصم الأموال من الفرع المرسل اليوم وتنتظر استلام الفرع الآخر."
+                      : "لو وافقت: تخرج البضاعة من مخزن الفرع المرسل اليوم وتنتظر استلام الفرع الآخر."
+                    : "لو رفضت: لا يتحرك أي شيء، ويُبلَّغ المرسل بالرفض."}
+                  {Number(decision.req.payload?.limit) > 0 && <span className="block text-xs text-muted-foreground mt-1">الحد الذي حددته: {Number(decision.req.payload.limit).toLocaleString("en-US")} ج.م</span>}
                 </span>
               )}
               {decision?.req.action === "update" && decision?.req.payload && !isTransfer(decision.req) && (

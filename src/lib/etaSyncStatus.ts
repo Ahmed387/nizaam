@@ -40,7 +40,7 @@ export type EtaProblem = { reason: string; todo: string };
 export function etaErrorAdvice(err: string, next: string, isOwner: boolean): EtaProblem {
   const e = err.toLowerCase();
   const settingsTodo = isOwner
-    ? "ادخل «إعدادات الربط» واكتب Client ID و Client Secret مرة أخرى كما هما على بوابة الضرائب، وبعدين اضغط «اختبر الاتصال»."
+    ? "ادخل «إعدادات الربط» واكتب Client ID و Client Secret مرة أخرى كما هما على بوابة الضرائب، ثم اضغط «اختبر الاتصال»."
     : "تواصل مع مالك الشركة يدخل «إعدادات الربط» ويكتب Client ID و Client Secret مرة أخرى.";
   if (err.includes("احفظ Client ID"))
     return { reason: "بيانات الربط غير محفوظة.", todo: settingsTodo };
@@ -50,19 +50,19 @@ export function etaErrorAdvice(err: string, next: string, isOwner: boolean): Eta
     return {
       reason: "الدخول نجح، فقط نظام الـ ERP على بوابة الضرائب ليس له صلاحية يقرا الفواتير.",
       todo: isOwner
-        ? "ادخل بوابة الضرائب ← «أنظمة الـ ERP» ← افتح النظام وفعّل صلاحية قراءة المستندات، وبعدين اضغط «اسحب الآن»."
+        ? "ادخل بوابة الضرائب ← «أنظمة الـ ERP» ← افتح النظام وفعّل صلاحية قراءة المستندات، ثم اضغط «اسحب الآن»."
         : "تواصل مع مالك الشركة يفعّل صلاحية قراءة المستندات لنظام الـ ERP على بوابة الضرائب.",
     };
   if (/\b429\b/.test(e))
     return { reason: "أوقفت منظومة الضرائب الطلبات مؤقتاً لكثرتها المتتالية.", todo: `انتظر قليلاً — النظام سيحاول مرة أخرى تلقائياً ${next}.` };
   if (/\b401\b/.test(e))
-    return { reason: "مفتاح الدخول للمنظومة انتهى في النص.", todo: `لا شيء مطلوبة — اضغط «اسحب الآن» أو انتظر السحب القادم ${next}.` };
+    return { reason: "انتهت صلاحية مفتاح الدخول للمنظومة أثناء السحب.", todo: `لا شيء مطلوب منك — اضغط «اسحب الآن» أو انتظر السحب القادم ${next}.` };
   if (err.includes("غير قادرين نوصل") || err.includes("تعذّر الوصول") || /\b5\d\d\b/.test(e) || e.includes("fetch") || e.includes("timeout") || e.includes("network"))
     return {
       reason: "منظومة الضرائب لا تستجيب الآن — المشكلة لديهم وليست لديك.",
-      todo: `لا شيء مطلوبة منك — النظام سيحاول مرة أخرى تلقائياً ${next}. لو مستعجل اضغط «اسحب الآن» بعد قليلاً.`,
+      todo: `لا شيء مطلوب منك — النظام سيحاول مرة أخرى تلقائياً ${next}. لو مستعجل اضغط «اسحب الآن» بعد قليل.`,
     };
-  return { reason: err, todo: "اضغط «اسحب الآن». لو نفس الرسالة عادت، تواصل مع الدعم وابعتله هذه الرسالة كما هي." };
+  return { reason: err, todo: "اضغط «اسحب الآن». لو عادت نفس الرسالة، تواصل مع الدعم وأرسل له هذه الرسالة كما هي." };
 }
 
 export type EtaSyncView = {
@@ -92,7 +92,7 @@ export function etaSyncView(s: EtaSyncSettings, now: Date = new Date()): EtaSync
     return {
       tone: "warn", last, next,
       problem: {
-        reason: "السحب التلقائي واقف — المفروض يشتغل كل ساعة، وآخر مرة اشتغل كانت من أكثر من ساعتين.",
+        reason: "السحب التلقائي متوقف — يُفترض أن يعمل كل ساعة، وآخر مرة عمل فيها منذ أكثر من ساعتين.",
         todo: "اضغط «اسحب الآن». لو آخر سحب لم يتغير بعد دقيقتين، تواصل مع الدعم.",
       },
     };
