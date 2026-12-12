@@ -13,6 +13,17 @@ export const BUILTIN_LABELS: Record<BuiltinPaymentMethod, string> = {
   bank: "🏦 حساب بنكي",
 };
 
+/**
+ * A vessel's name on a screen — the company's own name for it (settings → طرق الدفع), never the stored key
+ * («vodafone», «paymob»): «نقدي (الدرج)» for cash, the option's label without its emoji, else the built-in name.
+ */
+export function vesselName(method: string | null | undefined, options: Pick<PaymentMethodOption, "value" | "label">[] = []): string {
+  const v = String(method ?? "cash") || "cash";
+  if (v === "cash") return "نقدي (الدرج)";
+  const raw = options.find((o) => o.value === v)?.label ?? (BUILTIN_LABELS as Record<string, string>)[v] ?? v;
+  return raw.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "").trim() || v;
+}
+
 export interface TransferFee {
   payment_method: string;
   label?: string | null;

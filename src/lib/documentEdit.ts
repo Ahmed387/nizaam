@@ -140,7 +140,7 @@ export function submitMessage(r: SubmitResult, label: string): string {
   return r.mode === "requested" ? `تم إرساله طلب تعديل «${label}» للمالك — سيتم تنفيذ عندما يوافق` : `تم تعديل «${label}»`;
 }
 
-export type DiffLine = { product_id?: string | null; name: string; qty: number; price: number };
+export type DiffLine = { product_id?: string | null; name: string; qty: number; price: number; /** the line's discount in money, when the screen has one */ discount?: number };
 
 /** «قبل ← بعد» for the lines of a document, matched by product (then by name). */
 export function lineDiff(before: DiffLine[], after: DiffLine[]): string[] {
@@ -155,7 +155,29 @@ export function lineDiff(before: DiffLine[], after: DiffLine[]): string[] {
     if (!o) { out.push(`تمت إضافة «${n.name}»: ${fmt(n.qty)} × ${fmt(n.price)}`); return; }
     if (Number(o.qty) !== Number(n.qty)) out.push(`كمية «${n.name}»: ${fmt(o.qty)} ← ${fmt(n.qty)}`);
     if (Math.abs(Number(o.price) - Number(n.price)) > 0.005) out.push(`سعر «${n.name}»: ${fmt(o.price)} ← ${fmt(n.price)}`);
+    if (o.discount != null && n.discount != null && Math.abs(Number(o.discount) - Number(n.discount)) > 0.005)
+      out.push(`خصم «${n.name}»: ${fmt(Number(o.discount))} ← ${fmt(Number(n.discount))}`);
   });
+  return out;
+}
+
+export type FieldDiffRow = { label: string; before: string | number | null | undefined; after: string | number | null | undefined; money?: boolean };
+
+/** «قبل ← بعد» for the header fields of a document (dates, expenses, discount, notes…): only the ones that changed. */
+export function fieldDiff(rows: FieldDiffRow[]): string[] {
+  const num = (n: number) => (Number.isInteger(n) ? n.toLocaleString("en-US") : n.toLocaleString("en-US", { maximumFractionDigits: 2 }));
+  const show = (v: FieldDiffRow["before"], money?: boolean) => {
+    if (money) return num(Number(v) || 0);
+    const t = String(v ?? "").trim();
+    return t ? `«${t}»` : "—";
+  };
+  const out: string[] = [];
+  for (const r of rows) {
+    const same = r.money
+      ? Math.abs((Number(r.before) || 0) - (Number(r.after) || 0)) <= 0.005
+      : String(r.before ?? "").trim() === String(r.after ?? "").trim();
+    if (!same) out.push(`${r.label}: ${show(r.before, r.money)} ← ${show(r.after, r.money)}`);
+  }
   return out;
 }
 

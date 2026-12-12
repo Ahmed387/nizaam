@@ -27,6 +27,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { fetchSideBalance } from "@/lib/ledger";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
@@ -45,7 +46,7 @@ import { enqueueSale, syncPendingSales } from "@/lib/offlineQueue";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
 import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
 import { Keyboard } from "lucide-react";
-import { AmountModeSwitch, DocTypeTabs, FieldLabel, InvoiceLayout, LineNumberInput, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand } from "@/components/invoice/InvoiceScreen";
+import { AmountModeSwitch, DocTypeTabs, FieldLabel, InvoiceLayout, LineNumberInput, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand, afterTyping } from "@/components/invoice/InvoiceScreen";
 import { exportToExcel } from "@/lib/export";
 import { Search, Trash2, Printer, Loader2, ScanLine, BookmarkPlus, Plus, X, AlertTriangle, Camera, UserPlus, CheckCircle2, Clock, ShieldCheck, ShoppingCart, User as UserIcon, Minus, Wallet, Package, ChevronDown, ChevronUp, CreditCard, FileText, DoorClosed } from "lucide-react";
 import { AddAnotherBar } from "@/components/AddAnotherBar";
@@ -384,7 +385,9 @@ export default function NewSale() {
   useRealtimeRefresh(["price_list_items", "price_list_sources"], loadCatalog);
   useEffect(() => {
     if (!branchId) return;
-    supabase.from("products").select("*").eq("branch_id", branchId).is("archived_at", null).order("name").then(({ data }) => setProducts(data ?? []));
+    // every product of the branch — a plain read stops at 1,000 rows and the search would miss the rest
+    fetchAllRows<any>(() => supabase.from("products").select("*").eq("branch_id", branchId).is("archived_at", null).order("name").order("id"))
+      .then(setProducts).catch(() => setProducts([]));
     loadCatalog();
     // Load branch default bank account (settings key scoped by branch)
     supabase.from("settings" as any).select("value").eq("key", `branch_default_bank:${branchId}`).maybeSingle()
@@ -482,8 +485,8 @@ export default function NewSale() {
     const ch = supabase.channel(`inv-res-${branchId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "inventory_reservations", filter: `branch_id=eq.${branchId}` }, () => refreshAvailability())
       .on("postgres_changes", { event: "*", schema: "public", table: "products", filter: `branch_id=eq.${branchId}` }, async () => {
-        const { data } = await supabase.from("products").select("*").eq("branch_id", branchId).is("archived_at", null).order("name");
-        setProducts(data ?? []);
+        const data = await fetchAllRows<any>(() => supabase.from("products").select("*").eq("branch_id", branchId).is("archived_at", null).order("name").order("id")).catch(() => null);
+        if (data) setProducts(data);
       })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -1432,9 +1435,10 @@ export default function NewSale() {
         return;
       }
       case "remove_last": { const k = lastItemKey(); if (k) updateQty(k, 0); return; }
-      case "save": saveAs("open"); return;
-      case "save_print": saveAs("print"); return;
-      case "save_new": saveAs("new"); return;
+      // the line box being typed is committed first (afterTyping), then the NEWEST saveAs runs
+      case "save": afterTyping(() => saveAsRef.current("open")); return;
+      case "save_print": afterTyping(() => saveAsRef.current("print")); return;
+      case "save_new": afterTyping(() => saveAsRef.current("new")); return;
       case "qty": focusLine(selectedKey && items.some((i) => itemKey(i) === selectedKey) ? selectedKey : lastItemKey(), "qty"); return;
       case "price": focusLine(selectedKey && items.some((i) => itemKey(i) === selectedKey) ? selectedKey : lastItemKey(), "price"); return;
       case "discount": {
@@ -1452,6 +1456,8 @@ export default function NewSale() {
   };
   const runShortcutRef = useRef(runShortcut);
   runShortcutRef.current = runShortcut;
+  const saveAsRef = useRef(saveAs);
+  saveAsRef.current = saveAs;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
@@ -1638,20 +1644,21 @@ export default function NewSale() {
               </div>
             ) : (<>
               <div className="hidden md:block mt-3 overflow-x-auto rounded-lg border border-border">
-                <table className="w-full text-sm table-fixed border-collapse" data-no-resize data-testid="sale-lines-table">
+                <table className="invoice-lines-table w-full text-sm table-fixed border-collapse" data-no-resize data-testid="sale-lines-table"
+                  style={{ ["--lines-min" as string]: showCost ? "724px" : "652px" }}>
                   <colgroup>
-                    <col className="w-9" /><col /><col className="w-16" /><col className="w-24" /><col className="w-28" />
-                    <col className="w-32" />{showCost && <col className="w-24" />}<col className="w-28" /><col className="w-10" />
+                    <col className="w-[30px]" /><col /><col className="w-[56px]" /><col className="w-[80px]" /><col className="w-[88px]" />
+                    <col className="w-[116px]" />{showCost && <col className="w-[92px]" />}<col className="w-[100px]" /><col className="w-[36px]" />
                   </colgroup>
                   <thead><tr className="bg-muted/60 text-xs text-muted-foreground">
-                    <th className="p-2 text-right font-medium">#</th>
-                    <th className="p-2 text-right font-medium">الصنف</th>
-                    <th className="p-2 font-medium">المتاح</th>
-                    <th className="p-2 font-medium">الكمية</th>
-                    <th className="p-2 font-medium">السعر</th>
-                    <th className="p-2 font-medium">خصم السطر</th>
-                    {showCost && <th className="p-2 font-medium">الربح</th>}
-                    <th className="p-2 font-medium">الإجمالي</th>
+                    <th className="whitespace-nowrap p-2 text-right font-medium">#</th>
+                    <th className="whitespace-nowrap p-2 text-right font-medium">الصنف</th>
+                    <th className="whitespace-nowrap p-2 font-medium">المتاح</th>
+                    <th className="whitespace-nowrap p-2 font-medium">الكمية</th>
+                    <th className="whitespace-nowrap p-2 font-medium">السعر</th>
+                    <th className="whitespace-nowrap p-2 font-medium">خصم السطر</th>
+                    {showCost && <th className="whitespace-nowrap p-2 font-medium">الربح</th>}
+                    <th className="whitespace-nowrap p-2 font-medium">الإجمالي</th>
                     <th />
                   </tr></thead>
                   <tbody>
@@ -1694,12 +1701,12 @@ export default function NewSale() {
                           <td className="p-1.5">
                             <div className="flex items-center gap-1">
                               <Input type="number" min="0" step="0.01" value={i.discount_input || ""} placeholder="0"
-                                onChange={(e) => setDiscountInput(k, parseFloat(e.target.value) || 0)} className="h-8 px-1 text-center tabular-nums" aria-label={`خصم ${i.product_name}`} />
-                              <AmountModeSwitch mode={i.discount_mode} onChange={(m) => setDiscountMode(k, m)} />
+                                onChange={(e) => setDiscountInput(k, parseFloat(e.target.value) || 0)} className="h-8 min-w-0 flex-1 px-1 text-center tabular-nums" aria-label={`خصم ${i.product_name}`} />
+                              <AmountModeSwitch compact mode={i.discount_mode} onChange={(m) => setDiscountMode(k, m)} />
                             </div>
                           </td>
-                          {showCost && <td className={`p-2 text-center tabular-nums font-semibold ${lineProfit >= 0 ? "text-success" : "text-destructive"}`}>{formatEGP(lineProfit)}</td>}
-                          <td className="p-2 text-center font-bold tabular-nums">{formatEGP(lineTotal)}</td>
+                          {showCost && <td className={`p-1 text-center text-[13px] tabular-nums font-semibold ${lineProfit >= 0 ? "text-success" : "text-destructive"}`}>{formatEGP(lineProfit)}</td>}
+                          <td className="p-1 text-center font-bold tabular-nums">{formatEGP(lineTotal)}</td>
                           <td className="p-1 text-center">
                             <button type="button" onClick={() => updateQty(k, 0)} className="p-1 text-destructive" aria-label={`حذف ${i.product_name}`} title="حذف السطر (F8)"><Trash2 className="w-4 h-4" /></button>
                           </td>

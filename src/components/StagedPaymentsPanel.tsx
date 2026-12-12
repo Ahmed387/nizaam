@@ -37,6 +37,7 @@ import {
   Clock,
 } from "lucide-react";
 import { StagedOp, StagedPayment, stagedOpLabel, stagedPaidDelta } from "@/lib/stagedPayments";
+import { useVesselNames } from "@/hooks/useVesselNames";
 import { toast } from "sonner";
 
 interface Props {
@@ -46,6 +47,8 @@ interface Props {
   paymentPlanId: string | null;
   stagedOps: StagedOp[];
   setStagedOps: (ops: StagedOp[]) => void;
+  /** the summary column of the edit screen: one short row per payment (vessel · day · amount · ✎ / 🗑) + «إضافة دفعة» */
+  compact?: boolean;
 }
 
 /**
@@ -60,7 +63,9 @@ export function StagedPaymentsPanel({
   paymentPlanId,
   stagedOps,
   setStagedOps,
+  compact,
 }: Props) {
+  const vesselOf = useVesselNames();
   const [loading, setLoading] = useState(false);
   const [initialPayments, setInitialPayments] = useState<any[]>([]);
   const [txs, setTxs] = useState<any[]>([]);
@@ -136,6 +141,251 @@ export function StagedPaymentsPanel({
     if (op.type.startsWith("edit")) return "bg-warning/10";
     return "";
   };
+
+  const dialogs = (
+    <>
+      {/* Add dialog */}
+      <PaymentFormDialog
+        open={!!addOpen}
+        onOpenChange={(o) => !o && setAddOpen(false)}
+        title={addOpen === "tx" ? "إضافة دفعة على الخطة (معلّق)" : "إضافة دفعة (معلّق)"}
+        maxAllowed={remainingForAdd}
+        invoiceTotal={invoiceTotal}
+        onSubmit={(payload) => {
+          const id = crypto.randomUUID();
+          if (addOpen === "tx" && paymentPlanId) {
+            addOp({ id, type: "add_tx", payload, planId: paymentPlanId });
+          } else {
+            addOp({ id, type: "add_invpay", payload });
+          }
+          setAddOpen(false);
+          toast.success("تمت إضافة الدفعة كتعديل معلّق — لن تحفظ إلا بعد الضغط على «حفظ التعديلات»");
+        }}
+      />
+
+      {/* Edit dialog */}
+      <PaymentFormDialog
+        open={!!editTarget}
+        onOpenChange={(o) => !o && setEditTarget(null)}
+        title="تعديل دفعة (معلّق)"
+        initial={editTarget?.row}
+        requireReason
+        maxAllowed={
+          editTarget
+            ? invoiceTotal -
+              (paidAfter -
+                Number(
+                  (editOpFor(editTarget.kind, editTarget.row.id) as any)?.payload?.amount ??
+                    editTarget.row.amount ??
+                    0
+                )) // room = total - (paidAfter without this row's contribution)
+            : undefined
+        }
+        invoiceTotal={invoiceTotal}
+        onSubmit={(payload, reason) => {
+          if (!editTarget) return;
+          const kind = editTarget.kind;
+          const targetId = editTarget.row.id;
+          // Replace any existing edit op for this target
+          const filtered = stagedOps.filter(
+            (o) => !((o.type === (kind === "invpay" ? "edit_invpay" : "edit_tx")) && (o as any).targetId === targetId)
+          );
+          const newOp: StagedOp =
+            kind === "invpay"
+              ? {
+                  id: crypto.randomUUID(),
+                  type: "edit_invpay",
+                  targetId,
+                  original: editTarget.row,
+                  payload,
+                  reason: reason ?? "",
+                }
+              : {
+                  id: crypto.randomUUID(),
+                  type: "edit_tx",
+                  targetId,
+                  original: editTarget.row,
+                  payload,
+                  reason: reason ?? "",
+                };
+          setStagedOps([...filtered, newOp]);
+          setEditTarget(null);
+          toast.success("تم حفظ التعديل كمعلّق");
+        }}
+      />
+
+      {/* Delete confirm */}
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={(o) => {
+          if (!o) {
+            setDeleteTarget(null);
+            setDeleteReason("");
+          }
+        }}
+      >
+        <AlertDialogContent dir="rtl" className="text-right">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-destructive flex items-center gap-2">
+              <Trash2 className="w-5 h-5" /> حذف دفعة (معلّق)
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2 text-sm">
+              <div>
+                سيتم <b>تسجيل الحذف كتعديل معلّق</b>. لن ينفذ فعلياً على الخزينة إلا بعد الضغط
+                على «حفظ التعديلات» فوق. يمكنك أن تتراجع بضغطة.
+              </div>
+              {deleteTarget && (
+                <div className="bg-muted/50 rounded-lg p-3 text-xs space-y-1 font-semibold">
+                  <div className="flex justify-between">
+                    <span>المبلغ:</span>
+                    <span className="tabular-nums text-success" dir="ltr">
+                      {formatEGP(Number(deleteTarget.row.amount || 0))}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>الطريقة:</span>
+                    <span>{vesselOf(deleteTarget.row.payment_method)}</span>
+                  </div>
+                </div>
+              )}
+              <div>
+                <Label className="text-xs mb-1 block">سبب الحذف (اختياري)</Label>
+                <Textarea
+                  value={deleteReason}
+                  onChange={(e) => setDeleteReason(e.target.value)}
+                  className="min-h-[70px] text-sm"
+                />
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                if (!deleteTarget) return;
+                const kind = deleteTarget.kind;
+                const targetId = deleteTarget.row.id;
+                const filtered = stagedOps.filter(
+                  (o) =>
+                    !(
+                      (o.type === (kind === "invpay" ? "delete_invpay" : "delete_tx")) &&
+                      (o as any).targetId === targetId
+                    )
+                );
+                const newOp: StagedOp =
+                  kind === "invpay"
+                    ? {
+                        id: crypto.randomUUID(),
+                        type: "delete_invpay",
+                        targetId,
+                        original: deleteTarget.row,
+                        reason: deleteReason,
+                      }
+                    : {
+                        id: crypto.randomUUID(),
+                        type: "delete_tx",
+                        targetId,
+                        original: deleteTarget.row,
+                        reason: deleteReason,
+                      };
+                setStagedOps([...filtered, newOp]);
+                setDeleteTarget(null);
+                setDeleteReason("");
+                toast.success("تم تسجيل الحذف كمعلّق");
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              تأكيد
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+
+  // Owner 2026-12-12 «التعديل زي عمل فاتورة البيع»: in the summary column, like «الدفع» of a new invoice — a short row
+  // per payment and ONE «إضافة دفعة» (on the plan when the invoice has one). Nothing is written before «حفظ التعديلات».
+  const renderCompact = () => {
+    const rows = [
+      ...initialPayments.map((row) => ({ kind: "invpay" as const, row })),
+      ...txs.map((row) => ({ kind: "tx" as const, row })),
+    ];
+    const adds = stagedOps.filter((o) => o.type === "add_invpay" || o.type === "add_tx");
+    const icon = "inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted";
+    const day = (v: string | null | undefined) => (v ? new Date(v).toLocaleDateString("ar-EG", { day: "numeric", month: "numeric" }) : "");
+    return (
+      <div className="space-y-2" data-testid="edit-payments">
+        {loading && rows.length === 0 && (
+          <div className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> تحميل الدفعات…</div>
+        )}
+        {!loading && rows.length === 0 && adds.length === 0 && (
+          <div className="rounded-md border border-dashed border-border p-2 text-center text-xs text-muted-foreground">لا توجد دفعات على الفاتورة — المبلغ كله آجل</div>
+        )}
+        {(rows.length > 0 || adds.length > 0) && (
+          <div className="divide-y divide-border rounded-lg border border-border">
+            {rows.map(({ kind, row }) => {
+              const dead = !!row.voided_at || !!(kind === "invpay" ? row.reverses_payment_id : row.reverses_tx_id);
+              const editOp = editOpFor(kind, row.id) as any;
+              const delOp = deleteOpFor(kind, row.id);
+              const shown = editOp?.payload ?? row;
+              return (
+                <div key={row.id} className={`flex items-center gap-1.5 px-2 py-1.5 text-sm ${dead ? "opacity-50 line-through" : ""} ${rowStyle(editOp ?? delOp)}`}
+                  data-testid="edit-payment-row">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-semibold">{vesselOf(shown.payment_method ?? shown.method)}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {day(row.payment_date ?? row.created_at)}
+                      {editOp && <span className="ms-1 rounded-full bg-warning/20 px-1.5 text-warning">تعديل معلّق</span>}
+                      {delOp && <span className="ms-1 rounded-full bg-destructive/20 px-1.5 text-destructive">حذف معلّق</span>}
+                      {dead && <span className="ms-1">ملغاة</span>}
+                    </div>
+                  </div>
+                  <span className="whitespace-nowrap font-bold tabular-nums">{formatEGP(Number(shown.amount || 0))}</span>
+                  {!dead && (
+                    <>
+                      <button type="button" className={`${icon} text-primary`} aria-label="تعديل الدفعة" title="تعديل الدفعة"
+                        onClick={() => setEditTarget({ kind, row })}><Pencil className="h-3.5 w-3.5" /></button>
+                      {delOp ? (
+                        <button type="button" className={icon} aria-label="تراجع عن الحذف" title="تراجع" onClick={() => removeOp(delOp.id)}><Undo2 className="h-3.5 w-3.5" /></button>
+                      ) : (
+                        <button type="button" className={`${icon} text-destructive`} aria-label="حذف الدفعة" title="حذف الدفعة"
+                          onClick={() => { setDeleteReason(""); setDeleteTarget({ kind, row }); }}><Trash2 className="h-3.5 w-3.5" /></button>
+                      )}
+                    </>
+                  )}
+                </div>
+              );
+            })}
+            {adds.map((op) => {
+              const p = (op as any).payload as StagedPayment;
+              return (
+                <div key={op.id} className="flex items-center gap-1.5 bg-success/5 px-2 py-1.5 text-sm" data-testid="edit-payment-row">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-semibold">{vesselOf(p.method)}</div>
+                    <div className="text-[11px]"><span className="rounded-full bg-success/20 px-1.5 text-success">إضافة معلّقة</span></div>
+                  </div>
+                  <span className="whitespace-nowrap font-bold tabular-nums">{formatEGP(p.amount)}</span>
+                  <button type="button" className={icon} aria-label="تراجع عن الإضافة" title="تراجع" onClick={() => removeOp(op.id)}><Undo2 className="h-3.5 w-3.5" /></button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <Button type="button" variant="outline" size="sm" className="w-full gap-1" disabled={remainingForAdd <= 0.01}
+          onClick={() => setAddOpen(paymentPlanId ? "tx" : "invpay")} data-testid="edit-add-payment">
+          <Plus className="h-4 w-4" /> إضافة دفعة
+        </Button>
+        {stagedOps.length > 0 && (
+          <div className="flex items-start gap-1 text-[11px] text-warning">
+            <Clock className="mt-0.5 h-3 w-3 shrink-0" /> {stagedOps.length} تعديل على الدفعات — يُنفَّذ مع «حفظ التعديلات»
+          </div>
+        )}
+        {dialogs}
+      </div>
+    );
+  };
+  if (compact) return renderCompact();
 
   return (
     <div className="space-y-4">
@@ -264,7 +514,7 @@ export function StagedPaymentsPanel({
                         {new Date(p.created_at).toLocaleString("ar-EG")}
                       </td>
                       <td className="p-2 font-semibold">
-                        {displayed.payment_method ?? displayed.method}
+                        {vesselOf(displayed.payment_method ?? displayed.method)}
                         {editOp && (
                           <span className="mr-1 text-[10px] bg-warning/20 text-warning px-1.5 py-0.5 rounded-full">
                             معلّق
@@ -333,7 +583,7 @@ export function StagedPaymentsPanel({
                       >
                         <td className="p-2 text-muted-foreground text-[11px]">— جديد —</td>
                         <td className="p-2 font-semibold">
-                          {p.method}
+                          {vesselOf(p.method)}
                           <span className="mr-1 text-[10px] bg-success/20 text-success px-1.5 py-0.5 rounded-full">
                             إضافة معلّقة
                           </span>
@@ -418,7 +668,7 @@ export function StagedPaymentsPanel({
                           {new Date(t.created_at).toLocaleString("ar-EG")}
                         </td>
                         <td className="p-2 font-semibold">
-                          {displayed.payment_method ?? displayed.method}
+                          {vesselOf(displayed.payment_method ?? displayed.method)}
                           {editOp && (
                             <span className="mr-1 text-[10px] bg-warning/20 text-warning px-1.5 py-0.5 rounded-full">
                               معلّق
@@ -483,7 +733,7 @@ export function StagedPaymentsPanel({
                         <tr key={op.id} className="border-t border-border bg-success/5">
                           <td className="p-2 text-muted-foreground text-[11px]">— جديد —</td>
                           <td className="p-2 font-semibold">
-                            {p.method}
+                            {vesselOf(p.method)}
                             <span className="mr-1 text-[10px] bg-success/20 text-success px-1.5 py-0.5 rounded-full">
                               إضافة معلّقة
                             </span>
@@ -569,163 +819,7 @@ export function StagedPaymentsPanel({
         </div>
       </div>
 
-      {/* Add dialog */}
-      <PaymentFormDialog
-        open={!!addOpen}
-        onOpenChange={(o) => !o && setAddOpen(false)}
-        title={addOpen === "tx" ? "إضافة دفعة على الخطة (معلّق)" : "إضافة دفعة (معلّق)"}
-        maxAllowed={remainingForAdd}
-        invoiceTotal={invoiceTotal}
-        onSubmit={(payload) => {
-          const id = crypto.randomUUID();
-          if (addOpen === "tx" && paymentPlanId) {
-            addOp({ id, type: "add_tx", payload, planId: paymentPlanId });
-          } else {
-            addOp({ id, type: "add_invpay", payload });
-          }
-          setAddOpen(false);
-          toast.success("تمت إضافة الدفعة كتعديل معلّق — لن تحفظ إلا بعد الضغط على «حفظ التعديلات»");
-        }}
-      />
-
-      {/* Edit dialog */}
-      <PaymentFormDialog
-        open={!!editTarget}
-        onOpenChange={(o) => !o && setEditTarget(null)}
-        title="تعديل دفعة (معلّق)"
-        initial={editTarget?.row}
-        requireReason
-        maxAllowed={
-          editTarget
-            ? invoiceTotal -
-              (paidAfter -
-                Number(
-                  (editOpFor(editTarget.kind, editTarget.row.id) as any)?.payload?.amount ??
-                    editTarget.row.amount ??
-                    0
-                )) // room = total - (paidAfter without this row's contribution)
-            : undefined
-        }
-        invoiceTotal={invoiceTotal}
-        onSubmit={(payload, reason) => {
-          if (!editTarget) return;
-          const kind = editTarget.kind;
-          const targetId = editTarget.row.id;
-          // Replace any existing edit op for this target
-          const filtered = stagedOps.filter(
-            (o) => !((o.type === (kind === "invpay" ? "edit_invpay" : "edit_tx")) && (o as any).targetId === targetId)
-          );
-          const newOp: StagedOp =
-            kind === "invpay"
-              ? {
-                  id: crypto.randomUUID(),
-                  type: "edit_invpay",
-                  targetId,
-                  original: editTarget.row,
-                  payload,
-                  reason: reason ?? "",
-                }
-              : {
-                  id: crypto.randomUUID(),
-                  type: "edit_tx",
-                  targetId,
-                  original: editTarget.row,
-                  payload,
-                  reason: reason ?? "",
-                };
-          setStagedOps([...filtered, newOp]);
-          setEditTarget(null);
-          toast.success("تم حفظ التعديل كمعلّق");
-        }}
-      />
-
-      {/* Delete confirm */}
-      <AlertDialog
-        open={!!deleteTarget}
-        onOpenChange={(o) => {
-          if (!o) {
-            setDeleteTarget(null);
-            setDeleteReason("");
-          }
-        }}
-      >
-        <AlertDialogContent dir="rtl" className="text-right">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-destructive flex items-center gap-2">
-              <Trash2 className="w-5 h-5" /> حذف دفعة (معلّق)
-            </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-2 text-sm">
-              <div>
-                سيتم <b>تسجيل الحذف كتعديل معلّق</b>. لن ينفذ فعلياً على الخزينة إلا بعد الضغط
-                على «حفظ التعديلات» فوق. يمكنك أن تتراجع بضغطة.
-              </div>
-              {deleteTarget && (
-                <div className="bg-muted/50 rounded-lg p-3 text-xs space-y-1 font-semibold">
-                  <div className="flex justify-between">
-                    <span>المبلغ:</span>
-                    <span className="tabular-nums text-success" dir="ltr">
-                      {formatEGP(Number(deleteTarget.row.amount || 0))}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>الطريقة:</span>
-                    <span>{deleteTarget.row.payment_method}</span>
-                  </div>
-                </div>
-              )}
-              <div>
-                <Label className="text-xs mb-1 block">سبب الحذف (اختياري)</Label>
-                <Textarea
-                  value={deleteReason}
-                  onChange={(e) => setDeleteReason(e.target.value)}
-                  className="min-h-[70px] text-sm"
-                />
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                if (!deleteTarget) return;
-                const kind = deleteTarget.kind;
-                const targetId = deleteTarget.row.id;
-                const filtered = stagedOps.filter(
-                  (o) =>
-                    !(
-                      (o.type === (kind === "invpay" ? "delete_invpay" : "delete_tx")) &&
-                      (o as any).targetId === targetId
-                    )
-                );
-                const newOp: StagedOp =
-                  kind === "invpay"
-                    ? {
-                        id: crypto.randomUUID(),
-                        type: "delete_invpay",
-                        targetId,
-                        original: deleteTarget.row,
-                        reason: deleteReason,
-                      }
-                    : {
-                        id: crypto.randomUUID(),
-                        type: "delete_tx",
-                        targetId,
-                        original: deleteTarget.row,
-                        reason: deleteReason,
-                      };
-                setStagedOps([...filtered, newOp]);
-                setDeleteTarget(null);
-                setDeleteReason("");
-                toast.success("تم تسجيل الحذف كمعلّق");
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              تأكيد
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {dialogs}
     </div>
   );
 }

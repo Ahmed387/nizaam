@@ -4,22 +4,22 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Wallet, Pencil, Loader2, RefreshCw, Plus } from "lucide-react";
 import { formatEGP, formatDate } from "@/lib/format";
-import { PAYMENT_METHOD_OPTIONS } from "@/lib/paymentMethods";
 import { EditPaymentDialog } from "./EditPaymentDialog";
 import { MultiMethodPaymentDialog } from "./MultiMethodPaymentDialog";
 import { toast } from "sonner";
+import { useVesselNames } from "@/hooks/useVesselNames";
 
 interface Props {
   shipmentId: string;
   canEdit: boolean;
   onChanged?: () => void;
+  /** the summary column of the purchase edit screen: short rows (vessel · day · amount · ✎), the paid / left lines and one button */
+  compact?: boolean;
 }
 
-const methodLabel = (m: string) =>
-  PAYMENT_METHOD_OPTIONS.find((o) => o.value === m)?.label ?? m ?? "—";
-
 /** تعديل طريقة الدفع من جوه صفحة فاتورة الشراء نفسها */
-export function ShipmentPaymentsPanel({ shipmentId, canEdit, onChanged }: Props) {
+export function ShipmentPaymentsPanel({ shipmentId, canEdit, onChanged, compact }: Props) {
+  const vesselOf = useVesselNames();
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [plan, setPlan] = useState<any>(null);
@@ -85,6 +85,90 @@ export function ShipmentPaymentsPanel({ shipmentId, canEdit, onChanged }: Props)
 
   const active = txs.filter((t) => !t.voided_at);
 
+  const dialogs = (
+    <>
+      <EditPaymentDialog
+        open={!!editRow}
+        onOpenChange={(o) => !o && setEditRow(null)}
+        target={editRow ? { kind: "tx", row: editRow } : null}
+        invoiceTotal={Number(plan?.total_amount ?? 0)}
+        onSuccess={() => {
+          setEditRow(null);
+          load();
+          onChanged?.();
+        }}
+      />
+      {payOpen && plan && (
+        <MultiMethodPaymentDialog
+          open={payOpen}
+          onOpenChange={setPayOpen}
+          mode={{ kind: "plan", planId: plan.id }}
+          defaultAmount={Number(plan.remaining_amount ?? 0)}
+          direction="out"
+          title="تسجيل مبلغ مدفوع لفاتورة الشراء"
+          onSuccess={() => {
+            setPayOpen(false);
+            load();
+            onChanged?.();
+          }}
+        />
+      )}
+    </>
+  );
+
+  // Owner 2026-12-12 «التعديل زي عمل الفاتورة»: in the summary column, like «الدفع» of a new purchase
+  if (compact) {
+    const day = (v: string | null | undefined) => (v ? new Date(v).toLocaleDateString("ar-EG", { day: "numeric", month: "numeric" }) : "");
+    return (
+      <div className="space-y-2" data-testid="ship-edit-payments">
+        {loading ? (
+          <div className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> جارٍ تحميل الدفعات...</div>
+        ) : !plan ? (
+          <div className="space-y-2 text-xs">
+            <div className="font-bold text-destructive">لا توجد خطة دفع مرتبطة بفاتورة الشراء هذه</div>
+            {canEdit && (
+              <Button size="sm" variant="outline" onClick={createPlan} disabled={creating} className="w-full gap-1">
+                {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} إنشاء خطة الدفع
+              </Button>
+            )}
+          </div>
+        ) : (
+          <>
+            {active.length === 0 ? (
+              <div className="rounded-md border border-dashed border-border p-2 text-center text-xs text-muted-foreground">لا توجد دفعات على الفاتورة — المبلغ كله آجل</div>
+            ) : (
+              <div className="divide-y divide-border rounded-lg border border-border">
+                {active.map((t) => (
+                  <div key={t.id} className="flex items-center gap-1.5 px-2 py-1.5 text-sm" data-testid="ship-payment-row">
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-semibold">{vesselOf(t.payment_method)}</div>
+                      <div className="text-[11px] text-muted-foreground">{day(t.payment_date ?? t.created_at)}{Number(t.fee_amount ?? 0) > 0 ? ` · عمولة ${formatEGP(t.fee_amount)}` : ""}</div>
+                    </div>
+                    <span className="whitespace-nowrap font-bold tabular-nums">{formatEGP(t.amount)}</span>
+                    {canEdit && (
+                      <button type="button" onClick={() => setEditRow(t)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-primary hover:bg-muted"
+                        aria-label="تعديل الدفعة" title="تعديل الدفعة"><Pencil className="h-3.5 w-3.5" /></button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="space-y-1 text-sm">
+              <div className="flex items-center justify-between"><span>المدفوع</span><span className="font-bold tabular-nums text-success">{formatEGP(plan.paid_amount)}</span></div>
+              <div className="flex items-center justify-between"><span>المتبقي</span><span className="font-bold tabular-nums text-destructive">{formatEGP(plan.remaining_amount)}</span></div>
+            </div>
+            {canEdit && Number(plan.remaining_amount ?? 0) > 0 && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setPayOpen(true)} className="w-full gap-1" data-testid="ship-add-payment">
+                <Wallet className="h-3.5 w-3.5" /> تسجيل مبلغ مدفوع
+              </Button>
+            )}
+          </>
+        )}
+        {dialogs}
+      </div>
+    );
+  }
+
 
   return (
     <div className="card-elevated overflow-hidden mb-6 animate-fade-in">
@@ -111,7 +195,7 @@ export function ShipmentPaymentsPanel({ shipmentId, canEdit, onChanged }: Props)
         </div>
       ) : !plan ? (
         <div className="p-6 space-y-3">
-          <div className="text-sm text-destructive font-bold">لا توجد خطة دفع مرتبطة بفاتورة هذه الشراء</div>
+          <div className="text-sm text-destructive font-bold">لا توجد خطة دفع مرتبطة بفاتورة الشراء هذه</div>
           <div className="text-xs text-muted-foreground">
 سُجّلت فاتورة الشراء، لكن خطة الدفع لم تُنشأ. أنشئ خطة دفع الآن لتتمكن من تسجيل المدفوع للمورد وتعديل طريقة الدفع.
           </div>
@@ -162,7 +246,7 @@ export function ShipmentPaymentsPanel({ shipmentId, canEdit, onChanged }: Props)
                       <td className="px-4 py-3">{formatDate(t.created_at)}</td>
                       <td className="px-4 py-3">
                         <span className="px-2 py-1 rounded-md bg-primary/10 text-primary font-bold text-xs">
-                          {methodLabel(t.payment_method)}
+                          {vesselOf(t.payment_method)}
                         </span>
                       </td>
                       <td className="px-4 py-3 font-bold tabular-nums">{formatEGP(t.amount)}</td>
@@ -184,32 +268,7 @@ export function ShipmentPaymentsPanel({ shipmentId, canEdit, onChanged }: Props)
         </>
       )}
 
-      <EditPaymentDialog
-        open={!!editRow}
-        onOpenChange={(o) => !o && setEditRow(null)}
-        target={editRow ? { kind: "tx", row: editRow } : null}
-        invoiceTotal={Number(plan?.total_amount ?? 0)}
-        onSuccess={() => {
-          setEditRow(null);
-          load();
-          onChanged?.();
-        }}
-      />
-      {payOpen && plan && (
-        <MultiMethodPaymentDialog
-          open={payOpen}
-          onOpenChange={setPayOpen}
-          mode={{ kind: "plan", planId: plan.id }}
-          defaultAmount={Number(plan.remaining_amount ?? 0)}
-          direction="out"
-          title="تسجيل مبلغ مدفوع للفاتورة شراء"
-          onSuccess={() => {
-            setPayOpen(false);
-            load();
-            onChanged?.();
-          }}
-        />
-      )}
+      {dialogs}
     </div>
   );
 }

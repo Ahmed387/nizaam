@@ -418,6 +418,20 @@
   hyphens: none;
 }
 
+/* The lines tables of the invoice screens (sale and purchase, new and edit) keep their column widths: when the main
+   column is narrower than they need (a laptop at 1024–1280 px, a phone) they scroll sideways, instead of crushing the
+   item name to nothing, running under the summary column or breaking titles inside words («المتا ح» — owner
+   2026-12-12 «منسقة والخانات منتظمة»). The table sets its own floor in --lines-min (fixed columns + room for the name). */
+.overflow-x-auto:not([data-wide]):has(> table.invoice-lines-table) {
+  overflow-x: auto;
+}
+.overflow-x-auto:not([data-wide]) > table.invoice-lines-table {
+  min-width: var(--lines-min, 640px) !important;
+}
+.overflow-x-auto:not([data-wide]) > table.invoice-lines-table th {
+  white-space: nowrap;
+}
+
 /* Opt-in wide tables: a real floor width plus smooth horizontal scroll, one-line cells only. */
 .overflow-auto[data-wide]:has(> table),
 .overflow-x-auto[data-wide]:has(> table) {
@@ -580,6 +594,25 @@ table [data-num] {
 
 /* Keep inline controls compact inside tables */
 table td .h-9 { height: 2rem; }
+
+/* The lines tables of the invoice screens are a form, not a report: their cells keep small paddings (the polish above
+   gives every cell 0.75rem a side, which left the price box showing «.500» and the line discount box 18 px wide at
+   1280 px — owner 2026-12-12 «الخانات منتظمة»), and their number boxes have no spin arrows (Enter / ↑ do the work). */
+:where(main, .card-elevated, [data-table-shell]) table.invoice-lines-table:not(.no-table-polish) > thead > tr > th {
+  padding: 0.5rem 0.25rem;
+}
+:where(main, .card-elevated, [data-table-shell]) table.invoice-lines-table:not(.no-table-polish) > tbody > tr > td {
+  padding: 0.375rem 0.25rem;
+}
+table.invoice-lines-table input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+table.invoice-lines-table input[type="number"]::-webkit-inner-spin-button,
+table.invoice-lines-table input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
 
 /* Mixed Arabic/Latin cells keep their own direction and trailing ellipsis */
 .unicode-isolate {

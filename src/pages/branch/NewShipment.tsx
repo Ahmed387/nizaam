@@ -12,7 +12,6 @@ import { useEffect, useRef, useState } from "react";
 import { focusSection } from "@/lib/sectionFocus";
 import { useNavigate, useParams } from "react-router-dom";
 import { BranchLayout } from "@/components/layout/Layouts";
-import { PageHeader } from "@/components/layout/AppShell";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { DraftRestoreBar } from "@/components/DraftRestoreBar";
 import { Button } from "@/components/ui/button";
@@ -20,11 +19,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { useAuth } from "@/contexts/AuthContext";
 import { PackStepper } from "@/components/PackUnits";
-import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { useDirtySnapshot, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { logAudit } from "@/lib/roles";
-import { formatEGP } from "@/lib/format";
+import { formatDateTime, formatEGP } from "@/lib/format";
 import { toast } from "sonner";
 import { docSuccess, docError, docWarning } from "@/lib/docToast";
 import { Loader2, Plus, Trash2, Upload, ImageIcon, UserPlus, ChevronDown, ChevronUp, User as UserIcon, Wallet, Package, CreditCard, FileText } from "lucide-react";
@@ -40,7 +40,8 @@ import { ShipmentLineProductCell } from "@/components/ShipmentLineProductCell";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { useDocEditQuestions } from "@/components/docEdit/DocEditQuestions";
 import { docEditMode } from "@/lib/docEditAccess";
-import { activeReturnsOf, lineDiff, returnEditEffect, submitDocumentEdit, submitMessage } from "@/lib/documentEdit";
+import { activeReturnsOf, chainSteps, fieldDiff, lineDiff, returnEditEffect, submitDocumentEdit, submitMessage, type DiffLine } from "@/lib/documentEdit";
+import { momentIso } from "@/lib/editLines";
 import { fetchDocumentStatus } from "@/lib/ledger";
 import { InvoiceDateInput } from "@/components/InvoiceDateInput";
 import { ProductImage } from "@/components/ProductImage";
@@ -53,7 +54,7 @@ import { AddAnotherBar } from "@/components/AddAnotherBar";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { saveContact } from "@/lib/contactWrites";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
-import { AmountModeSwitch, DocTypeTabs, FieldLabel, InvoiceLayout, LineNumberInput, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand } from "@/components/invoice/InvoiceScreen";
+import { AmountModeSwitch, DocTypeTabs, EditDocBanner, EditModeChip, EditSaveSection, FieldLabel, InvoiceLayout, LineNumberInput, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand, afterTyping } from "@/components/invoice/InvoiceScreen";
 import { withFee, type PaymentSplit as PlanSplit } from "@/components/PaymentPlanSelector";
 import { VesselAccountSelect } from "@/components/payments/VesselAccountSelect";
 import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
@@ -63,7 +64,8 @@ import { filterProductsBySearch } from "@/lib/search";
 import { isTyping, moveIndex, saleShortcut } from "@/lib/saleShortcuts";
 import { ShortcutsGuide } from "@/components/ShortcutsGuide";
 import { exportToExcel } from "@/lib/export";
-import { Search, Pencil } from "lucide-react";
+import { Search, Pencil, Lock } from "lucide-react";
+import { confirmLeave } from "@/lib/leaveGuard";
 
 interface Line {
   id?: string | null;
@@ -90,6 +92,11 @@ const lineNet = (l: Line) => {
   const afterPct = gross - (gross * (Number(l.discount_percent) || 0)) / 100;
   return Math.max(0, afterPct - (Number(l.discount_amount) || 0));
 };
+/** a line's discount in money (% and amount together) — for «قبل ← بعد» of an edit */
+const lineDiscountMoney = (l: Line) => Math.max(0, (Number(l.quantity) || 0) * (Number(l.cost_price) || 0) - lineNet(l));
+/** «5%» / «150 ج.م» / «0» — the invoice discount or VAT as the owner reads it in «قبل ← بعد» */
+const amountText = (type: "amount" | "percent", v: number) =>
+  !(Number(v) > 0) ? "0" : type === "percent" ? `${Number(v)}%` : `${Number(v).toLocaleString("en-US")} ج.م`;
 
 // توليد كود فريد للمنتج الجديد
 const genSku = () =>
@@ -134,7 +141,6 @@ export default function NewShipment() {
   const [activeLine, setActiveLine] = useState<number | null>(null);
 
   const [busy, setBusy] = useState(false);
-  const { markClean } = useUnsavedChanges(lines.length > 0, "لديك فاتورة شراء غير محفوظة. هل تريد المغادرة وفقدان البيانات؟");
   // owner design 2026-12-04: the payment rows of the summary column ARE the plan — no rows = «آجل»
   const emptyPlan = (): PaymentPlanState => ({ ...defaultPlan(), mode: "credit", paidNow: 0, splits: [] });
   const [plan, setPlan] = useState<PaymentPlanState>(emptyPlan());
@@ -211,7 +217,9 @@ export default function NewShipment() {
 
   const loadProducts = () => {
     if (!branchId) return;
-    supabase.from("products").select("*").eq("branch_id", branchId).is("archived_at", null).order("name").then(({ data }) => setProducts(data ?? []));
+    // every product of the branch — a plain read stops at 1,000 rows and the search would miss the rest
+    fetchAllRows<any>(() => supabase.from("products").select("*").eq("branch_id", branchId).is("archived_at", null).order("name").order("id"))
+      .then(setProducts).catch(() => setProducts([]));
   };
 
   useEffect(() => {
@@ -264,9 +272,16 @@ export default function NewShipment() {
 
   const [editReason, setEditReason] = useState("");
   // 0141: the lines as they were (for «قبل ← بعد»), the total, and the questions before the edit is sent
-  const origEdit = useRef<{ lines: { product_id: string | null; name: string; qty: number; price: number }[]; total: number; paid: number; number: string } | null>(null);
+  type EditHead = { arrival: string; shipping: number; customs: number; other: number; otherDesc: string; admin: number; discount: string; vat: string; notes: string };
+  const origEdit = useRef<{ lines: DiffLine[]; total: number; paid: number; number: string; savedAt: string | null; dateInput: string; head: EditHead; supplierName: string } | null>(null);
   const { ask: askEdit, dialog: editQuestionsDialog } = useDocEditQuestions();
   const [loadedEdit, setLoadedEdit] = useState(false);
+  // «هل تريد مغادرة الصفحة؟»: a new invoice once it has lines; an edit only once something changed (like the sale edit)
+  const editDirty = useDirtySnapshot(draftSnapshot, isEdit && loadedEdit);
+  const { markClean } = useUnsavedChanges(isEdit ? editDirty : lines.length > 0,
+    isEdit ? "لديك تعديلات على فاتورة الشراء لم تُحفظ. هل تريد المغادرة وفقدان التعديلات؟" : "لديك فاتورة شراء غير محفوظة. هل تريد المغادرة وفقدان البيانات؟");
+  // the total the screen showed when the edit opened (the base of «زيادة / نقص» and of «الإجمالي: قبل ← بعد»)
+  const openedTotal = useRef<number | null>(null);
   const __me = useCurrentUserName();
   useEffect(() => { if (!isEdit && __me && receivedBy !== __me) setReceivedBy(__me); }, [__me, receivedBy]);
 
@@ -279,11 +294,13 @@ export default function NewShipment() {
       if (!s) { toast.error("فاتورة الشراء غير موجودة"); return; }
       setSupplierId(s.contact_id ?? "");
       setArrival((s.arrival_date ?? "").slice(0, 10));
+      let loadedDate = cairoTodayDay();
       if ((s as any).invoice_date) {
         const d = new Date((s as any).invoice_date as string);
         const pad = (n: number) => String(n).padStart(2, "0");
-        setInvoiceDate(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`);
+        loadedDate = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
       }
+      setInvoiceDate(loadedDate);
       setReceivedBy(s.received_by ?? "");
       setShipping(Number(s.shipping_cost ?? 0));
       setCustoms(Number((s as any).customs_cost ?? 0));
@@ -312,10 +329,24 @@ export default function NewShipment() {
         capacity: r.capacity ?? "",
         size: r.size ?? "",
       })));
+      const supplierName = s.contact_id ? ((await getContactsByIds(branchId, [s.contact_id]).catch(() => []))[0]?.name ?? "") : "";
       origEdit.current = {
-        lines: (it ?? []).map((r: any) => ({ product_id: r.product_id, name: r.product_name, qty: Number(r.quantity), price: Number(r.cost_price) })),
+        lines: (it ?? []).map((r: any) => {
+          const l = { quantity: Number(r.quantity), cost_price: Number(r.cost_price), discount_percent: Number(r.discount_percent ?? 0), discount_amount: Number(r.discount_amount ?? 0) } as Line;
+          return { product_id: r.product_id, name: r.product_name, qty: l.quantity, price: l.cost_price, discount: lineDiscountMoney(l) };
+        }),
         total: Number((s as any).total_cost ?? 0), paid: 0,
         number: (s as any).shipment_number ?? shipmentId.slice(0, 8),
+        savedAt: (s as any).invoice_date ?? (s as any).created_at ?? null,
+        dateInput: loadedDate,
+        head: {
+          arrival: (s.arrival_date ?? "").slice(0, 10), shipping: Number(s.shipping_cost ?? 0), customs: Number((s as any).customs_cost ?? 0),
+          other: Number((s as any).other_cost ?? 0), otherDesc: (s as any).other_cost_description ?? "", admin: Number(s.admin_cost ?? 0),
+          discount: amountText((s as any).discount_type === "percent" ? "percent" : "amount", Number((s as any).discount_value ?? 0)),
+          vat: amountText((s as any).vat_type === "amount" ? "amount" : "percent", Number((s as any).vat_value ?? 0)),
+          notes: s.notes ?? "",
+        },
+        supplierName,
       };
       setLoadedEdit(true);
       // Count related batches for the edit-confirmation modal
@@ -425,6 +456,39 @@ export default function NewShipment() {
   );
 
   const grandTotal = netAfterInvoiceDiscount + totalExtras + Number(admin || 0) + vatAmount;
+  useEffect(() => { if (isEdit && loadedEdit && openedTotal.current == null) openedTotal.current = grandTotal; }, [isEdit, loadedEdit, grandTotal]);
+
+  // ---- «قبل ← بعد» of an edit (owner 2026-12-12: the same box as the sale edit) ----
+  const editLineChanges = (): string[] => {
+    const o = origEdit.current;
+    if (!o) return [];
+    return lineDiff(o.lines, lines.map((l) => ({ product_id: l.product_id, name: l.product_name, qty: Number(l.quantity), price: Number(l.cost_price), discount: lineDiscountMoney(l) })));
+  };
+  const editHeadChanges = (): string[] => {
+    const o = origEdit.current;
+    if (!o) return [];
+    return fieldDiff([
+      { label: "تاريخ الوصول", before: o.head.arrival, after: arrival },
+      { label: "مصاريف الشحن", before: o.head.shipping, after: shipping, money: true },
+      { label: "الجمارك", before: o.head.customs, after: customs, money: true },
+      { label: "مصاريف أخرى", before: o.head.other, after: otherCost, money: true },
+      { label: "وصف المصاريف الأخرى", before: o.head.otherDesc, after: otherDesc },
+      { label: "مصاريف إدارية", before: o.head.admin, after: admin, money: true },
+      { label: "خصم الفاتورة", before: o.head.discount, after: amountText(invDiscType, invDiscValue) },
+      { label: "الضريبة", before: o.head.vat, after: amountText(vatType, vatValue) },
+      { label: "الملاحظات", before: o.head.notes, after: notes },
+    ]);
+  };
+  const editDateChanged = () => !!origEdit.current && invoiceDate !== origEdit.current.dateInput && !!momentIso(invoiceDate);
+  const editChanges = (): string[] => {
+    const o = origEdit.current;
+    if (!o) return [];
+    const out = [...editLineChanges(), ...editHeadChanges()];
+    if (editDateChanged()) out.push(`تاريخ ووقت الفاتورة: ${formatDateTime(o.savedAt)} ← ${formatDateTime(momentIso(invoiceDate))}`);
+    const base = openedTotal.current;
+    if (out.length && base != null && Math.abs(base - grandTotal) > 0.01) out.push(`الإجمالي: ${formatEGP(base)} ← ${formatEGP(grandTotal)}`);
+    return out;
+  };
 
   // ---- «الدفع (يخرج منا)»: rows ↔ the plan (mode / paid now follow the rows) ----
   const planOf = (splits: PlanSplit[], total = grandTotal): PaymentPlanState => {
@@ -543,8 +607,14 @@ export default function NewShipment() {
         return toast.error(`أدخل الماركة والموديل للصنف الجديد: ${l.product_name}`);
     }
 
+    // what changed: the lines / expenses / notes go through edit_shipment, the date through update_shipment_date
+    const bodyChanged = editLineChanges().length > 0 || editHeadChanges().length > 0;
+    const newDateIso = editDateChanged() ? momentIso(invoiceDate) : null;
+    const diff = editChanges();
+    if (!bodyChanged && !newDateIso) { toast.info("لم يتم تعديل أي بيانات"); return; }
+
     // Admin: confirm impact on future profit before saving
-    if (isAdmin && !skipConfirm && affectedBatches > 0) {
+    if (isAdmin && !skipConfirm && affectedBatches > 0 && bodyChanged) {
       setConfirmEditOpen(true);
       return;
     }
@@ -578,8 +648,7 @@ export default function NewShipment() {
     try {
       // 0141: one door — the owner's edit runs now, anybody else's goes to the owner with «قبل ← بعد»
       const orig = origEdit.current;
-      const diff = lineDiff(orig?.lines ?? [], lines.map((l) => ({ product_id: l.product_id, name: l.product_name, qty: Number(l.quantity), price: Number(l.cost_price) })));
-      const rets = await activeReturnsOf("purchase", shipmentId);
+      const rets = bodyChanged ? await activeReturnsOf("purchase", shipmentId) : { ids: [] as string[], numbers: [] as string[], qtyByProduct: {} as Record<string, number>, value: 0 };
       let returnAction: "cancel" | "keep" | undefined;
       if (rets.ids.length && editDirect) {
         const pids = Object.keys(rets.qtyByProduct);
@@ -602,11 +671,14 @@ export default function NewShipment() {
       }
       if (!isOwner && !editReason.trim()) { setBusy(false); return toast.error("اكتب سبب التعديل"); }
       const label = `فاتورة شراء ${orig?.number ?? ""}`.trim();
-      const res = await submitDocumentEdit({
-        entity: "shipment", entityId: shipmentId, label, reason: editReason || null,
-        payload: { rpc: "edit_shipment", args: { p_shipment_id: shipmentId, p_header: header, p_items: items }, diff,
-          ...(rets.ids.length ? { return_ids: rets.ids } : {}), ...(returnAction ? { return_action: returnAction } : {}) },
-      });
+      // the date used to be shown here and never saved: it now moves through the same door (0141), after the lines
+      const payload = chainSteps([
+        bodyChanged && { rpc: "edit_shipment" as const, args: { p_shipment_id: shipmentId, p_header: header, p_items: items } },
+        !!newDateIso && { rpc: "update_shipment_date" as const, args: { p_shipment_id: shipmentId, p_new_date: newDateIso,
+          p_reason: editReason.trim() || "تعديل تاريخ فاتورة الشراء من شاشة التعديل" } },
+      ], { diff, ...(rets.ids.length ? { return_ids: rets.ids } : {}), ...(returnAction ? { return_action: returnAction } : {}) })!;
+      const res = await submitDocumentEdit({ entity: "shipment", entityId: shipmentId, label, reason: editReason || null, payload });
+      markClean();
       if (res.mode === "requested") {
         toast.success(submitMessage(res, label));
       } else {
@@ -895,6 +967,8 @@ export default function NewShipment() {
     openAfterSaveRef.current = isEdit ? "" : mode === "new" ? "" : mode;
     submit();
   };
+  const saveAsRef = useRef(saveAs);
+  saveAsRef.current = saveAs;
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e: KeyboardEvent) => {
     if (e.defaultPrevented || document.querySelector("[role=dialog][data-state=open]")) return;
@@ -909,8 +983,9 @@ export default function NewShipment() {
       case "price": focusLine(sel, "price"); return;
       case "discount": { const el = document.getElementById("invoice-discount") as HTMLInputElement | null; el?.focus(); el?.select(); return; }
       case "remove_line": case "remove_last": if (sel != null) { removeLine(sel); setSelLine(null); backToSearch(); } return;
-      case "save": case "save_print": saveAs("open"); return;
-      case "save_new": saveAs("new"); return;
+      // the line box being typed is committed first (afterTyping), then the NEWEST saveAs runs
+      case "save": case "save_print": afterTyping(() => saveAsRef.current("open")); return;
+      case "save_new": afterTyping(() => saveAsRef.current(isEdit ? "open" : "new")); return;
       case "help": setShortcutsOpen(true); return;
     }
   };
@@ -925,7 +1000,14 @@ export default function NewShipment() {
     <BranchLayout>
       {editQuestionsDialog}
       {isEdit ? (
-        <PageHeader title="تعديل فاتورة الشراء" subtitle={editDirect ? (isOwner ? "تعديل مباشر" : "تعديل مباشر — المالك تصله رسالة بالتعديل") : "التعديل سيتم إرساله للمالك يوافق عليه"} />
+        <EditDocBanner
+          title="تعديل فاتورة شراء"
+          number={origEdit.current?.number}
+          date={origEdit.current?.savedAt ? formatDateTime(origEdit.current.savedAt) : null}
+          savedTotal={origEdit.current?.total || openedTotal.current || 0}
+          note="يُخرج التعديل الأصناف القديمة من المخزن ويُدخل الجديدة، ويُعاد حساب تكلفة المبيعات التي بعدها تلقائياً. الدفعات تُسجَّل من «الدفع» على اليسار."
+          extra={<EditModeChip direct={editDirect} owner={isOwner} />}
+        />
       ) : (<>
         <h1 className="sr-only">فاتورة شراء جديدة</h1>
         <DocTypeTabs current="purchase" branchId={branchId!} onShortcuts={() => setShortcutsOpen(true)} />
@@ -952,21 +1034,31 @@ export default function NewShipment() {
           <Panel testId="ship-party">
             <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
               <div id="ship-supplier" className="min-w-0">
-                <FieldLabel hint="F4">المورد *</FieldLabel>
-                <div className="flex gap-2">
-                  <div className="flex-1 min-w-0"><PartyCombobox type="supplier" branchId={branchId} value={supplierId} onChange={(id) => setSupplierId(id)} placeholder="— اختر مورد —" /></div>
-                  {canInBranch("customers.create", branchId) && (
-                    <Button type="button" size="icon" variant="outline" onClick={() => setSupplierDlg(true)} title="مورد جديد" className="shrink-0">
-                      <UserPlus className="w-4 h-4" />
-                    </Button>
-                  )}
-                </div>
+                <FieldLabel hint={isEdit ? undefined : "F4"}>المورد *</FieldLabel>
+                {isEdit ? (<>
+                  {/* the edit never changed the supplier (edit_shipment has no supplier) — shown locked instead of a box that did nothing */}
+                  <div className="flex h-10 items-center gap-2 rounded-md border border-border bg-muted px-3 text-sm" data-testid="ship-supplier-locked"
+                    title="لا يتغيّر المورد من التعديل">
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    <span className="truncate font-semibold">{origEdit.current?.supplierName || "—"}</span>
+                  </div>
+                  <div className="mt-1 text-[11px] text-muted-foreground">لا يتغيّر المورد من التعديل — لتغييره ألغِ الفاتورة وسجّلها من جديد.</div>
+                </>) : (
+                  <div className="flex gap-2">
+                    <div className="flex-1 min-w-0"><PartyCombobox type="supplier" branchId={branchId} value={supplierId} onChange={(id) => setSupplierId(id)} placeholder="— اختر مورد —" /></div>
+                    {canInBranch("customers.create", branchId) && (
+                      <Button type="button" size="icon" variant="outline" onClick={() => setSupplierDlg(true)} title="مورد جديد" className="shrink-0">
+                        <UserPlus className="w-4 h-4" />
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
               <div className="min-w-0"><FieldLabel>تاريخ الوصول</FieldLabel><Input type="date" value={arrival} onChange={(e) => setArrival(e.target.value)} className="h-10" /></div>
               <div className="min-w-0"><FieldLabel>اسم المستلم</FieldLabel><LockedRecipientInput value={receivedBy} className="" /></div>
             </div>
             <div className="mt-2 max-w-xs"><InvoiceDateInput value={invoiceDate} onChange={setInvoiceDate} label="تاريخ فاتورة الشراء" /></div>
-            {suppliers.length === 0 && canInBranch("customers.create", branchId) && (
+            {!isEdit && suppliers.length === 0 && canInBranch("customers.create", branchId) && (
               <button type="button" onClick={() => setSupplierDlg(true)}
                 className="mt-2 w-full p-2 border border-dashed border-border rounded-lg text-sm hover:bg-muted flex items-center justify-center gap-2">
                 <UserPlus className="w-4 h-4" /> لا يوجد موردين — اضغط لإضافة مورد جديد
@@ -1008,19 +1100,20 @@ export default function NewShipment() {
               </div>
             ) : (
               <div className="mt-3 overflow-x-auto rounded-lg border border-border">
-                <table className="w-full min-w-[640px] text-sm table-fixed border-collapse" data-no-resize data-testid="ship-lines-table">
+                <table className="invoice-lines-table w-full text-sm table-fixed border-collapse" data-no-resize data-testid="ship-lines-table"
+                  style={{ ["--lines-min" as string]: "628px" }}>
                   <colgroup>
-                    <col className="w-9" /><col /><col className="w-14" /><col className="w-20" /><col className="w-28" />
-                    <col className="w-20" /><col className="w-28" /><col className="w-16" />
+                    <col className="w-[30px]" /><col /><col className="w-[56px]" /><col className="w-[80px]" /><col className="w-[92px]" />
+                    <col className="w-[64px]" /><col className="w-[100px]" /><col className="w-[56px]" />
                   </colgroup>
                   <thead><tr className="bg-muted/60 text-xs text-muted-foreground">
-                    <th className="p-2 text-right font-medium">#</th>
-                    <th className="p-2 text-right font-medium">الصنف</th>
-                    <th className="p-2 font-medium">المتاح</th>
-                    <th className="p-2 font-medium">الكمية</th>
-                    <th className="p-2 font-medium">سعر الشراء</th>
-                    <th className="p-2 font-medium">خصم %</th>
-                    <th className="p-2 font-medium">الإجمالي</th>
+                    <th className="whitespace-nowrap p-2 text-right font-medium">#</th>
+                    <th className="whitespace-nowrap p-2 text-right font-medium">الصنف</th>
+                    <th className="whitespace-nowrap p-2 font-medium">المتاح</th>
+                    <th className="whitespace-nowrap p-2 font-medium">الكمية</th>
+                    <th className="whitespace-nowrap p-2 font-medium">سعر الشراء</th>
+                    <th className="whitespace-nowrap p-2 font-medium">خصم %</th>
+                    <th className="whitespace-nowrap p-2 font-medium">الإجمالي</th>
                     <th />
                   </tr></thead>
                   <tbody>
@@ -1050,7 +1143,7 @@ export default function NewShipment() {
                             <Input type="number" min={0} max={100} step="0.01" value={l.discount_percent || ""} placeholder="0" aria-label={`خصم ${l.product_name}`}
                               onChange={(e) => updateLine(i, { discount_percent: Number(e.target.value) || 0 })} className="h-8 px-1 text-center tabular-nums" />
                           </td>
-                          <td className="p-2 text-center font-bold tabular-nums">{formatEGP(lineNet(l))}</td>
+                          <td className="p-1 text-center font-bold tabular-nums">{formatEGP(lineNet(l))}</td>
                           <td className="p-1 text-center whitespace-nowrap">
                             <button type="button" onClick={() => setActiveLine(activeLine === i ? null : i)} className="p-1 text-muted-foreground hover:text-foreground" aria-label={`تفاصيل ${l.product_name}`} title="التفاصيل: الكود والصورة والماركة والموديل وخصم المبلغ"><Pencil className="w-4 h-4" /></button>
                             <button type="button" onClick={() => removeLine(i)} className="p-1 text-destructive" aria-label={`حذف ${l.product_name}`} title="حذف السطر (F8)"><Trash2 className="w-4 h-4" /></button>
@@ -1171,7 +1264,7 @@ export default function NewShipment() {
               value={formatEGP(vatAmount)} />
           </SumSection>
 
-          <TotalBand tone="red" label="الإجمالي" value={grandTotal} testId="ship-total" />
+          <TotalBand tone="red" label={isEdit ? "الإجمالي بعد التعديل" : "الإجمالي"} value={grandTotal} testId="ship-total" />
 
           {!isEdit ? (<>
             <PaymentVessels title="الدفع (يخرج منا)" hint={<OptionHint {...HINTS.purchasePayment} testId="hint-purchase-payment" />} options={payOptions}
@@ -1212,20 +1305,25 @@ export default function NewShipment() {
             <SaveButtons tone="red" busy={busy} saveLabel="حفظ الفاتورة"
               onSave={() => saveAs("open")} onSaveNew={() => saveAs("new")} onExcel={exportLines} onPdf={() => saveAs("pdf")} onNew={clearForm} />
           </>) : (<>
+            {openedTotal.current != null && Math.abs(grandTotal - openedTotal.current) > 0.01 && (
+              <div className={`flex justify-between rounded-md px-3 py-1.5 text-sm ${grandTotal > openedTotal.current ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`} data-testid="edit-delta">
+                <span className="font-bold">{grandTotal > openedTotal.current ? "زيادة" : "نقص"} عن المحفوظ ({formatEGP(openedTotal.current)})</span>
+                <span className="font-extrabold tabular-nums" dir="ltr">{grandTotal > openedTotal.current ? "+ " : "- "}{formatEGP(Math.abs(grandTotal - openedTotal.current))}</span>
+              </div>
+            )}
             {shipmentId && (
               <SumSection n={3} title="الدفع (يخرج منا)">
-                <div className="text-[11px] text-muted-foreground mb-2">الدفعات هنا بتتسجل فوراً في الخزينة وحساب المورد — مش مربوطة بزرار «حفظ التعديلات».</div>
-                <ShipmentPaymentsPanel shipmentId={shipmentId} canEdit={canEditPayments} />
+                <ShipmentPaymentsPanel compact shipmentId={shipmentId} canEdit={canEditPayments} />
+                <div className="mt-2 text-[11px] text-muted-foreground">الدفعات هنا تُسجَّل فوراً في الخزينة وحساب المورد — ولا تنتظر زر «حفظ التعديلات».</div>
               </SumSection>
             )}
-            <Button onClick={submit} disabled={busy} className="w-full h-11 font-bold" data-testid="save-invoice">
-              {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-              {editDirect ? "حفظ التعديلات" : "إرسال طلب التعديل"}
-            </Button>
+            <EditSaveSection changes={isEdit ? editChanges() : []} busy={busy} direct={editDirect}
+              onSave={() => saveAs("open")} onExcel={exportLines}
+              onCancel={async () => { if (await confirmLeave()) nav(`/branch/${branchId}/shipments/${shipmentId}`); }} />
           </>)}
         </>} />
 
-      {!isEdit && <MobileTotalBar total={grandTotal} onSave={() => saveAs("open")} busy={busy} />}
+      <MobileTotalBar total={grandTotal} label={isEdit ? "الإجمالي بعد التعديل" : undefined} onSave={() => saveAs("open")} busy={busy} />
 
       <Dialog open={confirmEditOpen} onOpenChange={setConfirmEditOpen}>
         <DialogContent>

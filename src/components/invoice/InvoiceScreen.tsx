@@ -4,7 +4,7 @@
 // src/lib/invoiceScreen.ts.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Check, ChevronDown, FileDown, FileSpreadsheet, FilePlus2, Keyboard, Loader2, Plus, Printer, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, FileDown, FileSpreadsheet, FilePlus2, Keyboard, Loader2, Pencil, Plus, Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -12,6 +12,29 @@ import { formatEGP } from "@/lib/format";
 import { DOC_TYPES, TONE, docTypePath, payStatus, splitVessels, type DocTypeKey, type Tone, type VesselOption } from "@/lib/invoiceScreen";
 
 const cn = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+
+/**
+ * Saving while a line box is still being typed in (owner 2026-12-12 «كل حاجة شغالة»): a line box keeps its own text
+ * until Enter / leaving it, so F9 or a click on «حفظ» right after typing saved the OLD number — or the click was lost,
+ * because committing the box on mousedown grew the «قبل ← بعد» list and moved the button away. Leave the box (its
+ * number is committed on blur), then run `fn` once React applied it — `fn` must read the newest handler (a ref).
+ */
+export function afterTyping(fn: () => void) {
+  const el = document.activeElement as HTMLElement | null;
+  if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) el.blur();
+  setTimeout(fn, 0);
+}
+
+/** Button props for a save / export action: the press keeps the focus where it is (nothing moves under the pointer),
+ *  then `afterTyping` commits the box being typed and calls the NEWEST handler passed in. */
+function useSafePress<T extends Record<string, (() => void) | undefined>>(handlers: T) {
+  const ref = useRef(handlers);
+  ref.current = handlers;
+  return (key: keyof T) => ({
+    onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault(),
+    onClick: () => afterTyping(() => ref.current[key]?.()),
+  });
+}
 
 /** The four coloured tabs on top + one «اختصارات» button. */
 export function DocTypeTabs({ current, branchId, onShortcuts, extra }: {
@@ -102,12 +125,12 @@ export function TotalBand({ tone, label, value, testId }: { tone: Tone; label: s
 }
 
 /** «ج.م | %» switch. */
-export function AmountModeSwitch({ mode, onChange }: { mode: "amount" | "percent"; onChange: (m: "amount" | "percent") => void }) {
+export function AmountModeSwitch({ mode, onChange, compact }: { mode: "amount" | "percent"; onChange: (m: "amount" | "percent") => void; compact?: boolean }) {
   return (
-    <span className="inline-flex overflow-hidden rounded-md border border-border text-[11px]">
+    <span className="inline-flex shrink-0 overflow-hidden rounded-md border border-border text-[11px]">
       {(["amount", "percent"] as const).map((m) => (
         <button key={m} type="button" onClick={() => onChange(m)} aria-pressed={mode === m}
-          className={cn("px-2 py-1", m === "percent" && "border-r border-border", mode === m ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted")}>
+          className={cn(compact ? "px-1 py-1" : "px-2 py-1", m === "percent" && "border-r border-border", mode === m ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted")}>
           {m === "amount" ? "ج.م" : "%"}
         </button>
       ))}
@@ -155,22 +178,90 @@ export function SaveButtons({ tone, busy, disabled, onSave, onSaveNew, onPrint, 
   onSave: () => void; onSaveNew: () => void; onPrint?: () => void; onExcel?: () => void; onPdf?: () => void; onNew?: () => void;
 }) {
   const small = "flex-1 gap-1 whitespace-nowrap text-xs h-8 px-1";
+  const press = useSafePress({ onSave, onSaveNew, onPrint, onExcel, onPdf, onNew });
   return (
     <SumSection n={4} title="الحفظ">
       <div className="grid grid-cols-2 gap-2">
-        <Button type="button" onClick={onSave} disabled={disabled || busy} className="h-11 whitespace-nowrap font-bold" data-testid="save-invoice">
+        <Button type="button" {...press("onSave")} disabled={disabled || busy} className="h-11 whitespace-nowrap font-bold" data-testid="save-invoice">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <>{saveLabel} <span dir="ltr" className="text-xs opacity-80">F9</span></>}
         </Button>
-        <Button type="button" onClick={onSaveNew} disabled={disabled || busy} className={cn("h-11 whitespace-nowrap font-bold", TONE[tone].solid)} data-testid="save-new">
+        <Button type="button" {...press("onSaveNew")} disabled={disabled || busy} className={cn("h-11 whitespace-nowrap font-bold", TONE[tone].solid)} data-testid="save-new">
           حفظ وجديد <span dir="ltr" className="text-xs opacity-80">F10</span>
         </Button>
       </div>
       <div className="mt-2 flex gap-1">
-        {onPrint && <Button type="button" variant="ghost" className={small} onClick={onPrint} disabled={disabled || busy} title="يحفظ ويطبع (Ctrl+P)"><Printer className="w-3.5 h-3.5" /> طباعة</Button>}
-        {onExcel && <Button type="button" variant="ghost" className={small} onClick={onExcel}><FileSpreadsheet className="w-3.5 h-3.5" /> Excel</Button>}
-        {onPdf && <Button type="button" variant="ghost" className={small} onClick={onPdf} disabled={disabled || busy} title="يحفظ وينزّل الفاتورة ملف PDF"><FileDown className="w-3.5 h-3.5" /> PDF</Button>}
+        {onPrint && <Button type="button" variant="ghost" className={small} {...press("onPrint")} disabled={disabled || busy} title="يحفظ ويطبع (Ctrl+P)"><Printer className="w-3.5 h-3.5" /> طباعة</Button>}
+        {onExcel && <Button type="button" variant="ghost" className={small} {...press("onExcel")}><FileSpreadsheet className="w-3.5 h-3.5" /> Excel</Button>}
+        {onPdf && <Button type="button" variant="ghost" className={small} {...press("onPdf")} disabled={disabled || busy} title="يحفظ وينزّل الفاتورة ملف PDF"><FileDown className="w-3.5 h-3.5" /> PDF</Button>}
         {onNew && <Button type="button" variant="ghost" className={small} onClick={onNew}><FilePlus2 className="w-3.5 h-3.5" /> جديد</Button>}
       </div>
+    </SumSection>
+  );
+}
+
+/**
+ * The top strip of an EDIT screen, where the new screens have the type tabs (owner 2026-12-12 «التعديل زي عمل فاتورة
+ * البيع في كل حاجة»): what is edited, its saved day and total, and what the edit does.
+ */
+export function EditDocBanner({ title, number, date, savedTotal, note, extra }: {
+  title: string; number?: string | null; date?: string | null; savedTotal: number; note: ReactNode; extra?: ReactNode;
+}) {
+  return (
+    <div className="mb-3 rounded-xl border-2 border-warning/40 bg-warning/10 px-4 py-2.5 no-print" data-testid="edit-banner">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <h1 className="text-base font-extrabold whitespace-nowrap">
+          <Pencil className="me-1 inline h-4 w-4 text-warning" aria-hidden="true" />{title} {number && <bdi dir="ltr">{number}</bdi>}
+        </h1>
+        {date && <span className="text-sm text-muted-foreground whitespace-nowrap">بتاريخ {date}</span>}
+        <span className="text-sm text-muted-foreground whitespace-nowrap">الإجمالي المحفوظ <b className="tabular-nums text-foreground">{formatEGP(savedTotal)}</b></span>
+        <span className="flex-1" />
+        {extra}
+      </div>
+      <div className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground">
+        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" /><span>{note}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Who decides an edit, on the banner: the owner (nothing shown), a direct editor (the owner gets a notice) or a request. */
+export function EditModeChip({ direct, owner }: { direct: boolean; owner?: boolean }) {
+  if (direct && owner) return null;
+  return direct
+    ? <span className="rounded-full bg-background px-2 py-0.5 text-xs text-muted-foreground whitespace-nowrap" data-testid="edit-mode">تعديل مباشر — يصل المالك إشعار</span>
+    : <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold text-warning whitespace-nowrap" data-testid="edit-mode">يُرسل للمالك للموافقة</span>;
+}
+
+/**
+ * Section 4 of an EDIT screen, in place of «حفظ الفاتورة / حفظ وجديد»: «قبل ← بعد» (every change before it is saved),
+ * then «حفظ التعديلات F9» — «إرسال طلب التعديل» when it goes to the owner — and «إلغاء».
+ */
+export function EditSaveSection({ changes, busy, direct, onSave, onCancel, onExcel }: {
+  changes: string[]; busy?: boolean; direct: boolean; onSave: () => void; onCancel: () => void; onExcel?: () => void;
+}) {
+  const press = useSafePress({ onSave, onExcel });
+  return (
+    <SumSection n={4} title="الحفظ — قبل ← بعد">
+      {changes.length === 0 ? (
+        <div className="text-xs text-muted-foreground" data-testid="edit-no-changes">لا توجد تغييرات بعد.</div>
+      ) : (
+        <div className="max-h-56 space-y-1 overflow-y-auto" data-testid="edit-changes">
+          {changes.map((line, i) => (
+            <div key={i} className="rounded border-r-4 border-primary/50 bg-muted/40 px-2 py-1 text-xs font-semibold leading-relaxed">{line}</div>
+          ))}
+        </div>
+      )}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Button type="button" {...press("onSave")} disabled={busy} className="h-11 whitespace-nowrap font-bold" data-testid="save-invoice">
+          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <>{direct ? "حفظ التعديلات" : "إرسال طلب التعديل"} <span dir="ltr" className="text-xs opacity-80">F9</span></>}
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={busy} className="h-11 whitespace-nowrap">إلغاء</Button>
+      </div>
+      {onExcel && (
+        <div className="mt-2 flex gap-1">
+          <Button type="button" variant="ghost" className="flex-1 gap-1 whitespace-nowrap text-xs h-8 px-1" {...press("onExcel")}><FileSpreadsheet className="w-3.5 h-3.5" /> Excel</Button>
+        </div>
+      )}
     </SumSection>
   );
 }
@@ -179,13 +270,14 @@ export function SaveButtons({ tone, busy, disabled, onSave, onSaveNew, onPrint, 
 export function MobileTotalBar({ total, label = "الإجمالي", onSave, busy, disabled }: {
   total: number; label?: string; onSave: () => void; busy?: boolean; disabled?: boolean;
 }) {
+  const press = useSafePress({ onSave });
   return (
     <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 backdrop-blur px-4 py-2 flex items-center justify-between no-print">
       <div>
         <div className="text-[11px] text-muted-foreground">{label}</div>
         <div className="text-lg font-extrabold tabular-nums">{formatEGP(total)}</div>
       </div>
-      <Button type="button" onClick={onSave} disabled={disabled || busy} className="h-10 px-6 font-bold">
+      <Button type="button" {...press("onSave")} disabled={disabled || busy} className="h-10 px-6 font-bold">
         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "حفظ"}
       </Button>
     </div>

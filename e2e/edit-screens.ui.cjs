@@ -56,7 +56,9 @@ function filt(rows, url) {
 }
 
 async function open(browser, db, me) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "ar-EG" });
+  // VIEW=1280x800 takes the same screens at another width (pictures for the owner)
+  const [vw, vh] = (process.env.VIEW || "1440x1000").split("x").map(Number);
+  const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, locale: "ar-EG" });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => db.calls.push({ pageerror: String(e).slice(0, 300) }));
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
@@ -83,6 +85,9 @@ async function open(browser, db, me) {
       const table = path.split("/").pop(); const method = req.method();
       if (method !== "GET" && method !== "HEAD") { let body = null; try { body = req.postDataJSON(); } catch {} db.calls.push({ table, method, body }); return json([]); }
       let rows = filt(db[table] ?? [], url);
+      // like the real API: «.range()» sends offset / limit, and a plain read returns at most 1,000 rows
+      { const off = Number(url.searchParams.get("offset") || 0), lim = url.searchParams.get("limit");
+        rows = rows.slice(off, lim ? off + Number(lim) : off + 1000); }
       // the real API embeds the branch in branch_users («branches(*)»)
       if (table === "branch_users" && (url.searchParams.get("select") || "").includes("branches(")) rows = rows.map((r) => ({ ...r, branches: db.branches.find((b) => b.id === r.branch_id) }));
       // embeds the screens read: the contact of a document, the lines of a purchase invoice
@@ -133,6 +138,11 @@ function baseDb() {
 
 async function saleInvoice(browser) {
   const db = baseDb();
+  const filler = Array.from({ length: 1200 }, (_, i) => ({ id: `f${i}`, name: `صنف رقم ${String(i).padStart(4, "0")}`, sku: `F-${i}`, branch_id: B1, tenant_id: T,
+    quantity: 2, low_stock_alert: 1, cost_price: 100, selling_price: 150, market_price: 160, created_at: "2026-10-01T10:00:00Z" }));
+  filler.splice(1150, 0, { id: "fan", name: "مروحة سقف بعيدة", sku: "FAN-1", branch_id: B1, tenant_id: T, quantity: 7, low_stock_alert: 1,
+    cost_price: 900, selling_price: 1200, market_price: 1300, created_at: "2026-10-01T10:00:00Z" });
+  db.products = [P1, P2, ...filler];
   db.invoices = [{ id: "i1", invoice_number: "IN09001", branch_id: B1, contact_id: "c1", subtotal: 12500, discount_amount: 50, discount_percent: 0, total: 14079,
     payment_method: "cash", status: "completed", tenant_id: T, vat_rate: 14, vat_amount: 399, notes: "ملاحظة الفاتورة", invoice_date: "2026-11-20T09:30:00+00:00",
     created_at: "2026-11-20T09:30:00+00:00", recipient_name: "محمود المستلم" }];
@@ -169,12 +179,45 @@ async function saleInvoice(browser) {
   await page.screenshot({ path: `${OUT}/edit-sale.png`, fullPage: true });
   const qty = page.locator('[data-testid="sale-lines"] input').filter({ hasNot: page.locator("[disabled]") });
   const qIdx = await qty.evaluateAll((els) => els.findIndex((e) => e.value === "2"));
-  if (qIdx >= 0) { await qty.nth(qIdx).fill("3"); await page.waitForTimeout(600); }
+  // the line box is the new-sale one: Enter commits the number and moves on to the price
+  if (qIdx >= 0) { await qty.nth(qIdx).fill("3"); await qty.nth(qIdx).press("Enter"); await page.waitForTimeout(600); }
   check(`${L}: تغيير الكمية يظهر في «قبل ← بعد»`, await vis("edit-changes") && /غسالة تجربة/.test(await page.getByTestId("edit-changes").innerText().catch(() => "")),
     await page.getByTestId("edit-changes").innerText().catch(() => "no list"));
   check(`${L}: فرق الإجمالي عن المحفوظ`, await vis("edit-delta") && /زيادة/.test(await page.getByTestId("edit-delta").innerText()));
+
+  // Owner 2026-12-12 «شاشة البحث مش بتظهر كلها ومش بيبحث على كل المنتجات … زي عمل فاتورة البيع»
+  const search = page.getByTestId("sale-search"), res = page.getByTestId("sale-results");
+  await search.fill("مروحة"); await page.waitForTimeout(500);
+  check(`${L}: البحث يجد صنفاً بعد أول 1000 صنف`, await res.isVisible().catch(() => false) && /مروحة سقف بعيدة/.test(await res.innerText().catch(() => "")));
+  await search.fill("صنف رقم"); await page.waitForTimeout(500);
+  const hits = await res.locator("button").count();
+  check(`${L}: نتائج البحث كاملة (50 نتيجة في قائمة تتمرر تحت المربع)`, hits === 50, `n=${hits}`);
+  const row8 = res.locator("button").nth(7); await row8.scrollIntoViewIfNeeded().catch(() => {});
+  const clip = await page.evaluate(() => {
+    const box = document.querySelector('[data-testid="sale-results"]'); const btn = box?.querySelectorAll("button")[7];
+    if (!box || !btn) return null;
+    const b = box.getBoundingClientRect(), r = btn.getBoundingClientRect();
+    return { inside: r.top >= b.top - 1 && r.bottom <= b.bottom + 1, height: b.height };
+  });
+  check(`${L}: النتائج غير مقصوصة`, !!clip && clip.inside && clip.height > 200 && await row8.isVisible(), JSON.stringify(clip));
+  await search.fill("مروحة سقف"); await search.press("Enter"); await page.waitForTimeout(600);
+  const lineRows = async () => page.getByTestId("sale-lines-table").locator("tbody tr").count();
+  check(`${L}: Enter يضيف الصنف المختار سطراً جديداً`, (await lineRows()) === 3, `rows=${await lineRows()}`);
+  check(`${L}: المؤشر ينتقل إلى كمية الصنف الجديد`, await page.evaluate(() => !!document.activeElement?.hasAttribute("data-line-qty")));
+  await search.fill("غسالة تجربة"); await search.press("Enter"); await page.waitForTimeout(600);
+  const washerQty = await page.locator('[data-testid="sale-lines-table"] [data-line-qty]').first().inputValue();
+  check(`${L}: صنف موجود على الفاتورة يزيد كميته ولا يكرر السطر`, (await lineRows()) === 3 && washerQty === "4", `rows=${await lineRows()} qty=${washerQty}`);
+  await page.screenshot({ path: `${OUT}/edit-sale-search.png`, fullPage: false });
+
   check(`${L}: زر «حفظ التعديلات» يفتح التأكيد`, await (async () => { await page.getByTestId("save-invoice").first().click(); await page.waitForTimeout(500); return page.getByRole("alertdialog").isVisible().catch(() => false); })());
   await page.screenshot({ path: `${OUT}/edit-sale-changed.png`, fullPage: true });
+  await page.getByRole("alertdialog").getByRole("button", { name: "متابعة" }).click().catch(() => {});
+  await page.waitForTimeout(1500);
+  const sent = db.calls.find((c) => c.rpc === "request_document_edit");
+  const its = sent?.body?.p_payload?.args?._items ?? [];
+  check(`${L}: التعديل يُرسل الأصناف بالكميات الجديدة`, sent?.body?.p_payload?.rpc === "edit_invoice" && its.map((i) => i.quantity).join(",") === "4,1,1",
+    JSON.stringify(its.map((i) => [i.product_name, i.quantity])));
+  check(`${L}: لا تُرسل حقول الشاشة مع الأصناف`, its.length > 0 && its.every((i) => !("_k" in i) && !("discount_mode" in i) && !("discount_input" in i)));
   await ctx.close();
 }
 
@@ -212,7 +255,28 @@ async function purchaseInvoice(browser) {
   check(`${L}: خصم الفاتورة 5%`, has(s, "5"));
   check(`${L}: الضريبة 14`, has(s, "14"));
   check(`${L}: الملاحظات`, has(s, "ملاحظة الشراء"));
+  // Owner 2026-12-12 «كل العمليات دي تكون زي عمل فاتورة البيع»
+  const vis = async (id) => page.getByTestId(id).first().isVisible().catch(() => false);
+  check(`${L}: شريط وضع التعديل`, await vis("edit-banner") && /PO09001/.test(await page.getByTestId("edit-banner").innerText()));
+  check(`${L}: المورد ظاهر ومقفول (التعديل لا يغيّر المورد)`, await vis("ship-supplier-locked") && /مورد التجربة/.test(await page.getByTestId("ship-supplier-locked").innerText()));
+  check(`${L}: «لا توجد تغييرات بعد» قبل أي تعديل`, await vis("edit-no-changes"));
+  // every title on ONE line: the height of the title's own text, not of the cell (all cells of a row share its height)
+  const head = await page.$$eval('[data-testid="ship-lines-table"] th', (ths) => ths.map((t) => {
+    const r = document.createRange(); r.selectNodeContents(t);
+    return { t: t.textContent.trim(), h: Math.round(r.getBoundingClientRect().height) };
+  }));
+  check(`${L}: عناوين الجدول في سطر واحد («المتاح»)`, head.length > 0 && head.filter((x) => x.t).every((x) => x.h > 0 && x.h < 24), JSON.stringify(head));
   await page.screenshot({ path: `${OUT}/edit-purchase.png`, fullPage: true });
+  await page.getByLabel("الشحن", { exact: true }).fill("450"); await page.waitForTimeout(400);
+  await page.getByTestId("invoice-day").first().fill("2026-11-17"); await page.waitForTimeout(400);
+  const ch = await page.getByTestId("edit-changes").innerText().catch(() => "");
+  check(`${L}: «قبل ← بعد» يعرض المصاريف والتاريخ والإجمالي`, /مصاريف الشحن: 300 ← 450/.test(ch) && /تاريخ ووقت الفاتورة/.test(ch) && /الإجمالي/.test(ch), ch.replace(/\n/g, " | "));
+  check(`${L}: فرق الإجمالي عن المحفوظ`, await vis("edit-delta") && /زيادة/.test(await page.getByTestId("edit-delta").innerText()));
+  await page.screenshot({ path: `${OUT}/edit-purchase-changed.png`, fullPage: true });
+  await page.getByTestId("save-invoice").first().click(); await page.waitForTimeout(1500);
+  const sent = db.calls.find((c) => c.rpc === "request_document_edit")?.body?.p_payload;
+  check(`${L}: الحفظ يرسل الأصناف والمصاريف ثم التاريخ في طلب واحد`, sent?.rpc === "edit_shipment" && sent?.args?.p_header?.shipping_cost === 450
+    && sent?.then?.rpc === "update_shipment_date" && String(sent?.then?.args?.p_new_date || "").startsWith("2026-11-17"), JSON.stringify(sent?.then ?? null));
   await ctx.close();
 }
 
@@ -277,7 +341,7 @@ async function paymentEdit(browser) {
     reference_number: "TX-77", transfer_from_account: "01066565891", received_by_name: "سامي المورد", created_at: "2026-11-19T09:00:00+00:00" }];
   const { ctx, page } = await open(browser, db, OWNER);
   await page.goto(`${BASE}/branch/${B1}/shipments/sh1/edit`); await settle(page);
-  await page.getByRole("button", { name: /^تعديل$/ }).first().click({ timeout: 10000 }); await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: /^تعديل( الدفعة)?$/ }).first().click({ timeout: 10000 }); await page.waitForTimeout(1200);
   const dlg = page.getByRole("dialog");
   const s = { inputs: await dlg.locator("input, textarea").evaluateAll((els) => els.map((e) => e.value)), text: await dlg.innerText() };
   const L = "تعديل دفعة";

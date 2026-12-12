@@ -130,3 +130,21 @@ describe("restore a purchase the supplier refunded — three choices, each with 
     expect(restoreChoices("sale_return", {})).toEqual([]);
   });
 });
+
+import { fieldDiff } from "./documentEdit";
+describe("edit screens (owner 2026-12-12: «قبل ← بعد» like the new invoice)", () => {
+  it("a line's discount shows when the screen has one", () => {
+    expect(lineDiff([{ product_id: "a", name: "تلاجة", qty: 2, price: 1000, discount: 0 }], [{ product_id: "a", name: "تلاجة", qty: 2, price: 1000, discount: 150 }]))
+      .toEqual(["خصم «تلاجة»: 0 ← 150"]);
+    expect(lineDiff([{ product_id: "a", name: "تلاجة", qty: 2, price: 1000 }], [{ product_id: "a", name: "تلاجة", qty: 2, price: 1000, discount: 150 }])).toEqual([]);
+  });
+  it("header fields: only what changed, money with grouping, text in quotes", () => {
+    expect(fieldDiff([
+      { label: "مصاريف الشحن", before: 300, after: 450, money: true },
+      { label: "مصاريف إدارية", before: 40, after: 40, money: true },
+      { label: "الملاحظات", before: "ملاحظة", after: "" },
+      { label: "تاريخ الوصول", before: "2026-11-18", after: "2026-11-18" },
+    ])).toEqual(["مصاريف الشحن: 300 ← 450", "الملاحظات: «ملاحظة» ← —"]);
+    expect(fieldDiff([{ label: "الإجمالي", before: 12600, after: 12600.004, money: true }])).toEqual([]);
+  });
+});
