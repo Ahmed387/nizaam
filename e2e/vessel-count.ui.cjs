@@ -86,6 +86,8 @@ function filt(rows, url) {
 async function open(browser, db, me) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "ar-EG", acceptDownloads: true });
   const page = await ctx.newPage();
+  // the fixture counts are of late November 2026 and the lists open on the current month: run the page in that month
+  await page.clock.setFixedTime(new Date("2026-11-28T10:00:00+02:00"));
   page.on("pageerror", (e) => db.calls.push({ pageerror: `${String(e).slice(0, 200)} @ ${db.step ?? ""} ${String(e.stack ?? "").split("\n").slice(0, 6).join(" | ").slice(0, 600)}` }));
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await ctx.route(`${SB}/**`, async (route) => {
@@ -186,17 +188,17 @@ const COUNTS = [
   await openCount();
   check("1. الزرار «تسوية الوعاء» ظاهر للمالك", true);
   let sent = await send();
-  check("1. من غير وعاء: ما اتبعتش", !sent && (await toastText()).includes("اختار الوعاء"), await toastText());
+  check("1. من غير وعاء: ما اتبعتش", !sent && (await toastText()).includes("اختر الوعاء"), await toastText());
   await pick("الكاش");
   check("1. رصيد السيستم ظاهر 800", (await t("vc-system").innerText()).includes("800"));
   await t("vc-actual").fill("700");
   check("1. الفرق «عجز 100»", (await t("vc-diff").innerText()).includes("عجز") && (await t("vc-diff").innerText()).includes("100"));
   check("1. العجز: 3 اختيارات (خسارة / موظف / السنين اللي فاتت)", await vis(t("treat-loss")) && await vis(t("treat-employee")) && await vis(t("treat-prior_years")) && !(await vis(t("treat-gain"))));
   sent = await send();
-  check("1. من غير اختيار: اترفض", !sent && (await toastText()).includes("العجز هيتسجل إزاي"), await toastText());
+  check("1. من غير اختيار: اترفض", !sent && (await toastText()).includes("العجز سيتم تسجيله كيف"), await toastText());
   await t("treat-employee").click();
   sent = await send();
-  check("1. «على موظف» من غير موظف: اترفض", !sent && (await toastText()).includes("اختار الموظف"));
+  check("1. «على موظف» من غير موظف: اترفض", !sent && (await toastText()).includes("اختر الموظف"));
   await t("vc-employee").click(); await page.waitForTimeout(300);
   const emps = await page.getByRole("option").allInnerTexts();
   check("1. ليستة الموظفين = الشغالين بس، وموظف الفرع التاني باسم فرعه", emps.some((x) => x.includes("مينا عادل")) && emps.some((x) => x.includes("حسن") && x.includes("عبدالمنعم")) && !emps.some((x) => x.includes("سيد مفصول")), emps.join(" / "));
@@ -215,12 +217,12 @@ const COUNTS = [
   check("2. الزيادة: «زيادة 150» واختيارين بس (ربح / السنين اللي فاتت)", (await t("vc-diff").innerText()).includes("زيادة") && await vis(t("treat-gain")) && await vis(t("treat-prior_years")) && !(await vis(t("treat-employee"))) && !(await vis(t("treat-loss"))));
   await t("treat-prior_years").click(); await t("vc-reason").fill("رصيد قديم");
   sent = await send(); b = rpcs("submit_vessel_count").pop() || {};
-  check("2. اتبعت على السنين اللي فاتت", sent && b.p_treatment === "prior_years" && b.p_actual === 650 && b.p_employee === null);
+  check("2. اتبعت على السنين التي فاتت", sent && b.p_treatment === "prior_years" && b.p_actual === 650 && b.p_employee === null);
 
   // 3) equal count, zero is a real amount, negative refused
   await openCount(); await pick("الكاش"); await t("vc-actual").fill("-5");
   sent = await send();
-  check("3. رقم بالسالب: اترفض", !sent && (await toastText()).includes("صفر أو أكتر"));
+  check("3. رقم بالسالب: اترفض", !sent && (await toastText()).includes("صفر أو أكثر"));
   await t("vc-actual").fill("800");
   check("3. مطابق: «مفيش فرق» ومفيش اختيارات", (await t("vc-diff").innerText()).includes("مطابق") && !(await vis(t("treat-loss"))));
   db.submitAnswer = { id: "n2", number: "VC00010", status: "applied", difference: 0 };
@@ -264,16 +266,16 @@ const COUNTS = [
   db.board = { ...db.board, counts: COUNTS };
   await page.goto(`${BASE}/branch/${B1}/treasury?tab=vessel_counts`); await settle(page);
   const tab = await page.locator("body").innerText();
-  check("4. التبويب «تسويات الأوعية» فيه 1 مستنية", tab.includes("تسويات الأوعية") && tab.includes("(1 مستنية)"));
+  check("4. التبويب «تسويات الأوعية» فيه 1 مستنية", tab.includes("تسويات الأوعية") && tab.includes("(1 بانتظار القرار)"));
   // 0363 (owner 2026-12-10 «الشكل العام واحد»): a refused / cancelled count lives in «الحركات الملغاة»
-  check("4. «النشطة» فيها المستنية والمتسوّية، والمرفوضة مش فيها", tab.includes("VC00007") && tab.includes("مستنية موافقة المالك") && tab.includes("اتسوّت") && !tab.includes("مرفوضة — العد غلط"));
-  check("4. المعالجة ظاهرة (على السنين اللي فاتت + رقم السند)", tab.includes("على السنين اللي فاتت") && tab.includes("RV-8001"));
+  check("4. «النشطة» فيها المستنية والمتسوّية، والمرفوضة مش فيها", tab.includes("VC00007") && tab.includes("بانتظار موافقة المالك") && tab.includes("تمت التسوية") && !tab.includes("مرفوضة — العد غلط"));
+  check("4. المعالجة ظاهرة (على السنين التي فاتت + رقم السند)", tab.includes("على السنين التي فاتت") && tab.includes("RV-8001"));
   await shot(page, "vessel-count-4-tab");
   await rowAct("VC00007", "وافق / ارفض"); await dlg().waitFor();
   const dtext = await dlg().innerText();
   check("4. نافذة الموافقة: مين عدّها وملاحظته والفرق", dtext.includes("محمود علاء") && dtext.includes("عديت الدرج") && dtext.includes("عجز"));
   await t("vc-approve").click(); await page.waitForTimeout(500);
-  check("4. موافقة من غير اختيار: اترفضت", rpcs("decide_vessel_count").length === 0 && (await toastText()).includes("العجز هيتسجل إزاي"));
+  check("4. موافقة من غير اختيار: اترفضت", rpcs("decide_vessel_count").length === 0 && (await toastText()).includes("العجز سيتم تسجيله كيف"));
   await t("treat-loss").click(); await t("vc-reason").fill("ضاعت");
   await t("vc-approve").click(); await page.waitForTimeout(700);
   b = rpcs("decide_vessel_count").pop() || {};
@@ -288,7 +290,7 @@ const COUNTS = [
   // «عرض» and «طباعة» on every count row (owner 2026-11-28)
   await rowAct("VC00006", "عرض"); await page.waitForTimeout(250);
   const det = await page.getByTestId("vc-slip-VC00006-details").innerText().catch(() => "");
-  check("4b. «عرض» التسوية: الوعاء، في السيستم، الفعلي، الفرق، اتسجل إزاي، مين عدّ", ["الوعاء", "في السيستم", "الفعلي", "الفرق", "اتسجل كـ", "عدّها"].every((x) => det.includes(x)), det.replace(/\s+/g, " ").slice(0, 120));
+  check("4b. «عرض» التسوية: الوعاء، في السيستم، الفعلي، الفرق، اتسجل إزاي، مين عدّ", ["الوعاء", "في النظام", "الفعلي", "الفرق", "تم تسجيل", "عدّها"].every((x) => det.includes(x)), det.replace(/\s+/g, " ").slice(0, 120));
   await page.keyboard.press("Escape"); await page.waitForTimeout(150);
   const [popup] = await Promise.all([page.waitForEvent("popup", { timeout: 5000 }).catch(() => null), rowAct("VC00006", "طباعة A4")]);
   const ptxt = popup ? await popup.locator("body").innerText().catch(() => "") : "";
@@ -304,14 +306,15 @@ const COUNTS = [
 
   // 5) a counter in approval mode only sends; no right → no button
   db.board = { mode: "approval", is_owner: false, can_count: true, vessels: VESSELS, counts: COUNTS };
+  db.countNumbers = [];   // a vessel with no numbers: one figure (numbers are split in step 8)
   await openCount(); await pick("الكاش"); await t("vc-actual").fill("750");
-  check("5. الموظف: مفيش اختيارات للمعالجة، والزرار «ابعت للمالك»", !(await vis(t("treat-loss"))) && (await t("vc-submit").innerText()).includes("ابعت للمالك"));
-  check("5. الوعاء اللي فيه تسوية مستنية: الزرار مقفول ومكتوب السبب", await t("vc-submit").isDisabled() && (await dlg().innerText()).includes("مستنية موافقة المالك"));
+  check("5. الموظف: مفيش اختيارات للمعالجة، والزرار «ابعت للمالك»", !(await vis(t("treat-loss"))) && (await t("vc-submit").innerText()).includes("أرسل للمالك"));
+  check("5. الوعاء اللي فيه تسوية مستنية: الزرار مقفول ومكتوب السبب", await t("vc-submit").isDisabled() && (await dlg().innerText()).includes("بانتظار موافقة المالك"));
   await pick("فودافون"); await t("vc-actual").fill("480");
   db.submitAnswer = { id: "n3", number: "VC00011", status: "pending", difference: -20 };
   sent = await send(); b = rpcs("submit_vessel_count").pop() || {};
   check("5. اتبعت للمالك من غير معالجة", sent && b.p_treatment === null && b.p_employee === null && b.p_date === null);
-  check("5. الرسالة: اتبعتت للمالك والوعاء مش هيتغير", (await toastText()).includes("اتبعتت للمالك"));
+  check("5. الرسالة: اتبعتت للمالك والوعاء مش هيتغير", (await toastText()).includes("إلى المالك"));
   const tab5 = await (async () => { await page.goto(`${BASE}/branch/${B1}/treasury?tab=vessel_counts`); await settle(page); return page.locator("body").innerText(); })();
   check("5. الموظف مالوش «وافق / ارفض» ولا «إلغاء»", !(await hasRowAct("VC00007", "وافق")) && !(await hasRowAct("VC00006", "إلغاء")) && !(await vis(t("vc-decide-VC00007"))) && tab5.includes("الموظف يعدّ والمالك يوافق"));
   db.board = { mode: "owner", is_owner: false, can_count: false, vessels: VESSELS, counts: COUNTS };
@@ -344,7 +347,7 @@ const COUNTS = [
   check("7. تنبيه «اتصرفله مرتب شهر 2026-11 … 5,000»", await vis(t("salary-dup")) && (await t("salary-dup").innerText()).includes("2026-11") && (await t("salary-dup").innerText()).includes("5,000"), await t("salary-dup").innerText().catch(() => ""));
   const n0 = rpcs("create_manual_voucher").length;
   await dlg().getByRole("button", { name: /حفظ|سجّل|تأكيد/ }).last().click(); await page.waitForTimeout(600);
-  check("7. من غير «متأكد»: ما اتبعتش", rpcs("create_manual_voucher").length === n0 && (await toastText()).includes("المرتب ده اتصرف قبل كده"));
+  check("7. من غير «متأكد»: ما اتبعتش", rpcs("create_manual_voucher").length === n0 && (await toastText()).includes("هذا المرتب تم صرفه من قبل"));
   await t("salary-dup-ok").check();
   await dlg().getByRole("button", { name: /حفظ|سجّل|تأكيد/ }).last().click(); await page.waitForTimeout(700);
   check("7. بعد «متأكد»: اتبعت", rpcs("create_manual_voucher").length === n0 + 1);

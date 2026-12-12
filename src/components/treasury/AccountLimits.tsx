@@ -122,7 +122,7 @@ export function AccountLimitRow({ holder, number, balance, companyBalance, usage
     if (!b || !usage) return null;
     const byLimit = allowedNow(usage);
     if (shared && companyBalance != null && Number(companyBalance) < 0) {
-      return "رصيد الرقم في كل الفروع بالسالب — توجد أموال دخلت الوعاء دون تحديد رقمها؛ وزّعها على الأرقام من «الأرصدة الافتتاحية»";
+      return "رصيد الرقم في كل الفروع بالسالب — راجع حركاته من «كشف الرقم» (قد تكون أموال دخلت قديماً دون تحديد رقمها)";
     }
     if (b.by === "balance" && byLimit != null && left != null) {
       const w = usage.balance_scope === "company" ? "رصيد الرقم في كل الفروع" : "رصيد الرقم في هذا الفرع";
@@ -161,7 +161,10 @@ export function AccountLimitRow({ holder, number, balance, companyBalance, usage
           <div className="text-end" data-testid="shared-balance">
             <div className="text-xs text-muted-foreground">رصيد الرقم في كل الفروع</div>
             <div className={`text-xl tabular-nums font-bold ${Number(companyBalance) < 0 ? "text-destructive" : ""}`}>{formatEGP(Number(companyBalance))}</div>
-            <div className="text-xs text-muted-foreground tabular-nums" data-testid="branch-share">منه {branchWord || "هذا الفرع"}: {formatEGP(balance)}</div>
+            {/* owner «تمام» 2026-12-12: ONE number for every branch, never a negative per branch — «منه عبدالمنعم صرف 17,997» */}
+            <div className="text-xs text-muted-foreground tabular-nums" data-testid="branch-share">
+              {Math.abs(balance) < 0.01 ? `لا حركة لـ${branchWord || "هذا الفرع"} عليه` : `منه ${branchWord || "هذا الفرع"} ${balance > 0 ? "دخّل" : "صرف"} ${formatEGP(Math.abs(balance))}`}
+            </div>
           </div>
         ) : (
           <div className="text-end">

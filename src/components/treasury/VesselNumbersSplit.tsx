@@ -135,7 +135,7 @@ export function VesselNumbersSplit({ initialBranch, initialMethod }: { initialBr
                 {[
                   { l: "رصيد الوعاء في النظام", v: vessel.system, t: "split-system" },
                   { l: "على الأرقام الآن", v: vessel.system - unassignedOf(vessel), t: "split-on-numbers" },
-                  { l: "غير موزّع على رقم", v: unassignedOf(vessel), t: "split-unassigned" },
+                  { l: "حركات بدون رقم", v: unassignedOf(vessel), t: "split-unassigned" },
                 ].map((c) => (
                   <div key={c.l} className="rounded-xl bg-muted/60 px-4 py-3 text-start">
                     <div className="text-xs text-muted-foreground">{c.l}</div>

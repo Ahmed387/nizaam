@@ -77,6 +77,8 @@ function filt(rows, url) {
 async function open(browser, db, me) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "ar-EG", acceptDownloads: true });
   const page = await ctx.newPage();
+  // the fixture rows are of late November 2026 and the till opens on the current month: run the page in that month
+  await page.clock.setFixedTime(new Date("2026-11-28T10:00:00+02:00"));
   // owner 2026-11-30: the filter starts closed (search pill + arrow) — these checks work on the open filter, so open each once
   await page.addInitScript(() => { const seen = new WeakSet(); setInterval(() => document.querySelectorAll('[data-testid="uf-toggle"][aria-expanded="false"]').forEach((b) => { if (!seen.has(b)) { seen.add(b); b.click(); } }), 100); });
   page.on("pageerror", (e) => db.calls.push({ pageerror: `${String(e).slice(0, 200)} @ ${db.step ?? ""} ${String(e.stack ?? "").split("\n").slice(0, 6).join(" | ").slice(0, 600)}` }));
@@ -189,8 +191,9 @@ const banner = (page) => page.getByTestId("treasury-detail-banner");
     && /من أول يوم/.test(await banner(page).innerText().catch(() => "")));
   check("17. الوعاء اللي اتفتح لسه مفتوح بعد الضغطات", await vis(rowAcc1));
 
-  // a number row
-  await rowAcc1.click(); await settle(page);
+  // a number row: its arrow opens the number's card, the card shows its movements
+  await page.getByTestId(`number-toggle-${ACC1}`).click(); await page.waitForTimeout(300);
+  await page.getByTestId(`vessel-row-${ACC1}`).click(); await settle(page);
   const g18 = lastTableGet(db);
   check("18. رقم الفرع → حركاته بس", g18.includes(`vessel_account_id=eq.${ACC1}`) && /payment_method=eq\.vodafone/.test(g18) && /حركة 3/.test(await tableText(page)) && !/حركة 4/.test(await tableText(page)),
     g18.slice(0, 200));
@@ -227,7 +230,7 @@ const banner = (page) => page.getByTestId("treasury-detail-banner");
   // the (i) of a card opens its explanation, not the details
   const before = page.url();
   await page.getByTestId("card-channel-safe").getByRole("button", { name: /شرح/ }).first().hover(); await page.waitForTimeout(400);
-  check("26. علامة الشرح جوا الكارت بتفتح الشرح", await vis(page.getByText(/«الخزينة» وعاء اتعمل من الإعدادات/)));
+  check("26. علامة الشرح جوا الكارت بتفتح الشرح", await vis(page.getByText(/«الخزينة» وعاء تم إنشاؤه من الإعدادات/)));
   // the till rows carry the voucher tabs' actions (owner 2026-11-28): same rules — the owner here
   await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("xf:") || k.startsWith("uf:")).forEach((k) => localStorage.removeItem(k)));
   await page.goto(`${BASE}/branch/${B1}/treasury?tab=movements`); await settle(page);

@@ -239,7 +239,7 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
   const baseProblem = edit
     ? editProblem({ status: edit.status, actual, diff, treatment, employeeId, reason, changed: true, fromAllocation: false })
     : countProblem({ method, actual, isOwner, diff, treatment, employeeId, reason });
-  const problemNow = pending ? "توجد تسوية مستنية موافقة المالك" : baseProblem ?? (split ? countSplitProblem(split) : null) ?? shares?.problem ?? null;
+  const problemNow = pending ? "توجد تسوية بانتظار موافقة المالك" : baseProblem ?? (split ? countSplitProblem(split) : null) ?? shares?.problem ?? null;
   const editLines = edit && preview && diff !== null ? [
     ...moveDiffLines({ label: edit.label, at: edit.at, date: edit.date }, { label: vessel?.label ?? edit.label, day: date, time }, formatDate),
     ...editDiffLines({ oldActual: Number(edit.actual), oldDiff: Number(edit.difference), oldTreatment: edit.treatment,
@@ -290,7 +290,7 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
       chips={vessel ? [{ label: shared ? "في المحفظة كلها" : "في النظام", value: systemNow === null ? "…" : formatEGP(systemNow), testId: "vc-system" },
         ...(backdated || isEdit ? [{ label: "وقت العدّ", value: `${formatDate(date)}${time ? ` — ${time}` : " (آخر اليوم)"}` }] : [])] : []}
       primaryLabel={edit ? "حفظ التعديل" : isOwner ? "سجّل التسوية" : "أرسل للمالك"} primaryTestId={edit ? "vc-edit-go" : "vc-submit"} blocked={pending}
-      onPrimary={() => (pending ? toast.error("توجد تسوية للوعاء هذا مستنية موافقة المالك") : submit())}
+      onPrimary={() => (pending ? toast.error("توجد تسوية لهذا الوعاء بانتظار موافقة المالك") : submit())}
       problem={problemNow}
       showProblem={!!method}
       reviewBranchId={branchId} review={() => ({
@@ -363,7 +363,7 @@ export function VesselCountForm({ open, onOpenChange, branchId, board, edit, onD
           </div>
         </ShellField>
       )}
-      {pending && <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">توجد تسوية للوعاء هذا مستنية موافقة المالك — انتظر ردّه أولاً.</div>}
+      {pending && <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">توجد تسوية لهذا الوعاء بانتظار موافقة المالك — انتظر ردّه أولاً.</div>}
       {diff !== null && systemNow !== null && (
         <EffectBox testId="vc-effect" note={!isOwner && !isEdit && Math.abs(diff) >= 0.01 ? "ستُرسل التسوية إلى المالك، وهو الذي يحدد كيف يُسجَّل الفرق." : undefined}>
           <EffectLine label={shared ? "المحفظة كلها" : "الوعاء"} before={formatEGP(systemNow)} after={formatEGP(Number(actual))} warn={diff < 0} />

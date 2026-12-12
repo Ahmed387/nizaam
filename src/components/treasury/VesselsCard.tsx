@@ -267,13 +267,12 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                         : <span className="text-muted-foreground">—</span>}
                     </td>
                   </tr>
-                  {isOwner && list.length > 0 && Math.abs(unassigned) >= 0.01 && (
+                  {list.length > 0 && Math.abs(unassigned) >= 0.01 && (
+                    /* owner «تمام» 2026-12-12: old movements with no number are only shown — nothing asks to split them */
                     <tr className="border-b border-border" data-testid={`unassigned-${v.method}`}><td colSpan={6} className="px-2 py-1.5 ps-9">
-                      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-warning/10 px-3 py-1.5 text-sm text-warning">
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 px-3 py-1.5 text-sm text-muted-foreground">
                         <Smartphone className="h-4 w-4" />
-                        <span>غير موزّع على رقم: <b className="tabular-nums">{formatEGP(unassigned)}</b>{basis !== "limit" ? " — لذلك يظهر «المتاح» على الأرقام أقل من الحقيقي" : ""}</span>
-                        <Link to={`/admin/accounting/opening-balances?section=vessels&branch=${branchId}&method=${encodeURIComponent(v.method)}`}
-                          onClick={stop} className="font-semibold underline">وزّعه من الأرصدة الافتتاحية</Link>
+                        <span>حركات قديمة بدون رقم (محسوبة في رصيد {name}): <b className="tabular-nums">{Math.abs(unassigned) < 0.01 ? "0" : `${unassigned > 0 ? "دخل" : "خرج"} ${formatEGP(Math.abs(unassigned))}`}</b></span>
                       </div>
                     </td></tr>
                   )}

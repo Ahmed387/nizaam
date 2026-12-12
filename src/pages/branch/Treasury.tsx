@@ -937,7 +937,7 @@ export default function Treasury() {
           <TabsTrigger value="hawalas" data-testid="tab-hawalas">حوالات بين الحسابات</TabsTrigger>
           <TabsTrigger value="transfers">تحويلات بين الفروع ({transfers.length})</TabsTrigger>
           <TabsTrigger value="vessel_transfers">تحويلات بين الأوعية</TabsTrigger>
-          <TabsTrigger value="vessel_counts">تسويات الأوعية{vesselBoard?.counts.some((c) => c.status === "pending") ? ` (${vesselBoard.counts.filter((c) => c.status === "pending").length} مستنية)` : ""}</TabsTrigger>
+          <TabsTrigger value="vessel_counts">تسويات الأوعية{vesselBoard?.counts.some((c) => c.status === "pending") ? ` (${vesselBoard.counts.filter((c) => c.status === "pending").length} بانتظار القرار)` : ""}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="receipts" className="mt-4">

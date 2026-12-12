@@ -60,7 +60,7 @@ export const TREATMENT_LABEL: Record<Treatment, string> = {
   loss: "خسارة (عجز خزينة)", employee: "على موظف (سلفة)", prior_years: "على السنين التي فاتت", gain: "ربح (إيرادات أخرى)",
 };
 export const STATUS_LABEL: Record<VesselCountStatus, string> = {
-  pending: "مستنية موافقة المالك", applied: "تمت التسوية", rejected: "مرفوضة", cancelled: "ملغية",
+  pending: "بانتظار موافقة المالك", applied: "تمت التسوية", rejected: "مرفوضة", cancelled: "ملغية",
 };
 
 /** The one line that says what the count does to the vessel. */
