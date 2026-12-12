@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ isOwner: true, tenantId: "t1" }) }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ isOwner: true, tenantId: "t1" }), useAuthMaybe: () => ({ isOwner: true, tenantId: "t1" }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }));
 
 const rpc = vi.fn();

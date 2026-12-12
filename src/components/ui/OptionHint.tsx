@@ -1,6 +1,6 @@
 import { Info } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuthMaybe } from "@/contexts/AuthContext";
 import { useOptionHints } from "@/lib/optionHints";
 
 /**
@@ -8,9 +8,9 @@ import { useOptionHints } from "@/lib/optionHints";
  * «شرح الاختيارات» off. A click opens it (works on a phone too) and never picks the choice it sits in.
  */
 export function OptionHint({ title, text, example, testId }: { title: string; text: string; example?: string; testId?: string }) {
-  // works inside and outside the app's AuthProvider (forms are also rendered alone in tests)
-  let tenantId: string | null = null;
-  try { tenantId = (useAuth() as any)?.tenantId ?? null; } catch { tenantId = null; }
+  // works inside and outside the app's AuthProvider (forms are also rendered alone in tests) — `useAuth` outside it
+  // reloads the page, so a stand-alone browser harness looped forever
+  const tenantId: string | null = (useAuthMaybe() as any)?.tenantId ?? null;
   const on = useOptionHints(tenantId);
   if (!on) return null;
   const stop = (e: React.SyntheticEvent) => { e.stopPropagation(); };

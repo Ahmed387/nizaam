@@ -24,6 +24,7 @@ import { DataTable } from "@/components/DataTable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PermTable } from "@/components/PermTable";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { HeaderActionsMenu } from "@/components/layout/HeaderActionsMenu";
 
 const Page = () => (
   <>
@@ -105,7 +106,7 @@ describe("every card, tab and column tags itself on a catalogue page", () => {
   it("in «افتح الصفحة وظبطها» each card, tab and column gets its own switch", async () => {
     auth.isAdmin = true; auth.isOwner = true;
     show("/branch/b1/dashboard?perm_for=u2"); // the cashier template opens the dashboard, so all six start «ظاهر»
-    await screen.findByRole("region", { name: "شريط تظبيط الصفحة" });
+    await screen.findByRole("region", { name: "شريط ضبط الصفحة" });
     expect(await screen.findByRole("button", { name: /إخفاء كارت «صافي الربح» عن mohayassr07/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /إخفاء تبويب «تبويب ب» عن mohayassr07/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /إخفاء عمود التليفون عن mohayassr07/ }));
@@ -134,6 +135,39 @@ describe("every card, tab and column tags itself on a catalogue page", () => {
     expect(screen.getByRole("button", { name: "تصدير PDF" })).toBeInTheDocument();
     // «حفظ» is not a switched button: a rule for it changes nothing
     expect(screen.getByRole("button", { name: "حفظ" })).toBeInTheDocument();
+  });
+
+  it("«⋮ الإجراءات»: an item hidden for him is not listed; while setting the page each item has its own switch", async () => {
+    const items = [{ label: "تصدير Excel", onClick: () => {} }, { label: "الأرشيف", onClick: () => {} }];
+    const menu = (url: string) => render(<MemoryRouter initialEntries={[url]}><PermCustomizeProvider><HeaderActionsMenu items={items} /></PermCustomizeProvider></MemoryRouter>);
+    // both hidden → no menu at all
+    hidden.add(`part.dashboard.${autoPartId("btn", "تصدير Excel")}.view`);
+    hidden.add(`part.dashboard.${autoPartId("btn", "الأرشيف")}.view`);
+    const a = menu("/branch/b1/dashboard");
+    expect(screen.queryByTestId("header-actions")).toBeNull();
+    a.unmount();
+    // one hidden → the menu lists only the other
+    hidden.delete(`part.dashboard.${autoPartId("btn", "الأرشيف")}.view`);
+    const b = menu("/branch/b1/dashboard");
+    const trigger = screen.getByTestId("header-actions");
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "الأرشيف" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "تصدير Excel" })).toBeNull();
+    b.unmount();
+    // the owner setting the page for him: every item is a button with its own «ظاهر / مخفي»
+    hidden.clear(); auth.isAdmin = true; auth.isOwner = true;
+    menu("/branch/b1/dashboard?perm_for=u2");
+    expect(await screen.findByRole("button", { name: /إخفاء زر «تصدير Excel» عن mohayassr07/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /إخفاء زر «الأرشيف» عن mohayassr07/ })).toBeInTheDocument();
+  });
+
+  it("a tab with an icon is named by its words, never its inner value", async () => {
+    auth.isAdmin = true; auth.isOwner = true;
+    render(<MemoryRouter initialEntries={["/branch/b1/dashboard?perm_for=u2"]}><PermCustomizeProvider>
+      <Tabs defaultValue="list"><TabsList><TabsTrigger value="list"><span aria-hidden="true">★</span> قائمة الموظفين</TabsTrigger></TabsList><TabsContent value="list">x</TabsContent></Tabs>
+    </PermCustomizeProvider></MemoryRouter>);
+    expect(await screen.findByRole("button", { name: /إخفاء تبويب «★ قائمة الموظفين» عن mohayassr07/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /تبويب «list»/ })).toBeNull();
   });
 
 });

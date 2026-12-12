@@ -47,7 +47,7 @@ export default function BranchRequests() {
     } as any);
     setBusy(null);
     if (error) return toast.error(rpcErrorText(error, "الرد على الطلب"));
-    toast.success(approve ? `تمت موافقة — الحد إذن ${(data as any)?.new_limit} فروع` : "تم رفض الطلب");
+    toast.success(approve ? `تمت الموافقة — الحد الآن ${(data as any)?.new_limit} فروع` : "تم رفض الطلب");
     load();
   };
 
@@ -56,20 +56,20 @@ export default function BranchRequests() {
 
   return (
     <SuperAdminLayout>
-      <PageHeader title="طلبات زيادة الفروع" subtitle={`${pending.length} مستني ردّك`} />
+      <PageHeader title="طلبات زيادة الفروع" subtitle={`${pending.length} بانتظار ردّك`} />
       {err && <div className="card-elevated p-4 mb-4 text-destructive">{err}</div>}
       {loading ? (
         <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
       ) : (
         <div className="grid gap-4">
-          {pending.length === 0 && <div className="card-elevated p-8 text-center text-muted-foreground">لا توجد طلبات مستنية الآن.</div>}
+          {pending.length === 0 && <div className="card-elevated p-8 text-center text-muted-foreground">لا توجد طلبات بانتظار الرد الآن.</div>}
           {pending.map((q) => {
             const val = custom[q.id] ?? String(q.limit_at_request + 1);
             return (
               <article key={q.id} className="card-elevated p-5 grid gap-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <Link to={`/super/tenants/${q.tenant_id}`} className="text-lg font-extrabold hover:text-primary">{names[q.tenant_id] ?? "شركة"}</Link>
-                  <Badge className="bg-warning text-warning-foreground">مستني ردّك</Badge>
+                  <Badge className="bg-warning text-warning-foreground">بانتظار ردّك</Badge>
                   <span className="mr-auto text-sm text-muted-foreground">طلبه {q.requested_by_name ?? "صاحب الشركة"} — {new Date(q.created_at).toLocaleString("ar-EG")}</span>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
@@ -113,7 +113,7 @@ export default function BranchRequests() {
                       <tr key={q.id} className="border-t">
                         <td className="p-3 font-semibold">{names[q.tenant_id] ?? "—"}</td>
                         <td className="p-3">{q.branch_name ?? "—"}</td>
-                        <td className="p-3">{q.status === "approved" ? `تمت موافقة (الحد ${q.new_limit})` : "تم رفض"}</td>
+                        <td className="p-3">{q.status === "approved" ? `تمت الموافقة (الحد ${q.new_limit})` : "تم الرفض"}</td>
                         <td className="p-3 text-muted-foreground">{q.decided_at ? new Date(q.decided_at).toLocaleDateString("ar-EG") : "—"}</td>
                       </tr>
                     ))}

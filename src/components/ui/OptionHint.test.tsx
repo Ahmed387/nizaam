@@ -5,7 +5,7 @@ let saved: unknown = undefined;
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { from: () => { const q: any = { select: () => q, eq: () => q, limit: () => q, maybeSingle: async () => ({ data: saved === undefined ? null : { value: saved }, error: null }) }; return q; } },
 }));
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ tenantId: "t1" }) }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ tenantId: "t1" }), useAuthMaybe: () => ({ tenantId: "t1" }) }));
 
 import { OptionHint } from "./OptionHint";
 import { __resetOptionHints, setOptionHintsLocal } from "@/lib/optionHints";

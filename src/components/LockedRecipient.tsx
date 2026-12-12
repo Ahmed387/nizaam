@@ -1,11 +1,12 @@
 import { Lock } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuthMaybe } from "@/contexts/AuthContext";
 
 /** Canonical name of the signed-in user used as «المستلم» on new documents. */
 export function useCurrentUserName(): string {
-  const { profile, user } = useAuth();
-  return (profile?.name || (user?.user_metadata as any)?.name || user?.email || "").trim();
+  // outside the auth provider (a stand-alone render) there is no user yet: an empty name, never a reload
+  const a = useAuthMaybe();
+  return (a?.profile?.name || (a?.user?.user_metadata as any)?.name || a?.user?.email || "").trim();
 }
 
 /** Read-only recipient field — cannot be cleared or edited. */

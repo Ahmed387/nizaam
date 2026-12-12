@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Check, ClipboardCheck } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuthMaybe } from "@/contexts/AuthContext";
 import { formatEGP } from "@/lib/format";
 import { cleanRows, momentText, type ReviewRow, type ReviewSpec } from "@/lib/review";
 import { useCurrentUserName } from "@/components/LockedRecipient";
@@ -32,14 +32,15 @@ export function reviewBeforeSave(spec: ReviewSpec): Promise<boolean> {
 
 /** the screens' door: skips the page only for an employee the owner opened «الحفظ بدون صفحة المراجعة» for */
 export function useReview(branchId?: string | null) {
-  const { isOwner, canInBranch } = useAuth();
-  const skip = !isOwner && !!canInBranch?.("review_skip.create", branchId ?? null);
+  // a stand-alone render (a browser-test harness) has no auth provider: nobody skips the page, nothing reloads
+  const auth = useAuthMaybe();
+  const skip = !!auth && !auth.isOwner && !!auth.canInBranch?.("review_skip.create", branchId ?? null);
   return useCallback((spec: ReviewSpec) => (skip ? Promise.resolve(true) : reviewBeforeSave(spec)), [skip]);
 }
 
 /** the three rows every page starts with: «التاريخ والوقت», «الفرع», «الموظف» */
 export function useReviewBase(branchId?: string | null) {
-  const { branches } = useAuth();
+  const branches = useAuthMaybe()?.branches ?? [];
   const me = useCurrentUserName();
   const branchName = branches.find((b) => b.id === branchId)?.name ?? "";
   return useCallback((day?: string | null, time?: string | null, who?: string): ReviewRow[] => {

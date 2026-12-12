@@ -275,7 +275,7 @@ export default function Tenants() {
             </div>
             <div className="grid gap-1"><Label htmlFor="new-branch">اسم الفرع الأول (اختياري)</Label><Input id="new-branch" value={form.branch_name} placeholder="اتركه فارغ لو صاحب الشركة سيضيف الفروع بنفسه" onChange={(e) => setForm({ ...form, branch_name: e.target.value })} /></div>
             <div className="grid gap-1"><Label htmlFor="new-owner">اسم المالك</Label><Input id="new-owner" value={form.admin_name} onChange={(e) => setForm({ ...form, admin_name: e.target.value })} /></div>
-            <div className="grid gap-1"><Label htmlFor="new-email">بريد إلكتروني المالك</Label><Input id="new-email" dir="ltr" type="email" value={form.admin_email} onChange={(e) => setForm({ ...form, admin_email: e.target.value })} /></div>
+            <div className="grid gap-1"><Label htmlFor="new-email">البريد الإلكتروني للمالك</Label><Input id="new-email" dir="ltr" type="email" value={form.admin_email} onChange={(e) => setForm({ ...form, admin_email: e.target.value })} /></div>
             <div className="grid gap-1">
               <Label htmlFor="new-password">كلمة مرور المالك</Label>
               <div className="flex gap-2">

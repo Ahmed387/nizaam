@@ -545,7 +545,7 @@ export function EmployeesPermissions() {
                   <button type="button" className="rounded-full px-2 py-0.5 bg-destructive/15 text-destructive text-xs font-bold" onClick={() => setShowDiff((s) => !s)}>ممنوع استثناءً {diff.revoked.length}</button>
                   {dirty && <span className="text-xs font-bold">· توجد تغييرات لم تُحفظ بعد</span>}
                   <span className="flex-1" />
-                  <Button size="sm" variant="outline" disabled={!diff.extra.length} onClick={() => setOverrides((o) => clearExtras(effRoles, rolePermsX, o, rules))}><RotateCcw className="w-3.5 h-3.5 ml-1" /> شيل الزيادة فقط</Button>
+                  <Button size="sm" variant="outline" disabled={!diff.extra.length} onClick={() => setOverrides((o) => clearExtras(effRoles, rolePermsX, o, rules))}><RotateCcw className="w-3.5 h-3.5 ml-1" /> أزل الزيادة فقط</Button>
                   <Button size="sm" variant="outline" disabled={!Object.keys(overrides).length} onClick={() => setOverrides({})}><RotateCcw className="w-3.5 h-3.5 ml-1" /> أعده للقالب</Button>
                   <Button size="sm" variant="ghost" disabled={!dirty} onClick={() => openUser(userId)}><Undo2 className="w-3.5 h-3.5 ml-1" /> تفريغ التغييرات</Button>
                 </div>

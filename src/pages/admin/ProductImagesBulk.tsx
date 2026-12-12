@@ -185,14 +185,14 @@ export default function ProductImagesBulk({ onDone }: { onDone?: () => void } = 
                       {it.status === "done" ? <CheckCircle2 className="w-4 h-4 text-success inline" aria-label="تم رفع" />
                         : it.status === "fail" ? <span className="text-destructive"><XCircle className="w-4 h-4 inline ml-1" />{it.error}</span>
                         : it.status === "skip" ? <span className="text-muted-foreground">{it.error ?? "لن تُرفع"}</span>
-                        : "مستنية"}
+                        : "بانتظار الرفع"}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </PermTable>
           </div>
-          <p className="text-xs text-muted-foreground flex gap-1.5"><Info className="w-3.5 h-3.5 mt-0.5 shrink-0" /> الصور الأصلية على جهازك لا يتم تغييره. رفع نفس الصورة مرة أخرى يستبدل القديمة في نفس مكانها.</p>
+          <p className="text-xs text-muted-foreground flex gap-1.5"><Info className="w-3.5 h-3.5 mt-0.5 shrink-0" /> لا تتغير الصور الأصلية على جهازك. رفع الصورة نفسها مرة أخرى يستبدل القديمة في مكانها.</p>
         </>
       )}
     </div>

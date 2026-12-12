@@ -151,7 +151,7 @@ export function TemplatesPermissions() {
       : { error: null };
     setSaving(false);
     if (error || del.error) return toast.error(rpcErrorText((error ?? del.error) as any, "حفظ الدور"));
-    toast.success(`تم حفظ دور «${roleLabel(role)}» — يتم تطبيق على كل الموظفين الذين عليه`);
+    toast.success(`تم حفظ دور «${roleLabel(role)}» — يُطبَّق على كل الموظفين الذين لهم هذا الدور`);
     load();
   };
 

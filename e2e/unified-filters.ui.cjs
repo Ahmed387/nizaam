@@ -241,7 +241,7 @@ async function common(page, name) {
   await page.getByRole("option", { name: "العام السابق", exact: true }).click();
   const from = await p.locator('input[type="date"]').nth(0).inputValue(), to = await p.locator('input[type="date"]').nth(1).inputValue();
   check(`${name}: «العام السابق» ملا من / إلى`, from.endsWith("-01-01") && to.endsWith("-12-31") && from.slice(0, 4) === to.slice(0, 4), `${from} → ${to}`);
-  check(`${name}: زرار البحث بيبيّن إن فيه تغيير مستني`, ((await p.getByRole("button", { name: /^بحث$/ }).getAttribute("title")) || "").includes("لسه ما اتطبقتش"));
+  check(`${name}: زرار البحث بيبيّن إن فيه تغيير مستني`, ((await p.getByRole("button", { name: /^بحث$/ }).getAttribute("title")) || "").includes("لم تُطبَّق"));
   // clear
   await p.getByRole("button", { name: "مسح الفلتر" }).click(); await settle(page);
   check(`${name}: «مسح الفلتر» فضّى التاريخ`, (await p.locator('input[type="date"]').nth(0).inputValue()) === "");
@@ -286,7 +286,7 @@ async function common(page, name) {
   await shot(page, "uf-2-treasury");
   const hasTotal = async (n) => vis(p.getByText(new RegExp(`من أصل ${n} حركة`)));
   check("الخزنة: 40 حركة في الأول", await hasTotal(40));
-  await p.getByRole("combobox", { name: "اللي سجّل الحركة" }).click();
+  await p.getByRole("combobox", { name: "من سجّل الحركة" }).click();
   await page.getByRole("option", { name: "ا/محمود علاء ضيف", exact: true }).click();
   await page.waitForTimeout(800);
   check("الخزنة: قبل «بحث» العدد زي ما هو", await hasTotal(40));
@@ -364,6 +364,8 @@ async function common(page, name) {
     check("الجرد: البحث بكود صنف جوه الجلسة = 1", await vis(p.getByText(/من أصل 1 جلسة/)));
   } else check("الجرد: الفلتر الموحد ظاهر", false);
 
+  // the transfer fixtures live in Nov 2026 and these lists open on the current month: pin the page clock there
+  await page.clock.setFixedTime(new Date("2026-11-20T10:00:00+02:00"));
   // ===== 8) treasury: vessel transfers — search by VT number
   await page.goto(`${BASE}/branch/${B1}/treasury?tab=vessel_transfers`); await settle(page);
   p = page.locator("form[data-unified-filters]").filter({ hasText: "التحويلات بين الأوعية" });
@@ -394,6 +396,7 @@ async function common(page, name) {
     check("تحويلات الفروع: بانتظار الاستلام = 3", await vis(p.getByText(/من أصل 3 تحويل/)));
   } else check("تحويلات الفروع: الفلتر ظاهر", false);
 
+  await page.clock.setFixedTime(new Date());
   // ===== 10) all branches inventory (admin)
   await page.goto(`${BASE}/admin/catalog?tab=inventory`); await settle(page);
   p = page.locator("form[data-unified-filters]").filter({ hasText: "مخزون كل الفروع" });

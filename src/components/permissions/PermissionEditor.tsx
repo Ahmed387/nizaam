@@ -164,7 +164,7 @@ export function PermissionEditor({ bind }: { bind: EditorBinding; personalNote?:
                 )}
                 {on && href && (
                   <Button asChild size="sm" className="h-9 text-xs">
-                    <Link to={href}><MousePointerClick className="w-3.5 h-3.5 ml-1" /> افتح الصفحة وظبطها</Link>
+                    <Link to={href}><MousePointerClick className="w-3.5 h-3.5 ml-1" /> افتح الصفحة واضبطها</Link>
                   </Button>
                 )}
               </div>

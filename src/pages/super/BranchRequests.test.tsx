@@ -40,10 +40,10 @@ describe("Platform owner — branch requests", () => {
   it("lists the pending request with the company name and the old one in history", async () => {
     show();
     expect(await screen.findByText("شركة النور", { selector: "a" })).toBeInTheDocument();
-    expect(screen.getByText("1 مستني ردّك")).toBeInTheDocument();
+    expect(screen.getByText("1 بانتظار ردّك")).toBeInTheDocument();
     expect(screen.getByText("3 من 3")).toBeInTheDocument();
     expect(screen.getByText("فرع المعادي")).toBeInTheDocument();
-    expect(screen.getByText("تمت موافقة (الحد 3)")).toBeInTheDocument();
+    expect(screen.getByText("تمت الموافقة (الحد 3)")).toBeInTheDocument();
   });
 
   it("approve button adds one branch (no number sent)", async () => {
@@ -51,7 +51,7 @@ describe("Platform owner — branch requests", () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: /موافقة — يبقى 4 فروع/ }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("super_decide_branch_request", { p_request: "r1", p_approve: true, p_new_limit: null }));
-    expect(toastSuccess).toHaveBeenCalledWith("تمت موافقة — الحد إذن 4 فروع");
+    expect(toastSuccess).toHaveBeenCalledWith("تمت الموافقة — الحد الآن 4 فروع");
   });
 
   it("custom number is sent as the new limit", async () => {

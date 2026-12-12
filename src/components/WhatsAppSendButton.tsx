@@ -105,19 +105,19 @@ export function WhatsAppSendButton({ phone, contactId, canSavePhone, buildText, 
       <Dialog open={mode === "problem"} onOpenChange={(o) => !o && setMode(null)}>
         <DialogContent className="max-w-sm animate-in fade-in-0 zoom-in-95 duration-200" dir="rtl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><PhoneOff className="w-5 h-5 text-warning" /> لا يمكن نبعت {toParty} واتساب الآن</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><PhoneOff className="w-5 h-5 text-warning" /> لا يمكن الإرسال {toParty} عبر واتساب الآن</DialogTitle>
             <DialogDescription asChild>
               <div className="space-y-2 text-sm" data-testid="wa-problem">
                 <p>{problem?.text ?? "لا يوجد رقم موبايل مسجَّل في ملفه."}</p>
-                <p>الواتساب يفتح على محادثة {party} برقم موبايله، فلازم الرقم يُسجَّل في ملف {party} الأول.</p>
+                <p>يُفتح واتساب على محادثة {party} برقم موبايله، لذلك يجب تسجيل الرقم في ملف {party} أولًا.</p>
                 {canGoFix
                   ? <p className="text-foreground">اضغط «سجّل رقمه في ملفه»: ستنتقل إلى صفحة {party} وخانة الهاتف مفتوحة، وبعد الحفظ ستعود إلى هنا وترسل.</p>
-                  : <p className="text-foreground">غير من صلاحيتك تعدّل ملف {party} — اطلب من المدير يسجّل رقمه، أو اكتب الرقم وابعت هذه المرة.</p>}
+                  : <p className="text-foreground">ليس من صلاحيتك تعديل ملف {party} — اطلب من المدير تسجيل رقمه، أو اكتب الرقم وأرسل هذه المرة.</p>}
               </div>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-2">
-            <Button type="button" variant="outline" onClick={() => setMode("type")}>اكتب الرقم وابعت هذه المرة</Button>
+            <Button type="button" variant="outline" onClick={() => setMode("type")}>اكتب الرقم وأرسل هذه المرة</Button>
             {canGoFix && <Button type="button" onClick={goFix} className="gap-1.5"><UserPen className="w-4 h-4" /> سجّل رقمه في ملفه</Button>}
           </DialogFooter>
         </DialogContent>
@@ -127,14 +127,14 @@ export function WhatsAppSendButton({ phone, contactId, canSavePhone, buildText, 
         <DialogContent className="max-w-sm" dir="rtl">
           <DialogHeader>
             <DialogTitle>رقم موبايل {party}</DialogTitle>
-            <DialogDescription>اكتب الرقم وواتساب سيفتح على محادثته والرسالة مكتوبة.</DialogDescription>
+            <DialogDescription>اكتب الرقم، وسيُفتح واتساب على محادثته والرسالة مكتوبة.</DialogDescription>
           </DialogHeader>
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); sendTyped(); }}>
             <div>
               <Label htmlFor="wa-phone">الموبايل</Label>
               <Input id="wa-phone" inputMode="tel" dir="ltr" autoFocus value={typed} onChange={(e) => setTyped(e.target.value)}
                 placeholder="01001234567" className="mt-1.5 text-left" aria-invalid={!!typed && !typedOk} />
-              {typed && !typedOk && <p className="text-xs text-destructive mt-1">هذا الرقم غير موبايل — اكتبه 11 رقم يبدأ بـ 010 / 011 / 012 / 015</p>}
+              {typed && !typedOk && <p className="text-xs text-destructive mt-1">هذا الرقم ليس رقم موبايل — اكتبه 11 رقمًا يبدأ بـ 010 / 011 / 012 / 015</p>}
             </div>
             {canSavePhone && contactId && (
               <label className="flex items-center gap-2 text-sm">

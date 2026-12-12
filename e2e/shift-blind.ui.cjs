@@ -178,11 +178,18 @@ const today = new Date().toISOString();
   db.v_shifts_history = [];
   db.cashier_shifts = [{ id: "c1", branch_id: B1, cashier_id: CASH, opened_at: today, opening_diff_state: "cancelled", closing_diff_state: "none",
     reported_opening_cash: 1322, expected_opening_cash: 1407, variance: 0, opening_settlement: { cancelled: true, reason: "أُلغي بقرار المالك", at: today } }];
-  db.rpc = { shift_blind_state: BL,
+  // the settings window (0369) loads each branch's shift settings before it shows its tabs
+  const SS = (id, name) => ({ branch_id: id, name, auto_close_hours: 14, long_alert_enabled: true, long_alert_repeat_minutes: 30, alert_lead_minutes: 30,
+    alert_audience: "cashier", presence_enabled: false, presence_every_minutes: 60, presence_reply_minutes: 5, presence_close_minutes: 15, geo_lat: null, geo_lng: null, geo_radius_m: 200 });
+  db.rpc = { shift_blind_state: BL, shift_settings_get: [SS(B1, "فرع 1"), SS(B2, "فرع 2")],
     set_shift_blind_count: (b) => ({ ...BL, company: b.p_branch === null ? b.p_mode === "hidden" : BL.company,
       branches: BL.branches.map((x) => x.branch_id === b.p_branch ? { ...x, mode: b.p_mode, hidden: b.p_mode === "hidden" } : x) }) };
   ({ ctx, page } = await open(browser, db, OWNER));
   await page.goto(`${BASE}/admin/shifts`); await settle(page);
+  // the blind setting lives in «⋮ ← إعدادات الورديات ← إخفاء المتوقع» (shift settings window)
+  await page.getByTestId("shifts-actions").click(); await page.waitForTimeout(200);
+  await page.locator('[data-testid="shifts-actions-menu"] [role=menuitem]').filter({ hasText: "إعدادات الورديات" }).first().click(); await page.waitForTimeout(500);
+  await page.getByRole("tab", { name: "إخفاء المتوقع" }).click(); await page.waitForTimeout(400);
   check("كارت «إخفاء المتوقع عن أمين الصندوق» للمالك", await vis(page.getByTestId("blind-settings")));
   await page.getByTestId("blind-company").click(); await page.waitForTimeout(600);
   const s1 = db.calls.find((c) => c.rpc === "set_shift_blind_count");
@@ -190,6 +197,8 @@ const today = new Date().toISOString();
   await page.getByTestId(`blind-branch-${B1}`).selectOption("shown"); await page.waitForTimeout(600);
   const s2 = db.calls.filter((c) => c.rpc === "set_shift_blind_count")[1];
   check("فرع سكة → ظاهر لوحده", !!s2 && s2.body.p_branch === B1 && s2.body.p_mode === "shown", JSON.stringify(s2?.body));
+  // close the settings window before reading the page behind it
+  await page.keyboard.press("Escape"); await page.waitForTimeout(400);
   check("مفيش فروق نشطة / فيه ملغي واحد", await vis(page.getByText("الفروق النشطة (0)")) && await vis(page.getByText("الفروق الملغاة (1)")));
   await page.getByTestId("diffs-cancelled").click(); await page.waitForTimeout(300);
   check("الملغاة: عند الفتح −85 وسبب «أُلغي بقرار المالك»", await vis(page.getByTestId("cancelled-diffs").getByText("عند الفتح")) && await vis(page.getByTestId("cancelled-diffs").getByText("أُلغي بقرار المالك")));

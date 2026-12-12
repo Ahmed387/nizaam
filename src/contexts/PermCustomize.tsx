@@ -16,7 +16,7 @@ import { CompanyRole, isTplRole, tplId, withCompanyRole } from "@/lib/companyRol
 /**
  * «افتح الصفحة وظبطها» (owner decision 2026-10-24): any page opened with `?perm_for=<user id>` shows, on every
  * <PermPart>, a «ظاهر / مخفي» button for THAT person. On a branch page the change is for that branch only
- * («الفرع ده بس») or for every branch («كل الفروع»). «شوفها بعينه» shows the page as he will see it.
+ * («الفرع ده بس») or for every branch («كل الفروع»). «اعرضها كما يراها» shows the page as he will see it.
  * Owner / manager only; saving goes through save_user_permissions (migration 0114).
  */
 type Meta = { page: string; part: string; info?: PagePart; label?: string; need?: string };
@@ -212,12 +212,12 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {active && (
-        <div dir="rtl" role="region" aria-label="شريط تظبيط الصفحة" className="sticky top-0 z-[60] bg-slate-900 text-white">
+        <div dir="rtl" role="region" aria-label="شريط ضبط الصفحة" className="sticky top-0 z-[60] bg-slate-900 text-white">
           <div className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
-            <span className="flex items-center gap-2 font-extrabold"><Eye className="w-4 h-4" aria-hidden="true" /> {roleMode ? <>تضبط دور «{state!.name}» — يتم تطبيق على كل الموظفين الذين عليه</> : <>تضبط ما يظهر لـ {state!.name} ({state!.roleNames.map((r) => roleLabel(r)).join("، ") || "بدون دور"})</>}</span>
-            <span className="text-slate-300">{parts.length ? `${hiddenCount} مخفي من ${parts.length} في هذه الصفحة` : "هذه الصفحة لا يزال لا توجد بوكسات يتم ضبطه"}</span>
+            <span className="flex items-center gap-2 font-extrabold"><Eye className="w-4 h-4" aria-hidden="true" /> {roleMode ? <>تضبط دور «{state!.name}» — يُطبَّق على كل الموظفين الذين لهم هذا الدور</> : <>تضبط ما يظهر لـ {state!.name} ({state!.roleNames.map((r) => roleLabel(r)).join("، ") || "بدون دور"})</>}</span>
+            <span className="text-slate-300">{parts.length ? `${hiddenCount} مخفي من ${parts.length} في هذه الصفحة` : "لا توجد في هذه الصفحة أجزاء قابلة للضبط بعد"}</span>
             {urlBranch && !roleMode && (
-              <span role="radiogroup" aria-label="التغيير لمين" className="flex rounded-lg border border-slate-500 overflow-hidden">
+              <span role="radiogroup" aria-label="التغيير لمن" className="flex rounded-lg border border-slate-500 overflow-hidden">
                 <button type="button" role="radio" aria-checked={scopeBranch} onClick={() => setScopeBranch(true)} className={`min-h-[34px] px-3 font-bold ${scopeBranch ? "bg-white text-slate-900" : ""}`}>هذا الفرع فقط</button>
                 <button type="button" role="radio" aria-checked={!scopeBranch} onClick={() => setScopeBranch(false)} className={`min-h-[34px] px-3 font-bold ${!scopeBranch ? "bg-white text-slate-900" : ""}`}>كل الفروع</button>
               </span>
@@ -228,7 +228,7 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
               {pages.map((p) => <option key={p.key} value={p.key}>{p.section} ← {p.label}</option>)}
             </select>
             <span className="flex-1" />
-            <button type="button" aria-pressed={preview} onClick={() => setPreview((v) => !v)} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800">{preview ? "أعد الأزرار" : "راجعها بعينه"}</button>
+            <button type="button" aria-pressed={preview} onClick={() => setPreview((v) => !v)} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800">{preview ? "أعد الأزرار" : "اعرضها كما يراها"}</button>
             <button type="button" onClick={() => setAll(true)} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800">أظهر الكل</button>
             <button type="button" onClick={() => setAll(null)} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800"><RotateCcw className="w-3.5 h-3.5 inline ml-1" aria-hidden="true" />أعده للقالب</button>
             <button type="button" disabled={saving || !dirty} onClick={() => setConfirm({ andExit: false })} className="min-h-[34px] rounded-lg border border-slate-500 px-3 font-bold hover:bg-slate-800 disabled:opacity-50">حفظ</button>
@@ -258,7 +258,7 @@ export function PermCustomizeProvider({ children }: { children: ReactNode }) {
             <DialogHeader>
               <DialogTitle>{roleMode ? <>حفظ دور «{state!.name}»</> : <>حفظ ما سيظهر لـ {state!.name}</>}</DialogTitle>
               <DialogDescription>
-                {roleMode ? "يتم تطبيقه على كل الموظفين الذين عليه." : writeBranch ? `في ${branchName(writeBranch)} فقط.` : "في كل الفروع."} راجع القائمة قبل التأكيد.
+                {roleMode ? "يُطبَّق على كل الموظفين الذين لهم هذا الدور." : writeBranch ? `في ${branchName(writeBranch)} فقط.` : "في كل الفروع."} راجع القائمة قبل التأكيد.
               </DialogDescription>
             </DialogHeader>
             {summary.changed.length > 0 && (
@@ -417,7 +417,8 @@ function AutoTabInner({ page, value, label, as, children }: { page: string; valu
   const c = usePermCustomize();
   const part = tabPartId(value);
   const key = partKey(page, part);
-  const text = typeof label === "string" ? label : value;
+  // a tab with an icon has JSX children: read its words, so the owner sees «قائمة الموظفين», never the inner value «list»
+  const text = (typeof label === "string" ? label : textOfNode(label as ReactNode)).replace(/\s+/g, " ").trim() || value;
   const visible = c.active ? c.isVisible(key) : can(key);
   const { register, active } = c;
   const info = partInfo(page, part);
@@ -450,6 +451,23 @@ export function textOfNode(n: ReactNode): string {
 /** A button of any page (Excel, PDF, «موظف جديد» …): its own switch, keyed by its text. */
 export function PermButton({ label, children }: { label: string; children: ReactNode }) {
   return <InButton.Provider value={true}><AutoPartInner prefix="btn" label={label} kind="زر">{children}</AutoPartInner></InButton.Provider>;
+}
+
+/**
+ * Is a button (keyed like PermButton, by its text) shown to the person on this page? For a menu of page actions
+ * («⋮ الإجراءات»): an item the owner hid is not listed. While setting a page every item is listed with its switch;
+ * «اعرضها كما يراها» lists only what he will see.
+ */
+export function useButtonShown(): (label: string) => boolean {
+  const { can } = useAuth();
+  const c = usePermCustomize();
+  const page = useCurrentPermPage();
+  return (label: string) => {
+    if (!page || !label) return true;
+    const key = partKey(page, autoPartId("btn", label));
+    if (!c.active) return can(key);
+    return c.preview ? c.isVisible(key) : true;
+  };
 }
 
 /** inside a PermButton already (header buttons wrapped by autoButtons): the Button itself adds no second switch */

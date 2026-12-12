@@ -170,7 +170,7 @@ export default function InvoiceView() {
   useEffect(() => {
     if (!waReady(params.toString())) return;
     setWaHi(true);
-    toast.success("رقم العميل تم تسجيله — اضغط «أرسل للعميل واتساب»");
+    toast.success("تم تسجيل رقم العميل — اضغط «أرسل للعميل واتساب»");
     const next = new URLSearchParams(params); next.delete("wa"); setParams(next, { replace: true });
     const t = window.setTimeout(() => setWaHi(false), 8000);
     return () => window.clearTimeout(t);

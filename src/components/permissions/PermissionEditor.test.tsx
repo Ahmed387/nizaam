@@ -107,11 +107,11 @@ describe("PermissionEditor (by page, owner 2026-12-04)", () => {
 
   it("every open page offers «افتح الصفحة وظبطها»; a hidden one does not", () => {
     render(<Harness />);
-    const link = screen.getAllByRole("link", { name: /افتح الصفحة وظبطها/ })[0];
+    const link = screen.getAllByRole("link", { name: /افتح الصفحة واضبطها/ })[0];
     expect(link.getAttribute("href")).toMatch(/^\/branch\/b1\/dashboard\?perm_for=u1/);
-    const before = screen.getAllByRole("link", { name: /افتح الصفحة وظبطها/ }).length;
+    const before = screen.getAllByRole("link", { name: /افتح الصفحة واضبطها/ }).length;
     fireEvent.click(screen.getByRole("switch", { name: "إخفاء الرئيسية" }));
-    expect(screen.queryAllByRole("link", { name: /افتح الصفحة وظبطها/ }).length).toBe(before - 1);
+    expect(screen.queryAllByRole("link", { name: /افتح الصفحة واضبطها/ }).length).toBe(before - 1);
   });
 
   it("shows the branch it is setting", () => {

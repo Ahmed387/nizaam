@@ -205,9 +205,9 @@ const txt = (loc) => loc.first().innerText().catch(() => "");
   const sb = await txt(card.getByTestId("shared-balance"));
   check("card of a shared number: «رصيد الرقم في كل الفروع» 18,338.50 + «منه معرض سكة تلة»", sb.includes("رصيد الرقم في كل الفروع") && sb.includes("18,338.5") && sb.includes("منه معرض سكة تلة"), sb.replace(/\s+/g, " "));
   check("card shows limits and «المتاح للإرسال الآن»", (await txt(card.getByTestId("allowed-now"))).includes("18,339"), await txt(card.getByTestId("allowed-now")));
-  // owner 2026-12-09 «لما ندخل بالتفاصيل نعرف الفرع دة له اية وعليه اية»: the card lists every branch's part (له / عليه)
+  // owner 2026-12-09 «لما ندخل بالتفاصيل نعرف الفرع دة له اية وعليه اية»: the card lists every branch's part (دخّل / صرف — owner «تمام» 2026-12-12: no negative per branch)
   const parts = (await txt(page.getByTestId(`number-parts-${ACC1}`))).replace(/\s+/g, " ");
-  check("card: each branch له / عليه and the whole wallet", /معرض سكة تلة 7,000.*له/.test(parts) && /عبدالمنعم.*1,661.5.*عليه/.test(parts) && /المحفظة كلها 18,338.5/.test(parts), parts);
+  check("card: each branch دخّل / صرف and the whole wallet", /معرض سكة تلة 7,000.*دخّل/.test(parts) && /عبدالمنعم.*1,661.5.*صرف/.test(parts) && /المحفظة كلها 18,338.5/.test(parts), parts);
   // 0364 (owner «نفذ» 2026-12-10): «كشف حركة الرقم» — the balance after every row, line by line
   await page.getByTestId(`number-statement-${ACC1}`).scrollIntoViewIfNeeded().catch(() => {});
   await page.getByTestId(`number-statement-${ACC1}`).locator("xpath=ancestor::td[1]").screenshot({ path: `${OUT}/number-statement-place.png` }).catch(() => {});

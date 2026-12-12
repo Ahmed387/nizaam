@@ -136,11 +136,11 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: f
 
   // 1) sale invoice, customer with no number
   await page.goto(`${BASE}/branch/${B1}/sales/i1`); await settle(page);
-  const waBtn = page.getByRole("button", { name: /ابعت للعميل واتساب/ });
+  const waBtn = page.getByRole("button", { name: /(ابعت|أرسل) للعميل واتساب/ });
   check("sale invoice shows «ابعت للعميل واتساب»", (await waBtn.count()) === 1);
   await waBtn.click(); await page.waitForTimeout(400);
   const alertText = (await page.getByTestId("wa-problem").innerText().catch(() => ""));
-  check("no number → an alert explains it", alertText.includes("مفيش رقم موبايل متسجل") && alertText.includes("سجّل رقمه في ملفه"), alertText.slice(0, 80));
+  check("no number → an alert explains it", /مفيش رقم موبايل متسجل|لا يوجد رقم موبايل مسجَّل/.test(alertText) && alertText.includes("سجّل رقمه في ملفه"), alertText.slice(0, 80));
   check("WhatsApp did not open yet", (await page.evaluate(() => window.__opened.length)) === 0);
   await shot(page, "wa-1-alert");
 
@@ -153,21 +153,21 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: f
 
   // 3) a landline is refused, a mobile is saved and he goes back
   await page.fill("#contact-phone", "0862345678");
-  check("a landline shows «ده مش رقم موبايل»", (await page.locator("body").innerText()).includes("ده مش رقم موبايل"));
+  check("a landline shows «ده مش رقم موبايل»", /ده مش رقم موبايل|ليس رقم موبايل/.test(await page.locator("body").innerText()));
   await page.getByRole("button", { name: /^حفظ$/ }).click(); await page.waitForTimeout(500);
   check("landline not saved", !db.calls.some((c) => c.rpc === "save_contact"));
   await page.fill("#contact-phone", "01001234567");
   await page.getByRole("button", { name: /^حفظ$/ }).click(); await settle(page);
   check("mobile saved through save_contact", db.calls.some((c) => c.rpc === "save_contact" && c.body.p_data.phone === "01001234567"));
   check("back on the invoice", page.url().endsWith(`/branch/${B1}/sales/i1`), page.url());
-  const ready = await page.getByRole("button", { name: /ابعت للعميل واتساب/ }).getAttribute("data-ready");
+  const ready = await page.getByRole("button", { name: /(ابعت|أرسل) للعميل واتساب/ }).getAttribute("data-ready");
   check("the WhatsApp button is pointed out", ready === "1");
   await shot(page, "wa-3-back-ready");
 
   // 4) one click opens WhatsApp on that number with the invoice text
   await page.waitForTimeout(1500);                       // the page is open a moment before the click (warm-up)
   const hitsBefore = db.fontHits ?? 0; const tClick = Date.now();
-  await page.getByRole("button", { name: /ابعت للعميل واتساب/ }).click();
+  await page.getByRole("button", { name: /(ابعت|أرسل) للعميل واتساب/ }).click();
   await page.waitForFunction(() => window.__opened.some((u) => u.startsWith("https://wa.me/")), null, { timeout: 30000 }).catch(() => {});
   const opened = (await page.evaluate(() => window.__opened)).filter((u) => u);
   if (process.env.SIMFONTS) {
@@ -182,18 +182,18 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: f
 
   // 5) purchase invoice: supplier wording, same alert
   await page.goto(`${BASE}/branch/${B1}/shipments/s1`); await settle(page);
-  const sBtn = page.getByRole("button", { name: /ابعت للمورد واتساب/ });
+  const sBtn = page.getByRole("button", { name: /(ابعت|أرسل) للمورد واتساب/ });
   check("purchase invoice shows «ابعت للمورد واتساب»", (await sBtn.count()) === 1);
   await sBtn.click(); await page.waitForTimeout(400);
   const sAlert = await page.getByTestId("wa-problem").innerText().catch(() => "");
-  check("supplier alert talks about المورد", sAlert.includes("المورد") && sAlert.includes("مفيش رقم موبايل"));
+  check("supplier alert talks about المورد", sAlert.includes("المورد") && /مفيش رقم موبايل|لا يوجد رقم موبايل/.test(sAlert));
   await shot(page, "wa-4-supplier-alert");
   await page.getByRole("button", { name: /سجّل رقمه في ملفه/ }).click(); await settle(page);
   check("moved to the supplier's page", page.url().includes(`/branch/${B1}/contacts/c2?fix=phone`), page.url());
   await page.fill("#contact-phone", "01112223334");
   await page.getByRole("button", { name: /^حفظ$/ }).click(); await settle(page);
-  check("back on the purchase invoice, button ready", page.url().endsWith(`/branch/${B1}/shipments/s1`) && (await page.getByRole("button", { name: /ابعت للمورد واتساب/ }).getAttribute("data-ready")) === "1", page.url());
-  await page.getByRole("button", { name: /ابعت للمورد واتساب/ }).click(); await page.waitForTimeout(300);
+  check("back on the purchase invoice, button ready", page.url().endsWith(`/branch/${B1}/shipments/s1`) && (await page.getByRole("button", { name: /(ابعت|أرسل) للمورد واتساب/ }).getAttribute("data-ready")) === "1", page.url());
+  await page.getByRole("button", { name: /(ابعت|أرسل) للمورد واتساب/ }).click(); await page.waitForTimeout(300);
   await page.waitForFunction(() => window.__opened.some((u) => u.startsWith("https://wa.me/")), null, { timeout: 30000 }).catch(() => {});
   const op2 = (await page.evaluate(() => window.__opened)).filter((u) => u);
   check("WhatsApp opens on the supplier with the purchase invoice", op2.length === 1 && op2[0].startsWith("https://wa.me/201112223334?text=") && decodeURIComponent(op2[0]).includes("PO25011"), op2[0]);

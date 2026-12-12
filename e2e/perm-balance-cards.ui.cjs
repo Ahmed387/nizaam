@@ -139,7 +139,9 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "✅" : "❌"} ${na
 const vis = (loc) => loc.first().isVisible().catch(() => false);
 const settle = async (page) => { await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(900); };
 const BAL = "كارت «رصيد الخزينة الآن (كل الأوعية)»", NET = "كارت «صافي حركة الخزينة في الفترة (دخل − خرج)»";
-const sw = (page, verb, card) => page.getByRole("button", { name: `${verb} ${card} عن ا/محمد طه` });
+// a card whose permission is closed says «فعّل …» (one press opens the permission and shows it), else «إظهار …»
+const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const sw = (page, verb, card) => page.getByRole("button", { name: new RegExp(`^${verb === "إظهار" ? "(إظهار|فعّل)" : esc(verb)} ${esc(card)} عن ا/محمد طه$`) });
 
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});

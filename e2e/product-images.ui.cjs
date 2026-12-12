@@ -39,7 +39,7 @@ function makeDb() {
     role_permissions: [],
     user_permissions: [{ user_id: CASH, tenant_id: T, permission_key: "part.dashboard.gross_profit_today.view", allowed: false }],
     permission_templates: [],
-    products: JSON.parse(fs.readFileSync(process.env.PRODUCTS_JSON, "utf8")),
+    products: JSON.parse(fs.readFileSync((process.env.PRODUCTS_JSON || require("path").join(__dirname, "fixtures/products.json")), "utf8")),
   };
 }
 
@@ -63,6 +63,12 @@ async function open(browser, db, me) {
     if (path.startsWith("/auth/v1/user")) return json({ id: me, aud: "authenticated", app_metadata: {}, user_metadata: {} });
     if (path.startsWith("/auth/v1/")) return json({});
     if (path.startsWith("/functions/v1/")) return json({ ok: true });
+    // the photos page above the bulk upload lists the bucket and signs what it shows (an object here crashed it)
+    if (path === "/storage/v1/object/list/product-images") return json(db.uploads.map((u) => ({ name: u.path.split("/").pop(), id: u.path, metadata: { size: u.bytes } })));
+    if (path.startsWith("/storage/v1/object/sign/product-images") && req.method() === "POST") {
+      let b = {}; try { b = req.postDataJSON() || {}; } catch {}
+      return json((b.paths || []).map((p) => ({ path: p, signedURL: `/object/sign/product-images/${p}?token=t`, error: null })));
+    }
     if (path.startsWith("/storage/v1/object/product-images/")) {
       const buf = req.postDataBuffer();
       db.uploads.push({ path: decodeURIComponent(path.replace("/storage/v1/object/product-images/", "")), bytes: buf ? buf.length : 0, type: ((buf ? buf.toString("latin1", 0, 600) : "").match(/Content-Type: (image\/[a-z]+)/i) || [])[1] || req.headers()["content-type"] || "" });
@@ -104,13 +110,13 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "✅" : "❌"} ${na
   const { ctx, page } = await open(browser, db, OWNER);
   await page.goto(`${BASE}/admin/catalog?tab=images`); await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(800);
   check("تاب «صور المنتجات» موجود", await page.getByRole("tab", { name: "صور المنتجات" }).isVisible().catch(() => false));
-  await page.setInputFiles('input[aria-label="اختار الصور أو ملف zip"]', process.env.ZIPS.split(","));
-  await page.getByText("صور اتقرت").waitFor({ timeout: 60000 });
+  await page.setInputFiles('input[aria-label="اختر الصور أو ملف zip"]', (process.env.ZIPS || require("path").join(__dirname, "fixtures/product-photos.zip")).split(","));
+  await page.getByText(/صور (اتقرت|قُرئت)/).waitFor({ timeout: 60000 });
   const summary = await page.getByLabel("ملخص الرفع").innerText();
-  check("قرا الصور وربطها", /ليها منتج/.test(summary), summary.replace(/\s+/g, " "));
+  check("قرا الصور وربطها", /(ليها|لها) منتج/.test(summary), summary.replace(/\s+/g, " "));
   const t0 = Date.now();
   await page.getByRole("button", { name: /صغّر وارفع/ }).click();
-  await page.getByText(/فاضل 0/).waitFor({ timeout: 600000 });
+  await page.getByText(/(فاضل|يتبقى) 0/).waitFor({ timeout: 600000 });
   const secs = Math.round((Date.now() - t0) / 1000);
   const ups = db.uploads;
   const total = ups.reduce((s, u) => s + u.bytes, 0);

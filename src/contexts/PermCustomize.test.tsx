@@ -57,7 +57,7 @@ describe("PermPart — normal use", () => {
 
   it("an employee who adds ?perm_for gets nothing special", () => {
     show("/branch/b1/dashboard?perm_for=u2");
-    expect(screen.queryByRole("region", { name: "شريط تظبيط الصفحة" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "شريط ضبط الصفحة" })).toBeNull();
   });
 });
 
@@ -66,7 +66,7 @@ describe("PermPart — customize on the page (owner)", () => {
 
   it("puts a show / hide button on every card for that employee", async () => {
     show("/branch/b1/dashboard?perm_for=u2");
-    expect(await screen.findByRole("region", { name: "شريط تظبيط الصفحة" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "شريط ضبط الصفحة" })).toBeInTheDocument();
     expect(await screen.findByText(/تضبط ما يظهر لـ mohayassr07/)).toBeInTheDocument();
     // his saved override hides «مبيعات الشهر»
     expect(await screen.findByRole("button", { name: /إظهار مبيعات الشهر عن mohayassr07/ })).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe("PermPart — customize on the page (owner)", () => {
     show("/branch/b1/dashboard?perm_for=u2");
     fireEvent.click(await screen.findByRole("button", { name: /إخفاء رصيد الخزينة عن mohayassr07/ }));
     expect(screen.getByText(/2 مخفي من 3/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "راجعها بعينه" }));
+    fireEvent.click(screen.getByRole("button", { name: "اعرضها كما يراها" }));
     expect(screen.queryByText("كارت رصيد الخزينة")).toBeNull();
     expect(screen.getByText("كارت مبيعات اليوم")).toBeInTheDocument();
     await saveAndConfirm();
@@ -125,7 +125,7 @@ describe("customize a whole role on the page (owner 2026-10-25)", () => {
 
   it("?perm_role=cashier hides a card for every cashier — saved into the role", async () => {
     show("/branch/b1/dashboard?perm_role=cashier");
-    expect(await screen.findByText(/تضبط دور «cashier» — يتم تطبيق على كل الموظفين الذين عليه/)).toBeInTheDocument();
+    expect(await screen.findByText(/تضبط دور «cashier» — يُطبَّق على كل الموظفين الذين لهم هذا الدور/)).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "هذا الفرع فقط" })).toBeNull(); // a role is for every branch
     fireEvent.click(screen.getByRole("button", { name: /إخفاء رصيد الخزينة عن cashier/ }));
     await saveAndConfirm();
@@ -144,10 +144,10 @@ describe("customize a whole role on the page (owner 2026-10-25)", () => {
 
   it("stays on when moving to another page without the query, until «خروج»", async () => {
     const { unmount } = show("/branch/b1/dashboard?perm_for=u2");
-    await screen.findByRole("region", { name: "شريط تظبيط الصفحة" });
+    await screen.findByRole("region", { name: "شريط ضبط الصفحة" });
     unmount();
     show("/branch/b1/dashboard");
-    expect(await screen.findByRole("region", { name: "شريط تظبيط الصفحة" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "شريط ضبط الصفحة" })).toBeInTheDocument();
   });
 });
 

@@ -310,10 +310,10 @@ export default function ProductImagesManager({ reloadKey = 0, canEdit = true }: 
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent dir="rtl">
           <AlertDialogHeader>
-            <AlertDialogTitle>تمسح {selFiles.length} صورة؟</AlertDialogTitle>
+            <AlertDialogTitle>حذف {selFiles.length} صورة؟</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm">
-                <p>سيتم حذف {selFiles.length} صورة ({kb(selFiles.reduce((s, f) => s + f.size, 0))}) من {selProducts.length} منتج، <b>ولن تعود</b>. المنتجات ستبقى من غير صورة حتى تربطلها صورة جديدة.</p>
+                <p>سيتم حذف {selFiles.length} صورة ({kb(selFiles.reduce((s, f) => s + f.size, 0))}) من {selProducts.length} منتج، <b>ولن تعود</b>. ستبقى المنتجات بدون صورة حتى تربط بها صورة جديدة.</p>
                 <ul className="max-h-40 overflow-y-auto list-disc pr-5 text-xs">
                   {selFiles.map((f) => <li key={f.path}>{nameOf(f.path)} — {kb(f.size)}</li>)}
                 </ul>

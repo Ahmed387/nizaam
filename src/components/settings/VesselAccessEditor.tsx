@@ -85,7 +85,7 @@ export function VesselAccessEditor() {
             example="أمين الصندوق محمد: النقدي «يرى ويستخدم»، وفودافون «يرى فقط»، والحساب البنكي «مخفي» → يبيع نقدًا، ويرى رصيد فودافون، ولا يرى البنك أصلًا." />
         </CardTitle>
         <p className="text-xs text-muted-foreground">
-          لكل شخص: كل وعاء «يرى ويستخدم» أو «يرى فقط لا يدفع» أو «مخفي تماماً» — والوعاء الذي فيه أكثر من رقم يمكنك أن تحدد كل رقم تلقائياً.
+          لكل شخص: كل وعاء «يرى ويستخدم» أو «يرى فقط لا يدفع» أو «مخفي تماماً» — والوعاء الذي فيه أكثر من رقم يمكنك أن تحدد كل رقم على حدة.
 بصفتك صاحب الشركة، ترى كل الأوعية دائماً.
         </p>
       </CardHeader>
@@ -114,7 +114,7 @@ export function VesselAccessEditor() {
                   {accs.length > 0 && (
                     <>
                       <Button type="button" variant="ghost" size="sm" className="gap-1 px-1" onClick={() => setOpen({ ...open, [m.value]: !open[m.value] })}>
-                        {open[m.value] ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />} كل رقم تلقائياً ({accs.length})
+                        {open[m.value] ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />} كل رقم على حدة ({accs.length})
                       </Button>
                       {open[m.value] && (
                         <div className="space-y-2 border-r-2 pr-3">

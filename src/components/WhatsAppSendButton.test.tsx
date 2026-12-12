@@ -50,7 +50,7 @@ describe("زر الواتساب — رقم غير موجود ← تنبيه ← 
     fireEvent.click(screen.getByRole("button", { name: /أرسل للعميل واتساب/ }));
     expect(screen.queryByRole("button", { name: /سجّل رقمه في ملفه/ })).toBeNull();
     expect(screen.getByTestId("wa-problem").textContent).toContain("اطلب من المدير");
-    fireEvent.click(screen.getByRole("button", { name: /اكتب الرقم وابعت هذه المرة/ }));
+    fireEvent.click(screen.getByRole("button", { name: /اكتب الرقم وأرسل هذه المرة/ }));
     fireEvent.change(screen.getByLabelText("الموبايل"), { target: { value: "01112223334" } });
     fireEvent.click(screen.getByRole("button", { name: /افتح واتساب/ }));
     expect(open.mock.calls[0][0]).toMatch(/^https:\/\/wa\.me\/201112223334\?text=hi$/);

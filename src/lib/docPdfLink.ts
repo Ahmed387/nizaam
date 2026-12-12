@@ -79,6 +79,9 @@ export async function receiptPdf(receipt: HTMLElement): Promise<Blob> {
     await (document as any).fonts?.ready;
     await Promise.all(Array.from(host.querySelectorAll("img")).map((img) =>
       img.complete ? null : new Promise((r) => { img.onload = img.onerror = () => r(null); })));
+    // an image that did not load (a logo address the site answers with its own page) is left out: drawing it failed
+    // the WHOLE PDF and the message went without its link
+    for (const img of Array.from(host.querySelectorAll("img"))) if (!img.naturalWidth) img.remove();
     // a logo that cannot be fetched becomes a blank pixel instead of failing the whole PDF
     const canvas = await toCanvas(host, { pixelRatio: 2.5, backgroundColor: "#ffffff", fontEmbedCSS,
       imagePlaceholder: "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" });
@@ -97,8 +100,8 @@ export async function pdfLinkFor(el: HTMLElement, tenantId: string, kind: string
   const blob = await receiptPdf(el);
   const path = sharedDocPath(tenantId, kind, docId);
   const up = await supabase.storage.from(SHARED_DOCS_BUCKET).upload(path, blob, { upsert: true, contentType: "application/pdf" });
-  if (up.error) throw new Error(`لم أستطع أرفع الـ PDF: ${up.error.message}`);
+  if (up.error) throw new Error(`تعذّر رفع ملف PDF: ${up.error.message}`);
   const { data, error } = await supabase.storage.from(SHARED_DOCS_BUCKET).createSignedUrl(path, LINK_DAYS * 24 * 3600);
-  if (error || !data?.signedUrl) throw new Error(`لم أستطع أعمل رابط الـ PDF: ${error?.message ?? ""}`);
+  if (error || !data?.signedUrl) throw new Error(`تعذّر إنشاء رابط ملف PDF: ${error?.message ?? ""}`);
   return data.signedUrl;
 }

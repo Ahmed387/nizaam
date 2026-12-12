@@ -77,6 +77,7 @@ async function open(browser, db, me) {
       const name = path.split("/").pop(); let body = {}; try { body = req.postDataJSON() || {}; } catch {}
       db.calls.push({ rpc: name, body });
       if (name === "set_vessel_access") return json(3);
+      if (name === "get_open_shift") return json({ id: "shift-e2e", branch_id: B1, cashier_id: me, status: "open", opening_status: "accepted", opening_diff_state: "none", opened_at: new Date().toISOString(), opening_cash: 0 });
       if (name === "get_branch_wallet_balances") return json([{ cash_balance: 1000, vodafone_balance: 500, instapay_balance: 0, bank_balance: 0, other_balance: 0, total_balance: 1500 }]);
       if (name === "treasury_balance_after") return json((body.p_ids || []).map((id, i) => ({ id, balance_after: 100000 - i })));
       if (name === "treasury_row_links") return json((body.p_ids || []).map((id) => ({ id, account_name: Number(id.slice(-3)) % 2 ? "جارحي" : "اسامة الراعى الصالح", src_type: null })));
@@ -116,19 +117,19 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   const db = makeDb(null);
   const { page, ctx } = await open(browser, db, OWNER);
   await page.goto(`${BASE}/admin/settings`); await settle(page);
-  await page.getByText("الفلوس والخزائن").first().click({ timeout: 8000 }); await settle(page);
+  await page.getByText("الأموال والخزائن").first().click({ timeout: 8000 }); await settle(page);
   await page.getByText("طرق الدفع والعمولات").first().click({ timeout: 8000 }); await settle(page);
   check("1. «الأوعية لكل شخص» ظاهر للمالك", await vis(page.getByText("الأوعية لكل شخص")));
   await page.locator("#va-person").selectOption(MGR); await settle(page);
   const card = (m) => page.getByTestId(`vessel-${m}`);
-  check("2. كل الأوعية «يشوف ويستخدم» من الأول", (await card("cash").getByRole("radio", { name: "يشوف ويستخدم" }).getAttribute("aria-checked")) === "true");
-  await card("instapay").getByRole("radio", { name: "يشوف بس مايدفعش" }).click();
-  await card("vodafone").getByRole("radio", { name: "مخفي خالص" }).click();
-  await card("vodafone").getByRole("button", { name: /كل رقم لوحده/ }).click();
+  check("2. كل الأوعية «يشوف ويستخدم» من الأول", (await card("cash").getByRole("radio", { name: "يرى ويستخدم" }).getAttribute("aria-checked")) === "true");
+  await card("instapay").getByRole("radio", { name: "يرى فقط لا يدفع" }).click();
+  await card("vodafone").getByRole("radio", { name: "مخفي تماماً" }).click();
+  await card("vodafone").getByRole("button", { name: /كل رقم (لوحده|على حدة)/ }).click();
   const branchNo = card("vodafone").getByRole("radiogroup", { name: /01017144488/ });
-  check("3. الأرقام بتظهر و«زي الوعاء (مخفي خالص)» مختار", (await branchNo.getByRole("radio", { name: /زي الوعاء/ }).getAttribute("aria-checked")) === "true"
-    && await vis(branchNo.getByText("زي الوعاء (مخفي خالص)")));
-  await branchNo.getByRole("radio", { name: "يشوف ويستخدم" }).click();
+  check("3. الأرقام بتظهر و«مثل الوعاء (مخفي تماماً)» مختار", (await branchNo.getByRole("radio", { name: /(زي|مثل) الوعاء/ }).getAttribute("aria-checked")) === "true"
+    && await vis(branchNo.getByText("مثل الوعاء (مخفي تماماً)")));
+  await branchNo.getByRole("radio", { name: "يرى ويستخدم" }).click();
   await page.screenshot({ path: `${OUT}/vessel-1-settings.png`, fullPage: true });
   await page.getByRole("button", { name: "احفظ" }).last().click(); await page.waitForTimeout(700);
   const sv = db.calls.filter((c) => c.rpc === "set_vessel_access");
@@ -145,6 +146,9 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   await s2.page.goto(`${BASE}/branch/${B1}/treasury`); await settle(s2.page);
   const txt = await s2.page.locator("main").innerText().catch(() => "");
   // owner 2026-11-30: the vessels are rows of ONE «الأوعية» card (name without «حركة»)
+  // vessels with no movement in the period fold under «إظهار باقي الأوعية (N)» — open them so every visible vessel is read
+  const more = s2.page.getByTestId("vessels-card").getByRole("button", { name: /إظهار باقي الأوعية/ });
+  if (await vis(more)) { await more.click(); await settle(s2.page); }
   const vcard = await s2.page.getByTestId("vessels-card").innerText().catch(() => "");
   check("5. خزنته: مفيش صف «انستاباي» في الأوعية (مخفي خالص)", !!vcard && !/انستاباي/.test(vcard) && !/حركة انستاباي/.test(txt));
   check("6. «فودافون كاش» ظاهر في الأوعية (يشوف بس)", /فودافون كاش/.test(vcard));

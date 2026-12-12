@@ -62,7 +62,7 @@ const LIST = [
     ok(await t(page, "swm-over").count() === 0 && (await t(page, "swm-effect").innerText()).includes("عليه 2,600"), "swm: 1,000 → effect «رصيده يبقى عليه 2,600»");
     await t(page, "swm-amount").fill("5000");
     ok(await t(page, "swm-over").isVisible(), "swm: 5,000 above 3,600 → the two choices show");
-    ok((await t(page, "swm-over-flip").innerText()).includes("ليه عندنا 1,400"), "swm: «كمّل» says he ends «ليه عندنا 1,400»");
+    ok((await t(page, "swm-over-flip").innerText()).match(/(ليه عندنا|له لدينا) 1,400/) != null, "swm: «كمّل» says he ends «ليه عندنا 1,400»");
     await t(page, "swm-reason").fill("تجربة");
     await t(page, "swm-save").click();
     await page.waitForTimeout(300);
@@ -83,7 +83,7 @@ const LIST = [
     ok((await t(page, "settle-row-TS00195").innerText()).includes("تسوية برصيد · خسارة"), "swm: list shows «تسوية برصيد · خسارة»");
     ok(await t(page, "settle-cancel-TS00189").count() === 0 && await t(page, "settle-cancel-TS00195").count() === 1, "swm: cancel only on the active one");
     await t(page, "swm-side-supplier").click();
-    ok(await t(page, "swm-branch-sk").count() === 1 && await t(page, "swm-branch-ab").count() === 0 && (await t(page, "swm-branch-sk").innerText()).includes("علينا ليه 17,100"),
+    ok(await t(page, "swm-branch-sk").count() === 1 && await t(page, "swm-branch-ab").count() === 0 && (await t(page, "swm-branch-sk").innerText()).match(/علينا (ليه|له) 17,100/) != null,
       "swm: supplier side → سكة only, «علينا ليه 17,100»");
     await t(page, "settle-cancel-TS00195").click();
     await t(page, "settle-cancel-reason").fill("غلط");

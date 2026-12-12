@@ -167,11 +167,15 @@ const shot = async (page, n) => { await page.evaluate(() => { const t = document
 const num = (s) => Number(String(s).replace(/[^\d.-]/g, ""));
 const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
+
+// the lists open on the current month; the fixture rows are of Sep / Oct → show every period
+async function allPeriods(page) { const b = page.getByRole("button", { name: "مسح الكل" }); if (await b.first().isVisible().catch(() => false)) { await b.first().click(); await page.waitForTimeout(800); } }
+
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const db = makeDb();
   const { ctx, page } = await open(browser, db, OWNER);
-  await page.goto(`${BASE}/branch/${B1}/invoices?tab=sale`); await settle(page);
+  await page.goto(`${BASE}/branch/${B1}/invoices?tab=sale`); await settle(page); await allPeriods(page);
   const table = page.locator("table").filter({ has: page.getByRole("columnheader", { name: /العميل/ }) }).first();
   const heads = () => table.evaluate((t) => Array.from(t.querySelectorAll(":scope > thead > tr:last-child > th")).filter((th) => getComputedStyle(th).display !== "none").map((th) => th.dataset.xfCol || ""));
   const menuBtn = table.locator("xpath=preceding-sibling::*[@data-cols-host][1]").getByTestId("cols-button");
@@ -230,7 +234,7 @@ const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
   await page.getByTestId("cols-layout-مراجعة آخر اليوم").click(); await page.waitForTimeout(900);
   check("٣. تطبيق التخطيط رجّع الطي والتجميع", (await heads()).includes("__fold_pay") && (await table.locator(":scope > tbody[data-dt-ghead]").count()) >= 2);
   await page.keyboard.press("Escape");
-  await page.reload(); await settle(page);
+  await page.reload(); await settle(page); await allPeriods(page);
   check("٣. بعد إعادة فتح الصفحة: زي ما هو", (await heads()).includes("__fold_pay") && (await table.locator(":scope > tbody[data-dt-ghead]").count()) >= 2);
 
   // ---- ٥. معاينة الطباعة

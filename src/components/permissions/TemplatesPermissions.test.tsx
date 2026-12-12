@@ -97,9 +97,9 @@ describe("Roles screen (migration 0115)", () => {
   it("every page of a role has «افتح الصفحة وظبطها» on the real page for the whole role", async () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: /^كاشير\s*2 موظف/ }));
-    const link = screen.getAllByRole("link", { name: /افتح الصفحة وظبطها/ })[0];
+    const link = screen.getAllByRole("link", { name: /افتح الصفحة واضبطها/ })[0];
     expect(link.getAttribute("href")).toBe("/branch/b1/dashboard?perm_role=cashier");
     fireEvent.click(screen.getByRole("button", { name: /مندوب مبيعات/ }));
-    expect(screen.getAllByRole("link", { name: /افتح الصفحة وظبطها/ })[0].getAttribute("href")).toBe("/branch/b1/dashboard?perm_role=tpl%3Atp1");
+    expect(screen.getAllByRole("link", { name: /افتح الصفحة واضبطها/ })[0].getAttribute("href")).toBe("/branch/b1/dashboard?perm_role=tpl%3Atp1");
   });
 });

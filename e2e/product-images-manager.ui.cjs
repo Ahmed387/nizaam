@@ -147,8 +147,8 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "✅" : "❌"} ${na
   check("البحث بالكود", (await list.getByRole("option").count()) === 1 && /مكواة/.test(await list.innerText()));
   await page.getByLabel("ابحث عن منتج").fill("فريش");
   await list.getByRole("option").first().click();
-  await page.setInputFiles('input[aria-label="اختار صورة المنتج"]', process.env.PHOTO);
-  await page.getByText(/بقت/).waitFor({ timeout: 20000 });
+  await page.setInputFiles('input[aria-label="اختر صورة المنتج"]', (process.env.PHOTO || require("path").join(__dirname, "fixtures/product-photo.jpg")));
+  await page.getByText(/بقت|أصبحت/).waitFor({ timeout: 20000 });
   await page.screenshot({ path: `${OUT}/images-link.png`, fullPage: true });
   const ups0 = db.uploads.length;
   await page.getByRole("button", { name: /^اربط$/ }).click();
@@ -160,16 +160,16 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "✅" : "❌"} ${na
   check("المنتج خرج من ليستة من غير صورة", (await page.getByLabel("ملخص الصور").innerText()).replace(/\s+/g, " ").match(/من غير صورة\s*1/) != null);
 
   // biggest + multi delete
-  await page.getByRole("checkbox", { name: /اختار صورة غسالة توشيبا/ }).click();
-  await page.getByRole("checkbox", { name: /اختار صورة شاشة سامسونج/ }).click();
+  await page.getByRole("checkbox", { name: /(اختار|اختر) صورة غسالة توشيبا/ }).click();
+  await page.getByRole("checkbox", { name: /(اختار|اختر) صورة شاشة سامسونج/ }).click();
   const bar = await page.getByText(/مختار 2 صورة/).innerText();
   check("شريط المختار: 2 صورة على 4 منتج", /على 4 منتج/.test(bar), bar.replace(/\s+/g, " "));
   await page.getByRole("button", { name: /امسح المختار/ }).click();
   const dlg = (await page.getByRole("alertdialog").innerText()).replace(/\s+/g, " ");
-  check("تأكيد واحد بالأسماء", /غسالة توشيبا/.test(dlg) && /شاشة سامسونج/.test(dlg) && /مش هترجع/.test(dlg), dlg.slice(0, 160));
+  check("تأكيد واحد بالأسماء", /غسالة توشيبا/.test(dlg) && /شاشة سامسونج/.test(dlg) && /مش هترجع|لن تعود/.test(dlg), dlg.slice(0, 160));
   await page.screenshot({ path: `${OUT}/images-delete.png`, fullPage: true });
   const before = db.calls.length;
-  await page.getByRole("button", { name: "أيوه امسح" }).click();
+  await page.getByRole("button", { name: /أيوه امسح|نعم امسح/ }).click();
   await page.waitForTimeout(1500);
   const after = db.calls.slice(before).filter((c) => c.rpc === "update_product_details");
   check("المنتجات اتفضّت (4)", after.length === 4 && after.every((c) => c.body.p_patch.image === ""));

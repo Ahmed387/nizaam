@@ -99,6 +99,13 @@ const vis = (loc) => loc.first().isVisible().catch(() => false);
 const settle = async (page) => { await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(800); };
 const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: false });
 
+// «حفظ وخروج» shows what will be shown / hidden first; «تأكيد الحفظ» saves
+async function confirmSave(page) {
+  const ok = page.getByTestId("perm-save-summary").getByRole("button", { name: "تأكيد الحفظ" });
+  if (await ok.isVisible().catch(() => false)) await ok.click();
+  await page.waitForTimeout(1200);
+}
+
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   // 1) owner — the new employees screen, per branch
@@ -114,9 +121,9 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: f
   check("فوق: «الفرع: كل الفروع / سكة تلة / عبدالمنعم الغربى»", await vis(page.getByRole("tab", { name: /كل الفروع/ })) && await vis(page.getByRole("tab", { name: /عبدالمنعم/ })));
   await shot(page, "p1-employee");
   await page.getByRole("tab", { name: /عبدالمنعم/ }).click(); await page.waitForTimeout(300);
-  check("بيقول إنك بتظبط فرع عبدالمنعم الغربى بس", await vis(page.getByText(/بتظبط فرع «معرض عبدالمنعم الغربى» بس/)));
+  check("بيقول إنك بتظبط فرع عبدالمنعم الغربى بس", await vis(page.getByText(/تضبط فرع «معرض عبدالمنعم الغربى» فقط/)));
   await page.getByRole("switch", { name: "إخفاء الرئيسية" }).click(); await page.waitForTimeout(300);
-  check("عداد التغييرات على الفرع «· 1 متعدّل»", await vis(page.getByRole("tab", { name: /عبدالمنعم الغربى · 1 متعدّل/ })));
+  check("عداد التغييرات على الفرع «· 1 متعدّل»", await vis(page.getByRole("tab", { name: /عبدالمنعم الغربى.* · 1 متعدّل/ })));
   await shot(page, "p2-branch");
   await page.getByRole("button", { name: "حفظ", exact: true }).click(); await page.waitForTimeout(800);
   const save = db.calls.find((c) => c.rpc === "save_user_permissions");
@@ -124,17 +131,17 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: f
 
   // 2) owner — «افتح الصفحة وظبطها» in سكة تلة
   await page.getByRole("tab", { name: /سكة تلة/ }).click(); await page.waitForTimeout(300);
-  await page.getByRole("link", { name: /افتح الصفحة وظبطها/ }).first().click(); await settle(page); await page.waitForTimeout(800);
-  check("فتح رئيسية سكة تلة نفسها بأزرار الإظهار والإخفاء", page.url().includes(`/branch/${B1}/dashboard`) && await vis(page.getByText(/بتظبط اللي يظهر لـ mohayassr07/)), page.url().replace(BASE, ""));
-  check("الاختيار «الفرع ده بس» متعلم", (await page.getByRole("radio", { name: "الفرع ده بس" }).getAttribute("aria-checked").catch(() => null)) === "true");
+  await page.getByRole("link", { name: /افتح الصفحة واضبطها/ }).first().click(); await settle(page); await page.waitForTimeout(800);
+  check("فتح رئيسية سكة تلة نفسها بأزرار الإظهار والإخفاء", page.url().includes(`/branch/${B1}/dashboard`) && await vis(page.getByText(/تضبط ما يظهر لـ mohayassr07/)), page.url().replace(BASE, ""));
+  check("الاختيار «الفرع ده بس» متعلم", (await page.getByRole("radio", { name: "هذا الفرع فقط" }).getAttribute("aria-checked").catch(() => null)) === "true");
   check("الكارت المخفي من قبل عليه «مخفي عن mohayassr07»", await vis(page.getByText("مخفي عن mohayassr07")));
   await page.getByRole("button", { name: /إخفاء مبيعات الشهر عن mohayassr07/ }).click(); await page.waitForTimeout(300);
   await shot(page, "p3-customize");
-  await page.getByRole("button", { name: "شوفها بعينه" }).click(); await page.waitForTimeout(400);
-  check("«شوفها بعينه» بتشيل الأزرار", !(await vis(page.getByRole("button", { name: /إخفاء مبيعات اليوم عن/ }))));
+  await page.getByRole("button", { name: "اعرضها كما يراها" }).click(); await page.waitForTimeout(400);
+  check("«اعرضها كما يراها» بتشيل الأزرار", !(await vis(page.getByRole("button", { name: /إخفاء مبيعات اليوم عن/ }))));
   await shot(page, "p4-as-him");
-  await page.getByRole("button", { name: "رجّع الأزرار" }).click();
-  await page.getByRole("button", { name: "حفظ وخروج" }).click(); await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: "أعد الأزرار" }).click();
+  await page.getByRole("button", { name: "حفظ وخروج" }).click(); await page.waitForTimeout(400); await confirmSave(page);
   const save2 = db.calls.filter((c) => c.rpc === "save_user_permissions").pop();
   check("حفظ وخروج: «مبيعات الشهر» مخفية في سكة تلة بس، والرئيسية لسه مقفولة في عبدالمنعم", !!save2
     && save2.body.p_rows.some((r) => r.key === "part.dashboard.sales_month.view" && r.allowed === false && r.branch === B1)
@@ -144,32 +151,32 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: f
   // 2b) any page: cards, tabs and table columns tag themselves (reports of the branch manager)
   await page.goto(`${BASE}/branch/${B1}/reports?perm_for=${MGR}`); await settle(page); await page.waitForTimeout(800);
   check("التقارير: زرار على كارت «صافي الربح»", await vis(page.getByRole("button", { name: /إخفاء صافي الربح عن مدير الفرع/ })));
-  check("التقارير: زرار على كل تاب", await vis(page.getByRole("button", { name: /إخفاء تاب أكثر مبيعاً عن مدير الفرع/ })));
+  check("التقارير: زرار على كل تاب", await vis(page.getByRole("button", { name: /إخفاء (تاب|تبويب) «?أكثر مبيعاً»? عن مدير الفرع/ })));
   await page.getByRole("tab", { name: /أكثر مبيعاً/ }).click(); await page.waitForTimeout(400);
   check("التقارير: عين على كل عمود في الجدول", await vis(page.getByRole("button", { name: /إخفاء عمود الإيراد عن مدير الفرع/ })));
   await shot(page, "p5-reports");
-  // 2c) a plain table (inventory): an eye on every column, hide «الأسعار» for him
+  // 2c) a plain table (inventory): an eye on every column, hide «سعر البيع» for him
   await page.goto(`${BASE}/branch/${B1}/inventory?perm_for=${CASH}&perm_scope=branch`); await settle(page); await page.waitForTimeout(800);
-  check("المخزون: عين على عمود «الأسعار» و«الكمية»", await vis(page.getByRole("button", { name: /إخفاء عمود الأسعار عن mohayassr07/ })) && await vis(page.getByRole("button", { name: /إخفاء عمود الكمية عن mohayassr07/ })));
-  await page.getByRole("button", { name: /إخفاء عمود الأسعار عن mohayassr07/ }).click(); await page.waitForTimeout(300);
-  check("المخزون: العمود بقى «إظهار»", await vis(page.getByRole("button", { name: /إظهار عمود الأسعار عن mohayassr07/ })));
+  check("المخزون: عين على عمود «سعر البيع» و«اجمالى الكمية»", await vis(page.getByRole("button", { name: /إخفاء عمود سعر البيع عن mohayassr07/ })) && await vis(page.getByRole("button", { name: /إخفاء عمود اجمالى الكمية عن mohayassr07/ })));
+  await page.getByRole("button", { name: /إخفاء عمود سعر البيع عن mohayassr07/ }).click(); await page.waitForTimeout(300);
+  check("المخزون: العمود بقى «إظهار»", await vis(page.getByRole("button", { name: /إظهار عمود سعر البيع عن mohayassr07/ })));
   await shot(page, "p5b-inventory");
   // 2d) treasury: every card of the balances box has its own switch
   await page.goto(`${BASE}/branch/${B1}/treasury?perm_for=${MGR}`); await settle(page); await page.waitForTimeout(800);
-  check("الخزنة: كارت «رصيد الخزنة دلوقتي» لوحده", await vis(page.getByRole("button", { name: /إخفاء كارت «رصيد الخزنة دلوقتي \(كل الأوعية\)» عن مدير الفرع/ })));
-  check("الخزنة: كل كارت من كروت الفترة لوحده", await vis(page.getByRole("button", { name: /إخفاء كارت «إجمالي اللي دخل الخزنة في الفترة \(\+\)» عن/ })) && await vis(page.getByRole("button", { name: /إخفاء كارت «صافي حركة الخزنة/ })));
+  check("الخزنة: كارت «رصيد الخزينة الآن» لوحده", await vis(page.getByRole("button", { name: /إخفاء كارت «رصيد الخزينة الآن \(كل الأوعية\)» عن مدير الفرع/ })));
+  check("الخزنة: كل كارت من كروت الفترة لوحده", await vis(page.getByRole("button", { name: /إخفاء كارت «إجمالي ما دخل الخزينة في الفترة \(\+\)» عن/ })) && await vis(page.getByRole("button", { name: /إخفاء كارت «صافي حركة الخزينة/ })));
   await shot(page, "p5c-treasury");
   // 2e) company contacts page: every card and the top buttons
   await page.goto(`${BASE}/admin/contacts?perm_for=${MGR}`); await settle(page); await page.waitForTimeout(800);
-  check("جهات التواصل: زرار «تصدير Excel» عليه ظاهر/مخفي", await vis(page.getByRole("button", { name: /(إخفاء|إظهار) زرار «تصدير Excel» عن مدير الفرع/ })));
-  check("جهات التواصل: كارت «مستحق لنا على العملاء» لوحده", await vis(page.getByRole("button", { name: /(إخفاء|إظهار) كارت «مستحق لنا على العملاء» عن مدير الفرع/ })));
+  check("جهات التواصل: زرار «تصدير Excel» عليه ظاهر/مخفي", await vis(page.getByRole("button", { name: /(إخفاء|إظهار) (زرار|زر) «تصدير Excel» عن مدير الفرع/ })));
+  check("جهات التواصل: كارت «إجمالي المدين (لنا)» لوحده", await vis(page.getByRole("button", { name: /(إخفاء|إظهار) كارت «إجمالي المدين \(لنا\)» عن مدير الفرع/ })));
   // 2f) the bar stays when moving with the sidebar (no ?perm_for in the link)
   await page.goto(`${BASE}/admin/employees`); await settle(page); await page.waitForTimeout(600);
-  check("التظبيط فاضل شغال لما تتنقل من القايمة الجانبية", await vis(page.getByText(/بتظبط اللي يظهر لـ مدير الفرع/)));
-  check("الموظفين: زرار «موظف جديد» عليه ظاهر/مخفي", await vis(page.getByRole("button", { name: /(إخفاء|إظهار) زرار «موظف جديد» عن مدير الفرع/ })));
+  check("التظبيط فاضل شغال لما تتنقل من القايمة الجانبية", await vis(page.getByText(/تضبط ما يظهر لـ مدير الفرع/)));
+  check("الموظفين: زرار «موظف جديد» عليه ظاهر/مخفي", await vis(page.getByRole("button", { name: /(إخفاء|إظهار) (زرار|زر) «موظف جديد» عن مدير الفرع/ })));
   await page.goto(`${BASE}/branch/${B1}/inventory?perm_for=${CASH}&perm_scope=branch`); await settle(page); await page.waitForTimeout(600);
-  await page.getByRole("button", { name: /إخفاء عمود الأسعار عن mohayassr07/ }).click(); await page.waitForTimeout(300);
-  await page.getByRole("button", { name: "حفظ وخروج" }).click(); await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: /إخفاء عمود سعر البيع عن mohayassr07/ }).click(); await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "حفظ وخروج" }).click(); await page.waitForTimeout(400); await confirmSave(page);
   const e1 = db.calls.filter((c) => c.pageerror); if (e1.length) check("مفيش أخطاء في الصفحة", false, e1.map((x) => x.pageerror).join(" | "));
   await ctx.close();
 

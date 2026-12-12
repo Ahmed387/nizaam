@@ -147,7 +147,7 @@ const errsOf = (db) => db.calls.filter((c) => c.pageerror).map((c) => c.pageerro
   await page.screenshot({ path: `${OUT}/perm-grant-treasury.png` });
   await grant.first().click(); await page.waitForTimeout(400);
   check("الظبط: بعد الضغط بقى «ظاهر»", await vis(page.getByRole("button", { name: /إخفاء .*سند صرف جديد.*mohayassr07/ })));
-  await page.getByRole("region", { name: "شريط تظبيط الصفحة" }).getByRole("button", { name: "حفظ", exact: true }).click(); await page.waitForTimeout(400);
+  await page.getByRole("region", { name: "شريط ضبط الصفحة" }).getByRole("button", { name: "حفظ", exact: true }).click(); await page.waitForTimeout(400);
   await page.getByRole("button", { name: "تأكيد الحفظ" }).click(); await page.waitForTimeout(1200);
   const save = db.calls.filter((c) => c.rpc === "save_user_permissions").pop();
   check("الظبط: الحفظ فتح له صلاحية سندات الصرف في الفرع", !!save && JSON.stringify(save.body).includes("payment_vouchers.create") && JSON.stringify(save.body).includes(B1), JSON.stringify(save?.body ?? null).slice(0, 300));

@@ -35,7 +35,7 @@ export function branchesWithBalance(info: BranchBalance[], side: SettleSide): Br
   return info.filter((b) => Math.abs(Number(b[side]) || 0) >= 0.01);
 }
 
-/** His balance in words: «عليه 3,600.00» / «ليه عندنا 250.00» / «علينا ليه 17,100.00». */
+/** His balance in words: «عليه 3,600.00» / «له لدينا 250.00» / «علينا له 17,100.00». */
 export function balanceText(side: SettleSide, net: number): string {
   if (Math.abs(net) < 0.01) return "لا يوجد رصيد";
   const x = formatEGP(Math.abs(net));

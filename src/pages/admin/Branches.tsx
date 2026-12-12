@@ -108,7 +108,7 @@ export default function Branches({ embedded }: { embedded?: boolean } = {}) {
             </Button>
           </div>
           {limit.pending ? (
-            <p className="flex items-center gap-2 text-sm"><Clock className="w-4 h-4" /> طلبك لفرع «{limit.pending.branch_name}» وصل لصاحب المنصة ومستني ردّه.</p>
+            <p className="flex items-center gap-2 text-sm"><Clock className="w-4 h-4" /> طلبك لفرع «{limit.pending.branch_name}» وصل إلى صاحب المنصة وهو بانتظار ردّه.</p>
           ) : (
             <>
               <p className="text-sm">تواصل مع صاحب المنصة لمناقشة طلبك. أرسل الطلب من هنا وسيصله مباشرة.</p>

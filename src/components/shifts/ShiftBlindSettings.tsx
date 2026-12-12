@@ -18,11 +18,12 @@ export function ShiftBlindSettings() {
     setBusy(branch ?? "company");
     try {
       setSt(await setBlindMode(branch, mode));
-      toast.success(branch ? "تم حفظ إعداد الفرع" : mode === "hidden" ? "المتوقع مُخفي عن أمين الصندوق في الشركة" : "المتوقع ظاهر للكاشير في الشركة");
+      toast.success(branch ? "تم حفظ إعداد الفرع" : mode === "hidden" ? "المتوقع مُخفي عن أمين الصندوق في الشركة" : "المتوقع ظاهر لأمين الصندوق في الشركة");
     } catch (e: any) { toast.error(e.message); } finally { setBusy(null); }
   };
   return (
-    <Card className="p-4 mb-4" data-testid="blind-settings">
+    // each switch is saved at once: nothing to lose when the settings window closes (no «بيانات لم تُحفظ»)
+    <Card className="p-4 mb-4" data-testid="blind-settings" data-no-dirty="">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-2">
           <EyeOff className="w-5 h-5 text-primary mt-0.5" />

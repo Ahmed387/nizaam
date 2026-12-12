@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 
 import { ROLE_LABELS } from "@/lib/roles";
 const auth: any = { tenantId: "t1", user: { id: "own" }, isOwner: false, tenant: { owner_user_id: "own" }, roleSettings: [], roleLabel: (r: string) => (ROLE_LABELS as any)[r] ?? r };
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth, useAuthMaybe: () => auth }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }));
 
 const rpc = vi.fn();
@@ -180,7 +180,7 @@ describe("Employees permissions screen", () => {
 
   it("«افتح الصفحة وظبطها» opens the real page for him, in the chosen branch", async () => {
     show("/admin/settings?tab=user-permissions&user=c1&branch=b1");
-    const link = (await screen.findAllByRole("link", { name: /افتح الصفحة وظبطها/ }))[0];
+    const link = (await screen.findAllByRole("link", { name: /افتح الصفحة واضبطها/ }))[0];
     expect(link.getAttribute("href")).toBe("/branch/b1/dashboard?perm_for=c1&perm_scope=branch");
     expect(screen.queryByText(/معاينة/)).toBeNull();
   });

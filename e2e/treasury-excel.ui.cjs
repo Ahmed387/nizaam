@@ -98,6 +98,10 @@ function filt(rows, url) {
 async function open(browser, db, me) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "ar-EG", acceptDownloads: true });
   const page = await ctx.newPage();
+  // the fixtures live in Sep / Oct 2026: pin "today" so «آخر 30 يوم» on the main till has rows
+  await page.clock.setFixedTime(new Date("2026-10-28T10:00:00+02:00"));
+  // the filter bar opens folded (owner 2026-12): unfold it so its fields can be read / typed
+  await page.addInitScript(() => { const seen = new WeakSet(); setInterval(() => document.querySelectorAll('[data-testid="uf-toggle"][aria-expanded="false"]').forEach((b) => { if (!seen.has(b)) { seen.add(b); b.click(); } }), 100); });
   page.on("pageerror", (e) => db.calls.push({ pageerror: `${String(e).slice(0, 200)} @ ${db.step ?? ""} ${String(e.stack ?? "").split("\n").slice(0, 6).join(" | ").slice(0, 600)}` }));
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await ctx.route(`${SB}/**`, async (route) => {
@@ -144,15 +148,21 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
 const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: false });
 const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
+
+// the lists open on the current month; the fixture rows are of Sep / Oct → show every period
+async function allPeriods(page) { const b = page.getByRole("button", { name: "مسح الكل" }); if (await b.first().isVisible().catch(() => false)) { await b.first().click(); await page.waitForTimeout(800); } }
+
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const db = makeDb();
   DB = db;
   const { ctx, page } = await open(browser, db, OWNER);
-  await page.goto(`${BASE}/branch/${B1}/treasury`); await settle(page);
+  await page.goto(`${BASE}/branch/${B1}/treasury`); await settle(page); await allPeriods(page);
   const table = page.locator("table").filter({ has: page.getByRole("columnheader", { name: /اسم الحساب/ }) }).first();
   const rowsOf = () => table.locator(":scope > tbody > tr:not([hidden])");
   const arrow = (label) => page.getByRole("button", { name: new RegExp(`^فلتر وترتيب عمود ${label}`) });
+  // the top filter bar applies on «بحث» (owner 2026-12)
+  const apply = async () => { await page.getByRole("button", { name: "بحث", exact: true }).first().click(); await settle(page); };
   const dialog = page.getByRole("dialog");
   check("الصفحة الأولى 50 من 130 حركة", (await rowsOf().count()) === 50 && await vis(page.getByText(/من أصل 130 حركة/)), String(await rowsOf().count()));
 
@@ -168,11 +178,11 @@ const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
   check(`فلتر التصنيف على كل الحركات: ${supplierPays.length}`, await vis(page.getByText(new RegExp(`من أصل ${supplierPays.length} حركة`))));
   const inSum = supplierPays.filter((r) => r.type === "income").reduce((s, r) => s + r.amount, 0);
   const footer = await table.locator("tfoot").first().innerText();
-  check("«داخل في كل الصفحات» = مجموع كل اللي فاضل", footer.includes("كل الصفحات") && footer.replace(/[^\d,]/g, " ").includes(fmt(inSum)), footer.replace(/\s+/g, " ").slice(0, 160));
+  check("«داخل في كل الصفحات» = مجموع كل اللي فاضل", /كل الصفحات|كل الحركات/.test(footer) && footer.replace(/[^\d,]/g, " ").includes(fmt(inSum)), footer.replace(/\s+/g, " ").slice(0, 160));
 
   // ---- the bar's wallet IS the «طريقة الدفع» column: انستاباي on top lights the arrow
-  const methodField = page.getByText("الوعاء / طريقة الدفع", { exact: true }).first().locator("xpath=..").getByRole("combobox");
-  await methodField.click(); await page.getByRole("option", { name: "انستاباي" }).click(); await settle(page);
+  const methodField = page.getByText("طريقة الدفع / الوعاء", { exact: true }).first().locator("xpath=..").getByRole("combobox");
+  await methodField.click(); await page.getByRole("option", { name: "انستاباي" }).click(); await settle(page); await apply();
   const both = supplierPays.filter((r) => r.payment_method === "instapay");
   const lab = await arrow("طريقة الدفع").first().getAttribute("aria-label");
   check(`انستاباي من فوق: سهم «طريقة الدفع» منوّر، سداد مورد AND انستاباي = ${both.length}`, (lab || "").includes("عليه فلتر") && await vis(page.getByText(new RegExp(`من أصل ${both.length} حركة`))), lab || "");
@@ -182,19 +192,19 @@ const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
   await arrow("طريقة الدفع").first().click();
   await dialog.getByText("تحديد الكل").waitFor({ timeout: 10000 });
   const cashPays = supplierPays.filter((r) => r.payment_method === "cash");
-  const cashLine = await dialog.locator("label", { hasText: "كاش" }).first().innerText().catch(() => "");
+  const cashLine = await dialog.locator("label", { hasText: /^(كاش|نقدي)/  }).first().innerText().catch(() => "");
   const instaOn = await dialog.locator("label", { hasText: "انستاباي" }).first().locator("input[type=checkbox]").isChecked().catch(() => false);
   check(`سهم «طريقة الدفع» فيه كل الوعاءات: كاش (${cashPays.length}) وانستاباي متعلّم`, cashLine.includes(`(${cashPays.length})`) && instaOn, cashLine);
-  await dialog.locator("label", { hasText: "كاش" }).first().click();
+  await dialog.locator("label", { hasText: /^(كاش|نقدي)/  }).first().click();
   await dialog.getByRole("button", { name: "تطبيق" }).click(); await settle(page);
   const two = supplierPays.filter((r) => r.payment_method === "cash" || r.payment_method === "instapay");
   const methodShown = await methodField.innerText().catch(() => "");
-  check(`كاش + انستاباي في السهم = ${two.length}، واللي فوق «كل الأوعية»`, await vis(page.getByText(new RegExp(`من أصل ${two.length} حركة`))) && methodShown.includes("كل الأوعية"), methodShown);
-  await methodField.click(); await page.getByRole("option", { name: "انستاباي" }).click(); await settle(page);
+  check(`كاش + انستاباي في السهم = ${two.length}، واللي فوق «كل الأوعية»`, await vis(page.getByText(new RegExp(`من أصل ${two.length} حركة`))) && /كل الأوعية|الكل/.test(methodShown), methodShown);
+  await methodField.click(); await page.getByRole("option", { name: "انستاباي" }).click(); await settle(page); await apply();
   check(`رجّعنا انستاباي من فوق = ${both.length}`, await vis(page.getByText(new RegExp(`من أصل ${both.length} حركة`))));
 
   // ---- the bar's period IS the «التاريخ» column
-  await page.getByText("من تاريخ", { exact: true }).first().locator("xpath=..").locator("input").fill("2026-10-01"); await settle(page);
+  await page.getByText("من تاريخ", { exact: true }).first().locator("xpath=..").locator("input").fill("2026-10-01"); await settle(page); await apply();
   check("«من تاريخ» من فوق = شريحة على عمود التاريخ", await vis(page.getByText(/التاريخ: من 1 أكتوبر 2026/)));
   await shot(page, "treasury-excel");
 
@@ -202,18 +212,18 @@ const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
   await page.reload(); await settle(page);
   const both10 = both.filter((r) => r.transaction_date >= "2026-10-01");
   check(`بعد إعادة الفتح الفلاتر زي ما سبتها (${both10.length})`, await vis(page.getByText(/التصنيف: سداد مورد/)) && await vis(page.getByText(new RegExp(`من أصل ${both10.length} حركة`))));
-  await page.getByRole("button", { name: "مسح الفلاتر" }).first().click(); await settle(page);
+  await page.getByRole("button", { name: "مسح الفلتر" }).first().click(); await settle(page); await allPeriods(page);
   await shot(page, "treasury-after-clear");
   check("مسح الفلاتر: رجعت 130", await vis(page.getByText(/من أصل 130 حركة/)), (await page.getByText(/من أصل \d+ حركة/).first().innerText().catch(() => "?")));
 
   // ---- receipt vouchers (VouchersTable): wallet / category on top ARE the arrows; the cards follow both
   db.step = "vouchers";
-  await page.goto(`${BASE}/branch/${B1}/treasury?tab=receipts`); await settle(page);
+  await page.goto(`${BASE}/branch/${B1}/treasury?tab=receipts`); await settle(page); await allPeriods(page);
   const receipts = db.vouchers.filter((v) => v.type === "receipt");
   const countCard = async () => (await page.getByText("عدد السندات", { exact: true }).first().locator("xpath=..").innerText().catch(() => "")).replace(/\D+/g, " ").trim();
   check(`سندات القبض: الكارت ${receipts.length}`, (await countCard()) === String(receipts.length), await countCard());
-  const vMethod = page.locator("label", { hasText: /^طريقة الدفع$/ }).first().locator("xpath=..").getByRole("combobox");
-  await vMethod.click(); await page.getByRole("option", { name: /انستاباي/ }).click(); await settle(page);
+  const vMethod = page.getByText("طريقة الدفع / الوعاء", { exact: true }).first().locator("xpath=..").getByRole("combobox");
+  await vMethod.click(); await page.getByRole("option", { name: /انستاباي/ }).click(); await settle(page); await apply();
   const rInsta = receipts.filter((v) => v.payment_method === "instapay");
   const vLab = await arrow("طريقة الدفع").first().getAttribute("aria-label");
   check(`انستاباي من فوق: سهم «طريقة الدفع» منوّر والكارت ${rInsta.length}`, (vLab || "").includes("عليه فلتر") && (await countCard()) === String(rInsta.length), `${vLab} / ${await countCard()}`);
@@ -233,12 +243,12 @@ const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
   // ---- the main till: opens on the last 30 days, which IS the «التاريخ» arrow; wallet / branch on top = the arrows
   db.step = "main-treasury";
   await page.goto(`${BASE}/admin/main-treasury`); await settle(page);
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+  const today = "2026-10-28"; // = the pinned page clock
   const start = new Date(Date.parse(`${today}T12:00:00Z`) - 29 * 864e5).toISOString().slice(0, 10);
   const last30 = db.treasury.filter((r) => r.transaction_date >= start && r.transaction_date <= today);
   check(`الخزنة الرئيسية بتفتح على آخر 30 يوم = شريحة «التاريخ» (${last30.length})`, await vis(page.getByText(/^التاريخ: من /)) && await vis(page.getByText(new RegExp(`من أصل ${last30.length} حركة`))));
   const mMethod = page.getByText("طريقة الدفع / الوعاء", { exact: true }).first().locator("xpath=..").getByRole("combobox");
-  await mMethod.click(); await page.getByRole("option", { name: /انستاباي/ }).click(); await settle(page);
+  await mMethod.click(); await page.getByRole("option", { name: /انستاباي/ }).click(); await settle(page); await apply();
   const mInsta = last30.filter((r) => r.payment_method === "instapay");
   const mLab = await arrow("الوعاء").first().getAttribute("aria-label");
   check(`انستاباي من فوق: سهم «الوعاء» منوّر و${mInsta.length} حركة`, (mLab || "").includes("عليه فلتر") && await vis(page.getByText(new RegExp(`من أصل ${mInsta.length} حركة`))), mLab || "");
@@ -251,7 +261,7 @@ const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
   await page.getByRole("tab", { name: "معرض سكة تلة" }).click(); await settle(page);
   const bLab = await arrow("الفرع").first().getAttribute("aria-label");
   check("تاب الفرع من فوق = سهم «الفرع» منوّر", (bLab || "").includes("عليه فلتر"), bLab || "");
-  await page.getByRole("button", { name: "مسح الفلاتر" }).first().click(); await settle(page);
+  await page.getByRole("button", { name: "مسح الفلتر" }).first().click(); await settle(page); 
   check(`«مسح الفلاتر» = رجعت آخر 30 يوم (${last30.length})`, await vis(page.getByText(/^التاريخ: من /)) && await vis(page.getByText(new RegExp(`من أصل ${last30.length} حركة`))));
   await shot(page, "main-treasury");
 

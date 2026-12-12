@@ -10,7 +10,7 @@ const auth = {
   canInBranch: () => false,
   can: (k: string) => ![...hiddenParts].some((p) => k.endsWith(`.${p}.view`)),
 };
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth, useAuthMaybe: () => auth }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) }), rpc: vi.fn() } }));
 vi.mock("@/components/payments/VesselAccountSelect", () => ({ useHasVesselAccounts: () => false, VesselAccountSelect: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }));

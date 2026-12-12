@@ -81,6 +81,13 @@ function rpc(s, name, body, me) {
     case "super_update_tenant": { Object.assign(t2, { name: body.p_name ?? t2.name, business_type: body.p_business_type ?? t2.business_type, max_branches: body.p_max_branches ?? t2.max_branches }); return null; }
     case "my_paused_branches": return s.branches.filter((b) => me.branches.includes(b.id) && b.platform_paused).map((b) => ({ id: b.id, name: b.name }));
     case "super_delete_branch": throw { code: "P0001", message: "الفرع فيه شغل (فواتير أو فلوس أو موظفين) — ينفع يتوقف بس، مش يتحذف" };
+    // the newer cards of a company page (subscription, devices, operations) — the real server always answers an object
+    case "super_tenant_ops_get": return { daily_report_enabled: false, audit_retention_days: 90, last_purge_at: null, last_purge_rows: null, tg_linked: false,
+      group_linked: false, group_title: null, owner_name: "مالك اختبار", owner_phone: null, owner_email: "owner@test.local", last_report: null, audit_rows: 0 };
+    case "super_tenant_devices": return { mode: "plan", pc: null, mobile: null, limits: { mode: "open" }, used: { pc: 0, mobile: 0 }, devices: [], replace_requests: [] };
+    case "super_plans_list": return { plans: [] };
+    case "super_tenant_subscription_get": return { subscription: null, usage: { branches: 2, users: 1, invoices_month: 0 }, events: [] };
+    case "super_tg_status": return { linked: false };
     default: return null;
   }
 }
@@ -150,9 +157,9 @@ async function settle(page) { await page.waitForLoadState("networkidle").catch((
     const dlg = page.getByRole("dialog");
     const fill = async (label, v) => { const f = dlg.getByLabel(label, { exact: typeof label === "string" }).first(); if (await f.count()) await f.fill(v); return !!(await f.count()); };
     const filled = [await fill("اسم الشركة", "صيدلية النور"), await fill(/المعرف|slug/i, "nour-pharma"), await fill("اسم المالك", "أحمد ناصر"),
-      await fill("إيميل المالك", "nour.owner@test.local"), await fill(/نوع الشركة|النشاط/, "صيدلية"), await fill(/عدد الفروع|حد الفروع|الفروع المسموح/, "4")];
+      await fill(/إيميل المالك|البريد الإلكتروني للمالك/, "nour.owner@test.local"), await fill(/نوع الشركة|النشاط/, "صيدلية"), await fill(/عدد الفروع|حد الفروع|الفروع المسموح/, "4")];
     check("فورم إضافة شركة فيه كل الخانات (الاسم، المعرف، المالك، الإيميل، النوع، الحد)", filled.every(Boolean), filled.join(","));
-    const sug = dlg.getByRole("button", { name: /اقتراح باسورد/ });
+    const sug = dlg.getByRole("button", { name: /اقتراح (باسورد|كلمة مرور)/ });
     check("زرار «اقتراح باسورد» موجود", await sug.isVisible().catch(() => false));
     if (await sug.isVisible().catch(() => false)) await sug.click();
     const testBox = dlg.getByLabel(/شركة تجريبية/); if (await testBox.count()) await testBox.check().catch(() => testBox.click());
@@ -172,7 +179,10 @@ async function settle(page) { await page.waitForLoadState("networkidle").catch((
   await page.goto(`${BASE}/super/tenants/${T2}`); await settle(page);
   check("صفحة الشركة بتفتح بالفروع", await page.getByText("فرع المعادي").first().isVisible().catch(() => false));
   await shot(page, "5-company-page");
-  const pauseBtn = page.getByRole("button", { name: /إيقاف|وقف/ }).first();
+  // the branch's own buttons live in its row's ⋮ menu (the page's «إيقاف الشركة مؤقتاً» is a different button)
+  const branchRow = page.locator("tr", { hasText: "فرع المعادي" }).first();
+  await branchRow.getByTestId("row-actions").click().catch(() => {}); await page.waitForTimeout(300);
+  const pauseBtn = page.locator('[data-testid="row-actions-menu"] [role=menuitem]').filter({ hasText: /إيقاف|وقف/ }).first();
   if (await pauseBtn.isVisible().catch(() => false)) {
     await pauseBtn.click(); await page.waitForTimeout(400);
     const dlg = page.getByRole("dialog");
@@ -184,7 +194,8 @@ async function settle(page) { await page.waitForLoadState("networkidle").catch((
     await shot(page, "7-branch-paused");
     check("الفرع بيظهر «موقوف» بعد الإيقاف", await page.getByText(/موقوف/).first().isVisible().catch(() => false));
   } else check("زرار إيقاف الفرع", false, "مش لاقيه");
-  const delBtn = page.getByRole("button", { name: /حذف الفرع|مسح الفرع/ }).first();
+  await page.locator("tr", { hasText: "فرع المعادي" }).first().getByTestId("row-actions").click().catch(() => {}); await page.waitForTimeout(300);
+  const delBtn = page.locator('[data-testid="row-actions-menu"] [role=menuitem]').filter({ hasText: /حذف|مسح/ }).first();
   if (await delBtn.isVisible().catch(() => false)) {
     await delBtn.click(); await page.waitForTimeout(400);
     const conf = page.getByRole("alertdialog").or(page.getByRole("dialog")).getByRole("button", { name: /حذف|مسح|تأكيد/ }).last();
@@ -201,7 +212,7 @@ async function settle(page) { await page.waitForLoadState("networkidle").catch((
   await page.getByRole("button", { name: /موافقة — يبقى 3 فروع/ }).click().catch(() => {}); await page.waitForTimeout(900);
   const d = s.calls.find((x) => x.rpc === "super_decide_branch_request");
   check("الموافقة بتزود فرع واحد", !!d && d.body.p_approve === true && d.body.p_new_limit === null);
-  check("الطلب بيتنقل للطلبات القديمة", await page.getByText(/اتوافق \(الحد 3\)/).first().isVisible().catch(() => false));
+  check("الطلب بيتنقل للطلبات القديمة", await page.getByText(/(اتوافق|تمت الموافقة) \(الحد 3\)/).first().isVisible().catch(() => false));
   await shot(page, "10-approved");
   const sErr = s.calls.filter((c) => c.pageerror); if (sErr.length) check("مفيش أخطاء في الصفحة (صاحب المنصة)", false, sErr.map((e) => e.pageerror).join(" | "));
   await ctx.close();
@@ -221,10 +232,10 @@ async function settle(page) { await page.waitForLoadState("networkidle").catch((
   const nameBox = page.getByLabel(/اسم الفرع/).last();
   if (await nameBox.count()) {
     await nameBox.fill("فرع الهرم");
-    await page.getByRole("button", { name: /ابعت الطلب|إرسال الطلب|اطلب/ }).first().click(); await page.waitForTimeout(1000);
+    await page.getByRole("button", { name: /أرسل الطلب|ابعت الطلب|إرسال الطلب|اطلب/ }).first().click(); await page.waitForTimeout(1000);
     const c = s.calls.find((x) => x.rpc === "request_branch_increase");
     check("صاحب الشركة بعت طلب فرع زيادة", !!c && c.body.p_branch_name === "فرع الهرم");
-    check("بعد الطلب بيظهر إنه مستني الرد", await page.getByText(/مستني|مستنى/).first().isVisible().catch(() => false));
+    check("بعد الطلب بيظهر إنه مستني الرد", await page.getByText(/مستني|مستنى|بانتظار/).first().isVisible().catch(() => false));
     await shot(page, "12-owner-requested");
   } else check("فورم طلب فرع زيادة", false, "مش لاقي خانة اسم الفرع");
   const oErr = s.calls.filter((c) => c.pageerror); if (oErr.length) check("مفيش أخطاء في الصفحة (المالك)", false, oErr.map((e) => e.pageerror).join(" | "));
