@@ -1,3 +1,4 @@
+import { rpcErrorText } from "@/lib/rpcError";
 import { Button } from "@/components/ui/button";
 import { settleProvisional, useProvisionalAvailable } from "@/lib/countProvisional";
 import { confirmAlert } from "@/components/ConfirmDialog";
@@ -89,17 +90,17 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
             setBusy(true);
             let ok = 0; const errs: string[] = [];
             for (const b of chosen) {
-              let lineFailed = false;
+              let lineFailed = false; let firstErr: string | undefined;
               for (const x of [...b.shortages, ...b.surpluses]) {
                 if (stateOf(b.branch, x.code)) continue;
                 const { error } = await (supabase.rpc as any)("count_compare_act", {
                   p_session: sessionId, p_kind: "settle", p_code: x.code, p_from: null, p_to: null, p_branch: b.branch, p_qty: x.qty,
-                  p_reason: reason.trim(), p_moves: "تسوية مؤقتة من مقارنة الجرد",
+                  p_reason: reason.trim(), p_moves: ["تسوية مؤقتة من مقارنة الجرد"],
                 });
-                if (error) lineFailed = true;
+                if (error) { lineFailed = true; firstErr ??= `${x.name ?? x.code}: ${rpcErrorText(error)}`; }
               }
               const sid = sessionOf(b.branch);
-              if (!sid || lineFailed) { errs.push(`${short(b.branch)}: تعذّر تسجيل بعض الأصناف`); continue; }
+              if (!sid || lineFailed) { errs.push(`${short(b.branch)}: تعذّر تسجيل بعض الأصناف${firstErr ? ` — ${firstErr}` : ""}`); continue; }
               try { await settleProvisional(sid); ok++; } catch (e: any) { errs.push(`${short(b.branch)}: ${e.message}`); }
             }
             setBusy(false);
@@ -110,15 +111,15 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
       ) : undefined}
       busy={busy} onPrimary={async () => {
         setBusy(true);
-        let done = 0, sent = 0, failed = 0, approved = 0;
+        let done = 0, sent = 0, failed = 0, approved = 0; let firstErr: string | undefined;
         for (const b of chosen) {
           for (const x of [...b.shortages, ...b.surpluses]) {
             if (stateOf(b.branch, x.code)) continue;
             const { data, error } = await (supabase.rpc as any)("count_compare_act", {
               p_session: sessionId, p_kind: "settle", p_code: x.code, p_from: null, p_to: null, p_branch: b.branch, p_qty: x.qty,
-              p_reason: reason.trim(), p_moves: "تسوية جماعية من مقارنة الجرد",
+              p_reason: reason.trim(), p_moves: ["تسوية جماعية من مقارنة الجرد"],
             });
-            if (error) failed++; else if (data?.status === "pending") sent++; else done++;
+            if (error) { failed++; firstErr ??= `${x.name ?? x.code}: ${rpcErrorText(error)}`; } else if (data?.status === "pending") sent++; else done++;
           }
           if (isOwner && mode === "approve" && !failed) {
             const sid = sessionOf(b.branch);
@@ -126,7 +127,7 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
           }
         }
         setBusy(false);
-        if (failed) toast.error(`لم يتم ${failed} — الباقي اتسجل. افتح الصنف وجرّبه لوحده لتعرف السبب.`);
+        if (failed) toast.error(`لم يتم ${failed} — الباقي سُجّل.${firstErr ? ` السبب: ${firstErr}` : ""}`, { duration: 12000 });
         toast.success([done && `تقرّر ${done} سطر`, sent && `أُرسل ${sent} لصاحب الشركة`, approved && `اعتُمد جرد ${approved} فرع`].filter(Boolean).join(" — ") || "لا جديد — كل السطور متقرر عليها من قبل");
         onDone(); onClose();
       }}

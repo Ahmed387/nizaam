@@ -14,13 +14,6 @@
 --    part), on the salary's expense day, source 'salary' — cancel_salary_payment already reverses every 'salary' entry.
 --  * A payment category «سداد التأمينات الاجتماعية» (Dr the liability / Cr cash) pays the insurance office.
 
-CREATE OR REPLACE FUNCTION pg_temp.rep(p_fn regprocedure, p_old text, p_new text) RETURNS void LANGUAGE plpgsql AS $r$
-DECLARE d text := pg_get_functiondef(p_fn);
-BEGIN
-  IF position(p_old IN d) = 0 THEN RAISE EXCEPTION 'anchor not found in %: %', p_fn, left(p_old, 80); END IF;
-  EXECUTE replace(d, p_old, p_new);
-END $r$;
-
 -- 1) the rates
 CREATE TABLE IF NOT EXISTS public.payroll_settings (
   tenant_id uuid PRIMARY KEY REFERENCES public.tenants(id) ON DELETE CASCADE,

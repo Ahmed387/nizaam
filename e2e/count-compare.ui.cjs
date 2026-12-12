@@ -248,6 +248,12 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
         await shot(page, `${tag}-bulk-4-provisional-ask`);
         await page.getByTestId("confirm-dialog").getByRole("button", { name: "رجوع" }).click(); await page.waitForTimeout(300);
         console.log("BULK TEXT", (await dlg.innerText()).replace(/\s+/g, " ").slice(0, 900));
+        // the server's p_moves is text[]: a plain string is refused («malformed array literal») — every line failed (2026-12-12)
+        await page.getByTestId("cc-bulk-provisional").click(); await page.waitForTimeout(400);
+        await page.getByTestId("confirm-dialog").getByRole("button", { name: /سوِّ الآن/ }).click(); await page.waitForTimeout(1500);
+        const acts = db.calls.filter((c) => c.rpc === "count_compare_act");
+        check("«تسوية مؤقتة» ترسل الملاحظات قائمة (p_moves مصفوفة) لكل صنف", acts.length > 0 && acts.every((c) => Array.isArray(c.body.p_moves)), JSON.stringify(acts[0]?.body?.p_moves));
+        check("ثم تسوية مؤقتة لكل فرع مختار", db.calls.filter((c) => c.rpc === "count_settle_provisional").length === 2, String(db.calls.filter((c) => c.rpc === "count_settle_provisional").length));
         await page.keyboard.press("Escape"); await page.waitForTimeout(300);
       }
       check("«إخفاء المطابق» يرجّع القايمة", (await page.getByTestId("cc-tab-matched").count()) === 0 && (await page.getByTestId("cc-tab-transfer").getAttribute("class")).includes("bg-primary"));
