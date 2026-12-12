@@ -312,7 +312,8 @@ export function PermNeed({ perm, children }: { perm?: string; children: ReactNod
   return <NeedCtx.Provider value={perm}>{children}</NeedCtx.Provider>;
 }
 
-export function PermPart({ page, part, label, auto, group, children, className }: { page: string; part: string; label?: string; auto?: boolean; group?: boolean; children: ReactNode; className?: string }) {
+/** `compact`: a small button — its switch is an eye on its corner (the words «مخفي — أظهره» covered the buttons beside it) */
+export function PermPart({ page, part, label, auto, group, compact, children, className }: { page: string; part: string; label?: string; auto?: boolean; group?: boolean; compact?: boolean; children: ReactNode; className?: string }) {
   const { can } = useAuth();
   // a hand-tagged box covers the cards inside it; an automatic one (a Card by its title) lets them keep their own switch
   const parentInside = useContext(InPart);
@@ -328,17 +329,21 @@ export function PermPart({ page, part, label, auto, group, children, className }
   if (!c.active) return can(key) ? <InPart.Provider value={inside}>{children}</InPart.Provider> : null;
   const visible = c.isVisible(key, need);
   if (c.preview || info?.offscreen) return visible ? <InPart.Provider value={inside}>{children}</InPart.Provider> : null;
+  // a button behind a permission closed for him keeps the words «مقفول عليه — فعّلها له»: that click opens the permission
+  const small = !!compact && !(need && !c.needOpen(need));
   return (
     <div className={`relative rounded-xl ${visible ? "ring-2 ring-emerald-400/60" : "ring-2 ring-dashed ring-rose-400/70"} ${className ?? ""}`} data-perm-part={key}>
       <div className={visible ? "" : "opacity-40 pointer-events-none select-none"} aria-hidden={!visible}><InPart.Provider value={inside}>{children}</InPart.Provider></div>
       <button type="button" data-am-skip="" aria-pressed={visible} aria-label={`${visible ? "إخفاء" : need && !c.needOpen(need) ? "فعّل" : "إظهار"} ${name} عن ${c.targetName}`} onClick={() => c.toggle(key, need)}
-        title={need ? `مربوط بصلاحية «${keyLabel(need)}»${!c.needOpen(need) ? " — مقفولة عليه، الضغط يفتحها له" : ""}` : undefined}
-        className={`absolute -top-3 left-3 z-10 flex items-center gap-1 min-h-[32px] rounded-full px-3 text-xs font-extrabold shadow ${visible ? "bg-emerald-50 text-emerald-800 border border-emerald-300" : "bg-white text-rose-700 border border-rose-300"}`}>
+        title={need ? `مربوط بصلاحية «${keyLabel(need)}»${!c.needOpen(need) ? " — مقفولة عليه، الضغط يفتحها له" : ""}` : small ? (visible ? "ظاهر — اضغط للإخفاء" : `مخفي عن ${c.targetName} — اضغط للإظهار`) : undefined}
+        className={small
+          ? `absolute -top-3 -left-2 z-10 flex items-center justify-center w-7 h-7 rounded-full shadow ${visible ? "bg-emerald-50 text-emerald-800 border border-emerald-300" : "bg-rose-600 text-white border border-rose-600"}`
+          : `absolute -top-3 left-3 z-10 flex items-center gap-1 min-h-[32px] rounded-full px-3 text-xs font-extrabold shadow ${visible ? "bg-emerald-50 text-emerald-800 border border-emerald-300" : "bg-white text-rose-700 border border-rose-300"}`}>
         {visible ? <Eye className="w-3.5 h-3.5" aria-hidden="true" /> : <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />}
-        {visible ? "ظاهر" : need && !c.needOpen(need) ? "مقفول عليه — فعّلها له" : "مخفي — أظهره"}
-        {info?.sensitive && <Lock className="w-3 h-3" aria-label="رقم حساس" />}
+        {!small && (visible ? "ظاهر" : need && !c.needOpen(need) ? "مقفول عليه — فعّلها له" : "مخفي — أظهره")}
+        {!small && info?.sensitive && <Lock className="w-3 h-3" aria-label="رقم حساس" />}
       </button>
-      {!visible && <span className="absolute bottom-2 left-2 z-10 rounded-full bg-rose-600 text-white text-[11px] font-extrabold px-2 py-0.5">مخفي عن {c.targetName}</span>}
+      {!visible && !small && <span className="absolute bottom-2 left-2 z-10 rounded-full bg-rose-600 text-white text-[11px] font-extrabold px-2 py-0.5">مخفي عن {c.targetName}</span>}
     </div>
   );
 }
@@ -397,7 +402,7 @@ function AutoPartInner({ prefix, label, kind, children }: { prefix: string; labe
   const page = useCurrentPermPage();
   const text = typeof label === "string" || typeof label === "number" ? String(label) : null;
   if (inside || !page || !text) return <>{children}</>;
-  return <PermPart page={page} part={autoPartId(prefix, text)} label={`${kind} «${text}»`} auto>{children}</PermPart>;
+  return <PermPart page={page} part={autoPartId(prefix, text)} label={`${kind} «${text}»`} auto compact={prefix === "btn"}>{children}</PermPart>;
 }
 
 const tabPartId = (value: string) => `tab_${value.replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase().replace(/[^a-z0-9_]/g, "_")}`;
