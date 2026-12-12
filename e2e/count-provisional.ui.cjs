@@ -220,7 +220,7 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
   await page.getByTestId(`prov-confirm-${S2}`).click(); await page.waitForTimeout(400);
   await page.getByTestId("confirm-dialog").getByRole("button", { name: "تأكيد نهائي" }).click(); await page.waitForTimeout(900);
   check("10. «تأكيد نهائي»: count_provisional_confirm", calls("count_provisional_confirm").length === 1 && calls("count_provisional_confirm")[0].body.p_session === S2);
-  check("11. لا شيء ينتظر: اللسان اختفى", !(await vis(page.getByTestId("side-tab"))));
+  check("11. لا شيء ينتظر: العدد والقسم اختفيا واللسان بقي للاختصارات", (await page.getByTestId("side-tab-count").count()) === 0 && (await page.getByTestId("side-tab-waiting").count()) === 0 && await vis(page.getByTestId("side-tab-handle")));
 
   // the approval page: «تسوية مؤقتة» for one count
   db.inventory_sessions[0].status = "pending_approval";
@@ -228,7 +228,7 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
   check("12. صفحة الاعتماد فيها زر «تسوية مؤقتة» بجانب «اعتماد»", await vis(page.getByTestId("count-provisional")));
   await page.getByTestId("count-provisional").click(); await page.waitForTimeout(1200);
   check("13. count_settle_provisional بالجرد", calls("count_settle_provisional").length === 1 && calls("count_settle_provisional")[0].body.p_session === S_SH);
-  check("14. اللسان ظهر من جديد بعد التسوية المؤقتة", await vis(page.getByTestId("side-tab-handle")));
+  check("14. العدد ظهر من جديد على اللسان بعد التسوية المؤقتة", (await page.getByTestId("side-tab-count").innerText().catch(() => "")) === "1");
 
   // before 0376 is on the server (the RPC answers an error) no button and no tab appear — nothing that cannot work
   {
@@ -237,7 +237,7 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
     const o = await open(browser, db0, OWNER);
     await o.page.setViewportSize({ width: 1440, height: 900 });
     await o.page.goto(`${BASE}/branch/${SH}/inventory-count/${S_SH}/approve`); await settle(o.page);
-    check("16. قبل تطبيق الخادم: لا زر «تسوية مؤقتة» ولا لسان", !(await o.page.getByTestId("count-provisional").isVisible().catch(() => false)) && !(await o.page.getByTestId("side-tab").isVisible().catch(() => false))
+    check("16. قبل تطبيق الخادم: لا زر «تسوية مؤقتة» ولا عدد على اللسان", !(await o.page.getByTestId("count-provisional").isVisible().catch(() => false)) && (await o.page.getByTestId("side-tab-count").count()) === 0
       && (await o.page.getByRole("button", { name: /اعتماد/ }).first().isVisible().catch(() => false)));
     await o.page.close();
   }

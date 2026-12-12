@@ -458,7 +458,7 @@ export function AppShell({
         </div>
       )}
 
-      <SideTab />
+      <SideTab shellTitle={title} />
       <main className="flex-1 min-w-0 pt-14 lg:pt-0">
         {/* Full width: no max-width cap, so hiding/collapsing the sidebar gives the page all the room. */}
         <div className={`w-full p-3 md:p-4 ${hidden || collapsed ? "lg:px-4" : "lg:px-6"} lg:py-5`}>
