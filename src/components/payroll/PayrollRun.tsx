@@ -4,6 +4,8 @@
  * insurance — and the payslip. Paying goes through `payroll_pay` (the one salary door), one employee at a time:
  * «صرف المسير» pays every chosen one in cash from the branch till; «صرف» on a row opens the full payment window
  * (any vessel, fee, transfer receipt).
+ * Day-wage employees are rows too (0386, owner 2026-12-13): their unpaid attended days of the month × the day wage, paid by
+ * `payroll_pay_daily` — ONE voucher for those days; no overtime / insurance cells for them.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -29,7 +31,7 @@ import { printHtml } from "@/lib/export";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
 import { PAYMENT_METHOD_LABELS as PML } from "@/lib/paymentMethods";
 import {
-  emptyInput, leaveEntitlement, monthLabel, normSettings, payslipHtml, PAYSLIP_CSS, paidFigures, r2, rowFigures, runTotals, slipOf,
+  dailyDaysText, emptyInput, isDailyRow, leaveEntitlement, monthLabel, normSettings, payslipHtml, PAYSLIP_CSS, paidFigures, r2, rowFigures, runTotals, slipOf,
   type Figures, type Run, type RowInput, type RunRow,
 } from "@/lib/payroll";
 
@@ -131,7 +133,7 @@ export function PayrollRun({ branchId: fixedBranch }: { branchId?: string }) {
       </div>
 
       {loading && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> جارٍ حساب المسير…</div>}
-      {run && !rows.length && <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">لا يوجد موظفون بمرتب شهري في هذا الفرع.</div>}
+      {run && !rows.length && <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">لا يوجد موظفون في هذا الفرع.</div>}
       {rows.length > 0 && (
         <div className="overflow-x-auto rounded-xl border bg-card">
           <PermTable noFilter style={{ tableLayout: "auto" }}
@@ -152,15 +154,24 @@ export function PayrollRun({ branchId: fixedBranch }: { branchId?: string }) {
                     <td className="!text-right min-w-[170px] max-w-[210px]">
                       <div className="font-bold leading-6"><EmployeeLink id={r.employee_id} name={r.name} /></div>
                       <div className="text-[11px] leading-5 text-muted-foreground">
-                        {r.insured ? `مؤمَّن — أجر الاشتراك ${n(r.paid?.insured_wage ?? r.insured_wage).toLocaleString("en-US")}` : "غير مؤمَّن عليه"}
-                        {r.counts.absent > 0 && ` · غياب ${r.counts.absent} يوم`}
+                        {isDailyRow(r) ? <>
+                          <span className="rounded bg-success/10 px-1.5 font-semibold text-success">يومية {money(n(r.daily_wage))}</span>
+                          {r.counts.not_recorded > 0 && <span className="text-warning"> · {r.counts.not_recorded} يوم غير مسجّل</span>}
+                        </> : <>
+                          {r.insured ? `مؤمَّن — أجر الاشتراك ${n(r.paid?.insured_wage ?? r.insured_wage).toLocaleString("en-US")}` : "غير مؤمَّن عليه"}
+                          {r.counts.absent > 0 && ` · غياب ${r.counts.absent} يوم`}
+                        </>}
                       </div>
                     </td>
-                    <td className="tabular-nums">{money(n(r.paid?.base_salary ?? r.base))}</td>
+                    <td className="tabular-nums" data-testid={`pr-base-${r.employee_id}`}>
+                      {money(n(r.paid?.base_salary ?? r.base))}
+                      {isDailyRow(r) && <div className="text-[11px] font-normal text-muted-foreground">
+                        {r.paid ? `${n(r.paid_month?.days)} يوم مصروف` : n(r.days_count) ? dailyDaysText(r) : "لا أيام لم تُصرف"}</div>}
+                    </td>
                     <td dir="ltr" className={`tabular-nums ${f.absence ? "text-destructive" : "text-muted-foreground"}`}>{f.absence ? `−${money(f.absence)}` : "—"}</td>
                     <td className="tabular-nums">{f.allowances ? money(f.allowances) : "—"}</td>
                     <td>
-                      {r.paid ? <span className="tabular-nums text-muted-foreground">{f.overtime ? `+${money(f.overtime)}` : "—"}</span> : (
+                      {r.paid || isDailyRow(r) ? <span className="tabular-nums text-muted-foreground">{f.overtime ? `+${money(f.overtime)}` : "—"}</span> : (
                         <div className="flex flex-col items-center gap-1">
                           <div className="flex items-center gap-1.5">
                             <label className="flex items-center gap-1 text-[11px] text-muted-foreground">نهار
@@ -181,7 +192,7 @@ export function PayrollRun({ branchId: fixedBranch }: { branchId?: string }) {
                     <td>
                       <div className="flex items-center justify-center gap-1.5">
                         {r.paid ? <span className="rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-bold text-success">مدفوع</span>
-                          : <Button size="sm" variant="outline" className="h-8" onClick={() => setPaying(r)} data-testid={`pr-pay-${r.employee_id}`}>صرف</Button>}
+                          : <Button size="sm" variant="outline" className="h-8" onClick={() => setPaying(r)} disabled={f.net <= 0} data-testid={`pr-pay-${r.employee_id}`}>صرف</Button>}
                         <Button size="sm" variant="ghost" className="h-8 gap-1 text-primary" onClick={() => printSlips([r])} data-testid={`pr-slip-${r.employee_id}`}>
                           <ReceiptText className="h-4 w-4" /> القسيمة</Button>
                       </div>
@@ -207,6 +218,7 @@ export function PayrollRun({ branchId: fixedBranch }: { branchId?: string }) {
       <p className="text-xs leading-6 text-muted-foreground">
         الأرقام من النظام: الأساسي والبدلات وحالة التأمين من ملف الموظف · الغياب من الحضور · البونص والجزاء المسجَّلان خلال الشهر · القسط من السلف ·
         التأمينات والإضافي من «إعدادات المرتبات». الإضافي يُكتب هنا بالساعات قبل الصرف. «صرف المسير» يصرف لكل موظف مختار مرتبه نقدًا من خزينة الفرع، كل موظف بسند خاص به.
+        الموظف اليومي: أيام الشهر التي حضرها ولم تُصرف بعد × يوميته (نصف اليوم بنصف يومية)، وتُصرف كلها بسند واحد؛ اليوم غير المسجَّل حضوره لا يُصرف حتى يُسجَّل.
       </p>
 
       {paying === "bulk" && s && (
@@ -220,6 +232,15 @@ export function PayrollRun({ branchId: fixedBranch }: { branchId?: string }) {
     </div>
   );
 }
+
+/** the one call that pays a row: a monthly salary (`payroll_pay`) or the month's day wages in one voucher (`payroll_pay_daily`) */
+const payRow = (r: RunRow, inp: RowInput, month: string, advance: number, pm: PaymentMethodValue | null) => (isDailyRow(r)
+  ? rpc("payroll_pay_daily", {
+    p_employee: r.employee_id, p_month: month, p_advance_deduct: advance, p_payment_method: pm?.method ?? "cash",
+    p_reference_number: pm?.reference_number ?? null, p_transfer_to_account: pm?.transfer_to_account ?? null,
+    p_transfer_from_account: pm?.transfer_from_account ?? null, p_notes: `مسير ${monthLabel(month)}`,
+  })
+  : rpc("payroll_pay", payArgs(r, inp, month, advance, pm)));
 
 const payArgs = (r: RunRow, inp: RowInput, month: string, advance: number, pm: PaymentMethodValue | null) => ({
   p_employee: r.employee_id, p_month: month, p_ot_day: inp.otDay, p_ot_night: inp.otNight, p_bonuses: 0, p_deductions: 0,
@@ -240,7 +261,7 @@ function BulkPay({ rows, inputs, month, branchId, branchName, total, onClose, on
     let ok = 0;
     for (const { r, f } of rows) {
       const inp = inputs[r.employee_id] ?? emptyInput();
-      const { error } = await rpc("payroll_pay", payArgs(r, inp, month, f.advance, null));
+      const { error } = await payRow(r, inp, month, f.advance, null);
       if (error) errs.push(`${r.name}: ${rpcErrorText(error)}`); else ok++;
       setDone((d) => d + 1);
     }
@@ -277,22 +298,26 @@ function OnePay({ r, inp, f, month, branchId, onClose, onDone }: {
     const { validateTransferPayment } = await import("@/lib/paymentMethods");
     const err = net > 0 ? validateTransferPayment(pm) : null;
     if (err) return toast.error(err);
-    const ok = await review({ title: `صرف مرتب ${r.name} — ${monthLabel(month)}`,
+    const ok = await review({ title: `${isDailyRow(r) ? "صرف يوميات" : "صرف مرتب"} ${r.name} — ${monthLabel(month)}`,
       rows: [...base(), { label: "الموظف", value: r.name }, { label: "طريقة الدفع", value: PML[pm.method] ?? pm.method }], amount: net, amountLabel: "الصافي" });
     if (!ok) return;
     setBusy(true);
     const since = proofClock();
-    const { error } = await rpc("payroll_pay", payArgs(r, inp, month, f.advance, pm));
+    const { error } = await payRow(r, inp, month, f.advance, pm);
     setBusy(false);
     if (error) return toast.error(rpcErrorText(error));
     if (net > 0) await attachPaymentProofs([{ files: pm.proof_files, method: pm.method, amount: net }], since);
-    toast.success(`تم صرف مرتب ${r.name}`);
+    toast.success(isDailyRow(r) ? `تم صرف يوميات ${r.name}` : `تم صرف مرتب ${r.name}`);
     onDone();
   };
   return (
     <FormShell open onOpenChange={(o) => { if (!o && !busy) onClose(); }} icon={<Banknote className="h-5 w-5" />} tone="warning" busy={busy} testId="pr-one"
-      title={`صرف مرتب ${r.name}`} subtitle={monthLabel(month)} primaryLabel={`صرف ${formatEGP(net)}`} onPrimary={go}>
-      <div className="rounded-lg bg-primary/5 px-4 py-3 text-sm leading-7">الصافي بعد الغياب والإضافي والتأمينات وقسط السلفة: <b className="tabular-nums">{formatEGP(net)}</b></div>
+      title={`${isDailyRow(r) ? "صرف يوميات" : "صرف مرتب"} ${r.name}`} subtitle={monthLabel(month)} primaryLabel={`صرف ${formatEGP(net)}`} onPrimary={go}>
+      <div className="rounded-lg bg-primary/5 px-4 py-3 text-sm leading-7">
+        {isDailyRow(r)
+          ? <>يوميات {monthLabel(month)}: {dailyDaysText(r)} — الصافي بعد البونص والجزاء وقسط السلفة: <b className="tabular-nums">{formatEGP(net)}</b> (سند صرف واحد)</>
+          : <>الصافي بعد الغياب والإضافي والتأمينات وقسط السلفة: <b className="tabular-nums">{formatEGP(net)}</b></>}
+      </div>
       {net > 0 && <PaymentMethodPicker amount={net} value={pm} onChange={setPm} direction="out" otherSide="الموظف" branchId={branchId} />}
     </FormShell>
   );

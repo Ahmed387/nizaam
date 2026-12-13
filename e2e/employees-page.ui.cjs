@@ -153,9 +153,9 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
   check("علامة حمراء بعدد الطلبات (1)", (await txt(page.getByTestId("emp-tab-badge"))).trim() === "1");
 
   // 3) the chips
-  check("زراير التنقل: الموظفين / طلبات السلف (1) / مسير الشهر / اليوميات المنتظرة",
+  check("زراير التنقل: الموظفين / طلبات السلف (1) / مسير الشهر — ومفيش «اليوميات المنتظرة»",
     (await txt(page.getByTestId("jump-emp-list"))) === "الموظفين" && (await txt(page.getByTestId("jump-emp-adv"))) === "طلبات السلف (1)"
-    && (await txt(page.getByTestId("jump-emp-pay"))) === "مسير الشهر" && (await txt(page.getByTestId("jump-emp-daily"))) === "اليوميات المنتظرة");
+    && (await txt(page.getByTestId("jump-emp-pay"))) === "مسير الشهر" && (await page.getByTestId("jump-emp-daily").count()) === 0);
   check("أول زرار أزرق في الأول", (await page.getByTestId("jump-emp-list").getAttribute("aria-current")) === "true");
 
   // 4) «السلف» column
@@ -167,7 +167,7 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
   // 5) sections + chip jump
   check("قسم طلبات السلف ظاهر في نفس التاب", await vis(page.locator("#emp-adv").getByText("طلبات السلف")));
   check("قسم مسير الشهر ظاهر في نفس التاب", await vis(page.locator("#emp-pay").getByText("مسير الشهر")));
-  check("قسم اليوميات المنتظرة ظاهر", await vis(page.getByTestId("daily-pending-card")));
+  check("قسم «اليوميات المنتظرة» اتشال (الصرف من المسير)", (await page.getByTestId("daily-pending-card").count()) === 0);
   await page.getByTestId("jump-emp-pay").click(); await page.waitForTimeout(1200);
   const payTop = await page.locator("#emp-pay").evaluate((el) => el.getBoundingClientRect().top);
   check("زرار «مسير الشهر» ينزل للقسم ويبقى أزرق", payTop < 400 && (await page.getByTestId("jump-emp-pay").getAttribute("aria-current")) === "true", `top=${Math.round(payTop)}`);

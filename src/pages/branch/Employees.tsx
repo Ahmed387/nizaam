@@ -233,7 +233,7 @@ export default function Employees() {
 
         <TabsContent value="team" className="mt-0">
           <JumpChips items={[{ id: "emp-list", label: "الموظفين" }, { id: "emp-adv", label: `طلبات السلف${facts.requests.length ? ` (${facts.requests.length})` : ""}` },
-            { id: "emp-pay", label: payrollOn ? "مسير الشهر" : "مرتبات الشهر" }, ...(payrollOn && hasDaily ? [{ id: "emp-daily", label: "اليوميات المنتظرة" }] : [])]} />
+            { id: "emp-pay", label: payrollOn ? "مسير الشهر" : "مرتبات الشهر" }]} />
           <section id="emp-list" className="scroll-mt-20">
           {autoButtons(<div className="flex gap-2 flex-wrap justify-end mb-3">
             <PermGate perm="employees.create" branch={branchId}><Button variant="outline" onClick={() => setImportOpen(true)}><FileSpreadsheet className="w-4 h-4 ml-1" /> استيراد Excel</Button></PermGate>
@@ -295,13 +295,7 @@ export default function Employees() {
             {payrollOn && branchId ? <div className="card-elevated p-4"><div className="mb-3 text-lg font-extrabold">مسير الشهر</div><PayrollRun branchId={branchId} /></div>
               : branchId && <AttendanceBoard branchId={branchId} section="pay" canEdit={(e) => canManage(e.role)} />}
           </section>
-          {payrollOn && hasDaily && branchId && (
-            <section id="emp-daily" className="scroll-mt-20 mt-6 card-elevated p-4" data-testid="daily-pending-card">
-              <div className="font-extrabold mb-1">اليوميات المنتظرة</div>
-              <div className="text-xs text-muted-foreground mb-3">يقبض الموظفون اليوميون أجرهم في نهاية كل يوم عن الأيام التي حضروها (لا تُحتسب الإجازة ولا يوم الإجازة الأسبوعية إلا إذا حدّدت «يُحتسب يوم عمل إضافي»). واليوم الذي لم يُسجَّل حضوره يبقى معلّقاً ولا يُصرف.</div>
-              <DailyPendingList branchId={branchId} canPay={canPay} />
-            </section>
-          )}
+          {/* «اليوميات المنتظرة» is gone (owner 2026-12-13 «(ب)»): a day-wage employee is a row of «مسير الشهر» (0386) */}
         </TabsContent>
 
         <TabsContent value="attendance" className="mt-0">

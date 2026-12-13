@@ -30,7 +30,20 @@ export type RunRow = {
   insurance_employee: number; insurance_company: number;
   leave_used: number;
   paid: PaidSalary | null;
+  /** 0386: a day-wage employee in the run — his unpaid attended days of the month × his day wage */
+  pay_type?: "monthly" | "daily";
+  daily_wage?: number; days_count?: number; units?: number;
+  days?: { day: string; units: number; amount: number; status: string | null }[];
+  paid_month?: { days: number; net: number };
 };
+export const isDailyRow = (r: Pick<RunRow, "pay_type">) => r.pay_type === "daily";
+/** «5 أيام × 140» / «4.5 يوم × 140» (half days count ½) */
+export function dailyDaysText(r: Pick<RunRow, "units" | "days_count" | "daily_wage">): string {
+  const u = num(r.units ?? r.days_count);
+  const w = num(r.daily_wage).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  const d = Number.isInteger(u) ? (u === 1 ? "يوم" : u === 2 ? "يومان" : u <= 10 ? `${u} أيام` : `${u} يوم`) : `${u} يوم`;
+  return `${d} × ${w}`;
+}
 export type PaidSalary = {
   id: string; month: string; base_salary: number; bonuses: number; deductions: number; attendance_deduction: number;
   attendance_amount: number; advance_deduct: number; net_salary: number; created_at?: string;

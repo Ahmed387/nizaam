@@ -483,7 +483,11 @@ export default function EmployeeProfile() {
             <div className="card-elevated p-4 mb-3 space-y-4">
               <div>
                 <div className="font-extrabold mb-2">الأيام المستنية — {payTypeText(emp, formatEGP)}</div>
-                <DailyPendingList employeeId={emp.id} canPay={canPaySalary} onPaid={() => setDailyKey((k) => k + 1)} />
+                {/* 0386 (owner 2026-12-13): the days are paid from «مسير الشهر» — here they are only listed */}
+                <div className="mb-2 rounded-lg bg-primary/5 px-3 py-2 text-xs leading-6 text-muted-foreground" data-testid="daily-pay-from-run">
+                  تُصرف هذه الأيام من «مسير الشهر» في صفحة الموظفين بسند واحد للشهر.
+                </div>
+                <DailyPendingList employeeId={emp.id} canPay={false} onPaid={() => setDailyKey((k) => k + 1)} />
               </div>
               <div>
                 <div className="font-extrabold mb-2">اليوميات التي تم صرفها</div>

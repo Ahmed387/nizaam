@@ -177,17 +177,23 @@ export function PayDailyDialog({ employeeId, name, day, branchId, onClose, onDon
 export function DailyWagesHistory({ employeeId, canCancel, refreshKey }: { employeeId: string; canCancel: boolean; refreshKey?: number }) {
   const [rows, setRows] = useState<any[]>([]);
   const load = useCallback(async () => {
-    const { data } = await supabase.from("daily_wages" as any).select("id,day,units,wage,amount,bonuses,deductions,advance_deduct,net,status,cancel_reason")
+    const { data } = await supabase.from("daily_wages" as any).select("id,day,units,wage,amount,bonuses,deductions,advance_deduct,net,status,cancel_reason,batch_id")
       .eq("employee_id", employeeId).order("day", { ascending: false }).limit(60);
     setRows((data as any[]) ?? []);
   }, [employeeId]);
   useEffect(() => { load(); }, [load, refreshKey]);
   const cancel = async (r: any) => {
-    const reason = window.prompt(`سبب إلغاء يومية ${r.day}؟`);
+    // a day paid from «مسير الشهر» (0386) went out with other days in ONE voucher: the whole payment is cancelled together
+    const batch = r.batch_id ? rows.filter((x) => x.batch_id === r.batch_id && x.status === "active") : [];
+    const reason = window.prompt(batch.length
+      ? `هذه اليومية صُرفت من «مسير الشهر» مع ${batch.length - 1} يوم آخر بسند واحد (${formatEGP(batch.reduce((a, x) => a + n(x.net), 0))}). سيُلغى الصرف كله. سبب الإلغاء؟`
+      : `سبب إلغاء يومية ${r.day}؟`);
     if (!reason?.trim()) return;
-    const { error } = await supabase.rpc("cancel_daily_wage" as any, { p_id: r.id, p_reason: reason.trim() } as any);
+    const { error } = batch.length
+      ? await supabase.rpc("cancel_daily_wage_batch" as any, { p_batch: r.batch_id, p_reason: reason.trim() } as any)
+      : await supabase.rpc("cancel_daily_wage" as any, { p_id: r.id, p_reason: reason.trim() } as any);
     if (error) return toast.error(error.message);
-    toast.success("أُلغيت اليومية والفلوس عادت للخزينة");
+    toast.success(batch.length ? "أُلغي صرف اليوميات وعادت المبالغ للخزينة" : "أُلغيت اليومية والفلوس عادت للخزينة");
     load();
   };
   if (!rows.length) return <div className="text-sm text-muted-foreground">لا توجد يوميات مصروفة حتى الآن.</div>;
@@ -198,6 +204,7 @@ export function DailyWagesHistory({ employeeId, canCancel, refreshKey }: { emplo
           <span className="min-w-[120px]">{dayText(r.day)}</span>
           <span className="text-xs text-muted-foreground">{formatEGP(n(r.wage))} × {n(r.units)}{n(r.bonuses) ? ` + ${formatEGP(n(r.bonuses))}` : ""}{n(r.deductions) ? ` − ${formatEGP(n(r.deductions))}` : ""}{n(r.advance_deduct) ? ` − سلفة ${formatEGP(n(r.advance_deduct))}` : ""}</span>
           <span className="flex-1" />
+          {r.batch_id && <span className="rounded bg-primary/10 px-1.5 text-[11px] text-primary">من مسير الشهر</span>}
           <b className="tabular-nums">{formatEGP(n(r.net))}</b>
           {r.status === "active" && canCancel && <Button size="sm" variant="outline" onClick={() => cancel(r)}>إلغاء</Button>}
           {r.status !== "active" && <span className="text-xs">ملغية: {r.cancel_reason}</span>}

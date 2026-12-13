@@ -188,11 +188,15 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
     advance_due: 0, advance_remaining: 0, adjustments: { bonus: 0, penalty: 0, items: [] }, allowances: 0, insured: false, insured_wage: null,
     insurance_employee: 0, insurance_company: 0, leave_used: 3, paid: null, ...extra });
   const E1 = "e1000000-0000-4000-8000-000000000001", E2 = "e1000000-0000-4000-8000-000000000002", E3 = "e1000000-0000-4000-8000-000000000003";
+  const E4 = "e1000000-0000-4000-8000-000000000004"; // 0386: a day-wage employee in the run
   const ROWS = [
     emp(E1, "موظف (1) — كاشير", 8000, { attendance_deduction: 307.69, attendance_amount: 7692.31, counts: counts(1), allowances: 1000, insured: true,
       insured_wage: 6000, insurance_employee: 660, insurance_company: 1125, advance_due: 500, advance_remaining: 2000 }),
     emp(E2, "موظف (2) — بائع", 6000, { allowances: 500, insured: true, insured_wage: 4500, insurance_employee: 495, insurance_company: 843.75 }),
     emp(E3, "موظف (3) — أمين مخزن", 5000, { adjustments: { bonus: 0, penalty: 300, items: [] } }),
+    emp(E4, "موظف (4) — عامل يومية", 700, { pay_type: "daily", daily_wage: 140, units: 5, days_count: 5, work_days: 6, paid_days: 5, daily_rate: 140,
+      counts: { present: 5, absent: 0, leave: 0, half_day: 0, hourly: 0, not_recorded: 1 }, attendance_amount: 700, leave_used: 0,
+      adjustments: { bonus: 50, penalty: 0 }, days: [], paid_month: { days: 0, net: 0 } }),
   ];
 
   // A) the owner: the two tabs, the run, typing overtime, paying, the payslip, the settings
@@ -204,6 +208,7 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
     db.rpc.payroll_settings_save = (b) => { db.saved = { ...b.p, saved: true }; return db.saved; };
     db.rpc.payroll_run = (b) => ({ month: b.p_month, branch: b.p_branch, settings: db.saved, rows: ROWS });
     db.rpc.payroll_pay = (b) => `sal-${b.p_employee.slice(-1)}`;
+    db.rpc.payroll_pay_daily = (b) => ({ batch_id: "b-1", days: 5, net: 750 });
     db.rpc.set_employee_payroll = () => null;
     const { ctx, page } = await open(browser, db, OWNER);
     await page.setViewportSize({ width: 1440, height: 950 });
@@ -220,7 +225,10 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
     await page.getByTestId(`pr-otday-${E1}`).fill("10"); await page.waitForTimeout(300);
     check("5. 10 ساعات إضافي نهارًا = +450 والصافي 7,982.31", (await page.getByTestId(`pr-row-${E1}`).innerText()).includes("+450") && (await net1()).includes("7,982.31"), await net1());
     const cards = (await page.getByTestId("payroll-run").innerText()).replace(/\s+/g, " ");
-    check("6. الكروت: حصة الشركة 1,968.75 والصافي الكلي 7,982.31 + 6,005 + 4,700", cards.includes("1,968.75") && cards.includes("18,687.31"), cards.slice(0, 400));
+    check("6. الكروت: حصة الشركة 1,968.75 والصافي الكلي 7,982.31 + 6,005 + 4,700 + 750", cards.includes("1,968.75") && cards.includes("19,437.31"), cards.slice(0, 400));
+    const r4 = (await page.getByTestId(`pr-row-${E4}`).innerText()).replace(/\s+/g, " ");
+    check("6b. اليومي في المسير: «يومية 140» و«5 أيام × 140» و«1 يوم غير مسجّل» والصافي 750", r4.includes("يومية 140") && r4.includes("5 أيام × 140") && r4.includes("1 يوم غير مسجّل") && (await page.getByTestId(`pr-net-${E4}`).innerText()).includes("750"), r4);
+    check("6c. اليومي من غير خانات إضافي", (await page.getByTestId(`pr-otday-${E4}`).count()) === 0);
     await shot(page, "pay-1-run");
     // the payslip opens in its own window
     // the payslip window: catch what it writes
@@ -240,7 +248,7 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
     await sp.screenshot({ path: `${OUT}/pay-2-slip.png`, fullPage: true }).catch(() => {}); await sp.close();
     // pay the whole run in cash
     await page.getByTestId("pr-pay-all").click(); await page.waitForTimeout(500);
-    check("9. «صرف المسير» يفتح نافذة بالموظفين الثلاثة والإجمالي", await vis(page.getByTestId("pr-bulk")) && (await page.getByTestId("pr-bulk").innerText()).includes("18,687.31"));
+    check("9. «صرف المسير» يفتح نافذة بالموظفين الأربعة والإجمالي", await vis(page.getByTestId("pr-bulk")) && (await page.getByTestId("pr-bulk").innerText()).includes("19,437.31"));
     await shot(page, "pay-3-bulk");
     await page.getByTestId("pr-bulk").getByRole("button", { name: /صرف .* نقدًا/ }).click(); await page.waitForTimeout(600);
     const rv = page.locator("[data-review-host]");
@@ -248,6 +256,8 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
     const paid = calls("payroll_pay");
     const p1 = paid.find((c) => c.body.p_employee === E1)?.body ?? {};
     check("10. صُرف 3 مرتبات، كل موظف بطلب منفصل", paid.length === 3, String(paid.length));
+    const pd = calls("payroll_pay_daily");
+    check("10b. اليومي اتصرف بـ payroll_pay_daily مرة واحدة للشهر (نقدي)", pd.length === 1 && pd[0].body.p_employee === E4 && pd[0].body.p_payment_method === "cash" && /^\d{4}-\d{2}$/.test(pd[0].body.p_month), JSON.stringify(pd.map((c) => c.body)));
     check("11. موظف (1): 10 ساعات نهارًا وقسط السلفة 500 ونقدي", p1.p_ot_day === 10 && p1.p_ot_night === 0 && p1.p_advance_deduct === 500 && p1.p_payment_method === "cash", JSON.stringify(p1));
     check("12. المسير اتقرأ من جديد بعد الصرف", calls("payroll_run").length >= 2);
     // settings
