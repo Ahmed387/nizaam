@@ -10,7 +10,7 @@ const SB = "https://kkfiplnucefytutlwaiz.supabase.co";
 const REF = "kkfiplnucefytutlwaiz";
 const T = "5316fbfe-b862-4c91-b48b-1d81c8aa5a71";
 const OWNER = "85c76e60-3d27-4a99-8cd7-c8f8b39d914a", CASH = "a3174891-0000-0000-0000-000000000001";
-const B1 = "1329f6cc-0000-0000-0000-000000000001";
+const B1 = "1329f6cc-0000-0000-0000-000000000001", B2 = "f2b47364-0000-0000-0000-000000000002";
 const ACC1 = "4830d903-00ed-4a79-b64a-fec7cc465bb2", ACC2 = "c7925658-c4c8-4244-b69c-1808c2001fdc";
 const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const jwt = (sub) => `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url({ sub, role: "authenticated", aud: "authenticated", exp: 4102444800 })}.sig`;
@@ -25,7 +25,8 @@ function makeDb() {
       { id: CASH, name: "ا/محمد طه", username: "m.taha", tenant_id: T, is_active: true }],
     user_roles: [{ user_id: OWNER, role: "owner", tenant_id: T }, { user_id: OWNER, role: "admin", tenant_id: T }, { user_id: CASH, role: "cashier", tenant_id: T }],
     branch_users: [{ user_id: CASH, branch_id: B1, access_level: "manage", tenant_id: T }],
-    branches: [{ id: B1, name: "معرض سكة تلة", code: "B1", tenant_id: T, is_active: true, is_system: false, platform_paused: false, low_balance_threshold: 0 }],
+    branches: [{ id: B1, name: "معرض سكة تلة", code: "B1", tenant_id: T, is_active: true, is_system: false, platform_paused: false, low_balance_threshold: 0 },
+      { id: B2, name: "مكتب ومخزن شلبى", code: "B2", tenant_id: T, is_active: true, is_system: false, platform_paused: false, low_balance_threshold: 0 }],
     tenants: [{ id: T, name: "A & N", slug: "an", is_suspended: false, owner_user_id: OWNER, setup_completed: true }],
     employees: [{ id: "e-cash", user_id: CASH, tenant_id: T, is_active: true }], role_permissions: [],
     // the employee opens the till but has no «أرصدة الخزينة والأوعية» (like the owner's screenshot 2026-12-03)
@@ -101,7 +102,10 @@ async function open(browser, db, me) {
         else if (q) rows = rows.filter((c) => c.name.includes(q));
         return json(rows);
       }
-      if (name === "contact_side_balances") return json((body.p_contact_ids || []).map((id) => db.balances[id]).filter(Boolean));
+      // a balance per branch (owner 2026-12-13): db.balances = B1; db.balancesB2 = the other branch
+      if (name === "contact_side_balances") { const src = body.p_branch_id === B2 ? (db.balancesB2 || {}) : db.balances; return json((body.p_contact_ids || []).map((id) => src[id]).filter(Boolean)); }
+      if (name === "create_contact_transfer_x") { db.created = body; return json({ id: "ct-new", transfer_number: "HW00002", from_voucher_id: "v-from", to_voucher_id: "v-to",
+        approval_status: body.p_from_branch !== body.p_to_branch && me !== OWNER ? "pending" : null }); }
       if (name === "create_contact_transfer") { db.created = body; return json({ id: "ct-new", transfer_number: "HW00002", from_voucher_id: "v-from", to_voucher_id: "v-to" }); }
       if (name === "cancel_contact_transfer") { db.cancelled = body; return json({ id: body.p_id, status: "cancelled" }); }
       if (name === "get_open_shift") return json({ id: "sh-1", branch_id: B1, cashier_id: me, status: "open" });
@@ -214,6 +218,14 @@ async function pick(page, box, text) {
       check("3 المالك: التاريخ والساعة مفتوحين", !(await page.getByTestId("ct-day").isDisabled()) && !(await page.getByTestId("ct-time").isDisabled()));
       await pick(page, "ct-from", "زبون التجربة");
       await pick(page, "ct-to", "مورد التجربة");
+      // one branch each → chosen for him, but confirmed by the person before saving (owner 2026-12-13)
+      check("3 الحساب في فرع واحد: الفرع متختار ومستني «تأكيد الفرع»", await vis(page.getByTestId("ct-from-branch-confirm")) && await vis(page.getByTestId("ct-to-branch-confirm")));
+      check("3 مفيش تبويبات «في نفس الفرع / مع فرع آخر»", (await page.getByTestId("ct-tab-same").count()) === 0 && (await page.getByTestId("ct-tab-cross").count()) === 0);
+      await page.getByTestId("ct-method").selectOption("cash"); await page.getByTestId("ct-amount").fill("3000");
+      db.created = null; await page.getByTestId("ct-save").click(); await page.waitForTimeout(600);
+      check("3 من غير تأكيد الفرع: مرفوض من غير ما يكلم السيرفر", db.created === null && /أكّد فرع/.test(await page.getByTestId("ct-problem").innerText().catch(() => "")));
+      await page.getByTestId("ct-from-branch-confirm").click(); await page.getByTestId("ct-to-branch-confirm").click(); await page.waitForTimeout(200);
+      await page.getByTestId("ct-method").selectOption("");
       await page.getByTestId("ct-amount").fill("3000"); await page.waitForTimeout(400);
       // the method is required (owner 2026-12-05): no call without it
       db.created = null; await page.getByTestId("ct-save").click(); await page.waitForTimeout(600);
@@ -228,6 +240,7 @@ async function pick(page, box, text) {
       check("3 الرصيد بعد الحوالة: العميل 5,000 مدين → 2,000 مدين، المورد 20,000 دائن → 17,000 دائن", /2,000.*مدين/.test(fa) && /17,000.*دائن/.test(ta), `${fa} | ${ta}`);
       await page.getByTestId("ct-save").click(); await page.waitForTimeout(900);
       const c = db.created || {};
+      check("3 الحفظ: نفس الفرع (سكة تلة) للاتنين", c.p_from_branch === B1 && c.p_to_branch === B1 && c.p_req_branch === B1, JSON.stringify(c));
       check("3 الحفظ: create_contact_transfer بالعميل كـ«عميل» والمورد كـ«مورد» و3000 والتاريخ", c.p_from === C1 && c.p_to === S1 && c.p_from_side === "customer" && c.p_to_side === "supplier" && c.p_amount === 3000 && /^\d{4}-\d{2}-\d{2}$/.test(c.p_date || ""), JSON.stringify(c));
       check("3b طريقة الدفع إجباري والأرقام اختياري: فودافون، من 01011111111، إلى فاضي، عملية OP-77", c.p_method === "vodafone" && c.p_from_account === "01011111111" && c.p_to_account === null && c.p_reference === "OP-77", JSON.stringify(c));
       const att = db.calls.filter((x) => x.table === "attachments" && x.method === "POST");
@@ -235,6 +248,7 @@ async function pick(page, box, text) {
       // 4 a «عميل ومورد» as the receiver picks his side
       await pick(page, "ct-from", "زبون التجربة");
       await pick(page, "ct-to", "عميل ومورد التجربة");
+      await page.getByTestId("ct-from-branch-confirm").click().catch(() => {}); await page.getByTestId("ct-to-branch-confirm").click().catch(() => {});
       const sides = await vis(page.getByTestId("ct-to-side"));
       check("4 «عميل ومورد»: يظهر اختيار حسابه كعميل / كمورد", sides);
       if (sides) { await page.getByTestId("ct-to-side").getByRole("button", { name: /كعميل/ }).click(); await page.waitForTimeout(200); }
@@ -290,6 +304,32 @@ async function pick(page, box, text) {
       check("8 التأكيد = cancel_contact_transfer للحوالة كلها (مش cancel_voucher)", (db.cancelled || {}).p_id === "ct-1" && !db.calls.some((c) => /cancel_voucher/.test(c.rpc || "")), JSON.stringify(db.cancelled));
       const errs = db.calls.filter((x) => x.pageerror);
       check("8 مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" || ").slice(0, 300));
+      await ctx.close();
+    }
+    // 9 an account with a balance in TWO branches: «في أنهي فرع؟» with each balance; another branch = the cross request (owner 2026-12-13)
+    {
+      const db = withContacts(makeDb());
+      db.balancesB2 = { [S1]: { contact_id: S1, customer_balance: null, supplier_balance: 3000 } };
+      db.user_permissions = ["treasury.view", "contact_transfer.create"].map((k) => ({ user_id: CASH, tenant_id: T, permission_key: k, allowed: true, branch_id: null }));
+      const { ctx, page } = await open(browser, db, CASH);
+      await page.goto(`${BASE}/branch/${B1}/treasury`); await settle(page);
+      await openMenu(page); await menuItem(page).first().click(); await page.waitForTimeout(800);
+      await pick(page, "ct-from", "زبون التجربة"); await pick(page, "ct-to", "مورد التجربة");
+      const q = await page.getByTestId("ct-to-branch").innerText().catch(() => "");
+      check("9 الحساب في فرعين: سؤال «في أنهي فرع؟» بالفرعين ورصيد كل فرع", /في أنهي فرع/.test(q) && /سكة تلة/.test(q) && /شلبى/.test(q) && /20,000/.test(q) && /3,000/.test(q), q.replace(/\n/g, " "));
+      await page.getByTestId("ct-from-branch-confirm").click();
+      await page.getByTestId(`ct-to-branch-${B2}`).click(); await page.waitForTimeout(300);
+      const note = await page.getByTestId("ct-cross-note").innerText().catch(() => "");
+      check("9 فرع تاني: ملحوظة «يصل طلب لفرع مكتب ومخزن شلبى» والتاريخ مقفول على النهارده", /يصل طلب لفرع «مكتب ومخزن شلبى»/.test(note) && await page.getByTestId("ct-day").isDisabled(), note);
+      check("9 الزرار بقى «إرسال الطلب»", /إرسال الطلب/.test(await page.getByTestId("ct-save").innerText()));
+      await page.getByTestId("ct-method").selectOption("cash"); await page.getByTestId("ct-amount").fill("1000");
+      await page.screenshot({ path: `${OUT}/hawala-one-screen.png` });
+      await page.getByTestId("ct-save").click(); await page.waitForTimeout(700);
+      const okBtn = page.getByRole("button", { name: /تأكيد|نفذ|حفظ|إرسال/ }).last(); if (await vis(page.locator("[data-testid=review-before-save]"))) { await okBtn.click(); await page.waitForTimeout(700); }
+      const c = db.created || {};
+      check("9 الطلب: من سكة تلة لشلبى، والطلب من فرعنا", c.p_from_branch === B1 && c.p_to_branch === B2 && c.p_req_branch === B1 && c.p_to === S1, JSON.stringify(c));
+      const errs = db.calls.filter((x) => x.pageerror);
+      check("9 مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" || ").slice(0, 300));
       await ctx.close();
     }
   } catch (e) { results.push("❌ crash " + String(e).slice(0, 300)); }

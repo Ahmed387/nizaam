@@ -67,3 +67,29 @@ export const hawalaInView = (r: { status?: string | null; approval_status?: stri
   const s = hawalaState(r);
   return view === "cancelled" ? s === "cancelled" || s === "rejected" : s === "done" || s === "waiting";
 };
+
+// ONE hawala screen (owner «نفذ» 2026-12-13): no «في نفس الفرع / مع فرع آخر» choice. Each account gets its branch:
+// several branches with a balance → «في أنهي فرع؟» (each with its balance there, the pick is the confirmation);
+// one branch (or none: his home branch) → chosen for him, but the person confirms it before saving.
+export type BranchChoice = { id: string; name: string; net: number };
+export function branchChoices(nets: { id: string; name: string; net: number }[], home: string | null | undefined): BranchChoice[] {
+  const withBal = nets.filter((b) => Math.abs(b.net) >= 0.005);
+  if (withBal.length) return withBal;
+  const h = nets.find((b) => b.id === home) ?? nets[0];
+  return h ? [{ ...h, net: 0 }] : [];
+}
+/** the branch whose request it is: ours when it is one of the two, else (owner only) the payer's branch; null = not allowed */
+export function requestBranch(current: string, fromBr: string, toBr: string, isOwner: boolean): string | null {
+  if (current === fromBr || current === toBr) return current;
+  return isOwner ? fromBr : null;
+}
+/** what still stops the save about the two branches (null = fine) */
+export function branchProblem(p: { fromId: string | null; toId: string | null; fromBr: string | null; toBr: string | null; fromOk: boolean; toOk: boolean;
+  current: string; currentName: string; isOwner: boolean }): string | null {
+  if (p.fromId && !p.fromBr) return "اختر فرع الحساب المحوِّل";
+  if (p.toId && !p.toBr) return "اختر فرع الحساب المستلِم";
+  if (p.fromId && !p.fromOk) return "أكّد فرع الحساب المحوِّل";
+  if (p.toId && !p.toOk) return "أكّد فرع الحساب المستلِم";
+  if (p.fromBr && p.toBr && !requestBranch(p.current, p.fromBr, p.toBr, p.isOwner)) return `أحد الفرعين لازم يكون فرعك («${p.currentName}»)`;
+  return null;
+}

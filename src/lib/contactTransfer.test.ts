@@ -65,3 +65,30 @@ describe("تابة «حوالات بين الحسابات» (owner «تمام و
     expect(hawalaInView({ status: "cancelled" }, "active")).toBe(false);
   });
 });
+
+import { branchChoices, branchProblem, requestBranch } from "./contactTransfer";
+describe("one hawala screen — the branch of each account (owner 2026-12-13)", () => {
+  const nets = [{ id: "s", name: "سكة تلة", net: 25000 }, { id: "sh", name: "شلبى", net: -3000 }, { id: "a", name: "عبدالمنعم", net: 0 }];
+  it("several branches with a balance → all of them, to pick from", () => {
+    expect(branchChoices(nets, "s").map((b) => b.id)).toEqual(["s", "sh"]);
+  });
+  it("one branch with a balance → that one only", () => {
+    expect(branchChoices([{ id: "s", name: "سكة", net: 0 }, { id: "a", name: "ع", net: 50 }], "s").map((b) => b.id)).toEqual(["a"]);
+  });
+  it("no balance anywhere → his home branch", () => {
+    expect(branchChoices([{ id: "s", name: "سكة", net: 0 }, { id: "a", name: "ع", net: 0 }], "a")).toEqual([{ id: "a", name: "ع", net: 0 }]);
+  });
+  it("the request is ours when one of the two branches is ours; else the owner's from the payer's branch", () => {
+    expect(requestBranch("s", "s", "sh", false)).toBe("s");
+    expect(requestBranch("s", "sh", "s", false)).toBe("s");
+    expect(requestBranch("s", "sh", "a", true)).toBe("sh");
+    expect(requestBranch("s", "sh", "a", false)).toBeNull();
+  });
+  it("a chosen-for-him branch must be confirmed before saving", () => {
+    const base = { fromId: "f", toId: "t", fromBr: "s", toBr: "s", fromOk: true, toOk: false, current: "s", currentName: "سكة", isOwner: false };
+    expect(branchProblem(base)).toBe("أكّد فرع الحساب المستلِم");
+    expect(branchProblem({ ...base, toOk: true })).toBeNull();
+    expect(branchProblem({ ...base, toBr: null })).toBe("اختر فرع الحساب المستلِم");
+    expect(branchProblem({ ...base, fromBr: "sh", toBr: "a", toOk: true })).toMatch(/لازم يكون فرعك/);
+  });
+});
