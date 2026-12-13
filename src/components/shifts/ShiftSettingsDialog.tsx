@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { ShiftBlindSettings } from "@/components/shifts/ShiftBlindSettings";
+import { ShiftPeopleTab } from "@/components/shifts/ShiftPeopleTab";
 import { fetchShiftSettings, getLocation, saveShiftSettings, settingsProblem, type ShiftSettings } from "@/lib/shiftWatch";
 
 /**
@@ -56,7 +57,7 @@ export function ShiftSettingsDialog({ open, onOpenChange }: { open: boolean; onO
   return (
     <FormShell open={open} onOpenChange={onOpenChange} wide testId="shift-settings" icon={<Settings2 className="h-5 w-5" />}
       title="إعدادات الورديات" subtitle={f?.name}
-      description="كل ما يخص الورديات لكل فرع: القفل التلقائي ورسالته، سؤال «هل أنت موجود؟»، مكان الفرع، وإخفاء المتوقع."
+      description="كل ما يخص الورديات لكل فرع: القفل التلقائي ورسالته، سؤال «هل أنت موجود؟»، مكان الفرع، إخفاء المتوقع، ومن يفتح وردية."
       chips={f ? [
         { label: "القفل التلقائي", value: `${f.auto_close_hours || "—"} ساعة` },
         { label: "هل أنت موجود؟", value: f.presence_enabled ? `كل ${f.presence_every_minutes} دقيقة` : "متوقف" },
@@ -78,6 +79,7 @@ export function ShiftSettingsDialog({ open, onOpenChange }: { open: boolean; onO
                   <TabsTrigger value="presence">هل أنت موجود؟</TabsTrigger>
                   <TabsTrigger value="place">مكان الفرع</TabsTrigger>
                   <TabsTrigger value="blind">إخفاء المتوقع</TabsTrigger>
+                  <TabsTrigger value="people" data-testid="ss-people-tab">من يفتح وردية</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="close" className="space-y-3 pt-3">
@@ -142,6 +144,7 @@ export function ShiftSettingsDialog({ open, onOpenChange }: { open: boolean; onO
                 </TabsContent>
 
                 <TabsContent value="blind" className="pt-3"><ShiftBlindSettings /></TabsContent>
+                <TabsContent value="people" className="pt-3"><ShiftPeopleTab branchId={f.branch_id} /></TabsContent>
               </Tabs>
             )}
           </div>

@@ -20,3 +20,15 @@ export function rememberedOpen(user: string, branch: string, now = Date.now()): 
 export function rememberOpen(user: string, branch: string, open: boolean, now = Date.now()) {
   try { if (open) sessionStorage.setItem(KEY(user, branch), String(now)); else sessionStorage.removeItem(KEY(user, branch)); } catch { /* storage off */ }
 }
+
+// «مين بيفتح وردية» (0381, owner 2026-12-13): the branches where this person does NOT open a shift (owner's setting per
+// branch). Read once per sign-in; a failed read keeps the old rule (he opens a shift).
+let exemptCache: { user: string; at: number; branches: string[] } | null = null;
+const EXEMPT_TTL = 5 * 60 * 1000;
+export async function fetchExemptBranches(user: string, read: () => Promise<string[]>, now = Date.now()): Promise<string[]> {
+  if (exemptCache && exemptCache.user === user && now - exemptCache.at < EXEMPT_TTL) return exemptCache.branches;
+  try { const b = await read(); exemptCache = { user, at: now, branches: b }; return b; } catch { return []; }
+}
+export const clearExemptCache = () => { exemptCache = null; };
+/** the branches this person must open a shift in */
+export const branchesNeedingShift = (mine: string[], exempt: string[]) => mine.filter((b) => !exempt.includes(b));

@@ -57,6 +57,8 @@ import { PreOrderDialog } from "@/components/PreOrderDialog";
 import { BarcodeCameraScanner } from "@/components/BarcodeCameraScanner";
 import { InstallmentScheduler, InstallmentRow } from "@/components/InstallmentScheduler";
 import { InvoiceDateInput } from "@/components/InvoiceDateInput";
+import { BackdateDrawerQuestion } from "@/components/shifts/BackdateDrawerQuestion";
+import { BACKDATE_MISSING, backdateMissing } from "@/lib/backdateDrawer";
 import { createPaymentPlanWithInitial } from "@/lib/paymentPlans";
 import { defaultPlan } from "@/components/PaymentPlanSelector";
 import { loadTransferFees, calculateFee, loadAllPaymentMethods, choosable, TransferFee, PaymentMethodOption } from "@/lib/paymentMethods";
@@ -1123,6 +1125,7 @@ export default function NewSale() {
     if (!items.length) return toast.error("أضف منتجات أولاً");
     if (!paymentsValid) return toast.error(`مجموع طرق الدفع (${formatEGP(paymentsSum)}) أكبر من الإجمالي (${formatEGP(total)})`);
     if (isCredit && creditRemaining > 0 && !customerId) return toast.error("اختر العميل لتسجيل المتبقي كآجل");
+    if (backdateMissing()) return toast.error(BACKDATE_MISSING);   // 0381 «دخلت الدرج الآن؟»
 
     // بوابة الوردية: مفيش فواتير جديدة أثناء الإقفال الناعم أو قبل اعتماد العهدة
     if (!isAdmin) {
@@ -1829,6 +1832,8 @@ export default function NewSale() {
             </div>
           )}
 
+          <BackdateDrawerQuestion branchId={branchId} date={invoiceDate} direction="in"
+            cashAmount={payments.filter((p) => p.payment_method === "cash").reduce((t, p) => t + (Number(p.amount) || 0), 0)} />
           <PaymentVessels title="الدفع (يدخل إلينا)" hint={<OptionHint {...HINTS.salePayment} testId="hint-sale-payment" />} options={payOptions}
             rows={payments.map((p) => ({ method: p.payment_method, amount: Number(p.amount) || 0 }))} total={total}
             creditActive={creditMode || payments.length === 0} creditHint="المبلغ كله على حساب العميل — لازم تختار العميل"

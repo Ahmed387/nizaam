@@ -37,6 +37,8 @@ import { VariantLine } from "@/components/VariantChips";
 import type { VariantAttrs } from "@/lib/productVariant";
 import { formatEGP, formatDateTime, formatDate } from "@/lib/format";
 import { InvoiceDateInput } from "@/components/InvoiceDateInput";
+import { BackdateDrawerQuestion } from "@/components/shifts/BackdateDrawerQuestion";
+import { BACKDATE_MISSING, backdateMissing } from "@/lib/backdateDrawer";
 import { FieldHint, ReadOnlyBox } from "@/components/forms/Field";
 import { toast } from "sonner";
 import { docSuccess, docError } from "@/lib/docToast";
@@ -359,6 +361,7 @@ export default function NewPurchaseReturn() {
     if (!shipment) return toast.error("اختر فاتورة شراء أولاً");
     if (!supplier) return toast.error("الفاتورة بدون مورد");
     if (!finalReason) return toast.error("اكتب السبب");
+    if (!editId && backdateMissing()) return toast.error(BACKDATE_MISSING);   // 0381 «دخلت الدرج الآن؟»
     const activeLines = lines.filter((l) => l.quantity > 0);
     if (activeLines.length === 0) return toast.error("اختر منتج واحد على الأقل لإرجاعه");
     for (const l of activeLines) {
@@ -732,6 +735,8 @@ export default function NewPurchaseReturn() {
           </SumSection>
           <TotalBand tone="violet" label="إجمالي المرتجع" value={total} testId="pr-total" />
 
+          {!editId && <BackdateDrawerQuestion branchId={branchId} date={invoiceDate} direction="in"
+            cashAmount={rRows.filter((x: any) => x.method === "cash").reduce((t: number, x: any) => t + (Number(x.amount) || 0), 0)} />}
           <PaymentVessels title="المورد هيرجّع (يدخل إلينا)" hint={<OptionHint {...HINTS.purchaseReturnMoney} testId="hint-purchase-return-money" />} options={refundOptions} rows={rRows} total={total} maxRows={1}
             creditActive={refundMode === "balance"} creditLabel="على حساب المورد" canCredit={!!supplier}
             creditHint="المرتجع كله يقلّل اللي علينا للمورد"

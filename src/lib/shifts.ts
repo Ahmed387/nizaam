@@ -40,7 +40,7 @@ export interface ShiftSchedule {
 export interface SaleGate {
   shift_id: string | null;
   allowed: boolean;
-  reason: "no_shift" | "handover_pending" | "soft_close" | "ok";
+  reason: "no_shift" | "no_shift_needed" | "handover_pending" | "soft_close" | "ok";
   minutes_left: number | null;
   opening_status: string | null;
 }

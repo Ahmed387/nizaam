@@ -146,6 +146,10 @@ const DEV = [
       shift_devices: () => DEV,
       shift_blind_state: { company: false, can_edit: true, branches: [] },
       shift_live_figures: [],
+      // 0381 «من يفتح وردية»
+      shift_people: () => [{ user_id: NOUR, name: "د/نور ناصر", job: "مدير فرع", role: "branch_manager", opens: true },
+        { user_id: CASH, name: "محمد ياسر", job: "", role: "cashier", opens: true }],
+      set_shift_required: () => null,
     };
     const { ctx, page } = await open(browser, db, OWNER, { latitude: 27.180123, longitude: 31.183456, accuracy: 15 });
     await page.goto(`${BASE}/admin/shifts`); await settle(page);
@@ -181,6 +185,15 @@ const DEV = [
     const before = db.calls.filter((c) => c.rpc === "shift_settings_save").length;
     await page.getByTestId("ss-save").click(); await page.waitForTimeout(500);
     check("A8. رقم غلط يوقف الحفظ ويقول السبب", (await page.getByTestId("shell-problem").innerText().catch(() => "")).includes("القفل التلقائي") && db.calls.filter((c) => c.rpc === "shift_settings_save").length === before);
+    // A8b. 0381 «من يفتح وردية»: one switch per person, saved at once
+    await page.getByTestId("ss-people-tab").click(); await page.waitForTimeout(600);
+    const pt = await page.getByTestId("shift-people").innerText().catch(() => "");
+    check("A8b. تاب «من يفتح وردية» فيه موظفين الفرع والمفتاح", pt.includes("د/نور ناصر") && pt.includes("محمد ياسر") && pt.includes("كاشير") && await vis(page.getByTestId(`sp-switch-${CASH}`)), pt.slice(0, 200));
+    await page.screenshot({ path: `${OUT}/sw-people.png` });
+    await page.getByTestId(`sp-switch-${CASH}`).click(); await page.waitForTimeout(600);
+    const req = db.calls.filter((c) => c.rpc === "set_shift_required").pop();
+    const rowTxt = await page.getByTestId(`sp-row-${CASH}`).innerText().catch(() => "");
+    check("A8c. قفل المفتاح = «بدون وردية» واتحفظ فورًا", !!req && req.body.p_user === CASH && req.body.p_required === false && rowTxt.includes("بدون وردية"), JSON.stringify(req?.body) + " " + rowTxt);
     await page.getByTestId("shift-settings").getByRole("button", { name: "إغلاق", exact: true }).last().click().catch(() => {}); await page.waitForTimeout(500);
     await page.getByRole("button", { name: "الإغلاق دون حفظ" }).click().catch(() => {}); await page.waitForTimeout(600);
     const body = await page.locator("body").innerText();

@@ -17,6 +17,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import { PaymentMethodPicker, emptyPaymentValue, PaymentMethodValue } from "./PaymentMethodPicker";
+import { BackdateDrawerQuestion } from "./shifts/BackdateDrawerQuestion";
+import { BACKDATE_MISSING, backdateAnswer, backdateMissing, isOldDay } from "@/lib/backdateDrawer";
 import { validateTransferPayment, PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
 import { fetchVoucherCategories, isManualVoucherCategory, VoucherCategory, VoucherType, PARTY_TYPE_LABEL, VoucherPartyType, Voucher, categoryPartyRule, partyRuleProblem, partyTypeChoices, categoryEmployeeKind, salaryDuplicateWarning } from "@/lib/vouchers";
 import { supabase } from "@/integrations/supabase/client";
@@ -347,6 +349,8 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     }
     if (salaryWarn && !salaryOk) return toast.error("هذا المرتب تم صرفه من قبل", { description: "علّم «متأكد» تحت اسم الموظف لو هذا السند غير نفس المرتب." });
     if (isEdit && !editReason.trim()) return toast.error("سبب التعديل مطلوب");
+    if (!isEdit && backdateMissing()) return toast.error(BACKDATE_MISSING);   // 0381 «دخلت الدرج الآن؟»
+    const bdNo = !isEdit && pm.method === "cash" && isOldDay(form.voucher_date, cairoTodayDay()) && backdateAnswer() === false;
     // owner 2026-12-11: «راجع قبل التنفيذ» — everything typed, then the balances before ← after
     const fee = Number(pm.fee_amount || 0);
     const files = [...attachFiles, ...(pm.method !== "cash" ? pm.proof_files ?? [] : [])];
@@ -368,8 +372,8 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
       amount: amt, day: form.voucher_date,
       effects: [
         !isEdit && availableForMethod !== null && type === "payment" && { label: `${vesselName} في خزينة ${branchName}`, before: availableForMethod, after: Math.round((availableForMethod - amt - fee) * 100) / 100 },
-        !isEdit && pm.method === "cash" && shiftNow?.expected != null && { label: `درج وردية ${shiftNow.name ?? "الكاشير"}`, before: shiftNow.expected, after: Math.round((shiftNow.expected + (type === "receipt" ? amt : -(amt + fee))) * 100) / 100 },
-        !isEdit && pm.method === "cash" && shiftNow && shiftNow.expected == null && { label: `درج وردية ${shiftNow.name ?? "الكاشير"}`, after: type === "receipt" ? `+${formatEGP(amt)}` : `−${formatEGP(amt + fee)}` },
+        !isEdit && !bdNo && pm.method === "cash" && shiftNow?.expected != null && { label: `درج وردية ${shiftNow.name ?? "الكاشير"}`, before: shiftNow.expected, after: Math.round((shiftNow.expected + (type === "receipt" ? amt : -(amt + fee))) * 100) / 100 },
+        !isEdit && !bdNo && pm.method === "cash" && shiftNow && shiftNow.expected == null && { label: `درج وردية ${shiftNow.name ?? "الكاشير"}`, after: type === "receipt" ? `+${formatEGP(amt)}` : `−${formatEGP(amt + fee)}` },
         !isEdit && accountNet && contactParty && { label: `حساب ${form.party_name.trim()}`, before: netText(accountNet.net), after: netText(netAfter(accountNet.net, type === "receipt" ? "receipt" : "payment", amt)) },
       ].filter(Boolean) as any,
       note: isEdit && !isOwner ? "التعديل يُرسل للمالك للموافقة قبل أن يُنفَّذ." : undefined,
@@ -599,6 +603,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
               </div>
             )}
             <PaymentMethodPicker amount={Number(form.amount) || 0} value={pm} onChange={setPm} showTransferFrom direction={type === "receipt" ? "in" : "out"} branchId={branchId} />
+            {!isEdit && <BackdateDrawerQuestion branchId={branchId} date={form.voucher_date} direction={type === "receipt" ? "in" : "out"} cashAmount={pm.method === "cash" ? Number(form.amount) || 0 : 0} />}
 
           </section>
 

@@ -43,6 +43,8 @@ import { activeReturnsOf, chainSteps, fieldDiff, lineDiff, returnEditEffect, sub
 import { momentIso } from "@/lib/editLines";
 import { fetchDocumentStatus } from "@/lib/ledger";
 import { InvoiceDateInput } from "@/components/InvoiceDateInput";
+import { BackdateDrawerQuestion } from "@/components/shifts/BackdateDrawerQuestion";
+import { BACKDATE_MISSING, backdateMissing } from "@/lib/backdateDrawer";
 import { ProductImage } from "@/components/ProductImage";
 import { ImageField } from "@/components/ImageField";
 import { AttributePicker } from "@/components/AttributePicker";
@@ -706,6 +708,7 @@ export default function NewShipment() {
     if (!supplierId) return toast.error("اختر المورد");
     // owner 2026-11-14 «يتشال زي البيع»: no «تخصم من تحت حسابنا عند المورد؟» — the supplier's current account nets it
     if (!receivedBy.trim()) return toast.error("أدخل اسم المستلم");
+    if (backdateMissing()) return toast.error(BACKDATE_MISSING);   // 0381 «خرجت من الدرج الآن؟»
     // تجاهُل الأصناف الفاضية (اللي اتضافت تلقائي ومحدش ملّاها) — بنكمّل حفظ عادي من غير ما نوقف اليوزر
     const effLines = lines.filter((l) => !isLineBlank(l));
     if (!effLines.length) return toast.error("املأ بيانات منتج واحد على الأقل");
@@ -1272,6 +1275,8 @@ export default function NewShipment() {
           <TotalBand tone="red" label={isEdit ? "الإجمالي بعد التعديل" : "الإجمالي"} value={grandTotal} testId="ship-total" />
 
           {!isEdit ? (<>
+            {!isEdit && <BackdateDrawerQuestion branchId={branchId} date={invoiceDate} direction="out"
+              cashAmount={plan.splits.filter((x) => x.method === "cash").reduce((t, x) => t + (Number(x.amount) || 0), 0)} />}
             <PaymentVessels title="الدفع (يخرج منا)" hint={<OptionHint {...HINTS.purchasePayment} testId="hint-purchase-payment" />} options={payOptions}
               rows={plan.splits.map((x) => ({ method: x.method as string, amount: Number(x.amount) || 0 }))} total={grandTotal}
               creditActive={plan.splits.length === 0} creditLabel="آجل" creditHint="المبلغ كله على حسابنا عند المورد"
