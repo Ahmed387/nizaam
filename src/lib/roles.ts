@@ -334,7 +334,8 @@ export const MANAGED_ROLES: AppRole[] = [
 
 /** Sensible defaults applied the first time the panel is opened for a tenant. */
 export const DEFAULT_ROLE_PERMISSIONS: Record<string, Record<string, boolean>> = {
-  branch_manager: Object.fromEntries(BRANCH_PERMISSION_GROUPS.flatMap(g => g.actions.map(a => [`${g.key}.${a}`, true]))),
+  // 0385 (owner 2026-12-13): «صرف المرتبات» is off until the owner switches it on for the person
+  branch_manager: Object.fromEntries(BRANCH_PERMISSION_GROUPS.flatMap(g => g.actions.map(a => [`${g.key}.${a}`, `${g.key}.${a}` !== "salaries.create"]))),
   accountant: {
     "dashboard.view": true, "sales.view": true, "invoices.view": true, "invoices.update": true,
     "preorders.view": true, "shipments.view": true, "inventory.view": true,
@@ -344,7 +345,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, Record<string, boolean>> =
     "employees.view": true, "employees.create": true, "employees.update": true,
     "advances.view": true, "advances.create": true, "advances.update": true,
     "attendance.view": true, "attendance.create": true, "attendance.update": true,
-    "reports.view": true, "salaries.create": true,
+    "reports.view": true,
     "returns.update": true,
     "money_transfers.view": true, "transfers.view": true,
   },
