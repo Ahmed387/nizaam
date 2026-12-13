@@ -84,6 +84,26 @@ export function PermissionEditor({ bind }: { bind: EditorBinding; personalNote?:
         <OwnerChoice bind={bind} page={p.key} label={p.label} />
       </div>
     );
+    // a key with several parts (e.g. «حوالة بين حسابين»: يعمل حوالة / يوافق على طلب فرع آخر — owner «نفذ» 2026-12-13) = one switch per part
+    if (p.actions.filter((a) => a !== "view").length > 1) return (
+      <div key={p.key} className="space-y-2 py-2" data-testid={`owner-row-${p.key}`}>
+        <div className="font-bold text-sm">{p.label}</div>
+        {p.help && <div className="text-xs text-muted-foreground leading-relaxed">{p.help}</div>}
+        {p.actions.filter((a) => a !== "view").map((a) => {
+          const ka = `${p.key}.${a}`;
+          const whyA = bind.locked?.(ka) ?? null;
+          const va = !whyA && bind.get(ka);
+          return (
+            <div key={a} className="flex items-center gap-3 pr-1">
+              <Switch checked={va} disabled={!!whyA} onCheckedChange={(x) => bind.set(ka, x)} aria-label={`${va ? "إقفال" : "فتح"} ${p.label} — ${actionLabel(p, a)}`} data-testid={`owner-switch-${ka}`} />
+              <span className="text-sm font-semibold">{actionLabel(p, a)}</span>
+              {bind.changed(ka) && <span className="text-[11px] font-bold rounded-full px-2 py-0.5 bg-warning/15 text-warning">متعدّل عن {bind.resetWord}</span>}
+              {whyA && <span className="text-xs text-muted-foreground">{whyA}</span>}
+            </div>
+          );
+        })}
+      </div>
+    );
     const k = pageOnKey(p);
     const why = bind.locked?.(k) ?? null;
     const v = !why && bind.get(k);

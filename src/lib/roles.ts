@@ -294,7 +294,7 @@ export const SENSITIVE_PERMISSION_GROUPS: PermGroup[] = [
   { key: "move_time", label: "تعديل ساعة حركة في الخزينة", actions: ["update"] },
   { key: "count_backdate", label: "تسوية وعاء بتاريخ أو ساعة قديمة", actions: ["create"] },
   // 0333: owner-granted «حوالة بين حسابين»
-  { key: "contact_transfer", label: "حوالة بين حسابين (المالك يفتحها)", actions: ["create", "update"], labels: { create: "يعمل", update: "يوافق على طلب فرع آخر" } },
+  { key: "contact_transfer", label: "حوالة بين حسابين (المالك يفتحها)", actions: ["create", "update"], labels: { create: "يعمل حوالة", update: "يوافق على طلب فرع آخر" } },
   // 0371: owner-granted «تخطي المراجعة قبل التنفيذ»
   { key: "review_skip", label: "الحفظ بدون صفحة المراجعة", actions: ["create"], labels: { create: "يحفظ مباشرة" } },
 ];

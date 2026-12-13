@@ -118,4 +118,18 @@ describe("PermissionEditor (by page, owner 2026-12-04)", () => {
     render(<MemoryRouter><PermissionEditor bind={{ resetWord: "القالب", get: () => true, changed: () => false, set: () => {}, resetPage: () => {}, allowAll: () => {}, scopeNote: "في فرع سكة تلة فقط" }} /></MemoryRouter>);
     expect(screen.getByText("في فرع سكة تلة فقط")).toBeInTheDocument();
   });
+
+  it("«حوالة بين حسابين»: two switches — يعمل حوالة / يوافق على طلب فرع آخر — each its own key (owner 2026-12-13)", () => {
+    let last: Record<string, boolean> = {};
+    render(<Harness onChange={(o) => { last = o; }} />);
+    fireEvent.click(screen.getAllByRole("tab")[2]);
+    const row = screen.getByTestId("owner-row-contact_transfer");
+    const make = within(row).getByRole("switch", { name: /يعمل حوالة/ });
+    const approve = within(row).getByRole("switch", { name: /يوافق على طلب فرع آخر/ });
+    fireEvent.click(approve);
+    expect(last["contact_transfer.update"]).toBe(true);
+    expect(last["contact_transfer.create"]).toBeUndefined();
+    fireEvent.click(make);
+    expect(last["contact_transfer.create"]).toBe(true);
+  });
 });

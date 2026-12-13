@@ -118,6 +118,25 @@ const shot = (page, n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: f
     && !save.body.p_rows.some((r) => r.key === "sell_below_cost.create" && r.allowed === true), save ? JSON.stringify(save.body.p_rows) : "مفيش");
   await ctx.close();
 
+  // «حوالة بين حسابين»: two switches (owner «نفذ» 2026-12-13) — محمد طه's case: «يعمل» open for every branch, «يوافق» closed
+  db = makeDb();
+  db.user_permissions = [{ user_id: CASH, tenant_id: T, permission_key: "contact_transfer.create", allowed: true, branch_id: null }];
+  ({ ctx, page } = await open(browser, db, OWNER));
+  await page.goto(`${BASE}/admin/settings?tab=user-permissions`); await settle(page);
+  await page.getByRole("button", { name: /mohayassr07/ }).click(); await page.waitForTimeout(800);
+  await page.getByRole("tab", { name: /تعديل بموافقة المالك/ }).first().click(); await page.waitForTimeout(400);
+  const ctRow = page.getByTestId("owner-row-contact_transfer");
+  const mk = ctRow.getByRole("switch", { name: /يعمل حوالة/ }), ap = ctRow.getByRole("switch", { name: /يوافق على طلب فرع آخر/ });
+  check("حوالة بين حسابين: مفتاحين «يعمل حوالة» و«يوافق على طلب فرع آخر»", (await mk.count()) === 1 && (await ap.count()) === 1);
+  check("حالته: «يعمل حوالة» مفتوح و«يوافق» مقفول", (await mk.getAttribute("aria-checked")) === "true" && (await ap.getAttribute("aria-checked")) === "false");
+  await ap.click(); await page.waitForTimeout(300);
+  await ctRow.scrollIntoViewIfNeeded(); await shot(page, "ct-perm-two-switches");
+  await page.getByRole("button", { name: "حفظ", exact: true }).click(); await page.waitForTimeout(800);
+  const sv = db.calls.filter((c) => c.rpc === "save_user_permissions").pop();
+  check("الحفظ: «يوافق» اتفتح و«يعمل» فضل مفتوح", !!sv && sv.body.p_rows.some((r) => r.key === "contact_transfer.update" && r.allowed === true)
+    && sv.body.p_rows.some((r) => r.key === "contact_transfer.create" && r.allowed === true), sv ? JSON.stringify(sv.body.p_rows) : "مفيش");
+  await ctx.close();
+
   db = makeDb();
   db.below_cost_requests = [{ id: "bc1", tenant_id: T, branch_id: B1, request_number: "BC00001", cashier_id: CASH, status: "pending", note: "زبون دايم",
     items: [{ product_id: "p1", product_name: "غسالة تجربة", quantity: 1, unit: 90, cost: 100 }], total_loss: 10, created_at: new Date().toISOString(), decided_at: null, decision_note: null }];
