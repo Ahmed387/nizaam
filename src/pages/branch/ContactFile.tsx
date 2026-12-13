@@ -191,12 +191,12 @@ export default function ContactFile() {
         actions={
           <div className="flex flex-wrap gap-2">
             {/* every action of the account in ONE «⋮ إجراءات» menu (owner 2026-11-28); «رجوع» stays a button */}
-            {/* «تحصيل» / «سداد» are the two most used actions: on the page (owner 2026-12-13 picture); the rest in «⋮ إجراءات» */}
+            {/* «سند قبض» / «سند صرف» (owner 2026-12-13: «هو صرف وقبض») are the two most used actions: on the page; the rest in «⋮ إجراءات» */}
             {canCollect && branches.length > 0 && (
-              <Button className="bg-success text-success-foreground hover:bg-success/90" onClick={() => startPay("in")} data-testid="contact-collect"><HandCoins className="w-4 h-4 ml-1" /> تحصيل</Button>
+              <Button className="bg-success text-success-foreground hover:bg-success/90" onClick={() => startPay("in")} data-testid="contact-collect" title="فلوس داخلة منه للخزينة"><HandCoins className="w-4 h-4 ml-1" /> سند قبض</Button>
             )}
             {canPay && branches.length > 0 && (
-              <Button onClick={() => startPay("out")} data-testid="contact-pay"><DollarSign className="w-4 h-4 ml-1" /> سداد</Button>
+              <Button onClick={() => startPay("out")} data-testid="contact-pay" title="فلوس خارجة له من الخزينة"><DollarSign className="w-4 h-4 ml-1" /> سند صرف</Button>
             )}
             <ActionsMenu testId="contact-actions">
             {c && contactId && (hasCustomer || hasSupplier) && (
