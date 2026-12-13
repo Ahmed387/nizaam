@@ -255,7 +255,7 @@ export function ContactMovements({ contactId, contactName, branchId, scopeName, 
         loading={loading}
         rows={rows}
         onView={setView as any}
-        indexColumn={{ width: "2.5rem" }}
+        indexColumn={{ width: "3rem" }}
         pageSize={50}
         permTable="moves"
         tableClassName="md:text-sm md:[&_td]:px-1.5 md:[&_th]:px-1.5"
