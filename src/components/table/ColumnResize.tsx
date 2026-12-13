@@ -300,7 +300,9 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
       const cell = `[data-cr="${uid}"] > * > tr > :nth-child(${h.idx}):not([colspan])`;
       // the flexible column has no width of its own: it takes what the frame leaves (its own width is its floor in the total)
       const size = h.label === flex ? "max-width: none !important; " : `width: ${px}px !important; min-width: ${px}px !important; max-width: ${px}px !important; `;
-      return `${cell} { ${size}overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
+      // a table with a title row over grouped columns sizes its columns from its <col>s (DataTable `headGroup`)
+      const col = h.label === flex ? "" : `[data-cr="${uid}"] > colgroup > col:nth-child(${h.idx}) { width: ${px}px !important; }\n`;
+      return `${col}${cell} { ${size}overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
 ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-perm-label] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; max-width: 100%; }`;
     });
     const tableWidth = flex ? `width: 100% !important; min-width: ${total}px !important;` : `width: ${total}px !important; min-width: ${total}px !important;`;
@@ -308,7 +310,8 @@ ${cell} > div:not([class*="flex"]), ${cell} > p, ${cell} > a, ${cell} > [data-pe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sized, shown, sig, uid, tick, hidden, flex]);
   const hideCss = heads.filter((h) => hidden.includes(h.label))
-    .map((h) => `[data-cr="${uid}"] > * > tr > :nth-child(${h.idx}):not([colspan]) { display: none !important; }`).join("\n");
+    .map((h) => `[data-cr="${uid}"] > * > tr > :nth-child(${h.idx}):not([colspan]) { display: none !important; }
+[data-cr="${uid}"] > colgroup > col:nth-child(${h.idx}) { visibility: collapse; width: 0 !important; }`).join("\n");
   // pinned columns stick at the start edge (RTL: the right), each after the pinned ones before it
   const pinCss = useMemo(() => {
     const live = heads.filter((h) => pinnedEff.includes(h.label) && !hidden.includes(h.label));

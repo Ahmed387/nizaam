@@ -13,7 +13,10 @@ import { formatEGP } from "@/lib/format";
 import { rpcErrorText } from "@/lib/rpcError";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { balanceText, fetchIbAccounts, fetchIbStatement, kindLabel, type IbAccount, type IbAccounts, type IbLine } from "@/lib/internalBranches";
-import { FileText } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChevronLeft, FileText, Wallet } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { MetricCardWithHint } from "@/components/MetricCardWithHint";
+import { ibTotals } from "@/lib/internalBranches";
 
 function Amount({ v }: { v: number }) {
   return <span className={`tabular-nums ${v > 0 ? "text-success" : v < 0 ? "text-destructive" : "text-muted-foreground"}`}>{formatEGP(Math.abs(v))}</span>;
@@ -32,6 +35,7 @@ function InternalBranchesBody({ branchId }: { branchId: string }) {
   const [acc, setAcc] = useState<IbAccounts | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState<IbAccount | null>(null);
+  const nav = useNavigate();
 
   const load = useCallback(() => {
     fetchIbAccounts(branchId).then((a) => { setAcc(a); setErr(null); }).catch((e) => setErr(rpcErrorText(e)));
@@ -49,20 +53,34 @@ function InternalBranchesBody({ branchId }: { branchId: string }) {
     );
   }
 
+  const tot = ibTotals(acc.rows);
+  const debt = acc.mode !== "track";
   return (
     <div className="space-y-3" data-testid="ib-panel">
+      {/* owner 2026-12-13: this tab shows the BRANCHES' cards only (the customers / suppliers cards are hidden here) */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="ib-cards">
+        <MetricCardWithHint label={debt ? "إجمالي المدين (لنا عند الفروع)" : "أعطينا أكثر"} value={tot.debit} tone="success" icon={<ArrowDownLeft />}
+          metricHint={{ meaning: debt ? "مجموع أرصدة الفروع التي أخذت منا أكثر مما أعطتنا (مدينة لنا)." : "مجموع ما أعطيناه زيادة عن ما أخذناه، للفروع التي أعطيناها أكثر.", source: "حساب الفروع الداخلية لهذا الفرع (تحويلات بضاعة وفلوس وحوالات بين الفروع فقط).", formula: "Σ رصيد كل فرع رصيده مدين" }} />
+        <MetricCardWithHint label={debt ? "إجمالي الدائن (علينا للفروع)" : "أخذنا أكثر"} value={tot.credit} tone="destructive" icon={<ArrowUpRight />}
+          metricHint={{ meaning: debt ? "مجموع أرصدة الفروع التي أعطتنا أكثر مما أخذت (علينا لها)." : "مجموع ما أخذناه زيادة عن ما أعطيناه.", source: "حساب الفروع الداخلية لهذا الفرع.", formula: "Σ رصيد كل فرع رصيده دائن" }} />
+        <MetricCardWithHint label={`الصافي — ${tot.net > 0.005 ? (debt ? "مدين" : "أعطينا") : tot.net < -0.005 ? (debt ? "دائن" : "أخذنا") : "متساوي"}`} value={Math.abs(tot.net)}
+          tone={tot.net > 0.005 ? "success" : tot.net < -0.005 ? "destructive" : "primary"} icon={<Wallet />}
+          metricHint={{ meaning: "الفرق بين الكارتين: مدين = لنا عند الفروع أكثر مما علينا لها، دائن = علينا للفروع أكثر.", source: "الكارتين الذين قبله.", formula: "إجمالي المدين − إجمالي الدائن" }} />
+      </div>
       <p className="text-xs text-muted-foreground">
         حساب الفرع عند كل فرع آخر: تحويلات البضاعة (بمتوسط التكلفة)، تحويلات الفلوس، والحوالات بين الفروع فقط — لا بيع ولا شراء.
-        {acc.mode === "track" ? " الوضع: متابعة فقط." : " الوضع: دين يُسدَّد — مدين = الفرع الآخر عليه لنا."}
+        {acc.mode === "track" ? " الوضع: متابعة فقط." : " الوضع: دين يُسدَّد — مدين = الفرع الآخر عليه لنا."} اضغط على الفرع لفتح صفحته.
       </p>
       <div className="grid gap-3 md:grid-cols-2">
         {acc.rows.map((r) => {
           const t = balanceText(r.balance, acc.mode);
+          const go = () => nav(`/branch/${branchId}/internal-branches/${r.other_branch_id}`);
           return (
-            <div key={r.other_branch_id} className="card-elevated p-4" data-testid="ib-account">
+            <div key={r.other_branch_id} role="link" tabIndex={0} onClick={go} onKeyDown={(e) => { if (e.key === "Enter") go(); }}
+              className="card-elevated cursor-pointer p-4 transition-colors hover:border-primary/50 hover:bg-primary/5" data-testid="ib-account">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-extrabold">{r.name}</h3>
-                <Button size="sm" variant="outline" onClick={() => setOpen(r)} data-testid="ib-open"><FileText className="ml-1 h-4 w-4" /> كشف الحساب</Button>
+                <h3 className="flex items-center gap-1 font-extrabold">{r.name}<ChevronLeft className="h-4 w-4 text-muted-foreground" /></h3>
+                <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setOpen(r); }} data-testid="ib-open"><FileText className="ml-1 h-4 w-4" /> كشف الحساب</Button>
               </div>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="text-2xl font-extrabold"><Amount v={r.balance} /></span>

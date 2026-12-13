@@ -78,3 +78,44 @@ export async function fetchIbStatement(branch: string, other: string, from?: str
   if (error) throw error;
   return (data as any) ?? [];
 }
+
+/**
+ * The branch page (owner 2026-12-13 «زيه زى صفحة العميل/المورد»): tabs of the transfers account and its top figures.
+ * + = we gave (the other branch owes us, مدين), − = we took (دائن).
+ */
+export type IbTab = "all" | "stock_out" | "stock_in" | "money" | "hawala";
+export const IB_TABS: { key: IbTab; label: string; noun: string }[] = [
+  { key: "all", label: "كل الحركات", noun: "حركة" },
+  { key: "stock_out", label: "بضاعة أعطيناها", noun: "تحويل" },
+  { key: "stock_in", label: "بضاعة أخذناها", noun: "تحويل" },
+  { key: "money", label: "تحويلات الفلوس", noun: "تحويل" },
+  { key: "hawala", label: "الحوالات", noun: "حوالة" },
+];
+export const isIbTab = (v: string | null): v is IbTab => IB_TABS.some((t) => t.key === v);
+export const ibTabOf = (l: Pick<IbLine, "kind" | "amount">): IbTab | null =>
+  l.kind === "stock" ? (l.amount >= 0 ? "stock_out" : "stock_in") : l.kind === "money" ? "money" : l.kind === "hawala" ? "hawala" : null;
+
+export type IbSummary = Record<IbTab, { count: number; amount: number }>;
+/** counts and totals per tab (the opening row is never counted); `amount` is the absolute value moved */
+export function ibSummary(lines: IbLine[]): IbSummary {
+  const s = Object.fromEntries(IB_TABS.map((t) => [t.key, { count: 0, amount: 0 }])) as IbSummary;
+  for (const l of lines) {
+    if (l.is_opening) continue;
+    const k = ibTabOf(l);
+    s.all.count += 1; s.all.amount += Math.abs(Number(l.amount) || 0);
+    if (k) { s[k].count += 1; s[k].amount += Math.abs(Number(l.amount) || 0); }
+  }
+  for (const k of Object.keys(s) as IbTab[]) s[k].amount = Math.round(s[k].amount * 100) / 100;
+  return s;
+}
+
+/** the three cards of «الفروع الداخلية»: what the other branches owe us, what we owe them, and the net (+ = مدين لنا) */
+export function ibTotals(rows: Pick<IbAccount, "balance">[]): { debit: number; credit: number; net: number; debitCount: number; creditCount: number } {
+  let debit = 0, credit = 0, debitCount = 0, creditCount = 0;
+  for (const r of rows) {
+    const b = Math.round((Number(r.balance) || 0) * 100) / 100;
+    if (b > 0) { debit += b; debitCount += 1; } else if (b < 0) { credit -= b; creditCount += 1; }
+  }
+  debit = Math.round(debit * 100) / 100; credit = Math.round(credit * 100) / 100;
+  return { debit, credit, net: Math.round((debit - credit) * 100) / 100, debitCount, creditCount };
+}

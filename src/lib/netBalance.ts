@@ -13,6 +13,10 @@ export const netLabel = (net: number) => ({ credit: "دائن", debit: "مدين
 export const netText = (net: number) => (netKind(net) === "zero" ? "مسدد" : `${formatEGP(Math.abs(net))} ${netLabel(net)}`);
 export const netTone = (net: number) => ({ credit: "text-destructive", debit: "text-success", zero: "text-muted-foreground" })[netKind(net)];
 
+/** «الرصيد الحالى» in two columns (owner 2026-12-13): the amount under «مدين» (لنا عنده) or under «دائن» (علينا له), else 0. */
+export const debitOf = (r: { customer_balance?: unknown; supplier_balance?: unknown }) => { const n = netOf(r.customer_balance, r.supplier_balance); return n < -0.005 ? -n : 0; };
+export const creditOf = (r: { customer_balance?: unknown; supplier_balance?: unknown }) => { const n = netOf(r.customer_balance, r.supplier_balance); return n > 0.005 ? n : 0; };
+
 /** One account's net from its two sides (null-safe). */
 export const netOfSides = (sb: { customer_balance?: unknown; supplier_balance?: unknown } | null | undefined) =>
   netOf(sb?.customer_balance, sb?.supplier_balance);

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { branchState, balanceText, kindLabel, canEditBranch, hawalaNeedsApproval } from "./internalBranches";
+import { ibSummary, ibTabOf, ibTotals } from "./internalBranches";
 
 describe("branchState", () => {
   it("master off locks every branch with the «إدارة الفروع» note", () => {
@@ -52,5 +53,27 @@ describe("hawalaNeedsApproval", () => {
     expect(hawalaNeedsApproval("a", "a", false)).toBe(false);
     expect(hawalaNeedsApproval("a", "b", true)).toBe(false);
     expect(hawalaNeedsApproval("a", "b", false)).toBe(true);
+  });
+});
+
+describe("branch page (owner 2026-12-13)", () => {
+  const L = (kind: string, amount: number, is_opening = false) => ({ line_date: "2026-12-01", kind, reference: null, description: null, amount, balance: 0, source_table: null, source_id: null, is_opening });
+  it("each line has its tab: goods we gave / took, money, hawala", () => {
+    expect(ibTabOf({ kind: "stock", amount: 12600 })).toBe("stock_out");
+    expect(ibTabOf({ kind: "stock", amount: -500 })).toBe("stock_in");
+    expect(ibTabOf({ kind: "money", amount: -20000 })).toBe("money");
+    expect(ibTabOf({ kind: "hawala", amount: 300 })).toBe("hawala");
+    expect(ibTabOf({ kind: "opening", amount: 5 })).toBeNull();
+  });
+  it("sums per tab without the opening row", () => {
+    const s = ibSummary([L("opening", 999, true), L("stock", 12600), L("stock", -500), L("money", -20000), L("money", 1570)]);
+    expect(s.all).toEqual({ count: 4, amount: 34670 });
+    expect(s.stock_out).toEqual({ count: 1, amount: 12600 });
+    expect(s.stock_in).toEqual({ count: 1, amount: 500 });
+    expect(s.money).toEqual({ count: 2, amount: 21570 });
+    expect(s.hawala).toEqual({ count: 0, amount: 0 });
+  });
+  it("the tab's cards: the real عبدالمنعم numbers", () => {
+    expect(ibTotals([{ balance: -58264.73 }, { balance: 55111.58 }])).toEqual({ debit: 55111.58, credit: 58264.73, net: -3153.15, debitCount: 1, creditCount: 1 });
   });
 });

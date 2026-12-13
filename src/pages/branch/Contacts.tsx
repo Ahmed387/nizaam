@@ -4,7 +4,7 @@ import { getDisplaySettings } from "@/lib/displaySettings";
 import { PermGate } from "@/components/ProtectedRoute";
 import { useHiddenContactIds } from "@/components/contact/HideContactButton";
 import { useInternalAccounts } from "@/components/contact/InternalBranchBadge";
-import { netOf, netText, netTone, netLabel, netKind } from "@/lib/netBalance";
+import { netOf, netText, netTone, netLabel, netKind, debitOf, creditOf } from "@/lib/netBalance";
 import { InternalBranchBadge } from "@/components/contact/InternalBranchBadge";
 import { InternalBranchesPanel } from "@/components/internalBranches/InternalBranchesPanel";
 import { useEffect, useState, useMemo, useRef } from "react";
@@ -84,7 +84,9 @@ const CONTACT_COLS: ListColumn<any>[] = [
   { key: "notes", label: "الملاحظات", kind: "text", get: (r) => r.notes },
   { key: "account_no", label: "رقم الحساب", kind: "number", get: (r) => r.account_no ?? null },
   // ONE balance per account: دائن + (علينا له)، مدين − (لنا عنده)
-  { key: "__net", label: "الرصيد الحالى", kind: "number", get: (r) => netOf(r.customer_balance, r.supplier_balance), sum: true, money: true },
+  // «الرصيد الحالى» = two columns under one title (owner 2026-12-13): مدين (لنا عنده) | دائن (علينا له); netOf: + دائن, − مدين
+  { key: "__debit", label: "مدين", kind: "number", get: (r) => debitOf(r), sum: true },
+  { key: "__credit", label: "دائن", kind: "number", get: (r) => creditOf(r), sum: true },
 ];
 
 export default function Contacts() {
@@ -198,7 +200,9 @@ export default function Contacts() {
 
   const filtered = wholeMode ? (listRes ? listRes.rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE) : []) : rows;
   const shownTotal = wholeMode ? (listRes ? listRes.rows.length : 0) : total;
-  const tableAdapter = useMemo(() => ({ ...listAdapter, shown: listAdapter.shown ?? total }), [listAdapter, total]);
+  // the totals row under «مدين» / «دائن»: the column filters' own sums, else the server's totals of the whole list (= the cards)
+  const tableAdapter = useMemo(() => ({ ...listAdapter, shown: listAdapter.shown ?? total,
+    totals: listAdapter.totals ?? (totals ? { __debit: Number(totals.debit_total) || 0, __credit: Number(totals.credit_total) || 0 } : undefined) }), [listAdapter, total, totals]);
 
   // Selection (owner request 2026-10-16): open as tabs, print statements, export — kept across pages
   const [selected, setSelected] = useState<Map<string, any>>(new Map());
@@ -215,7 +219,7 @@ export default function Contacts() {
     rows: selRows.map((r, i) => {
       const net = netOf(r.customer_balance, r.supplier_balance);
       return {
-        "#": i + 1, "رقم الحساب": r.account_no ?? "", "اسم الحساب": r.name, "الرصيد الحالى": Math.abs(net), "مدين / دائن": netLabel(net),
+        "#": i + 1, "رقم الحساب": r.account_no ?? "", "اسم الحساب": r.name, "مدين": net < 0 ? -net : "", "دائن": net > 0 ? net : "",
         "طبيعة الحساب": TYPE_LABELS[r.type as ContactType] ?? r.type, "التليفون": r.phone ?? "", "العنوان": r.address ?? "", "الملاحظة": r.notes ?? "",
       };
     }),
@@ -250,8 +254,8 @@ export default function Contacts() {
         "طبيعة الحساب": TYPE_LABELS[(r.type ?? "customer") as ContactType],
         "التليفون": r.phone ?? "",
         "العنوان": r.address ?? "",
-        "الرصيد الحالى": Math.abs(net),
-        "مدين / دائن": netLabel(net),
+        "مدين": net < 0 ? -net : "",
+        "دائن": net > 0 ? net : "",
       };
     });
   };
@@ -271,9 +275,12 @@ export default function Contacts() {
         <div><span class="muted">إجمالي الدائن (علينا)</span><b class="neg">${formatEGP(totals?.credit_total ?? 0)}</b></div>
         <div><span class="muted">الصافي</span><b>${formatEGP(Math.abs((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0)))} ${netLabel((totals?.credit_total ?? 0) - (totals?.debit_total ?? 0))}</b></div>
       </div>`;
-    const head = `<tr>${Object.keys(data[0]).map(k => `<th>${k}</th>`).join("")}</tr>`;
+    // «الرصيد الحالى» over «مدين» / «دائن» on paper too (owner 2026-12-13)
+    const keys = Object.keys(data[0]);
+    const head = `<tr>${keys.map((k) => k === "مدين" ? `<th colspan="2">الرصيد الحالى</th>` : k === "دائن" ? "" : `<th rowspan="2">${k}</th>`).join("")}</tr><tr><th>مدين</th><th>دائن</th></tr>`;
     const body = data.map(r => `<tr>${Object.entries(r).map(([k, v]) => {
       if (k.startsWith("حساب ") && v !== "") return `<td><b>${formatEGP(Math.abs(Number(v as any)))}</b></td>`;
+      if ((k === "مدين" || k === "دائن") && v !== "") return `<td class="${k === "مدين" ? "pos" : "neg"}"><b>${formatEGP(Number(v))}</b></td>`;
       return `<td>${v ?? ""}</td>`;
     }).join("")}</tr>`).join("");
     printReport(title, `${summary}<${"table"}><thead>${head}</thead><tbody>${body}</tbody></${"table"}>`);
@@ -419,7 +426,7 @@ export default function Contacts() {
         }
       />
 
-      <PermPart page="customers" part="counts_line"><div className="mb-4 text-base sm:text-lg font-semibold text-foreground/90">
+      <PermPart page="customers" part="counts_line"><div className={`mb-4 text-base sm:text-lg font-semibold text-foreground/90 ${showInternal ? "hidden" : ""}`}>
         {counts.both > 0
           ? <>إجمالي <span className="text-primary">{counts.all}</span> جهة • <span className="text-primary">{counts.customer - counts.both}</span> عميل • <span className="text-primary">{counts.supplier - counts.both}</span> مورد • <span className="text-primary">{counts.both}</span> عميل ومورد</>
           : <>إجمالي <span className="text-primary">{counts.all}</span> جهة • <span className="text-primary">{counts.customer}</span> عميل • <span className="text-primary">{counts.supplier}</span> مورد</>
@@ -427,8 +434,9 @@ export default function Contacts() {
       </div></PermPart>
 
 
-      {/* owner 2026-11-12 «حساب جاري»: three cards on the accounts' ONE balance (instalments removed 2026-11-14) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+      {/* owner 2026-11-12 «حساب جاري»: three cards on the accounts' ONE balance (instalments removed 2026-11-14);
+          the «الفروع الداخلية» tab shows the branches' own cards instead (owner 2026-12-13) */}
+      <div className={`grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 ${showInternal ? "hidden" : ""}`} data-testid="contacts-cards">
         <MetricCardWithHint
           label="إجمالي المدين (لنا)"
           active={balanceFilters.length === 1 && balanceFilters[0] === "debit"}
@@ -475,7 +483,7 @@ export default function Contacts() {
             )}
           </TabsList>
         </Tabs>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={`flex flex-wrap items-center gap-2 ${showInternal ? "hidden" : ""}`}>
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" size="sm" className="h-9 gap-2 min-w-[200px] justify-between">
@@ -529,7 +537,7 @@ export default function Contacts() {
         </div>
       </div>
 
-      <div ref={selBarRef} className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+      <div ref={selBarRef} className={`mb-2 flex flex-wrap items-center gap-2 text-xs ${showInternal ? "hidden" : ""}`}>
         <Button size="sm" variant="ghost" className="h-7" onClick={() => setSelected((prev) => { const n = new Map(prev); filtered.forEach((r: any) => n.set(r.id, r)); return n; })}>تحديد كل الصفحة</Button>
         {selRows.length > 0 && (
           <div className="sticky top-2 z-10 flex flex-wrap items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 shadow-sm">
@@ -592,20 +600,21 @@ export default function Contacts() {
               );
             },
           },
-          {
-            // ONE balance per account («حساب جاري», owner 2026-11-12): دائن + (علينا له)، مدين − (لنا عنده)
-            key: "__net",
-            header: "الرصيد الحالى",
+          ...([["__debit", "مدين", "text-success"], ["__credit", "دائن", "text-destructive"]] as const).map(([key, header, tone]) => ({
+            // «الرصيد الحالى» over two columns (owner 2026-12-13): each account's ONE balance sits in مدين or دائن, the other «—»
+            key, header, headGroup: "الرصيد الحالى", align: "center" as const, total: true, width: "9.5rem",
             render: (r: any) => {
-              const net = netOf(r.customer_balance, r.supplier_balance), all = netOf(r.customer_balance_all, r.supplier_balance_all);
+              const v = key === "__debit" ? debitOf(r) : creditOf(r);
+              const all = netOf(r.customer_balance_all, r.supplier_balance_all), net = netOf(r.customer_balance, r.supplier_balance);
+              const mine = key === "__debit" ? net < -0.005 : net > 0.005;
               return (
-                <div className="tabular-nums" dir="ltr">
-                  <span className={`font-bold whitespace-nowrap tabular-nums ${netTone(net)}`}>{netText(net)}</span>
-                  {Math.abs(all - net) > 0.005 && <div className="text-[11px] text-muted-foreground" dir="rtl">كل الفروع: {netText(all)}</div>}
-                </div>
+                // the all-branches balance (when it differs) is the cell's tooltip — a second line was cut in the narrow column
+                v ? <span className={`font-bold whitespace-nowrap tabular-nums ${tone}`}
+                    title={mine && Math.abs(all - net) > 0.005 ? `${formatEGP(v)} — كل الفروع: ${netText(all)}` : formatEGP(v)}>{v.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span>
+                  : <span className="text-muted-foreground">—</span>
               );
             },
-          },
+          })),
           {
             key: "type",
             header: "طبيعة الحساب",
@@ -615,7 +624,7 @@ export default function Contacts() {
               return <Badge variant={variant as any} className="whitespace-nowrap">{TYPE_LABELS[t]}</Badge>;
             },
           },
-          { key: "phone", header: "التليفون", render: (r: any) => <span dir="ltr">{r.phone ?? "—"}</span> },
+          { key: "phone", header: "التليفون", width: "9rem", render: (r: any) => <span dir="ltr">{r.phone ?? "—"}</span> },
           { key: "address", header: "العنوان", render: (r: any) => r.address ?? "—" },
           {
             key: "notes",

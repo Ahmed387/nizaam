@@ -3,7 +3,7 @@ import { OwnerAccountActions } from "@/components/contact/OwnerAccountActions";
 import { PermGate } from "@/components/ProtectedRoute";
 import { useHiddenContactIds } from "@/components/contact/HideContactButton";
 import { useInternalAccounts } from "@/components/contact/InternalBranchBadge";
-import { netOf, netText, netTone, netLabel } from "@/lib/netBalance";
+import { netOf, netText, netTone, netLabel, debitOf, creditOf } from "@/lib/netBalance";
 import { InternalBranchBadge } from "@/components/contact/InternalBranchBadge";
 import { useEffect, useMemo, useState } from "react";
 import { PermCard } from "@/contexts/PermCustomize";
@@ -263,7 +263,8 @@ export default function AllSuppliers() {
       "التليفون": s.phone ?? "—",
       "إجمالي المشتريات": s.totalShipments,
       // ONE balance (owner PDF part 2): «… مدين / دائن / مسدد», no minus sign
-      "الرصيد الحالي": netText(netOf(s.customer_balance, s.supplier_balance)),
+      "مدين": debitOf(s) || "",
+      "دائن": creditOf(s) || "",
       "تاريخ الإضافة": formatDateTime(s.created_at),
     }));
     const ws = XLSX.utils.json_to_sheet(data);
@@ -278,10 +279,11 @@ export default function AllSuppliers() {
     const data = (view ?? filtered) as any[];
     if (!data.length) return toast.error("لا توجد بيانات للتصدير");
     const esc = (v: unknown) => String(v ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c] as string));
-    const head = ["الاسم", "النوع", "المسؤول", "التليفون", "إجمالي المشتريات", "الرصيد الحالي"].map((h) => `<th>${h}</th>`).join("");
+    const head = ["الاسم", "النوع", "المسؤول", "التليفون", "إجمالي المشتريات"].map((h) => `<th rowspan="2">${h}</th>`).join("")
+      + `<th colspan="2">الرصيد الحالى</th></tr><tr><th>مدين</th><th>دائن</th>`;
     const body = data.map((s) => `<tr><td>${esc(s.name)}</td><td>${s.type === "customer" ? "عميل" : s.type === "supplier" ? "مورد" : "عميل ومورد"}</td>`
       + `<td>${esc(s.contact_person ?? "—")}</td><td>${esc(s.phone ?? "—")}</td><td>${formatEGP(s.totalShipments ?? 0)}</td>`
-      + `<td><b>${esc(netText(netOf(s.customer_balance, s.supplier_balance)))}</b></td></tr>`).join("");
+      + `<td><b>${debitOf(s) ? formatEGP(debitOf(s)) : ""}</b></td><td><b>${creditOf(s) ? formatEGP(creditOf(s)) : ""}</b></td></tr>`).join("");
     printReport("جهات التواصل (كل الفروع)", `<${"table"}><thead><tr>${head}</tr></thead><tbody>${body}</tbody></${"table"}>`);
   };
 
@@ -507,11 +509,11 @@ export default function AllSuppliers() {
           } },
           { key: "phone", header: "التليفون", render: (r: any) => <span dir="ltr">{r.phone ?? "—"}</span> },
           { key: "totalShipments", header: "إجمالي المشتريات", render: (r: any) => <span className="font-semibold">{formatEGP(r.totalShipments)}</span> },
-          { key: "__net", header: "الرصيد الحالى", render: (r: any) => {
-            // ONE balance per account («حساب جاري»): دائن + (علينا له)، مدين − (لنا عنده)
-            const v = netOf(r.customer_balance, r.supplier_balance);
-            return <span dir="ltr" className={`font-bold tabular-nums ${netTone(v)}`}>{netText(v)}</span>;
-          }},
+          // «الرصيد الحالى» over two columns (owner 2026-12-13): the ONE balance sits under مدين (لنا) or دائن (علينا)
+          { key: "__debit", header: "مدين", headGroup: "الرصيد الحالى", align: "center" as const, total: true, width: "9.5rem",
+            render: (r: any) => { const v = debitOf(r); return v ? <span className="font-bold tabular-nums whitespace-nowrap text-success" title={formatEGP(v)}>{v.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span> : <span className="text-muted-foreground">—</span>; } },
+          { key: "__credit", header: "دائن", headGroup: "الرصيد الحالى", align: "center" as const, total: true, width: "9.5rem",
+            render: (r: any) => { const v = creditOf(r); return v ? <span className="font-bold tabular-nums whitespace-nowrap text-destructive" title={formatEGP(v)}>{v.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span> : <span className="text-muted-foreground">—</span>; } },
           { key: "actions", header: "الإجراءات", width: "4rem", render: (r: any) => (
             <div className="flex min-w-max items-center gap-1" onClick={(e) => e.stopPropagation()}>
               <Button size="sm" variant="outline" title="فتح صفحة الجهة في تبويب جديد" onClick={() => window.open(`/admin/contacts/${r.id}`, "_blank", "noopener,noreferrer")}><Eye className="w-3.5 h-3.5" /></Button>

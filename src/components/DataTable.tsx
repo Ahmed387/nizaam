@@ -30,6 +30,9 @@ interface DataTableProps<T> {
     /** columns with the same group can be folded into one column from «الأعمدة والصفوف» (payment-method columns
      *  next to each other fold as «طرق الدفع» without it) */
     group?: string;
+    /** a title over several columns next to each other («الرصيد الحالى» over «مدين» / «دائن», owner 2026-12-13): drawn in a
+     *  slim row ABOVE the titles, so the filters / widths / order (they read the last title row) are untouched */
+    headGroup?: string;
   }[];
   rows: T[];
   loading?: boolean;
@@ -320,6 +323,9 @@ function DataTableInner<T>(
     onView(nat ? nat.filter((x) => x % 2 === 0).map((x) => visibleRows[x / 2]).filter((r): r is T => r !== undefined) : null);
   };
   useEffect(() => { if (!rows.length) reportView(null); });
+  // a title row over grouped columns («الرصيد الحالى» over مدين / دائن): the first row is that title row, and a fixed layout
+  // takes its widths from the first row — so such a table carries a <colgroup> with the columns' own widths
+  const hasHeadGroups = columns.some((c) => c.headGroup);
   const indexOffset = typeof indexColumn === "object" ? (indexColumn.offset ?? 0) : 0;
   const indexWidth = typeof indexColumn === "object" ? (indexColumn.width ?? "4rem") : "4rem";
   const alignClass = (a?: Align) =>
@@ -394,7 +400,22 @@ function DataTableInner<T>(
           className={`w-full text-sm ${wide ? "lg:text-[13px]" : "md:text-base"} border-collapse ${wide ? "table-auto max-lg:[min-width:var(--dt-min-w)]" : "table-fixed"} ${tableClassName ?? ""}`}
           style={wide ? ({ ["--dt-min-w" as any]: minTableWidth } as CSSProperties) : undefined}
         >
+          {/* with a title row over grouped columns the FIRST row is that row, so a fixed layout takes the widths from <col>s */}
+          {hasHeadGroups && (
+            <colgroup>
+              {indexColumn && <col style={{ width: indexWidth }} />}
+              {columns.map((c) => <col key={c.key} className={c.className?.match(/\bw-\[[^\]]+\]/)?.[0]} style={c.width && !(isActionsColumn(c) && rowMenu !== false) ? { width: c.width } : isActionsColumn(c) && rowMenu === false ? { width: "3.5rem" } : undefined} />)}
+            </colgroup>
+          )}
           <thead>
+            {hasHeadGroups && (
+              <tr data-head-group="" className="bg-surface-2">
+                {indexColumn && <th aria-hidden colSpan={1} className="p-0" />}
+                {headGroupCells(columns).map((g, gi) => g.label
+                  ? <th key={gi} colSpan={g.span} data-xf-ignore="" className="border-b border-border px-2 pt-2 pb-1 text-center text-xs md:text-sm font-extrabold text-foreground">{g.label}</th>
+                  : <th key={gi} colSpan={g.span} aria-hidden className="p-0" />)}
+              </tr>
+            )}
             <tr className={`bg-surface-2 border-b-2 border-border ${wide ? "sticky top-0 z-20 shadow-sm" : ""}`}>
               {indexColumn && (
                 <th style={{ width: indexWidth }} className="px-2 py-3.5 text-center text-xs font-extrabold text-foreground">#</th>
@@ -596,3 +617,16 @@ export const DataTable = forwardRef(function DataTable(props: any, ref: Ref<HTML
   const permPage = props.permPage ?? autoPage;
   return permPage ? <PermColumnsTable {...props} permPage={permPage} innerRef={ref} /> : <DataTableBase {...props} ref={ref} />;
 }) as <T>(props: DataTableProps<T> & { ref?: Ref<HTMLDivElement> }) => JSX.Element;
+
+/** the slim title row over grouped columns: consecutive columns with the same `headGroup` share one cell, others an empty one */
+export function headGroupCells(columns: { key: string; headGroup?: string }[]): { label: string | null; span: number }[] {
+  const out: { label: string | null; span: number }[] = [];
+  for (const c of columns) {
+    const label = c.headGroup ?? null;
+    const last = out[out.length - 1];
+    if (last && label && last.label === label) last.span += 1;
+    else if (last && !label && !last.label) last.span += 1;
+    else out.push({ label, span: 1 });
+  }
+  return out;
+}

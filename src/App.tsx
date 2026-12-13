@@ -164,6 +164,7 @@ const StockMovements = lazy(() => import("./pages/branch/StockMovements"));
 const PrintBarcodes = lazy(() => import("./pages/branch/PrintBarcodes"));
 const Contacts = lazy(() => import("./pages/branch/Contacts"));
 const ContactFile = lazy(() => import("./pages/branch/ContactFile"));
+const InternalBranchFile = lazy(() => import("./pages/branch/InternalBranchFile"));
 const ContactStatement = lazy(() => import("./pages/branch/ContactStatement"));
 const AccountsDebitCredit = lazy(() => import("./pages/branch/AccountsDebitCredit"));
 const ArchivePage = lazy(() => import("./pages/admin/ArchivePage"));
@@ -459,6 +460,7 @@ const App = () => (
             <Route path="/branch/:id/purchase-returns/:returnId" element={<ProtectedRoute perm="shipments.view"><PurchaseReturnView /></ProtectedRoute>} />
             <Route path="/branch/:id/contacts" element={<ProtectedRoute perm="customers.view"><Contacts /></ProtectedRoute>} />
             <Route path="/branch/:id/contacts/:contactId" element={<ProtectedRoute perm="customers.view"><ContactFile /></ProtectedRoute>} />
+            <Route path="/branch/:id/internal-branches/:otherId" element={<ProtectedRoute perm="customers.view"><InternalBranchFile /></ProtectedRoute>} />
             <Route path="/branch/:id/contacts/:contactId/statement" element={<ProtectedRoute perm="customers.view"><ContactStatement /></ProtectedRoute>} />
             <Route path="/admin/contacts/:contactId/statement" element={<ProtectedRoute adminOnly><ContactStatement /></ProtectedRoute>} />
             <Route path="/branch/:id/accounts-balances" element={<ProtectedRoute perm="customers.view"><AccountsDebitCredit /></ProtectedRoute>} />
