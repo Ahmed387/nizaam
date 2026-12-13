@@ -1,0 +1,110 @@
+/**
+ * «نقل بين الأصناف» inside a count (owner 2026-12-13, migration 0388): the counter counted the right goods under a
+ * WRONG item (15 «غسالة فريش الشبح 10Kg هاف» written under «غسالة فريش 8 ك الشبح اليجانت»). The page suggests pairs
+ * of the same branch — one item SHORT, one item OVER — whose names look alike (owner answer 3: same type, brand and
+ * model words); the user can also pick any two items himself.
+ */
+export interface ItemLine {
+  branch_id: string; session_id: string; code: string; name: string;
+  system: number; actual: number; not_counted?: boolean;
+}
+export interface ItemPair {
+  branch_id: string; session_id: string;
+  from: { code: string; name: string; short: number };
+  to: { code: string; name: string; over: number };
+  qty: number; score: number;
+}
+
+const DIAC = /[ً-ْٰـ]/g;
+/** size / unit words: they tell two models apart, they never make two names «alike» */
+const UNIT = new Set(["ك", "كجم", "كيلو", "kg", "k", "بوصه", "بوصة", "انش", "inch", "لتر", "l", "قدم", "حصان", "وات", "w", "سم", "cm", "مم"]);
+
+/** «غسالة فريش 8 ك الشبح» → ["غساله","فريش","8","ك","الشبح"]: Arabic spelling rules, digits apart from letters */
+export function nameTokens(name: string): string[] {
+  const s = (name ?? "").toLowerCase().replace(DIAC, "")
+    .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/(\d)([^\d\s.])/g, "$1 $2").replace(/([^\d\s.])(\d)/g, "$1 $2");
+  return s.split(/[\s\-_/\\,.()«»"'+]+/).filter(Boolean);
+}
+
+/** the words that name the product (type, brand, model, colour) — no numbers, no units, no one-letter tokens */
+export const keyWords = (name: string) => nameTokens(name).filter((t) => t.length > 1 && !/^\d+$/.test(t) && !UNIT.has(t));
+
+/**
+ * 0..1 — share of the shorter name's key words found in the other; 0 when the first key word (the product type:
+ * غساله / مروحه / تلاجه) differs or fewer than two words are common.
+ */
+export function nameScore(a: string, b: string): number {
+  const ka = keyWords(a), kb = keyWords(b);
+  if (!ka.length || !kb.length || ka[0] !== kb[0]) return 0;
+  const sb = new Set(kb);
+  const common = new Set(ka.filter((t) => sb.has(t))).size;
+  if (common < 2) return 0;
+  return common / Math.min(new Set(ka).size, sb.size);
+}
+
+export const MIN_SCORE = 0.6;
+
+/** suggested moves per branch: best-looking pairs first, each item's short / over used up once */
+export function suggestItemMoves(lines: ItemLine[], minScore = MIN_SCORE): ItemPair[] {
+  const out: ItemPair[] = [];
+  const byBranch = new Map<string, ItemLine[]>();
+  for (const l of lines) {
+    if (l.not_counted) continue;
+    if (!byBranch.has(l.branch_id)) byBranch.set(l.branch_id, []);
+    byBranch.get(l.branch_id)!.push(l);
+  }
+  for (const [branch, ls] of byBranch) {
+    const short = ls.filter((l) => Number(l.system) - Number(l.actual) > 0).map((l) => ({ l, left: Number(l.system) - Number(l.actual) }));
+    const over = ls.filter((l) => Number(l.actual) - Number(l.system) > 0).map((l) => ({ l, left: Number(l.actual) - Number(l.system) }));
+    const cand: { s: (typeof short)[number]; o: (typeof over)[number]; score: number }[] = [];
+    for (const s of short) for (const o of over) {
+      if (s.l.code === o.l.code) continue;
+      const score = nameScore(s.l.name, o.l.name);
+      if (score >= minScore) cand.push({ s, o, score });
+    }
+    cand.sort((x, y) => y.score - x.score || Math.min(y.s.left, y.o.left) - Math.min(x.s.left, x.o.left) || x.s.l.code.localeCompare(y.s.l.code));
+    for (const c of cand) {
+      const q = Math.min(c.s.left, c.o.left);
+      if (q <= 0) continue;
+      out.push({ branch_id: branch, session_id: c.s.l.session_id, qty: q, score: Math.round(c.score * 100) / 100,
+        from: { code: c.s.l.code, name: c.s.l.name, short: Number(c.s.l.system) - Number(c.s.l.actual) },
+        to: { code: c.o.l.code, name: c.o.l.name, over: Number(c.o.l.actual) - Number(c.o.l.system) } });
+      c.s.left -= q; c.o.left -= q;
+    }
+  }
+  return out;
+}
+
+export type CostMode = "carry" | "own" | "custom";
+export const COST_MODES: { key: CostMode; label: string; hint: string }[] = [
+  { key: "carry", label: "بتكلفة الصنف الخارج", hint: "تدخل القطع الصنف الصحيح بتكلفة الصنف الذي خرجت منه — بلا مكسب ولا خسارة" },
+  { key: "own", label: "بتكلفة الصنف الصحيح", hint: "يدخل الصنف الصحيح بتكلفته هو — يُسجَّل الفرق في «فروقات الجرد»" },
+  { key: "custom", label: "تكلفة أحددها", hint: "تكتب تكلفة القطعة — يُسجَّل الفرق في «فروقات الجرد»" },
+];
+
+/** the server's preview (count_item_move p_preview) */
+export interface MovePreview {
+  qty: number; max_qty: number; short: number; over: number; from_now: number; sold_since: number;
+  out_unit: number; own_unit: number; in_unit: number; out_value: number; in_value: number; diff: number;
+  from_name: string; to_name: string; from_system: number; from_actual: number; to_system: number; to_actual: number;
+}
+
+/** what the chosen cost does to profit, in words */
+export function diffText(diff: number, money: (n: number) => string): string {
+  if (Math.abs(diff) < 0.005) return "لا مكسب ولا خسارة";
+  return diff < 0 ? `خسارة ${money(-diff)} في «فروقات الجرد»` : `مكسب ${money(diff)} في «فروقات الجرد»`;
+}
+
+/** a reason to refuse the form before asking the server */
+export function moveProblem(p: { from?: string; to?: string; qty: number; max: number | null; mode: CostMode; unit: number; reason: string; ownUnit?: number | null }): string | null {
+  if (!p.from || !p.to) return "اختر الصنفين";
+  if (p.from === p.to) return "اختر صنفين مختلفين";
+  if (!Number.isInteger(p.qty) || p.qty <= 0) return "اكتب الكمية";
+  if (p.max !== null && p.qty > p.max) return `أقصى كمية ${p.max}`;
+  if (p.mode === "custom" && !(p.unit > 0)) return "اكتب تكلفة القطعة";
+  if (p.mode === "own" && p.ownUnit !== undefined && p.ownUnit !== null && !(p.ownUnit > 0)) return "الصنف الصحيح ليس له تكلفة — اختر «بتكلفة الصنف الخارج» أو اكتب التكلفة";
+  if (!p.reason.trim()) return "اكتب السبب";
+  return null;
+}

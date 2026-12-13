@@ -17,6 +17,8 @@ import { BulkSettleDialog } from "@/components/inventory/BulkSettleDialog";
 import { RefreshSystemButton } from "@/components/inventory/RefreshSystemButton";
 import type { StoryDoc } from "@/lib/itemStory";
 import { compareCounts, inTab, isMatchedCell, type CompareRow, type CompareTab, type CountLine } from "@/lib/countCompare";
+import { suggestItemMoves } from "@/lib/countItemMoves";
+import { ItemMovesPanel } from "@/components/inventory/ItemMovesPanel";
 
 /** «مقارنة الجرد» (owner 2026-12-10): the counts of the picked branches side by side, in three lists. */
 interface Move { branch_id: string; branch_name: string; last_count_at: string | null; day: string; kind: string; doc: string | null; qty: number }
@@ -42,7 +44,10 @@ export default function CountCompare() {
   };
   const [lines, setLines] = useState<Line[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<CompareTab>("transfer");
+  // «نقل بين الأصناف» (owner 2026-12-13, 0388) is a tab of its own; `?tab=items` opens it (the review page's button)
+  const [tabAll, setTabAll] = useState<CompareTab | "items">(sp.get("tab") === "items" ? "items" : "transfer");
+  const tab: CompareTab = tabAll === "items" ? "transfer" : tabAll;
+  const setTab = (t: CompareTab | "items") => setTabAll(t);
   const [open, setOpen] = useState<string | null>(null);
   const [moves, setMoves] = useState<Record<string, Move[]>>({});
   const [act, setAct] = useState<Act | null>(null);
@@ -86,7 +91,8 @@ export default function CountCompare() {
   const shortOf = (id: string) => nameOf(id).replace(/^(معرض|مكتب ومخزن|مخزن|فرع)\s+/, "").split(/\s+/).slice(0, 2).join(" ");
   const rows = useMemo(() => compareCounts(lines ?? [], branches.map((b) => b.id), { keepMatched: true }), [lines, branches]);
   const shown = rows.filter((r) => inTab(r, tab));
-  const counts = { transfer: rows.filter((r) => inTab(r, "transfer")).length, shortage: rows.filter((r) => inTab(r, "shortage")).length,
+  const itemPairs = useMemo(() => suggestItemMoves(lines ?? []), [lines]);
+  const counts = { items: itemPairs.length, transfer: rows.filter((r) => inTab(r, "transfer")).length, shortage: rows.filter((r) => inTab(r, "shortage")).length,
     surplus: rows.filter((r) => inTab(r, "surplus")).length, matched: rows.filter((r) => inTab(r, "matched")).length };
 
   const loadMoves = async (code: string): Promise<Move[]> => {
@@ -190,9 +196,9 @@ export default function CountCompare() {
         })}
       </div>
       <div className="mb-3 flex flex-wrap gap-2" data-testid="cc-tabs">
-        {([["transfer", "تنقل بين الفروع"], ["shortage", "عجز"], ["surplus", "زيادة"], ...(showAll ? [["matched", "مطابق"]] : [])] as [CompareTab, string][]).map(([k, l]) => (
+        {([["transfer", "تنقل بين الفروع"], ["items", "نقل بين الأصناف"], ["shortage", "عجز"], ["surplus", "زيادة"], ...(showAll ? [["matched", "مطابق"]] : [])] as [CompareTab | "items", string][]).map(([k, l]) => (
           <button key={k} onClick={() => { setTab(k); setOpen(null); }} data-testid={`cc-tab-${k}`}
-            className={`rounded-full px-4 py-1.5 text-sm ${tab === k ? "bg-primary text-primary-foreground" : "border bg-card"}`}>
+            className={`rounded-full px-4 py-1.5 text-sm ${tabAll === k ? "bg-primary text-primary-foreground" : "border bg-card"}`}>
             {l} ({counts[k]})
           </button>
         ))}
@@ -200,14 +206,17 @@ export default function CountCompare() {
           <Layers className="h-4 w-4" /> تسوية جماعية
         </Button>
         <Button size="sm" variant={showAll ? "secondary" : "outline"} className="gap-1.5" data-testid="cc-show-all"
-          onClick={() => { setShowAll((v) => { if (v && tab === "matched") setTab("transfer"); return !v; }); }}>
+          onClick={() => { setShowAll((v) => { if (v && tabAll === "matched") setTab("transfer"); return !v; }); }}>
           {showAll ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           {showAll ? "إخفاء المطابق" : "إظهار الكل"}
         </Button>
       </div>
-      {!showAll && lines !== null && <div className="mb-2 text-xs text-muted-foreground" data-testid="cc-hidden-note">
+      {tabAll === "items" && (lines === null
+        ? <div className="p-6 text-center text-muted-foreground">جارٍ التحميل…</div>
+        : <ItemMovesPanel lines={lines as any} branches={branches.map((b) => ({ id: b.id, name: b.name }))} onDone={load} />)}
+      {tabAll !== "items" && !showAll && lines !== null && <div className="mb-2 text-xs text-muted-foreground" data-testid="cc-hidden-note">
         يظهر هنا ما فيه فرق فقط — {counts.matched} صنف مطابق في كل الفروع وخانات «مطابق» مخفية. اضغط «إظهار الكل» لعرضها.</div>}
-      <div className="card-elevated overflow-x-auto">
+      {tabAll !== "items" && <div className="card-elevated overflow-x-auto">
         <PermTable permTable="count_compare" data-testid="cc-table" className="w-full min-w-[1150px]">
           <thead><tr>
             <th className="w-8"></th><th>الكود</th><th>الصنف</th>
@@ -263,7 +272,7 @@ export default function CountCompare() {
             ))}
           </tbody>
         </PermTable>
-      </div>
+      </div>}
 
       {bulk && lines && (
         <BulkSettleDialog rows={rows} branches={branches.map((b) => ({ id: b.id, name: b.name }))} isOwner={isOwner} onClose={() => setBulk(false)}

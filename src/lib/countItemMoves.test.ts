@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import { diffText, keyWords, moveProblem, nameScore, nameTokens, suggestItemMoves, type ItemLine } from "./countItemMoves";
+
+const L = (p: Partial<ItemLine> & { code: string; name: string; system: number; actual: number }): ItemLine =>
+  ({ branch_id: "sh", session_id: "s1", ...p });
+
+describe("nameTokens / keyWords", () => {
+  it("splits digits from letters and follows the Arabic spelling rules", () => {
+    expect(nameTokens("غسالة فريش الشبح 10Kg هاف")).toEqual(["غساله", "فريش", "الشبح", "10", "kg", "هاف"]);
+    expect(nameTokens("غسالة فريش ٨ك")).toEqual(["غساله", "فريش", "8", "ك"]);
+  });
+  it("drops numbers and units from the key words", () => {
+    expect(keyWords("مروحة فريش استاند الشبح 20 بوصة بالريموت")).toEqual(["مروحه", "فريش", "استاند", "الشبح", "بالريموت"]);
+  });
+});
+
+describe("nameScore", () => {
+  it("the owner's washing machines look alike", () => {
+    expect(nameScore("غسالة فريش 8 ك الشبح اليجانت", "غسالة فريش الشبح 10Kg هاف")).toBeGreaterThanOrEqual(0.6);
+  });
+  it("the fans with and without remote look alike", () => {
+    expect(nameScore("مروحة فريش استاند الشبح 20 بوصة بالريموت", "مروحة فريش استاند الشبح 20 بوصة")).toBe(1);
+  });
+  it("another product type never pairs", () => {
+    expect(nameScore("غسالة فريش الشبح", "مروحة فريش الشبح")).toBe(0);
+  });
+  it("one common word is not enough", () => {
+    expect(nameScore("غسالة توشيبا", "غسالة فريش")).toBe(0);
+  });
+});
+
+describe("suggestItemMoves", () => {
+  it("pairs a short item with an over item of the same branch, qty = the smaller difference", () => {
+    const s = suggestItemMoves([
+      L({ code: "1613", name: "غسالة فريش 8 ك الشبح اليجانت", system: 15, actual: 0 }),
+      L({ code: "183", name: "غسالة فريش الشبح 10Kg هاف", system: 0, actual: 15 }),
+      L({ code: "900", name: "تلاجة توشيبا 14 قدم", system: 2, actual: 2 }),
+    ]);
+    expect(s).toHaveLength(1);
+    expect(s[0]).toMatchObject({ branch_id: "sh", qty: 15, from: { code: "1613", short: 15 }, to: { code: "183", over: 15 } });
+  });
+  it("never pairs across branches", () => {
+    const s = suggestItemMoves([
+      L({ code: "336", name: "مروحة فريش استاند الشبح 20 بوصة بالريموت", system: 5, actual: 2, branch_id: "sk" }),
+      L({ code: "SKU-1", name: "مروحة فريش استاند الشبح 20 بوصة", system: 0, actual: 3, branch_id: "mn" }),
+    ]);
+    expect(s).toHaveLength(0);
+  });
+  it("uses each item's difference once and keeps the best-looking pair first", () => {
+    const s = suggestItemMoves([
+      L({ code: "336", name: "مروحة فريش استاند الشبح 20 بوصة بالريموت", system: 8, actual: 4 }),
+      L({ code: "SKU-1", name: "مروحة فريش استاند الشبح 20 بوصة", system: 0, actual: 5 }),
+      L({ code: "77", name: "مروحة فريش استاند 18 بوصة", system: 0, actual: 2 }),
+    ]);
+    expect(s[0]).toMatchObject({ from: { code: "336" }, to: { code: "SKU-1" }, qty: 4 });
+    expect(s.reduce((a, p) => a + (p.from.code === "336" ? p.qty : 0), 0)).toBe(4);
+  });
+  it("skips items that were not counted", () => {
+    expect(suggestItemMoves([
+      L({ code: "1", name: "غسالة فريش الشبح", system: 3, actual: 0, not_counted: true }),
+      L({ code: "2", name: "غسالة فريش الشبح هاف", system: 0, actual: 3 }),
+    ])).toHaveLength(0);
+  });
+});
+
+describe("moveProblem / diffText", () => {
+  const ok = { from: "1613", to: "183", qty: 5, max: 5, mode: "carry" as const, unit: 0, reason: "اتعدت غلط" };
+  it("accepts a complete form", () => expect(moveProblem(ok)).toBeNull());
+  it("refuses more than the server allows", () => expect(moveProblem({ ...ok, qty: 15 })).toBe("أقصى كمية 5"));
+  it("needs a cost when the user sets it", () => expect(moveProblem({ ...ok, mode: "custom", unit: 0 })).toBe("اكتب تكلفة القطعة"));
+  it("refuses «تبقى زي ما هي» for an item with no cost", () => expect(moveProblem({ ...ok, mode: "own", ownUnit: 0 })).toMatch(/ليس له تكلفة/));
+  it("needs a reason", () => expect(moveProblem({ ...ok, reason: " " })).toBe("اكتب السبب"));
+  it("names loss / gain", () => {
+    const m = (n: number) => n.toFixed(0);
+    expect(diffText(-3745, m)).toBe("خسارة 3745 في «فروقات الجرد»");
+    expect(diffText(0, m)).toBe("لا مكسب ولا خسارة");
+    expect(diffText(500, m)).toBe("مكسب 500 في «فروقات الجرد»");
+  });
+});
