@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { FormShell, EffectBox, EffectLine, ShellField } from "@/components/forms/FormShell";
 import { formatEGP } from "@/lib/format";
 import { rpcErrorText } from "@/lib/rpcError";
-import { COST_MODES, diffText, moveProblem, suggestItemMoves, type CostMode, type ItemLine, type MovePreview } from "@/lib/countItemMoves";
+import { COST_MODES, diffText, moveProblem, shortOf as lacks, suggestItemMoves, type CostMode, type ItemLine, type MovePreview } from "@/lib/countItemMoves";
 
 interface MoveRow {
   id: string; session_id: string; branch_id: string; from_code: string; to_code: string; from_name: string; to_name: string; qty: number;
@@ -46,9 +46,9 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
   const [undoReason, setUndoReason] = useState("");
 
   const open = (d: Draft) => { setDraft(d); setMode("carry"); setUnit(""); setReason(d.suggested ? "سُجّلت أثناء العدّ تحت صنف خطأ" : ""); setPrev(null); setPrevErr(null); };
-  const branchLines = (b: string) => lines.filter((l) => l.branch_id === b && !l.not_counted);
-  const shortOf = (b: string) => branchLines(b).filter((l) => Number(l.system) > Number(l.actual));
-  const overOf = (b: string) => branchLines(b).filter((l) => Number(l.actual) > Number(l.system));
+  const branchLines = (b: string) => lines.filter((l) => l.branch_id === b);
+  const shortOf = (b: string) => branchLines(b).filter((l) => lacks(l) > 0);
+  const overOf = (b: string) => branchLines(b).filter((l) => !l.not_counted && Number(l.actual) > Number(l.system));
 
   // the server's numbers for this choice (max quantity now, both costs, the values and the loss / gain)
   useEffect(() => {
@@ -107,7 +107,7 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
             <div className="min-w-0 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2">
               <div className="text-[11px] text-muted-foreground">من الصنف الناقص — {nameOf(p.branch_id)}</div>
               <div className="font-semibold leading-6" title={p.from.name}>{p.from.name}</div>
-              <div className="text-xs text-muted-foreground">كود <bdi className="tabular-nums">{p.from.code}</bdi> — <b className="text-destructive">عجز {p.from.short}</b></div>
+              <div className="text-xs text-muted-foreground">كود <bdi className="tabular-nums">{p.from.code}</bdi> — <b className="text-destructive">{p.from.notCounted ? `لم يُعد — في النظام ${p.from.short}` : `عجز ${p.from.short}`}</b></div>
             </div>
             <ArrowLeftRight className="mx-auto h-5 w-5 text-muted-foreground rtl:rotate-0" />
             <div className="min-w-0 rounded-lg border border-success/30 bg-success/5 px-3 py-2">
@@ -178,7 +178,7 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
                 <ShellField label="من الصنف الناقص" required>
                   <Select value={draft.from} onValueChange={(c) => setDraft({ ...draft, from: c })}>
                     <SelectTrigger className="h-10" data-testid="im-from"><SelectValue placeholder="— اختر —" /></SelectTrigger>
-                    <SelectContent>{shortOf(draft.branch).map((l) => <SelectItem key={l.code} value={l.code}>{l.name} — عجز {Number(l.system) - Number(l.actual)}</SelectItem>)}</SelectContent>
+                    <SelectContent>{shortOf(draft.branch).map((l) => <SelectItem key={l.code} value={l.code}>{l.name} — {l.not_counted ? `لم يُعد (${lacks(l)})` : `عجز ${lacks(l)}`}</SelectItem>)}</SelectContent>
                   </Select></ShellField>
                 <ShellField label="إلى الصنف الزائد" required>
                   <Select value={draft.to} onValueChange={(c) => setDraft({ ...draft, to: c })}>
@@ -190,7 +190,7 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
             {fromL && toL && (
               <section className="rounded-xl border p-4 space-y-2 text-sm" data-testid="im-found">
                 <div className="font-semibold text-xs text-muted-foreground">ما وجده الجرد</div>
-                <EffectLine label={`${fromL.name} (كود ${fromL.code})`} before={`نظام ${fromL.system}`} after={`فعلي ${fromL.actual} (${Number(fromL.actual) - Number(fromL.system)})`} warn />
+                <EffectLine label={`${fromL.name} (كود ${fromL.code})`} before={`نظام ${fromL.system}`} after={fromL.not_counted ? "لم يُعد" : `فعلي ${fromL.actual} (${Number(fromL.actual) - Number(fromL.system)})`} warn />
                 <EffectLine label={`${toL.name} (كود ${toL.code})`} before={`نظام ${toL.system}`} after={`فعلي ${toL.actual} (+${Number(toL.actual) - Number(toL.system)})`} warn />
               </section>
             )}

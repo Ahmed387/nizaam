@@ -55,10 +55,18 @@ describe("suggestItemMoves", () => {
     expect(s[0]).toMatchObject({ from: { code: "336" }, to: { code: "SKU-1" }, qty: 4 });
     expect(s.reduce((a, p) => a + (p.from.code === "336" ? p.qty : 0), 0)).toBe(4);
   });
-  it("skips items that were not counted", () => {
+  it("an item the counter skipped («لم يُعد») gives its whole system quantity — the real شلبى case", () => {
+    const s = suggestItemMoves([
+      L({ code: "1613", name: "غسالة فريش 8 ك الشبح اليجانت", system: 15, actual: 0, not_counted: true }),
+      L({ code: "183", name: "غسالة فريش الشبح 10Kg هاف", system: 0, actual: 15 }),
+    ]);
+    expect(s).toHaveLength(1);
+    expect(s[0]).toMatchObject({ qty: 15, from: { code: "1613", short: 15, notCounted: true } });
+  });
+  it("an item that was not counted never receives", () => {
     expect(suggestItemMoves([
-      L({ code: "1", name: "غسالة فريش الشبح", system: 3, actual: 0, not_counted: true }),
-      L({ code: "2", name: "غسالة فريش الشبح هاف", system: 0, actual: 3 }),
+      L({ code: "1", name: "غسالة فريش الشبح", system: 3, actual: 0 }),
+      L({ code: "2", name: "غسالة فريش الشبح هاف", system: 0, actual: 3, not_counted: true }),
     ])).toHaveLength(0);
   });
 });

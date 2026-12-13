@@ -3,9 +3,9 @@
 -- has them as «غسالة فريش 8 ك الشبح اليجانت». Owner's answers:
 --   1 (ب) the STOCK itself moves from one item to the other (the system was wrong, not the counter);
 --     the cost of what moves is the user's choice each time:
---       'own'    «تبقى زي ما هي»  — the item that receives keeps ITS OWN cost; the difference is a count loss / gain,
---       'carry'  «تنقل تكلفتها»   — the received pieces carry the cost of the pieces that left; no profit, no loss,
---       'custom' «هو يحددها»      — the user writes the unit cost; the difference is a count loss / gain;
+--       'own'    «تبقى زي ما هي» (screen: «بتكلفة الصنف الصحيح») — the item that receives keeps ITS OWN cost; the difference is a count loss / gain,
+--       'carry'  «تنقل تكلفتها» (screen: «بتكلفة الصنف الخارج») — the received pieces carry the cost of the pieces that left; no profit, no loss,
+--       'custom' «هو يحددها» (screen: «تكلفة أحددها») — the user writes the unit cost; the difference is a count loss / gain;
 --   2 (ب) anyone with the count-review permission (stock_count.update) does it directly, in their own name;
 --   3 suggestions: similar names (the page does that) + the user can pick any two items himself.
 -- How it is recorded (so every report sees it without a special case):
@@ -16,9 +16,13 @@
 --   * one journal entry only when the two values differ: loss → 5600 / 1300, gain → 1300 / 4300 (count differences);
 --   * the average cost of the receiving item follows the moved cost («move_in» in product_cost_ledger: a weighted
 --     purchase-like entry, not the «count_in» rule that keeps the old average).
--- Only while the count is open (counting / reviewing / pending_approval), both items counted, the giving one short and
--- the receiving one over, qty ≤ both and ≤ what the giving item has NOW (pieces sold after the count started cannot move).
--- «تراجع» (count_item_move_undo) while the count is still open: a reverse adjustment + a reverse entry (never 'reversed').
+-- Only while the count is open (counting / reviewing / pending_approval), the receiving item counted and over, the giving one
+-- short or «لم يُعد» (its whole system quantity can move — the counter put its pieces under the other item), and
+-- qty ≤ both and ≤ what the giving item has NOW, never below zero even where negative stock is allowed (pieces sold after
+-- the count started cannot move: شلبى 1613 lacks 15 but has 5 → 5). Dry-run 2026-12-13: 5 «carry» → 1613 qty 0, 183 qty 5
+-- avg 6,349, no entry; 5 «own» → 5600 / 1300 3,745; undo → 1300 back to the same; سكة fans 3 «carry»; a manager of سكة refused on شلبى.
+-- «تراجع» (count_item_move_undo) while the count is still open: a reverse adjustment + a reverse entry (never 'reversed');
+-- an undone move and its undo leave product_cost_ledger (183's average back to 5,600 after move + undo). APPLIED 2026-12-13.
 
 CREATE TABLE IF NOT EXISTS public.count_item_moves (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -51,15 +55,19 @@ CREATE POLICY cim_read ON public.count_item_moves FOR SELECT TO authenticated
 REVOKE INSERT, UPDATE, DELETE ON public.count_item_moves FROM anon, authenticated;
 GRANT SELECT ON public.count_item_moves TO authenticated;
 
--- the item's cost ledger: a move's «in» line is weighted into the average like a purchase (its cost was chosen on purpose)
+-- the item's cost ledger: a move's «in» line is weighted into the average like a purchase (its cost was chosen on purpose);
+-- a move that was undone leaves the ledger altogether (its adjustment and the undo's adjustment net to zero pieces)
 DO $mig$
 DECLARE d text;
   old1 text := $o$SELECT sa.created_at, 1, 'count_in', sa.id,$o$;
   new1 text := $n$SELECT sa.created_at, 1, CASE WHEN EXISTS (SELECT 1 FROM count_item_moves m WHERE m.adjustment_id = sa.id) THEN 'move_in' ELSE 'count_in' END, sa.id,$n$;
+  old2 text := $o$WHERE sai.product_id = p_product AND sai.difference > 0$o$;
+  old3 text := $o$WHERE sai.product_id = p_product AND sai.difference < 0$o$;
+  skip text := $n$ AND NOT EXISTS (SELECT 1 FROM count_item_moves m WHERE m.status = 'undone' AND sa.id IN (m.adjustment_id, m.undo_adjustment_id))$n$;
 BEGIN
   d := pg_get_functiondef('public.product_cost_ledger(uuid,timestamp with time zone,uuid)'::regprocedure);
-  IF position(old1 IN d) = 0 THEN RAISE EXCEPTION '0388: product_cost_ledger text not found'; END IF;
-  EXECUTE replace(d, old1, new1);
+  IF position(old1 IN d) = 0 OR position(old2 IN d) = 0 OR position(old3 IN d) = 0 THEN RAISE EXCEPTION '0388: product_cost_ledger text not found'; END IF;
+  EXECUTE replace(replace(replace(d, old1, new1), old2, old2 || skip), old3, old3 || skip);
 END $mig$;
 
 -- one stock line of a move: −qty (FIFO batches) or +qty (one batch at p_unit); context for stock_movements
@@ -117,7 +125,7 @@ CREATE OR REPLACE FUNCTION public.count_item_move(p_session uuid, p_from_code te
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $function$
 DECLARE v_uid uuid := auth.uid(); v_s record; i1 record; i2 record; p1 record; p2 record;
-  v_short numeric; v_over numeric; v_max integer; v_neg boolean; v_q integer;
+  v_short numeric; v_over numeric; v_max integer; v_q integer;
   v_out_unit numeric; v_own numeric; v_in_unit numeric; v_out numeric; v_in numeric;
   v_id uuid := gen_random_uuid(); v_adj uuid; v_num text; v_eid uuid; v_note text;
 BEGIN
@@ -128,20 +136,21 @@ BEGIN
   IF v_s.status NOT IN ('counting', 'reviewing', 'pending_approval') THEN RAISE EXCEPTION 'الجرد معتمد أو ملغى — النقل بين الأصناف أثناء الجرد فقط'; END IF;
   IF coalesce(p_from_code, '') = '' OR coalesce(p_to_code, '') = '' OR p_from_code = p_to_code THEN RAISE EXCEPTION 'اختر صنفين مختلفين'; END IF;
   IF p_cost_mode NOT IN ('own', 'carry', 'custom') THEN RAISE EXCEPTION 'اختر طريقة التكلفة'; END IF;
-  SELECT * INTO i1 FROM inventory_session_items WHERE session_id = p_session AND coalesce(nullif(product_code, ''), product_id::text) = p_from_code
-     AND NOT coalesce(not_counted, false) LIMIT 1;
+  -- the giving item may be «لم يُعد»: the counter wrote its pieces under the other item and skipped it (شلبى 1613)
+  SELECT * INTO i1 FROM inventory_session_items WHERE session_id = p_session AND coalesce(nullif(product_code, ''), product_id::text) = p_from_code LIMIT 1;
   SELECT * INTO i2 FROM inventory_session_items WHERE session_id = p_session AND coalesce(nullif(product_code, ''), product_id::text) = p_to_code
      AND NOT coalesce(not_counted, false) LIMIT 1;
-  IF i1 IS NULL OR i2 IS NULL THEN RAISE EXCEPTION 'الصنفان يجب أن يكونا معدودين في هذا الجرد'; END IF;
+  IF i1 IS NULL THEN RAISE EXCEPTION 'الصنف الناقص غير موجود في هذا الجرد'; END IF;
+  IF i2 IS NULL THEN RAISE EXCEPTION 'الصنف الزائد يجب أن يكون معدودًا في هذا الجرد'; END IF;
   IF i1.product_id = i2.product_id THEN RAISE EXCEPTION 'اختر صنفين مختلفين'; END IF;
   SELECT * INTO p1 FROM products WHERE id = i1.product_id;
   SELECT * INTO p2 FROM products WHERE id = i2.product_id;
-  v_short := i1.system_quantity - coalesce(i1.actual_quantity, 0);
+  v_short := i1.system_quantity - CASE WHEN coalesce(i1.not_counted, false) THEN 0 ELSE coalesce(i1.actual_quantity, 0) END;
   v_over := coalesce(i2.actual_quantity, 0) - i2.system_quantity;
   IF v_short <= 0 THEN RAISE EXCEPTION 'الصنف «%» ليس فيه عجز — النقل يكون من الصنف الناقص', i1.product_name; END IF;
   IF v_over <= 0 THEN RAISE EXCEPTION 'الصنف «%» ليس فيه زيادة — النقل يكون إلى الصنف الزائد', i2.product_name; END IF;
-  v_neg := public.branch_allows_negative_stock(v_s.branch_id);
-  v_max := floor(least(v_short, v_over, CASE WHEN v_neg THEN v_short ELSE greatest(coalesce(p1.quantity, 0), 0) END))::int;
+  -- never below zero, even in a branch that allows negative stock: pieces sold after the count started do not move
+  v_max := floor(least(v_short, v_over, greatest(coalesce(p1.quantity, 0), 0)))::int;
   v_out_unit := round(coalesce(nullif(i1.unit_cost, 0), nullif(p1.avg_cost, 0), p1.cost_price, 0), 4);
   v_own := round(coalesce(nullif(i2.unit_cost, 0), nullif(p2.avg_cost, 0), p2.cost_price, 0), 4);
   v_in_unit := CASE p_cost_mode WHEN 'own' THEN v_own WHEN 'carry' THEN v_out_unit ELSE round(coalesce(p_unit_cost, 0), 4) END;
@@ -149,9 +158,9 @@ BEGIN
   v_out := round(v_q * v_out_unit, 2); v_in := round(v_q * v_in_unit, 2);
   IF p_preview THEN
     RETURN jsonb_build_object('qty', v_q, 'max_qty', v_max, 'short', v_short, 'over', v_over,
-      'from_now', coalesce(p1.quantity, 0), 'sold_since', greatest(v_short - coalesce(p1.quantity, 0), 0) * (NOT v_neg)::int,
+      'from_now', coalesce(p1.quantity, 0), 'sold_since', greatest(least(v_short, v_over) - greatest(coalesce(p1.quantity, 0), 0), 0),
       'out_unit', v_out_unit, 'own_unit', v_own, 'in_unit', v_in_unit, 'out_value', v_out, 'in_value', v_in, 'diff', v_in - v_out,
-      'from_name', i1.product_name, 'to_name', i2.product_name, 'from_system', i1.system_quantity, 'from_actual', coalesce(i1.actual_quantity, 0),
+      'from_not_counted', coalesce(i1.not_counted, false), 'from_name', i1.product_name, 'to_name', i2.product_name, 'from_system', i1.system_quantity, 'from_actual', coalesce(i1.actual_quantity, 0),
       'to_system', i2.system_quantity, 'to_actual', coalesce(i2.actual_quantity, 0));
   END IF;
   IF nullif(btrim(coalesce(p_reason, '')), '') IS NULL THEN RAISE EXCEPTION 'اكتب السبب'; END IF;
@@ -165,7 +174,7 @@ BEGIN
   -- a second click / two users at once: re-read the lines under lock
   PERFORM 1 FROM inventory_session_items WHERE id IN (i1.id, i2.id) ORDER BY id FOR UPDATE;
   PERFORM 1 FROM products WHERE id IN (i1.product_id, i2.product_id) ORDER BY id FOR UPDATE;
-  IF (SELECT system_quantity - coalesce(actual_quantity, 0) FROM inventory_session_items WHERE id = i1.id) < v_q
+  IF (SELECT system_quantity - CASE WHEN coalesce(not_counted, false) THEN 0 ELSE coalesce(actual_quantity, 0) END FROM inventory_session_items WHERE id = i1.id) < v_q
      OR (SELECT coalesce(actual_quantity, 0) - system_quantity FROM inventory_session_items WHERE id = i2.id) < v_q THEN
     RAISE EXCEPTION 'تغيّرت أرقام الجرد — حدّث الصفحة وحاول مرة أخرى';
   END IF;
@@ -211,7 +220,7 @@ BEGIN
   IF v_s.status NOT IN ('counting', 'reviewing', 'pending_approval') THEN RAISE EXCEPTION 'الجرد اعتُمد أو أُلغي — لا يمكن التراجع عن النقل الآن'; END IF;
   PERFORM 1 FROM products WHERE id IN (m.from_product, m.to_product) ORDER BY id FOR UPDATE;
   SELECT coalesce(quantity, 0) INTO v_cur FROM products WHERE id = m.to_product;
-  IF v_cur < m.qty AND NOT public.branch_allows_negative_stock(m.branch_id) THEN
+  IF v_cur < m.qty THEN
     RAISE EXCEPTION 'رصيد «%» الآن % فقط — بيع أو تحرك منه بعد النقل، فلا يمكن التراجع', m.to_name, v_cur;
   END IF;
   v_num := public._count_free_number('TNQ-R-' || to_char(now() AT TIME ZONE 'Africa/Cairo', 'YYYYMMDDHH24MISS'), m.tenant_id);
@@ -219,14 +228,16 @@ BEGIN
   VALUES (m.branch_id, v_num, 'تراجع عن نقل بين الأصناف (جرد)',
           'تراجع: ' || m.qty || ' من «' || m.to_name || '» إلى «' || m.from_name || '» — ' || btrim(p_reason), v_uid, m.tenant_id)
   RETURNING id INTO v_adj;
+  -- the move leaves the cost ledger before the lines are written, so the averages are refreshed without it
+  UPDATE count_item_moves SET status = 'undone', undone_by = v_uid, undone_at = now(), undo_reason = btrim(p_reason),
+         undo_adjustment_id = v_adj WHERE id = m.id;
   PERFORM set_config('app.stocktake_apply', 'on', true);
   PERFORM public._count_item_move_line(v_adj, m.tenant_id, m.branch_id, m.to_product, m.to_name, -m.qty, m.in_unit_cost);
   PERFORM public._count_item_move_line(v_adj, m.tenant_id, m.branch_id, m.from_product, m.from_name, m.qty, m.out_unit_cost);
   PERFORM set_config('app.stocktake_apply', 'off', true);
   v_eid := public._count_item_move_entry(m.tenant_id, m.branch_id, m.out_value - m.in_value,
     'تراجع عن نقل بين الأصناف ' || v_num || ': ' || m.qty || ' من «' || m.to_name || '» إلى «' || m.from_name || '»', 'count_item_move_undo', m.id);
-  UPDATE count_item_moves SET status = 'undone', undone_by = v_uid, undone_at = now(), undo_reason = btrim(p_reason),
-         undo_adjustment_id = v_adj, undo_entry_id = v_eid WHERE id = m.id;
+  UPDATE count_item_moves SET undo_entry_id = v_eid WHERE id = m.id;
   UPDATE inventory_session_items SET system_quantity = system_quantity + m.qty,
          reason = btrim(coalesce(reason, '') || ' [تراجع عن نقل ' || m.qty || ' بين الأصناف: ' || btrim(p_reason) || ']')
    WHERE session_id = m.session_id AND product_id = m.from_product;

@@ -10,7 +10,8 @@ export interface ItemLine {
 }
 export interface ItemPair {
   branch_id: string; session_id: string;
-  from: { code: string; name: string; short: number };
+  /** `notCounted`: the counter skipped it («لم يُعد») — its whole system quantity is the shortage (0388) */
+  from: { code: string; name: string; short: number; notCounted?: boolean };
   to: { code: string; name: string; over: number };
   qty: number; score: number;
 }
@@ -46,18 +47,20 @@ export function nameScore(a: string, b: string): number {
 
 export const MIN_SCORE = 0.6;
 
+/** what an item lacks: system − counted; an item the counter skipped («لم يُعد») lacks its whole system quantity */
+export const shortOf = (l: ItemLine) => l.not_counted ? Math.max(Number(l.system), 0) : Number(l.system) - Number(l.actual);
+
 /** suggested moves per branch: best-looking pairs first, each item's short / over used up once */
 export function suggestItemMoves(lines: ItemLine[], minScore = MIN_SCORE): ItemPair[] {
   const out: ItemPair[] = [];
   const byBranch = new Map<string, ItemLine[]>();
   for (const l of lines) {
-    if (l.not_counted) continue;
     if (!byBranch.has(l.branch_id)) byBranch.set(l.branch_id, []);
     byBranch.get(l.branch_id)!.push(l);
   }
   for (const [branch, ls] of byBranch) {
-    const short = ls.filter((l) => Number(l.system) - Number(l.actual) > 0).map((l) => ({ l, left: Number(l.system) - Number(l.actual) }));
-    const over = ls.filter((l) => Number(l.actual) - Number(l.system) > 0).map((l) => ({ l, left: Number(l.actual) - Number(l.system) }));
+    const short = ls.filter((l) => shortOf(l) > 0).map((l) => ({ l, left: shortOf(l) }));
+    const over = ls.filter((l) => !l.not_counted && Number(l.actual) - Number(l.system) > 0).map((l) => ({ l, left: Number(l.actual) - Number(l.system) }));
     const cand: { s: (typeof short)[number]; o: (typeof over)[number]; score: number }[] = [];
     for (const s of short) for (const o of over) {
       if (s.l.code === o.l.code) continue;
@@ -69,7 +72,7 @@ export function suggestItemMoves(lines: ItemLine[], minScore = MIN_SCORE): ItemP
       const q = Math.min(c.s.left, c.o.left);
       if (q <= 0) continue;
       out.push({ branch_id: branch, session_id: c.s.l.session_id, qty: q, score: Math.round(c.score * 100) / 100,
-        from: { code: c.s.l.code, name: c.s.l.name, short: Number(c.s.l.system) - Number(c.s.l.actual) },
+        from: { code: c.s.l.code, name: c.s.l.name, short: shortOf(c.s.l), notCounted: !!c.s.l.not_counted },
         to: { code: c.o.l.code, name: c.o.l.name, over: Number(c.o.l.actual) - Number(c.o.l.system) } });
       c.s.left -= q; c.o.left -= q;
     }
@@ -86,7 +89,7 @@ export const COST_MODES: { key: CostMode; label: string; hint: string }[] = [
 
 /** the server's preview (count_item_move p_preview) */
 export interface MovePreview {
-  qty: number; max_qty: number; short: number; over: number; from_now: number; sold_since: number;
+  qty: number; max_qty: number; short: number; over: number; from_now: number; sold_since: number; from_not_counted?: boolean;
   out_unit: number; own_unit: number; in_unit: number; out_value: number; in_value: number; diff: number;
   from_name: string; to_name: string; from_system: number; from_actual: number; to_system: number; to_actual: number;
 }

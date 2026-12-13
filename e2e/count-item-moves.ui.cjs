@@ -12,10 +12,10 @@ const SH = "f2b47364-4837-4e1b-84b0-e39f78940d59", SK = "1329f6cc-a4a5-418c-9e91
 const S_SH = "5e550000-0000-4000-8000-000000000001", S_SK = "5e550000-0000-4000-8000-000000000002";
 const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const jwt = (sub) => `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url({ sub, role: "authenticated", aud: "authenticated", exp: 4102444800 })}.sig`;
-const L = (b, code, name, system, actual) => ({ branch_id: b, branch_name: b === SH ? "مكتب ومخزن شلبى" : "معرض سكة تلة", made_at: b === SH ? "2026-12-10T14:31:00Z" : "2026-12-09T15:38:00Z",
-  session_id: b === SH ? S_SH : S_SK, product_id: `${b}-${code}`, code, name, unit: "قطعة", system, actual, not_counted: false });
+const L = (b, code, name, system, actual, nc = false) => ({ branch_id: b, branch_name: b === SH ? "مكتب ومخزن شلبى" : "معرض سكة تلة", made_at: b === SH ? "2026-12-10T14:31:00Z" : "2026-12-09T15:38:00Z",
+  session_id: b === SH ? S_SH : S_SK, product_id: `${b}-${code}`, code, name, unit: "قطعة", system, actual, not_counted: nc });
 const lines = [
-  L(SH, "1613", "غسالة فريش 8 ك الشبح اليجانت", 15, 0), L(SH, "183", "غسالة فريش الشبح 10Kg هاف", 0, 15),
+  L(SH, "1613", "غسالة فريش 8 ك الشبح اليجانت", 15, 0, true), L(SH, "183", "غسالة فريش الشبح 10Kg هاف", 0, 15),
   L(SH, "1105", "شاشة سينكس 32 بوصة هاى كاست Syinx", 8, 1), L(SH, "840", "بوتاجاز ماستر شيف 5 شعله 60*80 كوش", 0, 1),
   L(SK, "336", "مروحة فريش استاند الشبح 20 بوصة بالريموت", 5, 2), L(SK, "SKU-109712", "مروحة فريش استاند الشبح 20 بوصة", 0, 3),
   L(SK, "183", "غسالة فريش الشبح 10Kg هاف", 0, 2), L(SK, "1105", "شاشة سينكس 32 بوصة هاى كاست Syinx", 5, 5),
@@ -23,12 +23,12 @@ const lines = [
 const COST = { "1613": 6349, "183": 5600, "336": 2210, "SKU-109712": 0, "1105": 4330, "840": 7000 };
 const NOW = { "1613": 5, "336": 5, "1105": 8 };
 const items = lines.filter((l) => l.branch_id === SH).map((l, i) => ({ id: `it-${i}`, session_id: S_SH, product_id: l.product_id, product_name: l.name, product_code: l.code, unit: "قطعة",
-  system_quantity: l.system, actual_quantity: l.actual, difference: l.actual - l.system, reason: null, not_counted: false }));
+  system_quantity: l.system, actual_quantity: l.actual, difference: l.actual - l.system, reason: null, not_counted: l.not_counted }));
 function makeDb(me) {
   const moves = [];
   const pv = (b) => {
     const f = lines.find((l) => l.session_id === b.p_session && l.code === b.p_from_code), t = lines.find((l) => l.session_id === b.p_session && l.code === b.p_to_code);
-    const short = f.system - f.actual, over = t.actual - t.system, max = Math.min(short, over, NOW[f.code] ?? 0);
+    const short = f.not_counted ? f.system : f.system - f.actual, over = t.actual - t.system, max = Math.min(short, over, NOW[f.code] ?? 0);
     const q = b.p_preview ? Math.min(b.p_qty ?? max, max) : b.p_qty;
     const out = COST[f.code], own = COST[t.code], inn = b.p_cost_mode === "own" ? own : b.p_cost_mode === "carry" ? out : Number(b.p_unit_cost || 0);
     return { qty: q, max_qty: max, short, over, from_now: NOW[f.code] ?? 0, sold_since: Math.max(short - (NOW[f.code] ?? 0), 0), out_unit: out, own_unit: own, in_unit: inn,
@@ -146,7 +146,8 @@ const text = async (loc) => ((await loc.innerText().catch(() => "")) || "").repl
   check("زرار «نقل بين الأصناف» في مراجعة الجرد", await page.getByTestId("count-item-moves-btn").isVisible());
   await page.getByTestId("count-item-moves-btn").click(); await settle(page);
   check("بيفتح تاب «نقل بين الأصناف»", page.url().includes("tab=items") && await page.getByTestId("im-panel").isVisible(), page.url());
-  check("في شلبى لوحده: اقتراح واحد 1613 ← 183 بكمية 15", (await page.locator("[data-testid^=im-pair-]").count()) === 1 && /نقل 15/.test(await text(page.getByTestId("im-pair-1613-183"))));
+  const p1 = await text(page.getByTestId("im-pair-1613-183"));
+  check("في شلبى لوحده: اقتراح واحد 1613 (لم يُعد) ← 183 بكمية 15", (await page.locator("[data-testid^=im-pair-]").count()) === 1 && /نقل 15/.test(p1) && /لم يُعد/.test(p1), p1);
   await page.goto(`${BASE}/branch/${SH}/inventory-count/${S_SH}/compare?with=${SK}&tab=items`); await settle(page);
   const tabT = await text(page.getByTestId("cc-tab-items"));
   check("عدد التاب = الاقتراحات في الفرعين (2)", /\(2\)/.test(tabT), tabT);
