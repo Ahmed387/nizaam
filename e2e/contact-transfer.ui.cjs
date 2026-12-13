@@ -257,6 +257,41 @@ async function pick(page, box, text) {
       check("7 مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" || ").slice(0, 300));
       await ctx.close();
     }
+    // 8 owner 2026-12-13 (choice أ): «إلغاء» on ONE voucher of a hawala opens «إلغاء الحوالة» with both vouchers, and cancels the whole transfer
+    {
+      const db = withContacts(makeDb());
+      const d = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
+      db.treasury.push(tr(41, "income", "hawala", 700, d, { category: "installment" }), tr(42, "expense", "hawala", 700, d, { category: "supplier_payment" }));
+      db.vouchers.push(
+        { id: "hv-r", treasury_id: uuid(41), voucher_number: "RV-8042", status: "active", type: "receipt", source: "manual", source_type: null, party_id: C1, party_name: "زبون التجربة", amount: 700, category_id: "c1", branch_id: B1, recipient_name: null, description: "حوالة", payment_method: "hawala" },
+        { id: "hv-p", treasury_id: uuid(42), voucher_number: "PV-9802", status: "active", type: "payment", source: "manual", source_type: null, party_id: S1, party_name: "مورد التجربة", amount: 700, category_id: "c2", branch_id: B1, recipient_name: null, description: "حوالة", payment_method: "hawala" });
+      Object.assign(db.contact_transfers[0], { from_voucher_id: "hv-r", to_voucher_id: "hv-p" });
+      const { ctx, page } = await open(browser, db, OWNER);
+      await page.goto(`${BASE}/branch/${B1}/treasury`); await settle(page);
+      await page.screenshot({ path: `${OUT}/hawala-till.png`, fullPage: true });
+      const row = page.locator("tr", { hasText: "PV-9802" }).first();
+      if (!(await vis(row))) throw new Error("no PV-9802 row :: " + (await page.locator("main").innerText().catch(() => "")).slice(0, 600));
+      await row.getByTestId("row-actions").click(); await page.waitForTimeout(300);
+      await page.locator('[data-testid="row-actions-menu"] [role=menuitem]').filter({ hasText: "إلغاء السند" }).click(); await page.waitForTimeout(300);
+      if (await vis(page.getByTestId("row-action-confirm-yes"))) await page.getByTestId("row-action-confirm-yes").click();
+      await page.waitForTimeout(1200);
+      const dlg = page.getByTestId("hawala-of-voucher-cancel");
+      const shown = await vis(dlg);
+      check("8 إلغاء سند حوالة يفتح «إلغاء الحوالة» مش «إلغاء السند»", shown && !(await vis(page.getByTestId("voucher-cancel"))));
+      const txt = shown ? await dlg.innerText() : "";
+      check("8 الشاشة فيها رقم الحوالة والسندين", /HW00001/.test(txt) && /RV-8042/.test(txt) && /PV-9802/.test(txt), txt.slice(0, 200));
+      await page.screenshot({ path: `${OUT}/hawala-voucher-cancel.png` });
+      if (shown) {
+        await dlg.locator("textarea").first().fill("إدخال تجريبي");
+        await page.getByTestId("hawala-of-voucher-cancel-save").click(); await page.waitForTimeout(700);
+        const again = page.getByRole("button", { name: /تأكيد|إلغاء الحوالة كاملة/ }).last();
+        if (await vis(again)) { await again.click(); await page.waitForTimeout(900); }
+      }
+      check("8 التأكيد = cancel_contact_transfer للحوالة كلها (مش cancel_voucher)", (db.cancelled || {}).p_id === "ct-1" && !db.calls.some((c) => /cancel_voucher/.test(c.rpc || "")), JSON.stringify(db.cancelled));
+      const errs = db.calls.filter((x) => x.pageerror);
+      check("8 مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" || ").slice(0, 300));
+      await ctx.close();
+    }
   } catch (e) { results.push("❌ crash " + String(e).slice(0, 300)); }
   await browser.close();
   console.log(results.join("\n"));

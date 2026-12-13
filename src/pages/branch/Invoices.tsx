@@ -1,4 +1,6 @@
 import { FieldTitle } from "@/components/forms/Field";
+import { findHawalaOfVoucher, type HawalaOfVoucher } from "@/lib/hawalaOfVoucher";
+import { HawalaCancelDialog } from "@/components/treasury/HawalaCancelDialog";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { getDisplaySettings } from "@/lib/displaySettings";
 import { ContactLookup } from "@/components/ContactLookup";
@@ -155,6 +157,9 @@ export default function Invoices() {
   // Voucher actions (income/expense tabs)
   const [viewVoucher, setViewVoucher] = useState<any>(null);
   const [cancelVoucher, setCancelVoucher] = useState<any>(null);
+  // owner 2026-12-13 (أ): a voucher of a «حوالة بين حسابين» opens «إلغاء الحوالة» (both vouchers)
+  const [hawalaCancel, setHawalaCancel] = useState<HawalaOfVoucher | null>(null);
+  const askCancelVoucher = async (r: any) => { const h = await findHawalaOfVoucher(r.id); if (h) setHawalaCancel(h); else setCancelVoucher(r); };
   const [cancelVoucherReason, setCancelVoucherReason] = useState("");
   const [voucherBusy, setVoucherBusy] = useState(false);
   const [expandedInvoiceId, setExpandedInvoiceId] = useState<string | null>(null);
@@ -883,7 +888,7 @@ export default function Invoices() {
                   <DocAnnotationsButton kind="voucher" id={r.id} recipient={r.recipient_name} notes={r.description} onSaved={() => load()} />
 <AttachmentsDialogButton recordType="voucher" recordId={r.id} count={attCounts[r.id] ?? 0} />
                   {canCancel && (
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-warning" title="إلغاء السند — يبقى ظاهر في السجلات كـ (ملغي) ويعكس أثره المحاسبي." onClick={() => setCancelVoucher(r)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-warning" title="إلغاء السند — يبقى ظاهر في السجلات كـ (ملغي) ويعكس أثره المحاسبي." onClick={() => askCancelVoucher(r)}>
                       <XCircle className="w-4 h-4" />
                     </Button>
                   )}
@@ -1498,6 +1503,7 @@ export default function Invoices() {
       )}
 
       {/* Cancel voucher */}
+      {hawalaCancel && <HawalaCancelDialog hawala={hawalaCancel} onClose={() => setHawalaCancel(null)} onDone={() => load()} />}
       <Dialog open={!!cancelVoucher} onOpenChange={(o) => { if (!o) { setCancelVoucher(null); setCancelVoucherReason(""); } }}>
         <DialogContent>
           <DialogHeader><DialogTitle>إلغاء السند {cancelVoucher?.voucher_number}</DialogTitle></DialogHeader>

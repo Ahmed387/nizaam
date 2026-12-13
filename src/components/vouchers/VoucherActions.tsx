@@ -18,6 +18,8 @@ import { submitDocumentEdit, submitMessage } from "@/lib/documentEdit";
 import { VesselCountEditByNumber } from "@/components/treasury/VesselCountEditDialog";
 import { countNumberOfVoucher } from "@/lib/vesselCount";
 import { voucherEditRoute } from "@/lib/voucherEditRoute";
+import { findHawalaOfVoucher, type HawalaOfVoucher } from "@/lib/hawalaOfVoucher";
+import { HawalaCancelDialog } from "@/components/treasury/HawalaCancelDialog";
 
 /**
  * The voucher actions «تعديل / تغيير التصنيف / إلغاء» with their dialogs — ONE place for the receipt / payment tabs and
@@ -47,6 +49,8 @@ export function useVoucherActions(onDone: () => void) {
   const [preview, setPreview] = useState<CancelPreview | null>(null);
   const [keepFee, setKeepFee] = useState(false);
   const [cancelBusy, setCancelBusy] = useState(false);
+  // owner 2026-12-13 (أ): a voucher of a «حوالة بين حسابين» opens «إلغاء الحوالة» (both vouchers) instead of its own cancel
+  const [hawala, setHawala] = useState<HawalaOfVoucher | null>(null);
   useEffect(() => {
     setPreview(null); setKeepFee(false);
     if (!cancelTarget) return;
@@ -63,7 +67,9 @@ export function useVoucherActions(onDone: () => void) {
   const canEdit = (v: V) => v.status === "active" && canEditDoc(canInBranch, "voucher", v.branch_id);
   const categoryMode = (v: V) => choiceMode("voucher_category", (k) => canInBranch(k, v.branch_id));
   const canCategory = (v: V) => v.status === "active" && v.source === "manual" && !v.party_id && (isOwner || categoryMode(v) !== "off");
-  const canCancel = (v: V) => v.status === "active" && (v as any).payment_method !== "hawala" && (isAdmin || (canInBranch(`${v.type === "receipt" ? "receipt_vouchers" : "payment_vouchers"}.delete`, v.branch_id) && v.source === "manual"));
+  const canCancel = (v: V) => v.status === "active" && ((v as any).payment_method === "hawala"
+    ? (isOwner || canInBranch("contact_transfer.create", v.branch_id))
+    : (isAdmin || (canInBranch(`${v.type === "receipt" ? "receipt_vouchers" : "payment_vouchers"}.delete`, v.branch_id) && v.source === "manual")));
 
   const doChangeCategory = async () => {
     if (!catTarget || !catNew) return;
@@ -100,6 +106,7 @@ export function useVoucherActions(onDone: () => void) {
 
   const dialogs = (
     <>
+      {hawala && <HawalaCancelDialog hawala={hawala} onClose={() => setHawala(null)} onDone={onDone} />}
       {countEdit && <VesselCountEditByNumber branchId={countEdit.branchId} number={countEdit.number} onClose={() => setCountEdit(null)} onDone={onDone} />}
       {editTarget && (
         <VoucherDialog
@@ -192,7 +199,15 @@ export function useVoucherActions(onDone: () => void) {
       return;
     },
     openCategory: (v: V) => setCatTarget(v),
-    openCancel: (v: V) => { setCancelReason(""); setCancelTarget(v); },
+    openCancel: async (v: V) => {
+      const h = await findHawalaOfVoucher(v.id);
+      if (h) {
+        if (!(isOwner || canInBranch("contact_transfer.create", h.branchId))) return toast.error("هذا السند جزء من حوالة بين حسابين — إلغاؤها لمن معه صلاحية الحوالات");
+        setHawala(h);
+        return;
+      }
+      setCancelReason(""); setCancelTarget(v);
+    },
     dialogs,
   };
 }
