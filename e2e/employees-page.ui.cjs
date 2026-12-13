@@ -27,7 +27,10 @@ const row = (emp, d, status, inH, inM, outH, outM) => ({ id: `att-${++n}`, branc
   date: day(d), status, hours: null, check_in: inH == null ? null : at(d, inH, inM), check_out: outH == null ? null : at(d, outH, outM), paid_extra: false, created_at: `${day(d)}T07:00:00Z` });
 function makeDb() {
   const attendance = [];
-  for (const d of [1, 5, 6, 7, 8, 9, 10]) attendance.push(row(E1, d, "present", 9, 0, 17, 0));
+  for (const d of [1, 5, 7, 8]) attendance.push(row(E1, d, "present", 9, 0, 17, 0));
+  // sheet review rules (owner 2026-12-13): 6 = «حضر» without times (full day) · 9 = forgot to check out (24:30 → ⚠️, one normal day)
+  // · 10 = stayed to 19:00 (2 h «إضافي», not paid)
+  attendance.push(row(E1, 6, "present"), { ...row(E1, 9, "present", 9, 0, null), check_out: "2026-12-10T07:30:00Z" }, row(E1, 10, "present", 9, 0, 19, 0));
   attendance.push(row(E1, 2, "absent"), row(E1, 3, "late", 9, 40, 17, 0), row(E1, 13, "present", 9, 5, null));
   for (const d of [1, 2, 3, 13]) attendance.push(row(E2, d, "present", 10, 0, 18, 0));
   return {
@@ -195,6 +198,13 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
   check("يوم 13: لم ينصرف بعد", /لم ينصرف بعد/.test(await txt(page.getByTestId(`sheet-day-${E1}-2026-12-13`))));
   check("حتى اليوم: يوم 20 مش ظاهر", !(await vis(page.getByTestId(`sheet-day-${E1}-2026-12-20`))));
   check("صف الإجمالي ظاهر", await vis(page.getByTestId(`sheet-total-${E1}`)));
+  // the review rules: «حضر» with no times = a full day; over 16 h = ⚠️ counted as one day; after the day's hours = «إضافي»
+  const d6 = await txt(page.getByTestId(`sheet-day-${E1}-2026-12-06`));
+  check("يوم 6 «حضر» من غير أوقات: «يوم كامل» وقيمته 200", /يوم كامل/.test(d6) && /200/.test(d6), d6.replace(/\s+/g, " "));
+  check("يوم 9 نسي ينصرف: ⚠️ «راجعه» وقيمته يوم عادي 200", await vis(page.getByTestId(`sheet-suspect-${E1}-2026-12-09`)) && /200/.test(await txt(page.getByTestId(`sheet-day-${E1}-2026-12-09`))));
+  check("عدّاد «يوم انصراف غير مضبوط» فوق", await vis(page.getByTestId(`sheet-suspect-count-${E1}`)));
+  const d10 = (await txt(page.getByTestId(`sheet-day-${E1}-2026-12-10`))).replace(/\s+/g, " ");
+  check("يوم 10 قعد لـ 7 بالليل: إضافي 2:00 والقيمة 200 بس", /2:00/.test(d10) && /200/.test(d10) && !/250/.test(d10), d10);
   await page.locator("#att-sheet").scrollIntoViewIfNeeded();
   await shot(page, "ep3-sheet", page.getByTestId("sheet"));
   await page.getByTestId("sheet-whole").click(); await page.waitForTimeout(500);
@@ -239,6 +249,23 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
     JSON.stringify(sentP?.body));
   check("Enter نقل للخانة اللي بعدها", await page.evaluate((id) => document.activeElement?.getAttribute("data-testid") === `att-to-${id}`, E2));
   check("حفظة واحدة بس (مش مرتين)", nPatch() === p0 + 1, String(nPatch() - p0));
+
+  // 9) «تسجيل حالة يدوي»: from–to with the effect line; a late start saves «حضر متأخر»
+  await page.getByTestId("manual-att-open").click(); await page.waitForTimeout(400);
+  check("نافذة «تسجيل حالة يدوي» اتفتحت", await vis(page.getByTestId("manual-att")));
+  await page.getByTestId("manual-att-emp").click(); await page.waitForTimeout(250);
+  await page.getByRole("option", { name: "سامح اليومية" }).click(); await page.waitForTimeout(300);
+  check("اختيار الموظف ملا «من … إلى …» من اليوم المسجّل", (await page.getByTestId("manual-att-from").inputValue()) === "10:00" && (await page.getByTestId("manual-att-to").inputValue()) === "18:00",
+    `${await page.getByTestId("manual-att-from").inputValue()} → ${await page.getByTestId("manual-att-to").inputValue()}`);
+  await page.getByTestId("manual-att-from").fill("10:15"); await page.waitForTimeout(250);
+  const eff = await txt(page.getByTestId("manual-att-effect"));
+  check("سطر الأثر: 7:45 ساعة · متأخر 15 دقيقة", /7:45/.test(eff) && /متأخر 15 دقيقة/.test(eff), eff.replace(/\s+/g, " "));
+  await page.screenshot({ path: `${OUT}/ep7-manual.png` });
+  const mp0 = nPatch();
+  await page.getByTestId("manual-att-save").click(); await page.waitForTimeout(700);
+  const mSent = db.calls.filter((c) => c.table === "attendance" && c.method === "PATCH").pop();
+  check("الحفظ: حضر متأخر + الدخول 10:15 + الخروج 6:00", nPatch() === mp0 + 1 && mSent?.body?.status === "late" && mSent?.body?.check_in === "2026-12-13T08:15:00.000Z" && mSent?.body?.check_out === "2026-12-13T16:00:00.000Z",
+    JSON.stringify(mSent?.body));
 
   const e = db.calls.filter((c) => c.pageerror);
   check("مفيش أخطاء في الصفحة", !e.length, e.map((x) => x.pageerror).join(" | ").slice(0, 600));

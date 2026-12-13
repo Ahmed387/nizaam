@@ -1,4 +1,3 @@
-import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { useNavigate, useParams } from "react-router-dom";
@@ -8,7 +7,6 @@ import { DataTable } from "@/components/DataTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatDate } from "@/lib/format";
@@ -23,6 +21,10 @@ import { AttendanceBoard } from "@/components/attendance/AttendanceBoard";
 import { complianceOf } from "@/lib/attendanceSheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmployeeLink } from "@/components/employees/EmployeeLink";
+import { FormShell, ShellField } from "@/components/forms/FormShell";
+import { ClipboardEdit } from "lucide-react";
+import { amPm, defaultTimes, hhmm, isoToHhmm, spanText, timedPatch, timesToIso, type TimedKind } from "@/lib/attendanceTimes";
+import { lateMinutesOf } from "@/lib/attendanceSheet";
 
 const STATUS = {
   present: "حاضر",
@@ -64,7 +66,7 @@ export default function Attendance({ embedded = false, clockOnly = false }: { em
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ employee_id: "", status: "present", notes: "" });
+  const [form, setForm] = useState({ employee_id: "", status: "present", notes: "", from: "", to: "" });
 
   const [presence, setPresence] = useState<Record<string, { last_login_at: string | null; last_seen_at: string }>>({});
   const [branchOff, setBranchOff] = useState<string | null>(null);
@@ -129,21 +131,18 @@ export default function Attendance({ embedded = false, clockOnly = false }: { em
   // «الالتزام» on the same rule as «كشف الحضور» (owner 2026-12-13): the employee's own work days (his weekly day off and the
   // branch's closed days left out), month start → the chosen day; حضر / متأخر / بالساعة = 1, نص يوم = ½
   const complianceByEmployee = useMemo(() => {
-    const m: Record<string, { attended: number; workDays: number; pct: number | null }> = {};
+    const m: Record<string, ReturnType<typeof complianceOf>> = {};
     const off = (d: string) => offDayReason(sched?.s, sched?.c ?? [], d);
     for (const e of employees) m[e.id] = complianceOf(e, monthAtt, date, off);
     return m;
   }, [monthAtt, employees, date, sched]);
 
-  // إجمالي ساعات العمل خلال الشهر لكل موظف (بيحسب الشيفت اللي بيعدي منتصف الليل صح)
+  // the month's hours = the same count as «كشف الحضور» (worked days only; a day over 16 h = a forgotten check-out = a normal day)
   const monthMinutesByEmployee = useMemo(() => {
     const m: Record<string, number> = {};
-    for (const a of monthAtt) {
-      const grouped = m[a.employee_id] ?? 0;
-      m[a.employee_id] = grouped + (workedMinutes(a.check_in, a.check_out) ?? 0);
-    }
+    for (const e of employees) m[e.id] = complianceByEmployee[e.id]?.minutes ?? 0;
     return m;
-  }, [monthAtt]);
+  }, [employees, complianceByEmployee]);
 
 
   const upsert = async (employeeId: string, patch: any) => {
@@ -176,18 +175,38 @@ export default function Attendance({ embedded = false, clockOnly = false }: { em
   };
   const checkOut = (employeeId: string) => upsert(employeeId, { check_out: new Date().toISOString() });
 
+  // owner 2026-12-13: «تسجيل حالة يدوي» carries «من … إلى …» like «حضور اليوم» — from his schedule, late by itself
+  const timed = form.status === "present" || form.status === "half_day" || form.status === "hourly";
+  const pickManual = (employee_id: string, status: string) => {
+    const emp = employees.find((e) => e.id === employee_id);
+    const ex = byEmployee.get(employee_id);
+    if (!emp || !["present", "half_day", "hourly"].includes(status)) { setForm((f) => ({ ...f, employee_id, status, from: "", to: "" })); return; }
+    const t = defaultTimes(emp, status as TimedKind, isoToHhmm(ex?.check_in), status === "present" ? isoToHhmm(ex?.check_out) : null, Number(ex?.hours) || 4);
+    setForm((f) => ({ ...f, employee_id, status, from: t.from, to: t.to }));
+  };
+  const manualEmp = employees.find((e) => e.id === form.employee_id);
+  const manualLate = timed && manualEmp && hhmm(form.from) ? lateMinutesOf(timesToIso(date, form.from, form.from).check_in, manualEmp) : 0;
+  const manualProblem = !form.employee_id ? "اختر الموظف"
+    : timed && !hhmm(form.from) ? "اكتب وقت الحضور"
+    : form.status === "hourly" && !hhmm(form.to) ? "اكتب وقت الانصراف"
+    : date > cairoTodayDay() ? "لا يمكن تسجيل حضور ليوم لم يأتِ بعد" : null;
   const submitManual = async () => {
-    if (!form.employee_id) return toast.error("اختر الموظف");
-    await upsert(form.employee_id, { status: form.status, notes: form.notes || null });
-    toast.success("تم تسجيل الحالة");
+    if (manualProblem || !manualEmp) return toast.error(manualProblem ?? "اختر الموظف");
+    let patch: any;
+    if (timed) {
+      patch = hhmm(form.to) ? timedPatch(manualEmp, date, form.status as TimedKind, form.from, form.to)
+        : { ...timedPatch(manualEmp, date, form.status as TimedKind, form.from, form.from), check_out: null, hours: null };
+    } else patch = { status: form.status, hours: null, check_in: null, check_out: null };
+    await upsert(form.employee_id, { ...patch, notes: form.notes || null });
+    toast.success(patch.status === "late" ? `تم التسجيل — حضر متأخر ${manualLate} دقيقة` : "تم تسجيل الحالة");
     setOpen(false);
-    setForm({ employee_id: "", status: "present", notes: "" });
+    setForm({ employee_id: "", status: "present", notes: "", from: "", to: "" });
   };
 
   const controls = (
     <div className="flex gap-2 items-center">
       <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-40" />
-      <Button onClick={() => setOpen(true)} className="gap-1"><Plus className="w-4 h-4" /> تسجيل يدوي</Button>
+      <Button onClick={() => { setForm({ employee_id: "", status: "present", notes: "", from: "", to: "" }); setOpen(true); }} className="gap-1" data-testid="manual-att-open"><Plus className="w-4 h-4" /> تسجيل يدوي</Button>
     </div>
   );
 
@@ -238,7 +257,9 @@ export default function Attendance({ embedded = false, clockOnly = false }: { em
             render: (e: any) => {
               const a = byEmployee.get(e.id);
               if (!a && branchOff) return <span className="text-info">عطلة الفرع</span>;
-              const status = a?.status ?? "absent";
+              // 2026-12-13 check: no record is «غير مسجّل» (as in «كشف الحضور»), never «غائب»
+              if (!a) return isWorkDay(date, e.work_days) ? <span className="text-warning">غير مسجّل</span> : <span className="text-muted-foreground">إجازته الأسبوعية</span>;
+              const status = a.status ?? "absent";
               const color = status === "present" ? "text-success" : status === "late" ? "text-warning" : status === "leave" ? "text-info" : "text-muted-foreground";
               return <span className={color}>{STATUS[status as keyof typeof STATUS] ?? status}</span>;
             },
@@ -355,39 +376,48 @@ export default function Attendance({ embedded = false, clockOnly = false }: { em
         ]}
       />
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>تسجيل حالة يدوي</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <FieldTitle>الموظف</FieldTitle>
-              <Select value={form.employee_id} onValueChange={(v) => setForm({ ...form, employee_id: v })}>
-                <SelectTrigger><SelectValue placeholder="اختر" /></SelectTrigger>
-                <SelectContent>
-                  {employees.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+      <FormShell open={open} onOpenChange={setOpen} icon={<ClipboardEdit className="h-5 w-5" />} testId="manual-att"
+        title="تسجيل حالة يدوي" subtitle={formatDate(date)}
+        description="اختر الموظف والحالة، واكتب من الساعة كم إلى الساعة كم — تُكتب من دوامه ويمكنك تغييرها. الدخول بعد ميعاده يُسجَّل «حضر متأخر» تلقائيًا."
+        primaryLabel="حفظ" onPrimary={submitManual} problem={manualProblem} backLabel="إلغاء" primaryTestId="manual-att-save">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <ShellField label="الموظف" required>
+            <Select value={form.employee_id} onValueChange={(v) => pickManual(v, form.status)}>
+              <SelectTrigger data-testid="manual-att-emp"><SelectValue placeholder="اختر" /></SelectTrigger>
+              <SelectContent>
+                {employees.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {manualEmp && hhmm(manualEmp.work_start) && hhmm(manualEmp.work_end) &&
+              <div className="mt-1 text-[11px] text-muted-foreground">دوامه {amPm(hhmm(manualEmp.work_start)!)} – {amPm(hhmm(manualEmp.work_end)!)}</div>}
+          </ShellField>
+          <ShellField label="الحالة" required>
+            <Select value={form.status} onValueChange={(v) => pickManual(form.employee_id, v)}>
+              <SelectTrigger data-testid="manual-att-status"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {Object.entries(STATUS).filter(([k]) => k !== "late").map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </ShellField>
+          {timed && <>
+            <ShellField label="من (الحضور)" required>
+              <Input type="time" dir="ltr" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })}
+                className={`text-center tabular-nums ${manualLate > 0 ? "border-warning bg-warning/10" : ""}`} data-testid="manual-att-from" />
+            </ShellField>
+            <ShellField label="إلى (الانصراف)" required={form.status === "hourly"} hint={form.status === "hourly" ? undefined : "اتركه فارغًا إذا لم ينصرف بعد"}>
+              <Input type="time" dir="ltr" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} className="text-center tabular-nums" data-testid="manual-att-to" />
+            </ShellField>
+            <div className="sm:col-span-2 flex flex-wrap items-center gap-3 rounded-lg bg-muted/40 px-3 py-2 text-sm" data-testid="manual-att-effect">
+              {hhmm(form.from) && hhmm(form.to) ? <b>= {spanText(form.from, form.to)}</b> : <span className="text-muted-foreground">لم ينصرف بعد</span>}
+              {manualLate > 0 ? <b className="text-warning">⏰ متأخر {manualLate} دقيقة — تُسجَّل «حضر متأخر»</b>
+                : form.status === "present" && hhmm(form.from) ? <span className="text-success font-semibold">في ميعاده</span> : null}
             </div>
-            <div>
-              <FieldTitle>الحالة</FieldTitle>
-              <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {Object.entries(STATUS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <FieldTitle>ملاحظات</FieldTitle>
-              <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="mt-1.5" />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>
-            <Button onClick={submitManual}>حفظ</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </>}
+          <ShellField label="ملاحظات" className="sm:col-span-2">
+            <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} data-testid="manual-att-notes" />
+          </ShellField>
+        </div>
+      </FormShell>
     </>
   );
 

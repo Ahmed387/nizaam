@@ -60,7 +60,8 @@ export function PayrollRun({ branchId: fixedBranch }: { branchId?: string }) {
     const got = (data ?? {}) as Partial<Run>; // an empty answer (a database without the run) shows an empty run, never a crash
     const r = { ...(got as Run), rows: Array.isArray(got.rows) ? got.rows : [], settings: normSettings(got.settings) };
     setRun(r);
-    setChosen(new Set(r.rows.filter((x) => !x.paid).map((x) => x.employee_id)));
+    // 2026-12-13 check: an employee with no salary (e.g. the owner on the branch list, base 0) is not ticked for «صرف المسير»
+    setChosen(new Set(r.rows.filter((x) => !x.paid && (Number(x.base) > 0 || Number((x as any).allowances) > 0)).map((x) => x.employee_id)));
   }, [branch, month]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { setInputs({}); }, [branch, month]);

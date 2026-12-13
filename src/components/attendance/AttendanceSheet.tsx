@@ -83,9 +83,9 @@ export function AttendanceSheet({ branchId }: { branchId: string }) {
   const excel = () => exportToExcel(`كشف الحضور ${ym}`, shown.map(({ e, days, totals }) => ({
     name: e.name.slice(0, 28),
     rows: [...daysOf(days).map((d) => ({ "اليوم": d.date, "": wd(d.date), "الحالة": d.offReason && !["present", "late", "half_day", "hourly"].includes(d.kind) ? d.offReason : KIND[d.kind].label,
-      "دخول": time(d.checkIn), "خروج": time(d.checkOut), "الساعات": hoursText(d.minutes), "تأخير (دقيقة)": d.lateMinutes || "", "قيمة اليوم": d.value ?? "", "بونص / جزاء": d.notes.join(" · ") })),
+      "دخول": time(d.checkIn), "خروج": time(d.checkOut), "الساعات": d.suspect ? `${hoursText(d.rawMinutes)} — الانصراف غير مضبوط` : d.noTimes ? "يوم كامل" : hoursText(d.minutes), "إضافي": d.extraMinutes ? hoursText(d.extraMinutes) : "", "تأخير (دقيقة)": d.lateMinutes || "", "قيمة اليوم": d.value ?? "", "بونص / جزاء": d.notes.join(" · ") })),
       { "اليوم": "الإجمالي", "": "", "الحالة": `حضور ${unitsText(totals.attended)} من ${totals.workDays} — غياب ${totals.absent} — إجازة ${totals.leave} — غير مسجّل ${totals.missing}`,
-        "دخول": "", "خروج": "", "الساعات": hoursText(totals.minutes), "تأخير (دقيقة)": totals.lateMinutes, "قيمة اليوم": totals.value,
+        "دخول": "", "خروج": "", "الساعات": hoursText(totals.minutes), "إضافي": totals.extraMinutes ? hoursText(totals.extraMinutes) : "", "تأخير (دقيقة)": totals.lateMinutes, "قيمة اليوم": totals.value,
         "بونص / جزاء": `+${totals.bonus} / −${totals.penalty} — سعر الساعة ${totals.hourRate} — حضور ${totals.attendPct ?? "—"}% غياب ${totals.absentPct ?? "—"}%` }],
   })));
   const print = () => printHtml(`كشف الحضور ${label}`, attendanceSheetHtml(label, shown.map(({ e, days, totals }) => ({ name: e.name, days: daysOf(days), totals })), {
@@ -154,6 +154,8 @@ function EmployeeBlock({ e, days, totals: t, open, onToggle, workTo }: { e: Emp;
         <div className="min-w-0 flex-1">
           <span className="font-extrabold"><EmployeeLink id={e.id} name={e.name} /></span>
           <span className="mr-2 text-xs text-muted-foreground">{e.job_title ? `${e.job_title} · ` : ""}{pay}</span>
+          {t.suspectDays > 0 && <div className="mt-1 inline-flex items-center gap-1 rounded-md bg-destructive/10 px-2 py-0.5 text-xs font-bold text-destructive" data-testid={`sheet-suspect-count-${e.id}`}>
+            ⚠️ {t.suspectDays === 1 ? "يوم واحد" : t.suspectDays === 2 ? "يومان" : `${t.suspectDays} أيام`} الانصراف غير مضبوط — صحّح الوقت من «حضور اليوم» أو «سجل الدخول والانصراف»</div>}
           {!open && <div className="mt-0.5 text-xs text-muted-foreground" data-testid={`sheet-sum-${e.id}`}>
             حضور {unitsText(t.attended)} من {t.workDays} ({pct(t.attendPct)}) · غياب {t.absent} ({pct(t.absentPct)}) · {hoursText(t.minutes)} ساعة · سعر الساعة {t.hourRate.toFixed(2)}
             {t.bonus ? ` · بونص ${t.bonus}` : ""}{t.penalty ? ` · جزاء ${t.penalty}` : ""}{t.missing ? ` · غير مسجّل ${t.missing}` : ""}
@@ -169,8 +171,8 @@ function EmployeeBlock({ e, days, totals: t, open, onToggle, workTo }: { e: Emp;
             metricHint={hint("الأيام التي حضرها من أيام عمله حتى اليوم", "حضر أو متأخر = 1 · نصف يوم = ½ · بالساعة = 1")} />
           <StatCard label="الغياب" value={`${t.absent} يوم`} icon={<UserX />} accent="destructive" hint={t.missing ? `غير مسجّل ${t.missing}` : undefined}
             metricHint={hint("أيام العمل المسجّل فيها «غاب»", "عدد أيام «غاب» — اليوم غير المسجّل لا يُحسب غيابًا")} />
-          <StatCard label="الساعات" value={hoursText(t.minutes)} icon={<Clock />} accent="primary"
-            metricHint={hint("الساعات التي عملها فعلًا", "مجموع (الانصراف − الحضور) لكل يوم")} />
+          <StatCard label="الساعات" value={hoursText(t.minutes)} icon={<Clock />} accent="primary" hint={t.extraMinutes ? `منها إضافي ${hoursText(t.extraMinutes)}` : undefined}
+            metricHint={hint("الساعات التي عملها فعلًا", "مجموع (الانصراف − الحضور) لكل يوم — اليوم الذي تجاوز 16 ساعة يُحسب يومًا عاديًا · الإضافي = ما بعد ساعات اليوم، للعلم ويُكتب في «مسير الشهر»")} />
           <StatCard label="سعر الساعة" value={formatEGP(t.hourRate)} icon={<Coins />} accent="secondary"
             metricHint={hint("سعر ساعة الموظف", "الشهري: المرتب ÷ أيام الشهر ÷ ساعات اليوم · اليومي: اليومية ÷ ساعات اليوم")} />
           <StatCard label="تأخير" value={lateText(t.lateMinutes)} icon={<TimerOff />} accent="warning"
@@ -187,7 +189,7 @@ function EmployeeBlock({ e, days, totals: t, open, onToggle, workTo }: { e: Emp;
         <div className="overflow-x-auto rounded-lg border">
           <PermTable noFilter permTable={`sheet_${e.id}`} className="w-full text-sm">
             <thead className="bg-surface-2 text-xs">
-              <tr>{["اليوم", "الحالة", "دخول", "خروج", "الساعات", "تأخير", "قيمة اليوم (ج.م)", "بونص / جزاء"].map((h, i) => <th key={h} className={`px-2 py-2.5 font-extrabold ${i ? "text-center" : "text-right pr-3"}`}>{h}</th>)}</tr>
+              <tr>{["اليوم", "الحالة", "دخول", "خروج", "الساعات", "إضافي", "تأخير", "قيمة اليوم (ج.م)", "بونص / جزاء"].map((h, i) => <th key={h} className={`px-2 py-2.5 font-extrabold ${i ? "text-center" : "text-right pr-3"}`}>{h}</th>)}</tr>
             </thead>
             <tbody>
               {days.map((d) => {
@@ -197,12 +199,16 @@ function EmployeeBlock({ e, days, totals: t, open, onToggle, workTo }: { e: Emp;
                   <tr key={d.date} data-testid={`sheet-day-${e.id}-${d.date}`}
                     className={`border-t border-border/60 text-center ${offRow ? "bg-muted/40 text-muted-foreground" : d.date === workTo ? "bg-primary/5" : ""}`}>
                     <td className="px-2 py-1.5 pr-3 text-right whitespace-nowrap"><b className="inline-block w-6 tabular-nums">{dayNum(d.date)}</b><span className="text-[11px] text-muted-foreground">{wd(d.date)}{d.date === workTo ? " · اليوم" : ""}</span></td>
-                    {offRow ? <td colSpan={7} className="py-1.5 text-xs">{d.offReason}</td> : <>
+                    {offRow ? <td colSpan={8} className="py-1.5 text-xs">{d.offReason}</td> : <>
                       <td className="px-2 py-1.5">{k.short && <span title={`${k.label}${d.offReason ? ` — ${d.offReason}` : ""}`} className={`inline-flex min-w-6 items-center justify-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-bold ${k.cls}`}>
                         {k.label}{d.kind === "hourly" || d.kind === "half_day" ? <span className="text-[10px] font-normal">{hoursText(d.minutes)}</span> : null}</span>}</td>
                       <td className="px-2 py-1.5 tabular-nums">{time(d.checkIn)}</td>
                       <td className="px-2 py-1.5 tabular-nums">{d.checkIn && !d.checkOut && d.date === workTo ? "لم ينصرف بعد" : time(d.checkOut)}</td>
-                      <td className="px-2 py-1.5 font-bold tabular-nums">{hoursText(d.minutes)}</td>
+                      <td className="px-2 py-1.5 font-bold tabular-nums">{d.suspect
+                        ? <span className="text-destructive" title="الانصراف بعد أكثر من 16 ساعة من الحضور — غالبًا نسي تسجيل الانصراف. يُحسب يومًا عاديًا حتى تصحّح الوقت." data-testid={`sheet-suspect-${e.id}-${d.date}`}>⚠️ {hoursText(d.rawMinutes)}<span className="block text-[10px] font-normal">الانصراف غير مضبوط — راجعه</span></span>
+                        : d.noTimes ? <span className="text-muted-foreground font-normal" title="«حضر» بدون وقت حضور وانصراف — يُحسب يومًا كاملًا">— <span className="text-[10px]">(يوم كامل)</span></span>
+                        : hoursText(d.minutes)}</td>
+                      <td className={`px-2 py-1.5 tabular-nums ${d.extraMinutes ? "text-primary font-semibold" : "text-muted-foreground"}`}>{d.extraMinutes ? hoursText(d.extraMinutes) : "—"}</td>
                       <td className={`px-2 py-1.5 tabular-nums ${d.lateMinutes ? "text-destructive" : ""}`}>{lateText(d.lateMinutes)}</td>
                       <td className="px-2 py-1.5 tabular-nums">{d.value == null ? "—" : formatEGP(d.value).replace(/\s*ج\.م$/, "")}</td>
                       <td className="px-2 py-1.5 text-xs font-bold">{d.notes.length ? d.notes.map((n, i) => <span key={i} className={`block ${n.startsWith("+") ? "text-success" : "text-destructive"}`}>{n}</span>) : "—"}</td>
@@ -216,6 +222,7 @@ function EmployeeBlock({ e, days, totals: t, open, onToggle, workTo }: { e: Emp;
                 <td className="px-2 py-2 pr-3 text-right">الإجمالي</td>
                 <td className="px-2 py-2 tabular-nums">{unitsText(t.attended)} يوم</td><td /><td />
                 <td className="px-2 py-2 tabular-nums">{hoursText(t.minutes)}</td>
+                <td className="px-2 py-2 tabular-nums text-primary">{t.extraMinutes ? hoursText(t.extraMinutes) : "—"}</td>
                 <td className="px-2 py-2 tabular-nums text-destructive">{lateText(t.lateMinutes)}</td>
                 <td className="px-2 py-2 tabular-nums">{formatEGP(t.value).replace(/\s*ج\.م$/, "")}</td>
                 <td className="px-2 py-2 tabular-nums"><span className="text-success">+{t.bonus}</span> / <span className="text-destructive">{t.penalty}</span></td>

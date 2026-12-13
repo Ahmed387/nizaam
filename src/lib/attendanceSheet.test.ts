@@ -27,7 +27,8 @@ describe("كشف الحضور (owner 2026-12-13)", () => {
   it("real hours from check-in to check-out, the hour price and the day value", () => {
     expect(hourRateOf(nour)).toBe(16.67);
     expect(days[0].minutes).toBe(485);          // 9:00 → 17:05
-    expect(days[0].value).toBe(134.75);
+    expect(days[0].value).toBe(133.36);         // a normal day at most (8 × 16.67) — 2026-12-13 review
+    expect(days[0].extraMinutes).toBe(5);       // the 5 minutes beyond the day are «إضافي»
     expect(days[9].minutes).toBe(248);          // half day 9:02 → 13:10
     expect(hoursText(totals.minutes)).toBe("75:38");   // 485+470+480+480+480+460+480+248+480+475
   });
@@ -62,6 +63,38 @@ describe("كشف الحضور (owner 2026-12-13)", () => {
     expect(s.attended).toBe(8.5);
   });
   it("«الالتزام» of the log follows the same rule", () => {
-    expect(complianceOf(nour, att, "2026-12-13")).toEqual({ attended: 9.5, workDays: 11, pct: 86 });
+    expect(complianceOf(nour, att, "2026-12-13")).toMatchObject({ attended: 9.5, workDays: 11, pct: 86, suspectDays: 0 });
+    expect(complianceOf(nour, att, "2026-12-13").minutes).toBe(4538); // the log's month hours = the sheet's count
+  });
+
+  it("2026-12-13 review — د/نور ناصر's real December", () => {
+    const e = { id: "n", name: "نور", base_salary: 4000, pay_type: "monthly", work_start: "11:00:00", work_days: [0, 1, 2, 3, 4, 6], late_grace_minutes: 15 };
+    const z = (d: string, t: string) => new Date(`${d}T${t}+02:00`).toISOString();
+    const att = [
+      ...["01", "02", "03"].map((d) => ({ employee_id: "n", date: `2026-12-${d}`, status: "present", check_in: null, check_out: null })),
+      { employee_id: "n", date: "2026-12-04", status: "leave", check_in: z("2026-12-04", "22:08"), check_out: z("2026-12-05", "00:42") },
+      { employee_id: "n", date: "2026-12-05", status: "present", check_in: z("2026-12-05", "12:25"), check_out: z("2026-12-06", "12:39") },
+      { employee_id: "n", date: "2026-12-06", status: "present", check_in: z("2026-12-06", "12:39"), check_out: z("2026-12-06", "23:53") },
+      { employee_id: "n", date: "2026-12-07", status: "present", check_in: z("2026-12-07", "13:11"), check_out: z("2026-12-07", "17:01") },
+      { employee_id: "n", date: "2026-12-08", status: "present", check_in: z("2026-12-08", "13:28"), check_out: z("2026-12-09", "00:14") },
+      { employee_id: "n", date: "2026-12-09", status: "present", check_in: z("2026-12-09", "11:52"), check_out: z("2026-12-09", "22:24") },
+      { employee_id: "n", date: "2026-12-10", status: "present", check_in: z("2026-12-10", "12:28"), check_out: z("2026-12-11", "19:20") },
+    ];
+    const r = employeeSheet(e as any, "2026-12", att as any, [], { today: "2026-12-13", settings: { month_days: 30, day_hours: 8 } });
+    const d = (n: number) => r.days[n - 1];
+    expect(d(1).value).toBe(133.36);                       // «حضر» with no times = a full day
+    expect(d(1).minutes).toBeNull();
+    expect(d(1).noTimes).toBe(true);
+    expect([d(4).lateMinutes, d(4).value, d(4).minutes]).toEqual([0, null, null]);   // Friday «إجازة»: nothing
+    expect(d(5).suspect).toBe(true);                       // 24:14 = a forgotten check-out
+    expect(d(5).rawMinutes).toBe(1454);
+    expect([d(5).minutes, d(5).value]).toEqual([480, 133.36]);
+    expect(d(10).suspect).toBe(true);                      // 30:52
+    expect(d(8).extraMinutes).toBe(166);                   // 10:46 → 2:46 beyond the day
+    expect(d(8).value).toBe(133.36);
+    expect(r.totals.lateMinutes).toBe(603);                // 10:03, not 21:11
+    expect(r.totals.suspectDays).toBe(2);
+    expect(r.totals.attended).toBe(9);
   });
 });
+
