@@ -20,7 +20,7 @@ export function buyerIdHint(type: string) {
 
 const EMPTY = { buyer_type: "", buyer_id: "", buyer_name: "", governate: "", region_city: "", street: "", building_number: "" };
 
-export function EtaBuyerCard({ contactId, canEdit }: { contactId: string; canEdit: boolean }) {
+export function EtaBuyerCard({ contactId, canEdit, compact }: { contactId: string; canEdit: boolean; compact?: boolean }) {
   const [row, setRow] = useState<any | null | undefined>(undefined);
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState<any>(EMPTY);
@@ -42,15 +42,16 @@ export function EtaBuyerCard({ contactId, canEdit }: { contactId: string; canEdi
     toast.success("حُفظت بيانات المشتري"); setEdit(false); load();
   };
   return (
-    <div className="card-elevated p-3 text-sm space-y-2" data-testid="eta-buyer-card">
-      <div className="flex items-center justify-between gap-2">
+    // compact (contact file footer, owner 2026-12-13): one short line; the form opens full width under it
+    <div className={compact ? `space-y-2 ${edit ? "basis-full text-sm" : ""}` : "card-elevated p-3 text-sm space-y-2"} data-testid="eta-buyer-card">
+      <div className={compact ? "flex items-center gap-2" : "flex items-center justify-between gap-2"}>
         <div>
-          <span className="font-semibold">بيانات المشتري في منظومة الضرائب: </span>
+          <span className="font-semibold">{compact ? "🧾 منظومة الضرائب: " : "بيانات المشتري في منظومة الضرائب: "}</span>
           {row
             ? <span>{TYPE_LABEL[row.buyer_type] ?? row.buyer_type}{row.buyer_id ? ` — ${row.buyer_id}` : ""}</span>
-            : <span className="text-muted-foreground">غير مسجلة (يُرفع كمستهلك بلا بيانات)</span>}
+            : <span className="text-muted-foreground">{compact ? "غير مسجّلة" : "غير مسجلة (يُرفع كمستهلك بلا بيانات)"}</span>}
         </div>
-        {canEdit && !edit && <Button size="sm" variant="outline" onClick={() => setEdit(true)}>{row ? "تعديل" : "إضافة"}</Button>}
+        {canEdit && !edit && <Button size="sm" variant={compact ? "link" : "outline"} className={compact ? "h-auto p-0 text-xs" : ""} onClick={() => setEdit(true)}>{row ? "تعديل" : "إضافة"}</Button>}
       </div>
       {edit && (
         <div className="grid gap-2 md:grid-cols-4">

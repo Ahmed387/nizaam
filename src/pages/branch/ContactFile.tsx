@@ -2,12 +2,13 @@ import { FieldTitle } from "@/components/forms/Field";
 import { ActionsMenu } from "@/components/table/ActionsMenu";
 import { netOf, netText, netTone } from "@/lib/netBalance";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ContactBalanceHeader } from "@/components/contact/ContactBalanceHeader";
+import { ContactSummaryCard } from "@/components/contact/ContactSummaryCard";
+import type { MoveSummary, MoveTab } from "@/lib/contactMoveTabs";
 import { SettleWithoutMoneyButton } from "@/components/contact/SettleWithoutMoneyButton";
 import { SettleToBalanceButton } from "@/components/contact/SettleToBalanceButton";
 import { MergeContactButton } from "@/components/contact/MergeContactButton";
 import { HideContactButton } from "@/components/contact/HideContactButton";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { afterPhoneSaved, fixParams } from "@/lib/whatsappFix";
 import { waPhone } from "@/lib/whatsappShare";
 import { BranchLayout, AdminLayout } from "@/components/layout/Layouts";
@@ -19,7 +20,6 @@ import { ContactMovements } from "@/components/contact/ContactMovements";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
@@ -30,7 +30,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { EtaBuyerCard } from "@/components/contacts/EtaBuyerCard";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
-import { formatEGP } from "@/lib/format";
+import { formatDate, formatEGP } from "@/lib/format";
 import { logAudit } from "@/lib/roles";
 import { saveContact, deleteContact } from "@/lib/contactWrites";
 import { fetchContactOverview, type ContactOverview, type Side } from "@/lib/ledger";
@@ -65,6 +65,13 @@ export default function ContactFile() {
   const [payPick, setPayPick] = useState<null | "in" | "out">(null);
   const [pickedBranch, setPickedBranch] = useState<string>("");
   const [editOpen, setEditOpen] = useState(false);
+  // the period's figures for the top card come from the movements table (one read)
+  const [moveSum, setMoveSum] = useState<MoveSummary | null>(null);
+  const [, setSp] = useSearchParams();
+  const openTab = (t: MoveTab) => {
+    setSp((cur) => { const n = new URLSearchParams(cur); if (t === "all") n.delete("mt"); else n.set("mt", t); return n; }, { replace: true });
+    window.setTimeout(() => document.querySelector('[data-testid="move-tabs"]')?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [edit, setEdit] = useState({ name: "", type: "customer" as "customer" | "supplier" | "both", contact_person: "", phone: "", address: "", notes: "" });
   // «ابعت واتساب» with no mobile (owner 2026-11-19): ?fix=phone&back=… opens the edit with the phone field ready and,
@@ -180,17 +187,18 @@ export default function ContactFile() {
     <Layout>
       <PageHeader
         title={c?.name ?? "ملف الجهة"}
-        subtitle={c ? `${c.type === "customer" ? "عميل" : c.type === "supplier" ? "مورد" : "عميل ومورد"}${c.contact_person ? " · " + c.contact_person : ""}` : ""}
+        subtitle={c ? (c.type === "customer" ? "عميل" : c.type === "supplier" ? "مورد" : "عميل ومورد") : ""}
         actions={
           <div className="flex flex-wrap gap-2">
             {/* every action of the account in ONE «⋮ إجراءات» menu (owner 2026-11-28); «رجوع» stays a button */}
-            <ActionsMenu testId="contact-actions">
+            {/* «تحصيل» / «سداد» are the two most used actions: on the page (owner 2026-12-13 picture); the rest in «⋮ إجراءات» */}
             {canCollect && branches.length > 0 && (
-              <Button className="btn-gradient" onClick={() => startPay("in")}><HandCoins className="w-4 h-4 ml-1" /> تحصيل من العميل</Button>
+              <Button className="bg-success text-success-foreground hover:bg-success/90" onClick={() => startPay("in")} data-testid="contact-collect"><HandCoins className="w-4 h-4 ml-1" /> تحصيل</Button>
             )}
             {canPay && branches.length > 0 && (
-              <Button variant="outline" onClick={() => startPay("out")}><DollarSign className="w-4 h-4 ml-1" /> سداد للمورد</Button>
+              <Button onClick={() => startPay("out")} data-testid="contact-pay"><DollarSign className="w-4 h-4 ml-1" /> سداد</Button>
             )}
+            <ActionsMenu testId="contact-actions">
             {c && contactId && (hasCustomer || hasSupplier) && (
               <SettleWithoutMoneyButton contactId={contactId} contactName={c.name} side={side}
                 sides={[...(hasCustomer ? ["customer" as const] : []), ...(hasSupplier ? ["supplier" as const] : [])]}
@@ -226,71 +234,63 @@ export default function ContactFile() {
         }
       />
 
-      {c && (
-        <div className="card-elevated p-4 mb-4 grid md:grid-cols-3 gap-3 text-sm">
-          <div className="flex items-center gap-2"><User className="w-4 h-4 text-muted-foreground" /> {c.contact_person ?? "—"}</div>
-          <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-muted-foreground" /> <span dir="ltr">{c.phone ?? "—"}</span></div>
-          <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-muted-foreground" /> {c.address ?? "—"}</div>
-          {c.notes && <div className="md:col-span-3 text-muted-foreground">📝 {c.notes}</div>}
-          {c.is_archived && <div className="md:col-span-3 text-destructive font-semibold">الجهة مؤرشفة</div>}
-        </div>
-      )}
-
-      {/* scope: company-wide or one branch */}
-      <div className="card-elevated p-3 mb-4 flex flex-wrap items-center gap-2">
-        <Building2 className="w-4 h-4 text-muted-foreground" />
-        {isAdmin && (
-          <Button size="sm" variant={scope === "all" ? "default" : "outline"} className="rounded-full" onClick={() => setScope("all")}>كل الفروع</Button>
-        )}
-        {scopeOptions.map((b) => (
-          <Button key={b.id} size="sm" variant={scope === b.id ? "default" : "outline"} className="rounded-full" onClick={() => setScope(b.id)}>{b.name}</Button>
-        ))}
-        <span className="text-xs text-muted-foreground mr-2">
-          {scopeBranch
-            ? "حركات هذا الفرع فقط."
-            : "كل الفروع = الرصيد الإجمالي للحساب."}
-        </span>
-      </div>
-
-      {scopeBranch && ovAll && (() => {
-        const net = netOf(ovAll.customer?.balance, ovAll.supplier?.balance);
+      {c && (() => {
+        const canEditC = canInBranch("customers.update", (c as any).branch_id ?? routeBranchId);
+        // empty details: a «+ إضافة» link for whoever may edit the account, nothing for the others (no row of dashes)
+        const info = (icon: React.ReactNode, value: string | null | undefined, add: string, ltr?: boolean) => value
+          ? <span className="inline-flex items-center gap-1.5">{icon}<span dir={ltr ? "ltr" : undefined}>{value}</span></span>
+          : canEditC ? <button type="button" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline" onClick={() => setEditOpen(true)}>{icon}+ {add}</button> : null;
         return (
-          <div className="card-elevated p-3 mb-4 text-sm flex flex-wrap gap-2">
-            <span className="font-semibold">الرصيد في كل الفروع:</span>
-            <b className={`tabular-nums ${netTone(net)}`} dir="ltr">{netText(net)}</b>
+          <div className="-mt-4 mb-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground" data-testid="contact-info">
+            {info(<User className="w-4 h-4" />, c.contact_person, "اسم المسؤول")}
+            {info(<Phone className="w-4 h-4" />, c.phone, "رقم الموبايل", true)}
+            {info(<MapPin className="w-4 h-4" />, c.address, "العنوان")}
+            {contactId && <span className="empty:hidden"><InternalBranchBadge id={contactId} className="text-xs px-2 py-0.5" /></span>}
+            {c.is_archived && <span className="font-semibold text-destructive">الحساب مؤرشف</span>}
           </div>
         );
       })()}
 
       {loading && !ov && <div className="p-8 text-center text-muted-foreground">جاري التحميل...</div>}
 
-      {contactId && <div className="mb-2 empty:hidden"><InternalBranchBadge id={contactId} className="text-xs px-2 py-0.5" /></div>}
-
-      {ov && (
-        <ContactBalanceHeader customer={ov.customer} supplier={ov.supplier}
-          scopeLabel={scopeBranch ? `فرع ${scopeOptions.find((b) => b.id === scope)?.name ?? ""}` : "كل الفروع"} />
+      {ov && c && (
+        <ContactSummaryCard
+          customer={ov.customer} supplier={ov.supplier}
+          scopeLabel={scopeBranch ? `فرع ${scopeOptions.find((b) => b.id === scope)?.name ?? ""}` : "كل الفروع"}
+          summary={moveSum}
+          onOpenTab={openTab}
+          scope={<>
+            <Building2 className="w-4 h-4 text-muted-foreground" />
+            {isAdmin && (
+              <Button size="sm" variant={scope === "all" ? "default" : "outline"} className="h-7 rounded-full px-3" onClick={() => setScope("all")}
+                title="كل الفروع = الرصيد الإجمالي للحساب">كل الفروع</Button>
+            )}
+            {scopeOptions.map((b) => (
+              <Button key={b.id} size="sm" variant={scope === b.id ? "default" : "outline"} className="h-7 rounded-full px-3" onClick={() => setScope(b.id)}
+                title="حركات هذا الفرع فقط">{b.name}</Button>
+            ))}
+          </>}
+          footer={<>
+            {scopeBranch && ovAll && (() => {
+              const net = netOf(ovAll.customer?.balance, ovAll.supplier?.balance);
+              return <span>الرصيد في كل الفروع: <b className={`tabular-nums ${netTone(net)}`} dir="ltr">{netText(net)}</b></span>;
+            })()}
+            {c.notes && <span className="max-w-full">📝 {c.notes}</span>}
+            {moveSum?.last && <span>🕑 آخر حركة: {moveSum.last.line_date ? formatDate(moveSum.last.line_date) : "—"}{moveSum.last.reference ? ` — ${moveSum.last.reference}` : ""}</span>}
+            {contactId && hasCustomer && (can("eta_issue.view") || isOwner) && <EtaBuyerCard compact contactId={contactId} canEdit={can("eta_issue.update") || isOwner} />}
+          </>}
+        />
       )}
 
-      {c && contactId && hasCustomer && (can("eta_issue.view") || isOwner) && <EtaBuyerCard contactId={contactId} canEdit={can("eta_issue.update") || isOwner} />}
-
       {ov && c && contactId && (
-        <Tabs defaultValue="moves" className="w-full">
-          {hasInstallments && (
-            <TabsList>
-              <TabsTrigger value="moves">الحركات</TabsTrigger>
-              <TabsTrigger value="plans">الأقساط</TabsTrigger>
-            </TabsList>
-          )}
-          <TabsContent value="moves" className="mt-3">
-            <ContactMovements contactId={contactId} contactName={c.name} branchId={scopeBranch} scopeName={scopeName} reloadKey={ov} />
-          </TabsContent>
-          {hasInstallments && (
-            <TabsContent value="plans" className="mt-3 space-y-4">
+        <ContactMovements contactId={contactId} contactName={c.name} branchId={scopeBranch} scopeName={scopeName} reloadKey={ov}
+          onSummary={setMoveSum}
+          extraTab={hasInstallments ? { key: "plans", label: "الأقساط", content: (
+            <div className="space-y-4">
               {hasCustomer && <PaymentPlansPanel entityType="customer" entityId={contactId} direction="in" />}
               {hasSupplier && <PaymentPlansPanel entityType="supplier" entityId={contactId} direction="out" />}
-            </TabsContent>
-          )}
-        </Tabs>
+            </div>
+          ) } : null} />
       )}
 
       {payDir && contactId && payBranch && (
