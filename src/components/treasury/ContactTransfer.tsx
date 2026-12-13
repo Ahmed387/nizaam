@@ -229,7 +229,8 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
       if (n) toast.success("تم رفع الإيصال");
     }
     setSaving(false);
-    reset(); loadRows(); onDone?.();
+    // owner 2026-12-13: a saved hawala / sent request closes the screen (an error keeps it open with what was typed)
+    reset(); setOpen(false); onDone?.();
   };
   const cancel = async (r: Row) => {
     if (!why.trim()) return toast.error("اكتب سبب الإلغاء");

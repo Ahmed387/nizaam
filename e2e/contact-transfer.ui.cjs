@@ -245,6 +245,8 @@ async function pick(page, box, text) {
       check("3b طريقة الدفع إجباري والأرقام اختياري: فودافون، من 01011111111، إلى فاضي، عملية OP-77", c.p_method === "vodafone" && c.p_from_account === "01011111111" && c.p_to_account === null && c.p_reference === "OP-77", JSON.stringify(c));
       const att = db.calls.filter((x) => x.table === "attachments" && x.method === "POST");
       check("3c الإيصال اترفع على سندَي الحوالة", att.length >= 2, String(att.length));
+      check("3d بعد الحفظ الشاشة بتقفل لوحدها", !(await vis(page.getByTestId("ct-dialog"))));
+      await openMenu(page); await menuItem(page).first().click(); await page.waitForTimeout(800);
       // 4 a «عميل ومورد» as the receiver picks his side
       await pick(page, "ct-from", "زبون التجربة");
       await pick(page, "ct-to", "عميل ومورد التجربة");
@@ -255,6 +257,7 @@ async function pick(page, box, text) {
       await page.getByTestId("ct-method").selectOption("cash");
       await page.getByTestId("ct-amount").fill("50"); await page.getByTestId("ct-save").click(); await page.waitForTimeout(900);
       check("4 الحفظ على حسابه كعميل", (db.created || {}).p_to === BOTH && (db.created || {}).p_to_side === "customer", JSON.stringify(db.created));
+      await openMenu(page); await menuItem(page).first().click(); await page.waitForTimeout(800);
       // 5 the same account twice is refused on the screen
       await pick(page, "ct-from", "زبون التجربة"); await pick(page, "ct-to", "زبون التجربة");
       db.created = null; await page.getByTestId("ct-amount").fill("10"); await page.getByTestId("ct-save").click(); await page.waitForTimeout(600);
