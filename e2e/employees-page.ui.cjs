@@ -218,7 +218,28 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
   await page.goto(`${BASE}/branch/${B1}/employees`); await settle(page);
   check("الصفحة فاكرة آخر تاب اتفتح", await vis(page.getByTestId("sheet")));
 
-  check("مفيش حاجة اتحفظت", !db.calls.some((c) => c.method && c.method !== "GET" && c.table !== "user_presence"), JSON.stringify(db.calls.filter((c) => c.method && c.method !== "GET" && c.table !== "user_presence")).slice(0, 200));
+  check("مفيش حاجة اتحفظت (قبل تجربة الساعات)", !db.calls.some((c) => c.method && c.method !== "GET" && c.table !== "user_presence"), JSON.stringify(db.calls.filter((c) => c.method && c.method !== "GET" && c.table !== "user_presence")).slice(0, 200));
+  // 8) «من … إلى …» on «حضور اليوم» (owner 2026-12-13 (أ)(أ)(أ) + Esc / Enter)
+  await page.goto(`${BASE}/branch/${B1}/employees?tab=attendance`); await settle(page);
+  const t2 = page.getByTestId(`att-times-${E2}`);
+  check("حضور اليوم: «من … إلى …» تحت الموظف الحاضر", await vis(t2) && (await page.getByTestId(`att-from-${E2}`).inputValue()) === "10:00" && (await page.getByTestId(`att-to-${E2}`).inputValue()) === "18:00",
+    await t2.innerText().catch(() => ""));
+  check("سطر «الكل» فيه «من … إلى …»", await vis(page.getByTestId("bulk-times")));
+  const nPatch = () => db.calls.filter((c) => c.table === "attendance" && c.method === "PATCH").length;
+  const p0 = nPatch();
+  await page.getByTestId(`att-from-${E2}`).fill("10:40"); await page.waitForTimeout(200);
+  await page.getByTestId(`att-from-${E2}`).press("Escape"); await page.waitForTimeout(500);
+  check("Esc يرجّع الوقت ومش بيحفظ", (await page.getByTestId(`att-from-${E2}`).inputValue()) === "10:00" && nPatch() === p0);
+  await page.getByTestId(`att-from-${E2}`).fill("10:40"); await page.waitForTimeout(200);
+  check("دخل بعد ميعاده: «متأخر 40 دقيقة» ظهر", (await page.getByTestId(`att-late-${E2}`).innerText().catch(() => "")).includes("40"));
+  await page.screenshot({ path: `${OUT}/ep6-times.png` });
+  await page.getByTestId(`att-from-${E2}`).press("Enter"); await page.waitForTimeout(700);
+  const sentP = db.calls.filter((c) => c.table === "attendance" && c.method === "PATCH").pop();
+  check("Enter يحفظ: حضر متأخر + الدخول 10:40 + الخروج 6:00", !!sentP && sentP.body?.status === "late" && sentP.body?.check_in === "2026-12-13T08:40:00.000Z" && sentP.body?.check_out === "2026-12-13T16:00:00.000Z",
+    JSON.stringify(sentP?.body));
+  check("Enter نقل للخانة اللي بعدها", await page.evaluate((id) => document.activeElement?.getAttribute("data-testid") === `att-to-${id}`, E2));
+  check("حفظة واحدة بس (مش مرتين)", nPatch() === p0 + 1, String(nPatch() - p0));
+
   const e = db.calls.filter((c) => c.pageerror);
   check("مفيش أخطاء في الصفحة", !e.length, e.map((x) => x.pageerror).join(" | ").slice(0, 600));
   await ctx.close(); await browser.close();

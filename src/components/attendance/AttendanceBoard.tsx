@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PermTable } from "@/components/PermTable";
 import { ChevronRight, ChevronLeft, Wallet, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +15,8 @@ import { isWorkDay } from "@/components/ShiftEditor";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { formatEGP } from "@/lib/format";
 import { toast } from "sonner";
+import { amPm, defaultTimes, hhmm, isoToHhmm, spanText, timedPatch, timesToIso, type TimedKind } from "@/lib/attendanceTimes";
+import { lateMinutesOf } from "@/lib/attendanceSheet";
 
 /** Day kinds the owner can record for an employee. */
 export type DayKind = "present" | "absent" | "leave" | "half_day" | "hourly";
@@ -109,12 +111,15 @@ export function AttendanceBoard({ branchId, canEdit, section = "all" }: { branch
   const [selDays, setSelDays] = useState<Set<string>>(new Set());
   const [selEmps, setSelEmps] = useState<Set<string>>(new Set());
   const [bulkHours, setBulkHours] = useState("4");
+  // owner 2026-12-13: «من … إلى …» for everybody ticked — empty = each one's own schedule
+  const [bulkFrom, setBulkFrom] = useState("");
+  const [bulkTo, setBulkTo] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
 
   const load = useCallback(async () => {
     const start = `${ym}-01`, end = `${ym}-${pad(daysIn(ym))}`;
     const [{ data: emps }, { data: a }] = await Promise.all([
-      supabase.from("employees").select("id,name,job_title,role,base_salary,pay_type,daily_wage,work_start,work_end,work_days,branch_id,user_id").eq("branch_id", branchId).eq("is_active", true).order("name"),
+      supabase.from("employees").select("id,name,job_title,role,base_salary,pay_type,daily_wage,work_start,work_end,work_days,late_grace_minutes,branch_id,user_id").eq("branch_id", branchId).eq("is_active", true).order("name"),
       supabase.from("attendance").select("id,employee_id,date,status,hours,check_in,check_out,paid_extra").eq("branch_id", branchId).gte("date", start).lte("date", end),
     ]);
     const list = emps ?? [];
@@ -150,11 +155,35 @@ export function AttendanceBoard({ branchId, canEdit, section = "all" }: { branch
     if (!canEdit(emp)) return toast.error("غير مسموح لك تعدّل حضور هذا الموظف");
     if (day > today) return toast.error("لا يمكن تسجيل حضور ليوم لم يأتِ بعد");
     setBusy(emp.id);
-    const patch: any = { status: kind, hours: kind === "hourly" ? (hours ?? (Number(dayRows.get(emp.id)?.hours) || 4)) : null };
     const existing = dayRows.get(emp.id);
+    // owner 2026-12-13 (أ): «حضر / نصف يوم / بالساعة» come with «من … إلى …» from his schedule (the arrival already recorded is kept);
+    // «غاب / إجازة» have none
+    let patch: any;
+    if (kind === "absent" || kind === "leave") patch = { status: kind, hours: null, check_in: null, check_out: null };
+    else {
+      const keepFrom = isoToHhmm(existing?.check_in), keepTo = isoToHhmm(existing?.check_out);
+      const stillIn = !!keepFrom && !keepTo && day === today;
+      const t = defaultTimes(emp, kind as TimedKind, keepFrom, kind === "present" ? keepTo : null, hours ?? (Number(existing?.hours) || 4));
+      patch = stillIn && kind === "present" ? { ...timedPatch(emp, day, "present", t.from, t.to), check_out: null } : timedPatch(emp, day, kind as TimedKind, t.from, t.to);
+    }
     const { error } = existing
       ? await supabase.from("attendance").update(patch).eq("id", existing.id)
       : await supabase.from("attendance").insert({ branch_id: branchId, tenant_id: tenant?.id ?? null, employee_id: emp.id, employee_name: emp.name, date: day, created_by: user?.id ?? null, ...patch });
+    setBusy(null);
+    if (error) return toast.error(error.message);
+    load();
+  };
+
+  /** «من … إلى …» typed on the row (Enter / leaving the field saves); the status follows (late by itself) */
+  const saveTimes = async (emp: any, from: string, to: string | null) => {
+    if (!canEdit(emp)) return toast.error("غير مسموح لك تعدّل حضور هذا الموظف");
+    const existing = dayRows.get(emp.id);
+    const k = kindOf(existing?.status);
+    if (!existing || !k || k === "absent" || k === "leave") return;
+    const patch: any = to ? timedPatch(emp, day, k as TimedKind, from, to) : { ...timedPatch(emp, day, k as TimedKind, from, from), check_out: null, hours: existing.hours ?? null };
+    if (!to && k === "hourly") return toast.error("اكتب وقت الانصراف");
+    setBusy(emp.id);
+    const { error } = await supabase.from("attendance").update(patch).eq("id", existing.id);
     setBusy(null);
     if (error) return toast.error(error.message);
     load();
@@ -181,21 +210,30 @@ export function AttendanceBoard({ branchId, canEdit, section = "all" }: { branch
     const allowed = emps.filter((e) => canEdit(e));
     if (!allowed.length) return toast.error("غير مسموح لك تعدّل حضور الموظفين هؤلاء");
     const hours = kind === "hourly" ? Math.max(0, Math.min(24, Number(bulkHours) || 0)) : null;
-    if (kind === "hourly" && !hours) return toast.error("اكتب عدد الساعات");
+    const typed = hhmm(bulkFrom) && hhmm(bulkTo) ? { from: hhmm(bulkFrom)!, to: hhmm(bulkTo)! } : null;
+    if (kind === "hourly" && !hours && !typed) return toast.error("اكتب عدد الساعات أو «من … إلى …»");
+    if ((bulkFrom || bulkTo) && !typed) return toast.error("اكتب «من» و«إلى» الاتنين، أو سيبهم فاضيين (من دوام كل موظف)");
+    // owner 2026-12-13: each one gets «من … إلى …» — the typed ones, else his own schedule; absent / leave have none
+    const patchFor = (e: any, d: string): any => {
+      if (kind === "absent" || kind === "leave") return { status: kind, hours: null, check_in: null, check_out: null };
+      const t = typed ?? defaultTimes(e, kind as TimedKind, null, null, hours ?? 4);
+      return timedPatch(e, d, kind as TimedKind, t.from, t.to);
+    };
     const existing = new Map(att.map((a) => [`${a.employee_id}|${a.date}`, a]));
-    const updIds: string[] = [];
+    const updates: { id: string; patch: any }[] = [];
     const inserts: any[] = [];
     for (const e of allowed) for (const d of days) {
       const ex = existing.get(`${e.id}|${d}`);
-      if (ex) updIds.push(ex.id);
+      if (ex) updates.push({ id: ex.id, patch: patchFor(e, d) });
       else inserts.push({ branch_id: branchId, tenant_id: tenant?.id ?? null, employee_id: e.id, employee_name: e.name, date: d,
-        created_by: user?.id ?? null, status: kind, hours });
+        created_by: user?.id ?? null, ...patchFor(e, d) });
     }
     setBulkBusy(true);
     try {
-      for (let i = 0; i < updIds.length; i += 200) {
-        const { error } = await supabase.from("attendance").update({ status: kind, hours } as any).in("id", updIds.slice(i, i + 200));
-        if (error) throw error;
+      for (let i = 0; i < updates.length; i += 8) {
+        const res = await Promise.all(updates.slice(i, i + 8).map((u) => supabase.from("attendance").update(u.patch).eq("id", u.id)));
+        const bad = res.find((r) => r.error);
+        if (bad?.error) throw bad.error;
       }
       for (let i = 0; i < inserts.length; i += 500) {
         const { error } = await supabase.from("attendance").insert(inserts.slice(i, i + 500));
@@ -308,6 +346,13 @@ export function AttendanceBoard({ branchId, canEdit, section = "all" }: { branch
               <Input type="number" min={0} max={24} step={0.5} value={bulkHours} onChange={(e) => setBulkHours(e.target.value)}
                 className="h-7 w-16 text-center" title="عدد الساعات لحالة «بالساعة»" />
               <span className="text-muted-foreground">ساعة</span>
+              <div className="flex basis-full flex-wrap items-center gap-1.5" data-testid="bulk-times">
+                <span className="text-muted-foreground">من</span>
+                <TimeBox value={bulkFrom} onChange={setBulkFrom} onEscape={() => setBulkFrom("")} testId="bulk-from" />
+                <span className="text-muted-foreground">إلى</span>
+                <TimeBox value={bulkTo} onChange={setBulkTo} onEscape={() => setBulkTo("")} testId="bulk-to" />
+                <span className="text-muted-foreground">{hhmm(bulkFrom) && hhmm(bulkTo) ? `= ${spanText(bulkFrom, bulkTo)}` : "فاضي = من دوام كل موظف"}</span>
+              </div>
             </div>
           )}
           <div className="space-y-2">
@@ -322,7 +367,7 @@ export function AttendanceBoard({ branchId, canEdit, section = "all" }: { branch
                   <Checkbox checked={selEmps.has(e.id)} onCheckedChange={() => toggleEmp(e.id)} aria-label={`تحديد ${e.name}`} />
                   <div className="min-w-[140px] flex-1">
                     <div><EmployeeLink id={e.id} name={e.name} /></div>
-                    <div className="text-[11px] text-muted-foreground">{e.job_title ?? ""}{off ? " • يوم إجازته الأسبوعية" : ""}{a?.check_in ? ` • دخل ${new Date(a.check_in).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}` : ""}</div>
+                    <div className="text-[11px] text-muted-foreground">{e.job_title ?? ""}{off ? " • يوم إجازته الأسبوعية" : ""}{hhmm(e.work_start) && hhmm(e.work_end) ? ` • دوامه ${amPm(hhmm(e.work_start)!)} – ${amPm(hhmm(e.work_end)!)}` : ""}</div>
                   </div>
                   {!multi && <div className="flex flex-wrap gap-1">
                     {KINDS.map((kk) => (
@@ -332,12 +377,9 @@ export function AttendanceBoard({ branchId, canEdit, section = "all" }: { branch
                       </button>
                     ))}
                   </div>}
-                  {!multi && k === "hourly" && (
-                    <div className="flex items-center gap-1">
-                      <Input type="number" min={0} max={24} step={0.5} defaultValue={a?.hours ?? 4} disabled={!editable}
-                        className="h-8 w-20 text-center" onBlur={(ev) => { const h = Number(ev.target.value); if (h !== Number(a?.hours)) setKind(e, "hourly", h); }} />
-                      <span className="text-xs text-muted-foreground">ساعة من {shiftHours(e)}</span>
-                    </div>
+                  {!multi && a && (k === "present" || k === "half_day" || k === "hourly") && (
+                    <RowTimes key={a.id} emp={e} row={a} disabled={!editable}
+                      onSave={(f, t) => saveTimes(e, f, t)} />
                   )}
                   {!multi && off && a && (k === "present" || k === "half_day" || k === "hourly") && (
                     <label className="flex items-center gap-1.5 text-xs cursor-pointer" data-testid={`paid-extra-${e.id}`}
@@ -419,6 +461,70 @@ export function AttendanceBoard({ branchId, canEdit, section = "all" }: { branch
         <PaySalaryDialog employee={payFor.employee} month={ym}
           onClose={() => setPayFor(null)} onDone={() => { setPayFor(null); load(); }} />
       )}
+    </div>
+  );
+}
+
+/** a time field: Enter saves and goes to the next time field of the page, Esc puts back what it had */
+function TimeBox({ value, onChange, onCommit, onEscape, disabled, testId, warn }: { value: string; onChange: (v: string) => void; onCommit?: () => void; onEscape?: () => void; disabled?: boolean; testId?: string; warn?: boolean }) {
+  return (
+    <Input type="time" value={value} disabled={disabled} data-att-time="" data-testid={testId} dir="ltr"
+      className={`h-8 w-[7.5rem] text-center tabular-nums ${warn ? "border-warning bg-warning/10" : ""}`}
+      onChange={(ev) => onChange(ev.target.value)}
+      onBlur={() => onCommit?.()}
+      onKeyDown={(ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          onCommit?.();
+          const all = Array.from(document.querySelectorAll<HTMLInputElement>("input[data-att-time]:not([disabled])"));
+          const next = all[all.indexOf(ev.currentTarget) + 1];
+          if (next) next.focus(); else ev.currentTarget.blur();
+        } else if (ev.key === "Escape") {
+          ev.preventDefault(); ev.stopPropagation();
+          onEscape?.();
+          ev.currentTarget.blur();
+        }
+      }} />
+  );
+}
+
+/** «من … إلى …» of one employee's day: saved when it changes (Enter / leaving the field); Esc puts the saved times back */
+function RowTimes({ emp, row, disabled, onSave }: { emp: any; row: any; disabled: boolean; onSave: (from: string, to: string | null) => void }) {
+  const saved = { from: isoToHhmm(row.check_in) ?? "", to: isoToHhmm(row.check_out) ?? "" };
+  const [from, setFrom] = useState(saved.from);
+  const [to, setTo] = useState(saved.to);
+  const cur = useRef({ from: saved.from, to: saved.to });
+  const sent = useRef(`${saved.from}|${saved.to}`);
+  const esc = useRef(false);
+  const set = (which: "from" | "to", v: string) => { cur.current = { ...cur.current, [which]: v }; (which === "from" ? setFrom : setTo)(v); };
+  const commit = () => {
+    if (esc.current) { esc.current = false; return; }
+    const { from: f, to: t } = cur.current;
+    if (!hhmm(f)) { set("from", saved.from); set("to", saved.to); return; }
+    const key = `${f}|${hhmm(t) ? t : ""}`;
+    if (key === sent.current) return;
+    sent.current = key;
+    onSave(f, hhmm(t) ? t : null);
+  };
+  const escape = () => { esc.current = true; set("from", saved.from); set("to", saved.to); };
+  // a new saved value (this save, another screen, a status change) shows unless the person is typing in this row
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    sent.current = `${saved.from}|${saved.to}`;
+    if (box.current?.contains(document.activeElement)) return;
+    set("from", saved.from); set("to", saved.to);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved.from, saved.to]);
+  const late = hhmm(from) ? lateMinutesOf(timesToIso(row.date, from, from).check_in, emp) : 0;
+  return (
+    <div ref={box} className="flex basis-full flex-wrap items-center gap-1.5 text-xs" data-testid={`att-times-${emp.id}`}>
+      <span className="text-muted-foreground">من</span>
+      <TimeBox value={from} disabled={disabled} testId={`att-from-${emp.id}`} warn={late > 0} onChange={(v) => set("from", v)} onCommit={commit} onEscape={escape} />
+      <span className="text-muted-foreground">إلى</span>
+      <TimeBox value={to} disabled={disabled} testId={`att-to-${emp.id}`} onChange={(v) => set("to", v)} onCommit={commit} onEscape={escape} />
+      {hhmm(from) && hhmm(to) && <span className="font-bold">= {spanText(from, to)}</span>}
+      {hhmm(from) && !hhmm(to) && <span className="text-muted-foreground">لم ينصرف بعد</span>}
+      {late > 0 && <span className="font-bold text-warning" data-testid={`att-late-${emp.id}`}>⏰ متأخر {late} دقيقة</span>}
     </div>
   );
 }
