@@ -89,7 +89,9 @@ export function computePayroll(emp: any, ym: string, att: any[], today: string):
     attendanceDeduction: base - regular, attendanceAmount: regular + extraAmount, extraDays: Math.round(extra * 100) / 100 };
 }
 
-export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEdit: (emp: any) => boolean }) {
+/** `section` (owner 2026-12-13, one employees page): "calendar" = the calendar and the day's marking only, "pay" = the
+ *  monthly salaries and the waiting daily wages only (used where «مسير الشهر» is not available); default both. */
+export function AttendanceBoard({ branchId, canEdit, section = "all" }: { branchId: string; canEdit: (emp: any) => boolean; section?: "all" | "calendar" | "pay" }) {
   const { tenant, user, isAdmin, canInBranch } = useAuth();
   const canPay = isAdmin || canInBranch("salaries.create", branchId);
   const today = cairoTodayDay();
@@ -240,7 +242,7 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-4 xl:grid-cols-[minmax(360px,1fr)_minmax(0,1.4fr)]">
+      {section !== "pay" && <div className="grid gap-4 xl:grid-cols-[minmax(360px,1fr)_minmax(0,1.4fr)]">
         {/* Big calendar */}
         <div className="card-elevated p-4">
           <div className="flex flex-wrap items-center gap-2 mb-3 text-xs">
@@ -350,10 +352,10 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
             })}
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* Payroll of the month */}
-      <div className="card-elevated overflow-hidden">
+      {section !== "calendar" && <div className="card-elevated overflow-hidden">
         <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
           <div className="font-extrabold">مرتبات شهر {ym}</div>
           <div className="text-xs text-muted-foreground">يُحسب المرتب من الحضور تلقائياً: تُحتسب أيام العمل فقط (ويوم الإجازة الأسبوعية لا يُحتسب إلا إذا عمل فيه الموظف وعلّمتَ «يُحتسب يوم عمل إضافي»)، والإجازة مدفوعة، ولا يُخصم إلا الغياب المسجَّل، ونصف اليوم والساعات بنسبتها. واليوم الذي لا يوجد فيه تسجيل يُحتسب يوماً عادياً. وتُضاف المكافآت وتُخصم الجزاءات المسجَّلة على الشهر وقت الصرف، وقسط السلفة المستحق إلزامي.</div>
@@ -400,9 +402,9 @@ export function AttendanceBoard({ branchId, canEdit }: { branchId: string; canEd
             </tbody>
           </PermTable>
         </div>
-      </div>
+      </div>}
 
-      {hasDaily && (
+      {section !== "calendar" && hasDaily && (
         <div className="card-elevated p-4" data-testid="daily-pending-card">
           <div className="font-extrabold mb-1">اليوميات المنتظرة</div>
           <div className="text-xs text-muted-foreground mb-3">يقبض الموظفون اليوميون أجرهم في نهاية كل يوم عن الأيام التي حضروها (لا تُحتسب الإجازة ولا يوم الإجازة الأسبوعية إلا إذا حدّدت «يُحتسب يوم عمل إضافي»). واليوم الذي لم يُسجَّل حضوره يبقى معلّقاً ولا يُصرف.</div>

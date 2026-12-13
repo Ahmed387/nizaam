@@ -1,7 +1,7 @@
 import { FieldTitle } from "@/components/forms/Field";
 import { useEffect, useMemo, useState } from "react";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { DataTable } from "@/components/DataTable";
@@ -20,6 +20,7 @@ import { computeLate, isWorkDay } from "@/components/ShiftEditor";
 import { workedMinutes, formatHours, sumWorkedMinutes } from "@/lib/attendanceHours";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { AttendanceBoard } from "@/components/attendance/AttendanceBoard";
+import { complianceOf } from "@/lib/attendanceSheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmployeeLink } from "@/components/employees/EmployeeLink";
 
@@ -32,14 +33,13 @@ const STATUS = {
   hourly: "بالساعة",
 };
 
-export default function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
-  const { id: branchId } = useParams<{ id: string }>();
-  const { tenant, user, roles, isAdmin, canInBranch } = useAuth();
-
-  // Who may mark whom — the same rule as the server (`can_manage_attendance_for`), AND «الحضور ← يضيف / يعدل» in this
-  // branch (0264: the switch decides; the server checks both)
+/** `clockOnly` (owner 2026-12-13): only «سجل الدخول والانصراف» — the employees page shows the calendar and the sheet itself. */
+/** Who may mark whom — the same rule as the server (`can_manage_attendance_for`), AND «الحضور ← يضيف / يعدل» in this
+ *  branch (0264: the switch decides; the server checks both). Shared with the employees page (2026-12-13). */
+export function useCanManageAttendance(branchId: string | undefined) {
+  const { roles, isAdmin, canInBranch } = useAuth();
   const attSwitch = canInBranch("attendance.create", branchId) || canInBranch("attendance.update", branchId);
-  const canManageRole = (targetRole: string | null) => {
+  return (targetRole: string | null) => {
     if (!attSwitch) return false;
     if (isAdmin || roles.includes("super_admin") || roles.includes("owner") || roles.includes("supervisor")) return true;
     if (!targetRole || ["worker", "driver"].includes(targetRole)) {
@@ -48,6 +48,17 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
     if (targetRole === "cashier") return roles.includes("branch_manager");
     return false;
   };
+}
+
+export default function Attendance({ embedded = false, clockOnly = false }: { embedded?: boolean; clockOnly?: boolean } = {}) {
+  const { id: branchId } = useParams<{ id: string }>();
+  const { tenant, user, roles, isAdmin, canInBranch } = useAuth();
+  // owner 2026-12-13: one employees page — «الحضور» of the menu opens its «الحضور والانصراف» tab for whoever may see that page
+  const nav = useNavigate();
+  const toEmployees = !embedded && !clockOnly && !!branchId && canInBranch("employees.view", branchId);
+  useEffect(() => { if (toEmployees) nav(`/branch/${branchId}/employees?tab=attendance`, { replace: true }); }, [toEmployees, branchId, nav]);
+
+  const canManageRole = useCanManageAttendance(branchId);
   const [date, setDate] = useState(cairoTodayDay());
   const [employees, setEmployees] = useState<any[]>([]);
   const [rows, setRows] = useState<any[]>([]);
@@ -59,6 +70,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
   const [branchOff, setBranchOff] = useState<string | null>(null);
   const [monthWorkingDays, setMonthWorkingDays] = useState(0);
   const [monthAtt, setMonthAtt] = useState<any[]>([]);
+  const [sched, setSched] = useState<{ s?: any; c: any[] } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,12 +79,13 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
       const [schedules, closures] = await Promise.all([fetchSchedules(), fetchClosures(branchId)]);
       if (cancelled) return;
       setBranchOff(offDayReason(schedules[branchId], closures, date));
+      setSched({ s: schedules[branchId], c: closures });
       // Compliance is measured over actual working days of the selected month only
       const monthStart = date.slice(0, 8) + "01";
       const monthEnd = date;
       setMonthWorkingDays(countWorkingDays(schedules[branchId], closures, monthStart, monthEnd));
       const { data: mAtt } = await supabase
-        .from("attendance").select("employee_id,status,date,check_in,check_out")
+        .from("attendance").select("employee_id,status,date,hours,check_in,check_out")
         .eq("branch_id", branchId).gte("date", monthStart).lte("date", monthEnd);
       if (!cancelled) setMonthAtt(mAtt ?? []);
     })();
@@ -113,14 +126,14 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
     return m;
   }, [rows]);
 
-  // Attendance days counted only on branch working days (off-days never count as absence)
+  // «الالتزام» on the same rule as «كشف الحضور» (owner 2026-12-13): the employee's own work days (his weekly day off and the
+  // branch's closed days left out), month start → the chosen day; حضر / متأخر / بالساعة = 1, نص يوم = ½
   const complianceByEmployee = useMemo(() => {
-    const m: Record<string, number> = {};
-    for (const a of monthAtt) {
-      if (a.status === "present" || a.status === "late") m[a.employee_id] = (m[a.employee_id] ?? 0) + 1;
-    }
+    const m: Record<string, { attended: number; workDays: number; pct: number | null }> = {};
+    const off = (d: string) => offDayReason(sched?.s, sched?.c ?? [], d);
+    for (const e of employees) m[e.id] = complianceOf(e, monthAtt, date, off);
     return m;
-  }, [monthAtt]);
+  }, [monthAtt, employees, date, sched]);
 
   // إجمالي ساعات العمل خلال الشهر لكل موظف (بيحسب الشيفت اللي بيعدي منتصف الليل صح)
   const monthMinutesByEmployee = useMemo(() => {
@@ -197,7 +210,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
 
       <div className="mb-3 text-xs text-muted-foreground">
         أيام العمل الفعلية من بداية الشهر حتى {formatDate(date)}: <b className="text-foreground">{monthWorkingDays}</b> يوم
-        (بعد استبعاد الإجازات الأسبوعية والإغلاق الاستثنائي) — نسبة الالتزام محسوبة على هذه الأيام فقط.
+        (بعد استبعاد الإجازة الأسبوعية للفرع والإغلاق الاستثنائي) — «الالتزام» يُحسب لكل موظف على أيام عمله هو (دون يوم إجازته)، مثل «كشف الحضور».
       </div>
 
       <DataTable
@@ -277,9 +290,9 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
           {
             key: "compliance", header: "الالتزام (أيام العمل)",
             render: (e: any) => {
-              if (!monthWorkingDays) return <span className="text-xs text-muted-foreground">—</span>;
-              const done = complianceByEmployee[e.id] ?? 0;
-              const pct = Math.min(100, Math.round((done / monthWorkingDays) * 100));
+              const c = complianceByEmployee[e.id];
+              if (!c || !c.workDays || c.pct == null) return <span className="text-xs text-muted-foreground">—</span>;
+              const done = c.attended, monthWorkingDays = c.workDays, pct = Math.min(100, c.pct);
               const color = pct >= 90 ? "text-success" : pct >= 70 ? "text-warning" : "text-destructive";
               return (
                 <div className="text-xs leading-tight">
@@ -392,6 +405,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean } 
     </Tabs>
   );
 
+  if (clockOnly) return <div>{clockBody}</div>;
   if (embedded) return body;
   return (
     <BranchLayout>

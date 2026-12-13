@@ -57,7 +57,8 @@ export function PayrollRun({ branchId: fixedBranch }: { branchId?: string }) {
     const { data, error } = await rpc("payroll_run", { p_branch: branch, p_month: month });
     setLoading(false);
     if (error) { setRun(null); return toast.error(rpcErrorText(error)); }
-    const r = { ...(data as Run), settings: normSettings((data as Run).settings) };
+    const got = (data ?? {}) as Partial<Run>; // an empty answer (a database without the run) shows an empty run, never a crash
+    const r = { ...(got as Run), rows: Array.isArray(got.rows) ? got.rows : [], settings: normSettings(got.settings) };
     setRun(r);
     setChosen(new Set(r.rows.filter((x) => !x.paid).map((x) => x.employee_id)));
   }, [branch, month]);
