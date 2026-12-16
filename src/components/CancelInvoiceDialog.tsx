@@ -168,7 +168,7 @@ export function CancelInvoiceDialog({ open, onOpenChange, invoice, onDone }: Pro
             />
           )}
           {needsChoice && choice === "refund" && (
-            <FeeField amountIsParty compact method={method} amount={direct} mode={fee.mode} value={fee.value} direction="out" otherSide="العميل"
+            <FeeField amountIsParty otherFee compact method={method} amount={direct} mode={fee.mode} value={fee.value} direction="out" otherSide="العميل"
               vesselLabel={(PAYMENT_METHOD_LABELS as Record<string, string>)[method] ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
           )}
         </div>

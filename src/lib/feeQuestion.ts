@@ -22,7 +22,7 @@ export async function recordTillFee(p: {
   /** null = the amount the server decided (the latest row of that vessel / direction this user wrote) */
   branchId: string | null; method: string; amount: number | null; type: "income" | "expense"; fee: FeeAnswer;
 }): Promise<void> {
-  if (p.fee.mode !== "fixed" && p.fee.mode !== "percent") return;
+  if (!["fixed", "percent", "other_fixed", "other_percent"].includes(p.fee.mode ?? "")) return;   // 0395: on the other side = our income
   if (!p.method || p.method === "cash" || (p.amount !== null && !(p.amount > 0))) return;
   const { supabase } = await import("@/integrations/supabase/client");
   const { toast } = await import("sonner");
@@ -36,7 +36,7 @@ export async function recordTillFee(p: {
 /** after the owner approves a purchase-invoice cancel whose supplier sent the money back by a transfer (0337) */
 export async function feeAfterApproval(req: { branch_id?: string | null; payload?: any }): Promise<void> {
   const p = req.payload ?? {};
-  if (p.money_action !== "refund" || !p.refund_method || (p.fee_mode !== "fixed" && p.fee_mode !== "percent")) return;
+  if (p.money_action !== "refund" || !p.refund_method || !["fixed", "percent", "other_fixed", "other_percent"].includes(p.fee_mode ?? "")) return;
   await recordTillFee({ branchId: req.branch_id ?? null, method: p.refund_method, amount: null, type: "income",
     fee: { mode: p.fee_mode, value: String(p.fee_value ?? "") } });
 }

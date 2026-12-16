@@ -23,6 +23,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { PaymentMethodPicker, emptyPaymentValue, PaymentMethodValue } from "@/components/PaymentMethodPicker";
+import { vesselAmountOf } from "@/lib/paymentFee";
+import { rpcErrorText } from "@/lib/rpcError";
 import { ShiftEditor, ShiftValue, emptyShift } from "@/components/ShiftEditor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmployeeShiftShortages } from "@/components/employees/EmployeeShiftShortages";
@@ -38,7 +40,7 @@ import { toast } from "sonner";
 import { Plus, Wallet, Receipt, Pencil, Trash2, Phone, Calendar, Briefcase, MapPin, Power, KeyRound, UserPlus, Unlink, IdCard, Upload, Eye, EyeOff, Calculator, User, Mail, Lock, Banknote, Clock, FileText, AlertTriangle } from "lucide-react";
 import { PayTypeFields, DailyPendingList, DailyWagesHistory } from "@/components/payroll/DailyWages";
 import { payTypeOf, payTypeText, payTypeProblem, payTypePatch, type PayType } from "@/lib/payType";
-import { PaySalaryDialog, CancelSalaryDialog, CancelAdvanceDialog, AdjustmentDialog, cancelAdjustment, fetchSalaryPreview, type SalaryPreview } from "@/components/payroll/SalaryDialogs";
+import { PaySalaryDialog, CancelSalaryDialog, CancelAdvanceDialog, savedMoney, AdjustmentDialog, cancelAdjustment, fetchSalaryPreview, type SalaryPreview } from "@/components/payroll/SalaryDialogs";
 import { EmployeeAttendanceTab } from "@/components/attendance/EmployeeAttendanceTab";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { confirmAlert } from "@/components/ConfirmDialog";
@@ -82,6 +84,10 @@ export default function EmployeeProfile() {
   const [advForm, setAdvForm] = useState({ amount: "", monthly_deduct: "", reason: "" });
   const [cancelSal, setCancelSal] = useState<any | null>(null);
   const [cancelAdv, setCancelAdv] = useState<any | null>(null);
+  // 0395: «تعديل» صرف المرتب (الوعاء والعمولة) والسلفة (المبلغ والخصم والوعاء والعمولة) — نفس نافذة الإنشاء بالبيانات المحفوظة
+  const [editSal, setEditSal] = useState<any | null>(null);
+  const [editAdv, setEditAdv] = useState<any | null>(null);
+  const [editAdvWhy, setEditAdvWhy] = useState("");
   const [preview, setPreview] = useState<SalaryPreview | null>(null);
   const loadPreview = () => { if (id) fetchSalaryPreview(id, monthKey()).then(setPreview).catch(() => setPreview(null)); };
   useEffect(() => { loadPreview(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [id]);
@@ -256,7 +262,36 @@ export default function EmployeeProfile() {
   };
 
 
+  const openAdvanceEdit = async (r: any) => {
+    const { pm } = await savedMoney(r.id, "advance");
+    const fee = Number(pm.fee_value) || 0;
+    const v = vesselAmountOf(Number(r.amount), fee, "out", fee > 0 ? (pm.fee_mode === "other_fixed" ? "other" : "us") : undefined);
+    setAdvForm({ amount: String(v), monthly_deduct: String(Number(r.monthly_deduct)), reason: r.reason ?? "" });
+    setAdvPm(pm); setEditAdvWhy(""); setEditAdv(r); setAdvOpen(true);
+  };
+  const closeAdvance = (o: boolean) => { setAdvOpen(o); if (!o && editAdv) { setEditAdv(null); setAdvForm({ amount: "", monthly_deduct: "", reason: "" }); setAdvPm(emptyPaymentValue()); } };
+  const submitAdvanceEdit = async () => {
+    const amt = Number(advForm.amount); const md = Number(advForm.monthly_deduct);
+    const taken = Math.round((Number(editAdv.amount) - Number(editAdv.remaining)) * 100) / 100;
+    const party = advPm.party_amount ?? amt;
+    if (!editAdvWhy.trim()) return toast.error("اكتب سبب التعديل");
+    if (party < taken) return toast.error(`اتخصم من السلفة ${formatEGP(taken)} من المرتبات — المبلغ ميقلش عن كده`);
+    const { validateTransferPayment } = await import("@/lib/paymentMethods");
+    const aErr = validateTransferPayment(advPm) ?? feeQuestionCheck([{ method: advPm.method, mode: advPm.fee_mode }]);
+    if (aErr) return toast.error(aErr);
+    const { error } = await supabase.rpc("edit_employee_advance" as any, {
+      p_advance_id: editAdv.id, p_amount: party, p_monthly_deduct: md, p_payment_method: advPm.method,
+      p_reference_number: advPm.reference_number ?? null, p_transfer_to_account: advPm.transfer_to_account ?? null,
+      p_transfer_from_account: advPm.transfer_from_account ?? null, p_fee_amount: advPm.fee_amount || 0,
+      p_fee_on_customer: !!advPm.fee_on_customer, p_reason: editAdvWhy.trim(),
+    } as any);
+    if (error) return toast.error(rpcErrorText(error, "تعديل السلفة"));
+    toast.success("تم تعديل السلفة");
+    closeAdvance(false); load(); loadPreview();
+  };
+
   const submitAdvance = async () => {
+    if (editAdv) return submitAdvanceEdit();
     const amt = Number(advForm.amount);
     const md = Number(advForm.monthly_deduct);
     if (!amt || amt <= 0) return toast.error("أدخل المبلغ");
@@ -538,7 +573,9 @@ export default function EmployeeProfile() {
                   ? <span className="text-xs text-destructive" title={r.cancel_reason ?? ""}>ملغي{r.cancel_reason ? ` — ${r.cancel_reason}` : ""}</span>
                   : <span className="text-xs text-success">مصروف</span> },
               { key: "actions", header: "", render: (r: any) => r.status !== "cancelled" && isAdmin
-                  ? <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setCancelSal(r)}>إلغاء الصرف</Button> : null },
+                  ? <div className="flex items-center gap-1">
+                      {Number(r.net_salary) > 0 && <Button size="sm" variant="ghost" onClick={() => setEditSal(r)}>تعديل</Button>}
+                      <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setCancelSal(r)}>إلغاء الصرف</Button></div> : null },
             ]}
           />
         </TabsContent>
@@ -590,9 +627,13 @@ export default function EmployeeProfile() {
               { key: "status", header: "الحالة", render: (r: any) => r.status === "cancelled"
                   ? <span className="text-xs text-destructive" title={r.cancel_reason ?? ""}>ملغية{r.cancel_reason ? ` — ${r.cancel_reason}` : ""}</span>
                   : <span className="text-xs text-success" title={r.count_session_id ? "سلفة من عجز جرد — تُلغى مع «تعديل الجرد» أو «إلغاء الجرد»" : undefined}>سارية{r.count_session_id ? " — من الجرد" : ""}</span> },
-              { key: "actions", header: "", render: (r: any) => canCancelAdvance(r, isAdmin)
-                  ? <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setCancelAdv(r)}>إلغاء السلفة</Button>
-                  : r.doc_number ? <CountDocButton doc={r.doc_number} /> : null },
+              { key: "actions", header: "", render: (r: any) => {
+                  const canEdit = isAdmin && r.status !== "cancelled" && !r.count_session_id && !r.voucher_id;
+                  return canCancelAdvance(r, isAdmin) || canEdit
+                    ? <div className="flex items-center gap-1">
+                        {canEdit && <Button size="sm" variant="ghost" onClick={() => openAdvanceEdit(r)}>تعديل</Button>}
+                        {canCancelAdvance(r, isAdmin) && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setCancelAdv(r)}>إلغاء السلفة</Button>}</div>
+                    : r.doc_number ? <CountDocButton doc={r.doc_number} /> : null; } },
             ]}
           />
         </TabsContent>
@@ -794,18 +835,20 @@ export default function EmployeeProfile() {
         const problem = !(amt > 0) ? "اكتب المبلغ" : !(md > 0) ? "اكتب الخصم الشهري" : md > amt ? "الخصم الشهري أكبر من السلفة" : null;
         const branchName = branch?.name ?? "";
         return (
-          <FormShell open onOpenChange={setAdvOpen} testId="advance-dialog" icon={<HandCoins className="h-5 w-5" />} tone="warning"
-            title={`صرف سلفة — ${emp.name}`} subtitle={branchName ? `فرع ${branchName}` : undefined}
+          <FormShell open onOpenChange={closeAdvance} testId="advance-dialog" icon={<HandCoins className="h-5 w-5" />} tone="warning"
+            title={editAdv ? `تعديل سلفة — ${emp.name}` : `صرف سلفة — ${emp.name}`} subtitle={branchName ? `فرع ${branchName}` : undefined}
             description="تخرج الأموال من الخزينة الآن، وتُخصم من مرتبه كل شهر بالقسط الذي تكتبه حتى تنتهي."
             chips={[{ label: "سلف مفتوحة عليه", value: formatEGP(openNow) }, ...(emp.base_salary ? [{ label: "المرتب الأساسي", value: formatEGP(Number(emp.base_salary)) }] : [])]}
-            primaryLabel="صرف السلفة" primaryTestId="advance-save" onPrimary={submitAdvance} problem={problem} showProblem={advForm.amount !== ""}
+            primaryLabel={editAdv ? "حفظ التعديل" : "صرف السلفة"} primaryTestId="advance-save" onPrimary={submitAdvance} problem={problem} showProblem={advForm.amount !== ""}
             reviewBranchId={emp.branch_id} review={() => ({
-              title: `صرف سلفة — ${emp.name}`,
+              title: editAdv ? `تعديل سلفة — ${emp.name}` : `صرف سلفة — ${emp.name}`,
               rows: [{ label: "التاريخ والوقت", value: momentText(__today(), cairoNowTime()) }, { label: "الفرع", value: branchName },
                 { label: "الموظف", value: emp.name }, { label: "الخصم الشهري", value: `${formatEGP(md)} — ${months} شهر` },
                 { label: "طريقة الدفع", value: PAYMENT_METHOD_LABELS[advPm.method] ?? advPm.method },
                 Number(advPm.fee_amount) > 0 && { label: "العمولة", value: formatEGP(Number(advPm.fee_amount)) },
                 { label: "السبب", value: advForm.reason.trim() },
+                editAdv && { label: "قبل", value: `${formatEGP(Number(editAdv.amount))} — خصم شهري ${formatEGP(Number(editAdv.monthly_deduct))}` },
+                editAdv && { label: "سبب التعديل", value: editAdvWhy.trim() },
                 (advPm.proof_files?.length ?? 0) > 0 && { label: "المرفقات", value: (advPm.proof_files ?? []).map((f: File) => f.name).join("، ") }],
               amount: amt,
               effects: [{ label: "سلفه المفتوحة", before: openNow, after: openNow + amt }],
@@ -814,7 +857,8 @@ export default function EmployeeProfile() {
               <AmountField id="adv-amount" label="مبلغ السلفة" required value={advForm.amount} onChange={(v) => setAdvForm({ ...advForm, amount: v })} testId="advance-amount" hint="يخرج من الخزينة الآن" />
               <AmountField id="adv-monthly" label="الخصم الشهري" required value={advForm.monthly_deduct} onChange={(v) => setAdvForm({ ...advForm, monthly_deduct: v })} testId="advance-monthly" hint={months ? `تنتهي في ${months} شهر` : "يُخصم من مرتبه كل شهر"} />
             </section>
-            <ShellField label="السبب" hint="اختياري — يظهر في سجل السلف"><Textarea rows={2} value={advForm.reason} onChange={(e) => setAdvForm({ ...advForm, reason: e.target.value })} data-testid="advance-reason" /></ShellField>
+            <ShellField label="السبب" hint="اختياري — يظهر في سجل السلف"><Textarea rows={2} value={advForm.reason} disabled={!!editAdv} onChange={(e) => setAdvForm({ ...advForm, reason: e.target.value })} data-testid="advance-reason" /></ShellField>
+            {editAdv && <ShellField label="سبب التعديل" required><Textarea rows={2} value={editAdvWhy} onChange={(e) => setEditAdvWhy(e.target.value)} data-testid="advance-edit-why" /></ShellField>}
             <PaymentMethodPicker amount={amt} value={advPm} onChange={setAdvPm} direction="out" otherSide="الموظف" otherFee />
             {amt > 0 && (
               <EffectBox testId="advance-effect">
@@ -833,6 +877,9 @@ export default function EmployeeProfile() {
       {adjOpen && emp && (
         <AdjustmentDialog employee={emp} kind={adjOpen} onClose={() => setAdjOpen(null)}
           onDone={() => { setAdjOpen(null); loadAdjustments(); loadPreview(); }} />
+      )}
+      {editSal && (
+        <PaySalaryDialog employee={emp} month={editSal.month} edit={editSal} onClose={() => setEditSal(null)} onDone={() => { setEditSal(null); load(); }} />
       )}
       {cancelAdv && (
         <CancelAdvanceDialog advance={cancelAdv} onClose={() => setCancelAdv(null)} onDone={() => { setCancelAdv(null); load(); loadPreview(); }} />

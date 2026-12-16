@@ -261,7 +261,7 @@ export function PreOrderDialog({
                     <PaymentProofInput compact files={proofs} onChange={setProofs} />
                   </div>
                   <div className="col-span-2">
-                    <FeeField amountIsParty compact method={payment} amount={deposit} mode={fee.mode} value={fee.value} direction="in" otherSide="العميل"
+                    <FeeField amountIsParty otherFee compact method={payment} amount={deposit} mode={fee.mode} value={fee.value} direction="in" otherSide="العميل"
                       vesselLabel={payment} onChange={(m, v) => setFee({ mode: m, value: v })} />
                   </div>
                 </>

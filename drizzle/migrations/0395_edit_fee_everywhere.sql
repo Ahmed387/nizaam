@@ -465,3 +465,145 @@ $a$    PERFORM public._ct_execute(r.id, v_uid);$a$,
 $b$    IF r.edit_of IS NOT NULL THEN PERFORM public._ct_apply_edit_request(r.id, v_uid);   -- 0395: an edit request
     ELSE PERFORM public._ct_execute(r.id, v_uid); END IF;$b$
 ]);
+
+-- ───────────────────────── (6) المرتب والسلفة: «تعديل» ─────────────────────────
+-- (owner ت2: the salary edit changes the vessel and the fee only; the advance: amount, monthly, vessel, fee — never below
+-- what the salaries already took). Same rule as cancel: the owner / the manager. Every row moves on ITS day.
+CREATE OR REPLACE FUNCTION public._till_live(p_id uuid)
+ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+  SELECT NOT EXISTS (SELECT 1 FROM public.vouchers v WHERE v.treasury_id = p_id AND v.status::text = 'cancelled')
+     AND NOT EXISTS (SELECT 1 FROM public.treasury r WHERE r.category = 'إلغاء سند' AND r.reference_id = p_id)
+$function$;
+
+-- the same till row again with a new amount / vessel / numbers: the old one cancelled on its day, the new one on that day
+CREATE OR REPLACE FUNCTION public._till_redo(p_old uuid, p_amount numeric, p_method text, p_ref text, p_to text, p_from text, p_reason text)
+ RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE o public.treasury%ROWTYPE; v_day date; v_id uuid;
+BEGIN
+  SELECT * INTO o FROM public.treasury WHERE id = p_old;
+  PERFORM public.till_cancel_on_original_date(o.id, p_reason);
+  v_day := public.ledger_effective_date(o.tenant_id, o.transaction_date);
+  INSERT INTO public.treasury(branch_id, tenant_id, type, category, amount, description, reference_id, created_by, payment_method,
+                              reference_number, transfer_to_account, transfer_from_account, is_fee, created_at, transaction_date)
+  VALUES (o.branch_id, o.tenant_id, o.type, o.category, round(p_amount, 2), o.description || ' (بعد التعديل)', o.reference_id, auth.uid(),
+          p_method, p_ref, p_to, p_from, coalesce(o.is_fee, false),
+          CASE WHEN v_day = o.transaction_date THEN o.created_at ELSE now() END, v_day)
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END $function$;
+
+-- a fee row tied to its operation (reference_id), on the operation's day: on the other side = income, on us = expense
+CREATE OR REPLACE FUNCTION public._fee_ref_write(p_main uuid, p_ref_id uuid, p_method text, p_fee numeric, p_on_cust boolean, p_label text)
+ RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE m public.treasury%ROWTYPE; v_id uuid;
+BEGIN
+  IF coalesce(p_fee, 0) <= 0 OR coalesce(p_method, 'cash') = 'cash' THEN RETURN NULL; END IF;
+  SELECT * INTO m FROM public.treasury WHERE id = p_main;
+  INSERT INTO public.treasury(branch_id, tenant_id, type, category, amount, description, reference_id, created_by, is_fee, payment_method,
+                              created_at, transaction_date)
+  VALUES (m.branch_id, m.tenant_id, CASE WHEN coalesce(p_on_cust, false) THEN 'income' ELSE 'expense' END::treasury_type, 'transfer_fee',
+          round(p_fee, 2), CASE WHEN coalesce(p_on_cust, false) THEN 'عمولة على الموظف ' ELSE 'عمولة ' END || p_method || ' - ' || p_label,
+          p_ref_id, auth.uid(), true, p_method, m.created_at, m.transaction_date)
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END $function$;
+
+-- the vessel / numbers / fee of an operation's money row + its fee rows (reference_id = the operation)
+CREATE OR REPLACE FUNCTION public._money_row_edit(p_ref_id uuid, p_category text, p_amount numeric, p_method text, p_ref text, p_to text,
+                                                 p_from text, p_fee numeric, p_on_cust boolean, p_label text, p_reason text)
+ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE m public.treasury%ROWTYPE; f record; v_main uuid; v_fee numeric; v_old_fee numeric := 0; v_old_in boolean := false;
+  v_moved boolean; v_fee_changed boolean; n int := 0;
+BEGIN
+  SELECT t.* INTO m FROM public.treasury t
+   WHERE t.reference_id = p_ref_id AND t.category = p_category AND t.type = 'expense' AND public._till_live(t.id)
+   ORDER BY t.created_at DESC LIMIT 1;
+  IF m.id IS NULL THEN RAISE EXCEPTION 'مفيش حركة فلوس للعملية دي'; END IF;
+  IF coalesce(nullif(p_method, ''), 'cash') <> 'cash' AND NOT public.vessel_is_known(m.tenant_id, p_method) THEN RAISE EXCEPTION 'اختر طريقة الدفع'; END IF;
+  v_fee := CASE WHEN coalesce(nullif(p_method, ''), 'cash') = 'cash' THEN 0 ELSE round(greatest(coalesce(p_fee, 0), 0), 2) END;
+  SELECT coalesce(sum(t.amount), 0), coalesce(bool_or(t.type = 'income'), false) INTO v_old_fee, v_old_in FROM public.treasury t
+   WHERE t.reference_id = p_ref_id AND t.category = 'transfer_fee' AND public._till_live(t.id);
+  v_moved := round(m.amount, 2) <> round(p_amount, 2) OR m.payment_method IS DISTINCT FROM coalesce(nullif(p_method, ''), 'cash')
+             OR m.reference_number IS DISTINCT FROM nullif(p_ref, '') OR m.transfer_to_account IS DISTINCT FROM nullif(p_to, '')
+             OR m.transfer_from_account IS DISTINCT FROM nullif(p_from, '');
+  v_fee_changed := v_moved OR v_old_fee <> v_fee OR (v_fee > 0 AND v_old_in <> coalesce(p_on_cust, false));
+  v_main := m.id;
+  IF v_fee_changed THEN
+    FOR f IN SELECT t.id FROM public.treasury t WHERE t.reference_id = p_ref_id AND t.category = 'transfer_fee' AND public._till_live(t.id) LOOP
+      PERFORM public.till_cancel_on_original_date(f.id, 'تعديل العمولة — ' || p_reason); n := n + 1;
+    END LOOP;
+  END IF;
+  IF v_moved THEN
+    v_main := public._till_redo(m.id, p_amount, coalesce(nullif(p_method, ''), 'cash'), nullif(p_ref, ''), nullif(p_to, ''), nullif(p_from, ''),
+                                'تعديل ' || p_label || ' — ' || p_reason);
+  END IF;
+  IF v_fee_changed THEN
+    PERFORM public._fee_ref_write(v_main, p_ref_id, coalesce(nullif(p_method, ''), 'cash'), v_fee, p_on_cust, p_label);
+  END IF;
+  RETURN jsonb_build_object('treasury_id', v_main, 'moved', v_moved, 'fee', v_fee, 'fee_changed', v_fee_changed);
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.edit_salary_payment(p_salary_id uuid, p_payment_method text, p_reference_number text,
+  p_transfer_to_account text, p_transfer_from_account text, p_fee_amount numeric, p_fee_on_customer boolean, p_reason text)
+ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE v_user uuid := auth.uid(); s record; v_emp record; v_res jsonb;
+BEGIN
+  IF v_user IS NULL THEN RAISE EXCEPTION 'يجب تسجيل الدخول'; END IF;
+  IF coalesce(btrim(p_reason), '') = '' THEN RAISE EXCEPTION 'اكتب سبب التعديل'; END IF;
+  SELECT * INTO s FROM public.salaries WHERE id = p_salary_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'الصرف غير موجود'; END IF;
+  IF s.status <> 'active' THEN RAISE EXCEPTION 'الصرف ملغي'; END IF;
+  IF s.tenant_id IS DISTINCT FROM public.current_tenant_id() AND NOT public.is_super_admin(v_user) THEN RAISE EXCEPTION 'غير مصرح'; END IF;
+  IF NOT (public.is_admin(v_user) OR public.is_owner(v_user) OR public.is_super_admin(v_user)) THEN RAISE EXCEPTION 'تعديل صرف المرتب للمالك والمدير بس'; END IF;
+  SELECT id, name, branch_id INTO v_emp FROM public.employees WHERE id = s.employee_id;
+  v_res := public._money_row_edit(s.id, 'salary', s.net_salary, p_payment_method, p_reference_number, p_transfer_to_account,
+                                  p_transfer_from_account, p_fee_amount, p_fee_on_customer, 'راتب ' || v_emp.name, btrim(p_reason));
+  INSERT INTO public.audit_log(user_id, user_name, branch_id, action, entity, entity_id, details, tenant_id)
+  VALUES (v_user, (SELECT name FROM public.profiles WHERE id = v_user), v_emp.branch_id, 'UPDATE', 'salary', s.id::text,
+          v_res || jsonb_build_object('month', s.month, 'method', p_payment_method, 'reason', p_reason), s.tenant_id);
+  RETURN v_res;
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.edit_employee_advance(p_advance_id uuid, p_amount numeric, p_monthly_deduct numeric, p_payment_method text,
+  p_reference_number text, p_transfer_to_account text, p_transfer_from_account text, p_fee_amount numeric, p_fee_on_customer boolean, p_reason text)
+ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE v_uid uuid := auth.uid(); a public.advances%ROWTYPE; v_emp record; v_taken numeric; v_amt numeric := round(coalesce(p_amount, 0), 2); v_res jsonb;
+BEGIN
+  IF v_uid IS NULL OR NOT (public.is_admin(v_uid) OR public.is_owner(v_uid) OR public.is_super_admin(v_uid)) THEN
+    RAISE EXCEPTION 'تعديل السلفة للمالك والمدير بس' USING ERRCODE = '42501';
+  END IF;
+  IF coalesce(btrim(p_reason), '') = '' THEN RAISE EXCEPTION 'اكتب سبب التعديل'; END IF;
+  SELECT * INTO a FROM public.advances WHERE id = p_advance_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'السلفة غير موجودة'; END IF;
+  IF a.tenant_id IS DISTINCT FROM public.current_tenant_id() AND NOT public.is_super_admin(v_uid) THEN RAISE EXCEPTION 'غير مصرح'; END IF;
+  IF a.status = 'cancelled' THEN RAISE EXCEPTION 'السلفة ملغية'; END IF;
+  IF a.count_session_id IS NOT NULL THEN RAISE EXCEPTION 'السلفة دي من عجز جرد — تتعدل من الجرد نفسه'; END IF;
+  IF a.voucher_id IS NOT NULL THEN RAISE EXCEPTION 'السلفة دي معمولة بسند — عدّل السند نفسه'; END IF;
+  IF v_amt <= 0 THEN RAISE EXCEPTION 'أدخل مبلغ السلفة'; END IF;
+  IF coalesce(p_monthly_deduct, 0) <= 0 THEN RAISE EXCEPTION 'أدخل قيمة الخصم الشهري'; END IF;
+  v_taken := round(coalesce(a.amount, 0) - coalesce(a.remaining, 0), 2);
+  IF v_amt < v_taken THEN RAISE EXCEPTION 'اتخصم من السلفة % من المرتبات — المبلغ مينفعش يقل عن كده', v_taken; END IF;
+  SELECT id, name, branch_id INTO v_emp FROM public.employees WHERE id = a.employee_id;
+  PERFORM public.assert_access(v_emp.branch_id, 'advances.update');
+  v_res := public._money_row_edit(a.id, 'advance', v_amt, p_payment_method, p_reference_number, p_transfer_to_account,
+                                  p_transfer_from_account, p_fee_amount, p_fee_on_customer, 'سلفة ' || v_emp.name, btrim(p_reason));
+  UPDATE public.advances SET amount = v_amt, monthly_deduct = round(p_monthly_deduct, 2), remaining = v_amt - v_taken WHERE id = a.id;
+  INSERT INTO public.audit_log (user_id, user_name, action, entity, entity_id, details, tenant_id)
+  VALUES (v_uid, (SELECT coalesce(name, username) FROM public.profiles WHERE id = v_uid), 'update', 'advance', a.id,
+          v_res || jsonb_build_object('employee', v_emp.name, 'old_amount', a.amount, 'amount', v_amt, 'reason', p_reason), a.tenant_id);
+  RETURN v_res || jsonb_build_object('advance_id', a.id, 'amount', v_amt, 'remaining', v_amt - v_taken);
+END $function$;
+REVOKE ALL ON FUNCTION public._till_live(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._till_redo(uuid, numeric, text, text, text, text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._fee_ref_write(uuid, uuid, text, numeric, boolean, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._money_row_edit(uuid, text, numeric, text, text, text, text, numeric, boolean, text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.edit_salary_payment(uuid, text, text, text, text, numeric, boolean, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.edit_employee_advance(uuid, numeric, numeric, text, text, text, text, numeric, boolean, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.edit_salary_payment(uuid, text, text, text, text, numeric, boolean, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.edit_employee_advance(uuid, numeric, numeric, text, text, text, text, numeric, boolean, text) TO authenticated, service_role;

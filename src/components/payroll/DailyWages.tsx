@@ -161,7 +161,7 @@ export function PayDailyDialog({ employeeId, name, day, branchId, onClose, onDon
             </div>
             <div><FieldTitle>ملاحظات (اختياري)</FieldTitle><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1" /></div>
             <div className="rounded-lg bg-primary/10 p-3 flex justify-between text-base"><span className="font-bold">الصافي من الخزينة</span><b className="tabular-nums text-primary" data-testid="daily-net">{formatEGP(net)}</b></div>
-            {net > 0 && <PaymentMethodPicker amountIsParty amount={net} value={pm} onChange={setPm} direction="out" otherSide="الموظف" />}
+            {net > 0 && <PaymentMethodPicker amountIsParty otherFee amount={net} value={pm} onChange={setPm} direction="out" otherSide="الموظف" />}
           </div>
         )}
         <DialogFooter>

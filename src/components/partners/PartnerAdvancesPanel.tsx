@@ -194,7 +194,7 @@ function RepayCashDialog({ cards, onClose, onDone }: { cards: PartnerCards; onCl
           {hasAccounts && <VesselAccountSelect sending={false} method={method} value={account} onChange={setAccount} className="mt-2" />}
         </div>
       </div>
-      <FeeField amountIsParty compact method={method} amount={amt} mode={fee.mode} value={fee.value} direction="in" otherSide="الشريك"
+      <FeeField amountIsParty otherFee compact method={method} amount={amt} mode={fee.mode} value={fee.value} direction="in" otherSide="الشريك"
         vesselLabel={methods.find((m) => m.value === method)?.label ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
       <div><FieldTitle htmlFor="adv-notes">ملاحظات</FieldTitle><Textarea id="adv-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
       {amt > 0 && !problem && <div className="rounded-lg bg-muted/50 p-3 text-xs" data-testid="adv-cash-effect">الخزينة +{formatEGP(amt)} — السلف {formatEGP(open)} ← {formatEGP(open - amt)}</div>}
