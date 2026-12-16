@@ -18,7 +18,7 @@ import {
   methodRequiresReference,
 } from "@/lib/paymentMethods";
 import { formatEGP } from "@/lib/format";
-import { feeOf, type FeeMode } from "@/lib/paymentFee";
+import { bearerOf, feeOf, partyAmount, type FeeMode } from "@/lib/paymentFee";
 import { FeeField } from "@/components/payments/FeeField";
 import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
 import { VesselAccountSelect } from "@/components/payments/VesselAccountSelect";
@@ -36,6 +36,10 @@ export interface PaymentMethodValue {
   fee_mode?: FeeMode;
   fee_value?: string;
   total_with_fee: number;
+  /** 0394: the fee is on the other side and booked as our income (mode other_fixed / other_percent with a fee) */
+  fee_on_customer?: boolean;
+  /** 0394: the amount booked on the other side — the typed amount is what moved in the vessel (see partyAmount) */
+  party_amount?: number;
   /** «إيصال التحويل» files, uploaded to the payment's voucher after the save (attachPaymentProofs) */
   proof_files?: File[];
 }
@@ -62,6 +66,10 @@ interface Props {
   direction?: "in" | "out" | "none" | "both";
   /** 0368: the branch of the cash movement (default: the route's branch) — asks «من الدرج؟» while another person's shift is open */
   branchId?: string;
+  /** 0394: the screen's door books a fee «على الطرف الآخر» as our income — ask its amount */
+  otherFee?: boolean;
+  /** 0394: `amount` is what the other side is owed (a salary's net) — the vessel moves it ∓ the fee */
+  amountIsParty?: boolean;
 }
 
 export function PaymentMethodPicker({
@@ -78,6 +86,8 @@ export function PaymentMethodPicker({
   direction = "in",
   otherSide,
   branchId,
+  otherFee = false,
+  amountIsParty = false,
 }: Props) {
   const [fees, setFees] = useState<TransferFee[]>([]);
   // 0139: every enabled vessel of the company (built-ins + PayMob, «خصومات / عروض الشركات», …), not only the four built-ins
@@ -101,16 +111,22 @@ export function PaymentMethodPicker({
   const mode: FeeMode | undefined = requiresRef ? (value.fee_mode ?? (asks ? undefined : "none")) : "none";
   void feeOnCustomer; void showFeeBearerToggle; void onFeeBearerChange; // «على العميل» is no longer our income
   useEffect(() => {
-    const fee = feeOf(value.method, amount, mode, value.fee_value);
-    if (fee === value.fee_amount && value.total_with_fee === amount) return;
+    const bearer = asks ? bearerOf(mode) : "us";
+    const fee = bearer === "other" && !otherFee ? 0 : feeOf(value.method, amount, mode, value.fee_value);
+    const onCust = bearer === "other" && fee > 0;
+    const party = amountIsParty ? amount : partyAmount(amount, fee, direction, bearer);
+    if (fee === value.fee_amount && value.total_with_fee === amount && !!value.fee_on_customer === onCust
+        && value.party_amount === party) return;
     onChange({
       ...value,
       fee_amount: fee,
-      fee_type: mode === "percent" ? "percentage" : mode === "fixed" ? "fixed" : undefined,
+      fee_type: mode === "percent" || mode === "other_percent" ? "percentage" : mode === "fixed" || mode === "other_fixed" ? "fixed" : undefined,
       total_with_fee: amount,
+      fee_on_customer: onCust,
+      party_amount: party,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value.method, amount, mode, value.fee_value]);
+  }, [value.method, amount, mode, value.fee_value, direction, otherFee, amountIsParty]);
   const vesselName = enabledOptions.find((o) => o.value === value.method)?.label ?? value.method;
 
   return (
@@ -189,7 +205,7 @@ export function PaymentMethodPicker({
                              onChange={(f) => onChange({ ...value, proof_files: f })} />
 
           <FeeField method={value.method} amount={amount} mode={mode} value={value.fee_value} disabled={disabled}
-            direction={direction} vesselLabel={vesselName} otherSide={otherSide}
+            direction={direction} vesselLabel={vesselName} otherSide={otherSide} otherFee={otherFee} amountIsParty={amountIsParty}
             onChange={(m, v) => onChange({ ...value, fee_mode: m, fee_value: v })} />
         </>
       )}

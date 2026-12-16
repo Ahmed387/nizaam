@@ -499,16 +499,16 @@ function AddInvoicePaymentDialog({
       const { error } = await supabase.rpc("add_invoice_payment" as any, {
         p_invoice_id: invoiceId,
         p_payment_method: method.method,
-        p_amount: amt,
+        p_amount: method.party_amount ?? amt,   // 0394: amt = what moved in the vessel
         p_reference_number: reference || null,
         p_transfer_to_account: method.transfer_to_account || null,
         p_transfer_from_account: method.transfer_from_account || null,
         p_fee_amount: Number(method.fee_amount || 0),
-        p_fee_on_customer: false,
+        p_fee_on_customer: !!method.fee_on_customer,
         p_received_by_name: null,
       });
       if (error) throw error;
-      await attachPaymentProofs([{ files: method.proof_files, method: method.method, amount: amt }], since);
+      await attachPaymentProofs([{ files: method.proof_files, method: method.method, amount: method.party_amount ?? amt }], since);
       toast.success("تمت إضافة الدفعة");
       onOpenChange(false);
       onSuccess();
@@ -528,7 +528,7 @@ function AddInvoicePaymentDialog({
         <div className="space-y-3">
           <div>
             <Label className="mb-1 block">طريقة الدفع</Label>
-            <PaymentMethodPicker amount={Number(amount) || 0} value={method} onChange={setMethod} showReceivedBy />
+            <PaymentMethodPicker amount={Number(amount) || 0} value={method} onChange={setMethod} showReceivedBy otherFee />
           </div>
           <div>
             <FieldTitle>المبلغ</FieldTitle>

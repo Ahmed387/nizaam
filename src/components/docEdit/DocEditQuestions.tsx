@@ -107,7 +107,7 @@ export function useDocEditQuestions() {
                 ))}
               </SelectContent>
             </Select>
-            <FeeField compact method={method} amount={opts.excess?.amount ?? 0} mode={fee.mode} value={fee.value} direction="out" otherSide={word}
+            <FeeField amountIsParty compact method={method} amount={opts.excess?.amount ?? 0} mode={fee.mode} value={fee.value} direction="out" otherSide={word}
               vesselLabel={methods.find((m) => m.value === method)?.label ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
           </div>
           <DialogFooter className="flex-wrap gap-2 sm:justify-start">

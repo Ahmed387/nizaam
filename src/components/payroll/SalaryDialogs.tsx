@@ -134,12 +134,12 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
       p_employee: employee.id, p_month: month, p_ot_day: n(otDay), p_ot_night: n(otNight), p_bonuses: n(bonus), p_deductions: n(extraDed), p_advance_deduct: adv,
       p_payment_method: pm.method, p_reference_number: pm.reference_number ?? null,
       p_transfer_to_account: pm.transfer_to_account ?? null, p_transfer_from_account: pm.transfer_from_account ?? null,
-      p_fee_amount: pm.fee_amount ?? 0, p_notes: notes.trim() || null,
+      p_fee_amount: pm.fee_amount ?? 0, p_fee_on_customer: !!pm.fee_on_customer, p_notes: notes.trim() || null,
     }) : await supabase.rpc("pay_employee_salary" as any, {
       p_employee_id: employee.id, p_month: month, p_bonuses: n(bonus), p_deductions: n(extraDed), p_advance_deduct: adv,
       p_payment_method: pm.method, p_reference_number: pm.reference_number ?? null,
       p_transfer_to_account: pm.transfer_to_account ?? null, p_transfer_from_account: pm.transfer_from_account ?? null,
-      p_fee_amount: pm.fee_amount ?? 0, p_notes: notes.trim() || null,
+      p_fee_amount: pm.fee_amount ?? 0, p_fee_on_customer: !!pm.fee_on_customer, p_notes: notes.trim() || null,
     } as any);
     setSaving(false);
     if (error) return toast.error(error.message);
@@ -261,7 +261,7 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
               {pv.expense_date && pv.expense_date < cairoTodayDay() && <div className="text-[11px] text-muted-foreground" data-testid="salary-expense-date">
                 مصروف المرتب سيتم تسجيله في الحسابات يوم {pv.expense_date} (آخر يوم في شهره) — والفلوس ستظهر من الخزينة اليوم.
               </div>}
-              {net > 0 && <PaymentMethodPicker amount={net} value={pm} onChange={setPm} direction="out" otherSide="الموظف" branchId={employee.branch_id ?? undefined} />}
+              {net > 0 && <PaymentMethodPicker amount={net} value={pm} onChange={setPm} direction="out" otherSide="الموظف" branchId={employee.branch_id ?? undefined} otherFee amountIsParty />}
             </>
           )}
         </div>

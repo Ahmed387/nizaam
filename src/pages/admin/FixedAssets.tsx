@@ -346,7 +346,7 @@ export default function FixedAssets() {
                           <SelectContent>{methods.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
                         </Select>
                         {buyHasAcc && <div className="mt-2"><FieldTitle required>الحساب الذي تم تحويله منه</FieldTitle><VesselAccountSelect sending method={form.method} value={buyAcc} onChange={setBuyAcc} /></div>}
-                        {!editing && <div className="mt-2"><FeeField compact method={form.method} amount={Number(form.cost) || 0} mode={buyFee.mode} value={buyFee.value} direction="out" otherSide="البائع"
+                        {!editing && <div className="mt-2"><FeeField amountIsParty compact method={form.method} amount={Number(form.cost) || 0} mode={buyFee.mode} value={buyFee.value} direction="out" otherSide="البائع"
                           vesselLabel={methodLabel(form.method)} onChange={(m, v) => setBuyFee({ mode: m, value: v })} /></div>}
                       </div>
                     )}
@@ -493,7 +493,7 @@ export default function FixedAssets() {
                     <SelectContent>{methods.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
                   </Select>
                   {sellHasAcc && <div className="mt-2"><FieldTitle required>الحساب الذي وصلت عليه</FieldTitle><VesselAccountSelect method={disposal.method} value={sellAcc} onChange={setSellAcc} /></div>}
-                  {Number(disposal.disposal_amount) > 0 && <div className="mt-2"><FeeField compact method={disposal.method} amount={Number(disposal.disposal_amount) || 0} mode={sellFee.mode} value={sellFee.value} direction="in" otherSide="المشتري"
+                  {Number(disposal.disposal_amount) > 0 && <div className="mt-2"><FeeField amountIsParty compact method={disposal.method} amount={Number(disposal.disposal_amount) || 0} mode={sellFee.mode} value={sellFee.value} direction="in" otherSide="المشتري"
                     vesselLabel={methodLabel(disposal.method)} onChange={(m, v) => setSellFee({ mode: m, value: v })} /></div>}
                 </div>
               )}

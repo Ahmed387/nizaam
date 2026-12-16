@@ -47,8 +47,20 @@ export function transferProblem(d: TransferDraft, today: string, now: string): s
 }
 
 /** The two balances after the transfer (the screen's net: + = دائن علينا له, − = مدين لنا عنده). */
-export function transferEffect(fromNet: number, toNet: number, amount: number) {
-  return { fromAfter: netAfter(fromNet, "receipt", amount), toAfter: netAfter(toNet, "payment", amount) };
+export function transferEffect(fromNet: number, toNet: number, amount: number, toAmount: number = amount) {
+  return { fromAfter: netAfter(fromNet, "receipt", amount), toAfter: netAfter(toNet, "payment", toAmount) };
+}
+
+/** 0394 (owner 2026-12-16 «جارحى حول لعميل 25 الف … هحسبها 24750 … ربح 250»): who carries a hawala's fee */
+export type HawalaFeeBearer = "none" | "payer" | "receiver" | "us";
+/** the amounts booked on the two accounts — mirrors public._ct_fee_amounts */
+export function hawalaFeeAmounts(amount: number, fee: number, bearer: HawalaFeeBearer): { from: number; to: number } {
+  const r = (n: number) => Math.round(n * 100) / 100;
+  const F = bearer === "none" ? 0 : Math.max(Number(fee) || 0, 0);
+  return {
+    from: r(amount - (bearer === "payer" ? F : 0) + (bearer === "us" ? F : 0)),
+    to: r(amount + (bearer === "receiver" ? F : 0)),
+  };
 }
 
 /** the tab «حوالات بين الحسابات» in the till (owner 2026-12-10): one word per hawala */

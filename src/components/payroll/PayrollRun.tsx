@@ -246,7 +246,7 @@ const payArgs = (r: RunRow, inp: RowInput, month: string, advance: number, pm: P
   p_employee: r.employee_id, p_month: month, p_ot_day: inp.otDay, p_ot_night: inp.otNight, p_bonuses: 0, p_deductions: 0,
   p_advance_deduct: advance, p_payment_method: pm?.method ?? "cash", p_reference_number: pm?.reference_number ?? null,
   p_transfer_to_account: pm?.transfer_to_account ?? null, p_transfer_from_account: pm?.transfer_from_account ?? null,
-  p_fee_amount: pm?.fee_amount ?? 0, p_notes: `مسير ${monthLabel(month)}`,
+  p_fee_amount: pm?.fee_amount ?? 0, p_fee_on_customer: !!pm?.fee_on_customer, p_notes: `مسير ${monthLabel(month)}`,
 });
 
 function BulkPay({ rows, inputs, month, branchId, branchName, total, onClose, onDone }: {
@@ -318,7 +318,7 @@ function OnePay({ r, inp, f, month, branchId, onClose, onDone }: {
           ? <>يوميات {monthLabel(month)}: {dailyDaysText(r)} — الصافي بعد البونص والجزاء وقسط السلفة: <b className="tabular-nums">{formatEGP(net)}</b> (سند صرف واحد)</>
           : <>الصافي بعد الغياب والإضافي والتأمينات وقسط السلفة: <b className="tabular-nums">{formatEGP(net)}</b></>}
       </div>
-      {net > 0 && <PaymentMethodPicker amount={net} value={pm} onChange={setPm} direction="out" otherSide="الموظف" branchId={branchId} />}
+      {net > 0 && <PaymentMethodPicker amount={net} value={pm} onChange={setPm} direction="out" otherSide="الموظف" branchId={branchId} otherFee={!isDailyRow(r)} amountIsParty />}
     </FormShell>
   );
 }

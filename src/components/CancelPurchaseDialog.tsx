@@ -137,7 +137,7 @@ export function CancelPurchaseDialog({ open, onOpenChange, shipment, onDone }: P
             />
           ) : null}
           {needsChoice && choice === "refund" && (
-            <FeeField compact method={method} amount={direct} mode={fee.mode} value={fee.value} direction="in" otherSide="المورد"
+            <FeeField amountIsParty compact method={method} amount={direct} mode={fee.mode} value={fee.value} direction="in" otherSide="المورد"
               vesselLabel={(PAYMENT_METHOD_LABELS as Record<string, string>)[method] ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
           )}
           {needsChoice ? null : toAccount > 0.005 ? (

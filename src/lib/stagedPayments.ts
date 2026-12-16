@@ -84,6 +84,10 @@ export async function applyStagedPayments(
         });
         if (error) throw error;
       } else if (op.type === "edit_tx") {
+        // 0394: this door cannot book a fee «على العميل» (our income) — cancel the payment and add a new one instead
+        if (op.payload.fee_on_customer && Number(op.payload.fee_amount ?? 0) > 0) {
+          throw new Error("الدفعة دي عليها عمولة لصالحنا — الغي الدفعة واعمل واحدة جديدة بالعمولة الصح");
+        }
         const { error } = await supabase.rpc("edit_payment_transaction" as any, {
           p_tx_id: op.targetId,
           p_amount: op.payload.amount,

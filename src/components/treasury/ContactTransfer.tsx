@@ -19,7 +19,7 @@ import { ContactLookup } from "@/components/ContactLookup";
 import { getContactsByIds, type ContactLookupRow } from "@/lib/contactLookup";
 import { fetchSideBalances } from "@/lib/ledger";
 import { netOfSides, netText, netTone } from "@/lib/netBalance";
-import { branchChoices, branchProblem, defaultSide, requestBranch, sidesOf, sideWord, transferEffect, transferProblem, type BranchChoice, type Side } from "@/lib/contactTransfer";
+import { branchChoices, branchProblem, defaultSide, hawalaFeeAmounts, requestBranch, sidesOf, sideWord, transferEffect, transferProblem, type BranchChoice, type HawalaFeeBearer, type Side } from "@/lib/contactTransfer";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { cairoNowTime } from "@/lib/movementTime";
 import { formatEGP } from "@/lib/format";
@@ -106,6 +106,9 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   const [fromAcc, setFromAcc] = useState("");
   const [toAcc, setToAcc] = useState("");
   const [reference, setReference] = useState("");
+  // 0394: the hawala's fee and who carries it (on a side = our income «عمولات تحويل», on us = our expense)
+  const [feeBearer, setFeeBearer] = useState<HawalaFeeBearer>("none");
+  const [feeAmt, setFeeAmt] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [methods, setMethods] = useState<PaymentMethodOption[]>([]);
   const [nets, setNets] = useState<{ from: number | null; to: number | null } | null>(null);
@@ -130,7 +133,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   const reviewBase = useReviewBase(branchId);
   const reset = () => {
     setFromId(null); setToId(null); setFrom(null); setTo(null); setAmount(""); setNotes(""); setNets(null);
-    setMethod(""); setFromAcc(""); setToAcc(""); setReference(""); setFiles([]);
+    setMethod(""); setFromAcc(""); setToAcc(""); setReference(""); setFiles([]); setFeeBearer("none"); setFeeAmt("");
     setDate(cairoTodayDay()); setTime(cairoNowTime());
     setFromChoices([]); setToChoices([]); setFromBr(null); setToBr(null); setFromOk(false); setToOk(false);
   };
@@ -185,7 +188,9 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
 
   if (!allowed) return null;
   const amt = Number(amount) || 0;
-  const effect = nets && amt > 0 && nets.from != null && nets.to != null ? transferEffect(nets.from, nets.to, amt) : null;
+  const fee = feeBearer === "none" ? 0 : Math.max(Number(feeAmt) || 0, 0);
+  const feeAm = hawalaFeeAmounts(amt, fee, feeBearer);
+  const effect = nets && amt > 0 && nets.from != null && nets.to != null ? transferEffect(nets.from, nets.to, feeAm.from, feeAm.to) : null;
   const tmNow = canTime ? time : "";
   const ourNameNow = allBranches.find((b) => b.id === branchId)?.name ?? "";
   const brProblem = branchProblem({ fromId, toId, fromBr, toBr, fromOk, toOk, current: branchId, currentName: ourNameNow, isOwner });
@@ -205,6 +210,8 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
         { label: "من حساب", value: `${from?.name ?? ""} (${fromSide === "customer" ? "عميل" : "مورد"}) — فرع ${branchName(fromBr)}` },
         { label: "إلى حساب", value: `${to?.name ?? ""} (${toSide === "customer" ? "عميل" : "مورد"}) — فرع ${branchName(toBr)}` },
         { label: "طريقة الدفع", value: `${methods.find((m) => m.value === method)?.label ?? method}${fromAcc.trim() ? ` — من ${fromAcc.trim()}` : ""}${toAcc.trim() ? ` — إلى ${toAcc.trim()}` : ""}${reference.trim() ? ` — رقم العملية ${reference.trim()}` : ""}` },
+        fee > 0 && { label: "العمولة", value: `${formatEGP(fee)} — ${feeBearer === "us" ? "علينا (مصروف)" : `على ${feeBearer === "payer" ? from?.name ?? "المحوِّل" : to?.name ?? "المستلم"} (إيراد لصالحنا)`}` },
+        fee > 0 && { label: "يتسجل", value: `من ${from?.name ?? ""}: ${formatEGP(feeAm.from)} — على ${to?.name ?? ""}: ${formatEGP(feeAm.to)}` },
         { label: "ملاحظات", value: notes.trim() },
         files.length > 0 && { label: "المرفقات", value: files.map((f) => f.name).join("، ") }],
       amount: amt,
@@ -220,6 +227,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
       p_from: fromId, p_from_side: fromSide, p_to: toId, p_to_side: toSide, p_amount: amt,
       p_date: cross ? null : date, p_time: !cross && tm && !(date === cairoTodayDay() && tm === cairoNowTime()) ? tm : null, p_notes: notes || null,
       p_method: method, p_from_account: fromAcc.trim() || null, p_to_account: toAcc.trim() || null, p_reference: reference.trim() || null,
+      p_fee_amount: fee, p_fee_bearer: fee > 0 ? feeBearer : "none",
     };
     // one door: the same branch twice = the 0333 hawala in that branch; two branches = 0341's request
     const { data, error } = await supabase.rpc("create_contact_transfer_x" as any, { p_req_branch: reqBranch, p_from_branch: fromBr, p_to_branch: toBr, ...common } as any);
@@ -327,6 +335,25 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
                 <div><FieldTitle>من رقم / حساب <span className="text-muted-foreground">(اختياري)</span></FieldTitle><Input dir="ltr" className="text-right" value={fromAcc} onChange={(e) => setFromAcc(e.target.value)} data-testid="ct-from-acc" /></div>
                 <div><FieldTitle>إلى رقم / حساب <span className="text-muted-foreground">(اختياري)</span></FieldTitle><Input dir="ltr" className="text-right" value={toAcc} onChange={(e) => setToAcc(e.target.value)} data-testid="ct-to-acc" /></div>
                 <div><FieldTitle>رقم العملية <span className="text-muted-foreground">(اختياري)</span></FieldTitle><Input dir="ltr" className="text-right" value={reference} onChange={(e) => setReference(e.target.value)} data-testid="ct-ref" /></div>
+              </div>
+              <div className="mt-3 rounded-md border border-warning/30 bg-warning/5 p-2.5 text-sm space-y-2" data-testid="ct-fee">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold">العمولة:</span>
+                  {([["none", "لا يوجد"], ["payer", `على ${from?.name ?? "المحوِّل"}`], ["receiver", `على ${to?.name ?? "المستلم"}`], ["us", "علينا"]] as [HawalaFeeBearer, string][]).map(([k, l]) => (
+                    <button key={k} type="button" aria-pressed={feeBearer === k} data-testid={`ct-fee-${k}`}
+                      onClick={() => { setFeeBearer(k); if (k === "none") setFeeAmt(""); }}
+                      className={`text-xs px-3 py-1.5 rounded-full border ${feeBearer === k ? "bg-primary text-primary-foreground border-primary" : "bg-background"}`}>{l}</button>
+                  ))}
+                  {feeBearer !== "none" && (
+                    <Input type="number" min={0} step="0.01" className="h-8 w-28" value={feeAmt} placeholder="مثلاً 250" aria-label="مبلغ العمولة"
+                      onChange={(e) => setFeeAmt(e.target.value)} data-testid="ct-fee-amount" />
+                  )}
+                </div>
+                {fee > 0 && amt > 0 && (
+                  <p className="text-xs leading-6 text-muted-foreground" data-testid="ct-fee-hint">
+                    💡 يتسجل لـ{from?.name ?? "المحوِّل"} {formatEGP(feeAm.from)}، وعلى {to?.name ?? "المستلم"} {formatEGP(feeAm.to)}، و{formatEGP(fee)} {feeBearer === "us" ? "مصروف «عمولات تحويل» (خسارة)" : "إيراد «عمولات تحويل» تحت الوعاء (ربح)"} في فرع {ourName || "الحوالة"}.
+                  </p>
+                )}
               </div>
             </section>
 

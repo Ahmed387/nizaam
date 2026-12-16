@@ -266,13 +266,13 @@ export default function EmployeeProfile() {
     if (aErr) return toast.error(aErr);
     const since = proofClock();
     const { data: res, error } = await supabase.rpc("disburse_employee_advance", {
-      p_employee_id: emp.id, p_amount: amt, p_monthly_deduct: md, p_reason: advForm.reason || null,
+      p_employee_id: emp.id, p_amount: advPm.party_amount ?? amt, p_monthly_deduct: md, p_reason: advForm.reason || null,
       p_payment_method: advPm.method, p_reference_number: advPm.reference_number ?? null,
       p_transfer_to_account: advPm.transfer_to_account ?? null, p_transfer_from_account: advPm.transfer_from_account ?? null,
-      p_fee_amount: advPm.fee_amount || 0,
+      p_fee_amount: advPm.fee_amount || 0, p_fee_on_customer: !!advPm.fee_on_customer,
     } as any);
     if (error) return toast.error(error.message);
-    await attachPaymentProofs([{ files: advPm.proof_files, method: advPm.method, amount: amt }], since);
+    await attachPaymentProofs([{ files: advPm.proof_files, method: advPm.method, amount: advPm.party_amount ?? amt, alt: amt }], since);
     const adv = { id: (res as any)?.advance_id as string };
     await logAudit({ userId: user!.id, userName: profile?.name ?? "", branchId: emp.branch_id, action: "CREATE", entity: "advance", entityId: adv.id, details: { employee: emp.name, amount: amt, method: advPm.method } });
     toast.success("تم صرف السلفة");
@@ -815,7 +815,7 @@ export default function EmployeeProfile() {
               <AmountField id="adv-monthly" label="الخصم الشهري" required value={advForm.monthly_deduct} onChange={(v) => setAdvForm({ ...advForm, monthly_deduct: v })} testId="advance-monthly" hint={months ? `تنتهي في ${months} شهر` : "يُخصم من مرتبه كل شهر"} />
             </section>
             <ShellField label="السبب" hint="اختياري — يظهر في سجل السلف"><Textarea rows={2} value={advForm.reason} onChange={(e) => setAdvForm({ ...advForm, reason: e.target.value })} data-testid="advance-reason" /></ShellField>
-            <PaymentMethodPicker amount={amt} value={advPm} onChange={setAdvPm} direction="out" otherSide="الموظف" />
+            <PaymentMethodPicker amount={amt} value={advPm} onChange={setAdvPm} direction="out" otherSide="الموظف" otherFee />
             {amt > 0 && (
               <EffectBox testId="advance-effect">
                 <EffectLine label="سلفه المفتوحة" before={formatEGP(openNow)} after={formatEGP(openNow + amt)} />

@@ -1257,7 +1257,7 @@ export default function Treasury() {
               </select>
             </ShellField>
             <AmountField id="tf-amount" required value={tForm.amount} onChange={(v) => setTForm({ ...tForm, amount: v })} testId={ed ? "edit-transfer-amount" : "transfer-amount"} hint="يخرج من الوعاء المختار تحت" />
-            <PaymentMethodPicker amount={amt} value={tPayment} onChange={setTPayment} label="طريقة التنفيذ" direction="both" />
+            <PaymentMethodPicker amountIsParty amount={amt} value={tPayment} onChange={setTPayment} label="طريقة التنفيذ" direction="both" />
             {tPayment.method !== "cash" && sameAccountTransfer(tPayment.transfer_from_account, tPayment.transfer_to_account) && (
               <div className="rounded-lg border border-success/40 bg-success/10 p-3 text-sm" data-testid="same-account">
                 نفس الحساب على الجانبين — المبلغ ينتقل للفرع الآخر <b>بدون عمولة</b> ولا يُحسب على حد الحساب اليومي أو الشهري. الفرع الآخر يؤكد الاستلام كالعادة.

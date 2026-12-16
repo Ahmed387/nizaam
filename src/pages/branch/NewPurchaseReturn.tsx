@@ -473,7 +473,7 @@ export default function NewPurchaseReturn() {
       if (transferPart > 0) await attachPaymentProofs([{ files: refundProofs, method: transferMethod, amount: transferPart, alt: Number((pr as any).refund_transfer_amount ?? 0), branchId }], proofSince);
       const number = (pr as any).return_number as string;
       // the fee WE carry on the transfer he sent back
-      if (refundMode === "transfer" && transferPart > 0 && (pr as any).id && (refundFee.mode === "fixed" || refundFee.mode === "percent")) {
+      if (refundMode === "transfer" && transferPart > 0 && (pr as any).id && ["fixed", "percent", "other_fixed", "other_percent"].includes(refundFee.mode ?? "")) {   // 0394: «على الطرف» = our income
         const { error: fErr } = await supabase.rpc("record_return_fee" as any, {
           p_kind: "purchase_return", p_return_id: (pr as any).id, p_fee_mode: refundFee.mode, p_fee_value: Number(refundFee.value) || 0,
         });
@@ -760,7 +760,7 @@ export default function NewPurchaseReturn() {
                       <FeeField compact method={transferMethod} amount={transferPart} mode={refundFee.mode} value={refundFee.value}
                         direction="in" otherSide="المورد" party="المورد"
                         vesselLabel={refundOptions.find((o) => o.value === transferMethod)?.label ?? transferMethod}
-                        onChange={(m, v) => setRefundFee({ mode: m, value: v })} />
+                        otherFee amountIsParty onChange={(m, v) => setRefundFee({ mode: m, value: v })} />
                     </div>
                   )}
                 </div>

@@ -550,3 +550,11 @@ SELECT pg_temp.p0394('public.guard_contact_transfer_voucher()', ARRAY[
 $a$AND (ct.from_voucher_id = OLD.id OR ct.to_voucher_id = OLD.id))$a$,
 $b$AND (ct.from_voucher_id = OLD.id OR ct.to_voucher_id = OLD.id OR ct.fee_voucher_id = OLD.id))$b$
 ]);
+
+-- (F9) فاتورة الشراء: كل دفعة بتقول العمولة على مين (على المورد = إيراد لصالحنا)
+SELECT pg_temp.p0394('public.record_shipment_with_credit(jsonb,jsonb,jsonb)', ARRAY[
+$a$NULLIF(v_p->>'fee_type', ''), false, 'out',$a$,
+$b$NULLIF(v_p->>'fee_type', ''), COALESCE((v_p->>'fee_on_customer')::boolean, false), 'out',$b$
+]);
+
+DROP FUNCTION pg_temp.p0394(text, text[], boolean);

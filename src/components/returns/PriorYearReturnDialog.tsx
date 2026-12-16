@@ -167,7 +167,7 @@ function PriorYearReturnDialog({ branchId, onClose, onDone }: { branchId: string
             </Select>
           </div>
           {mode === "refund" && (
-            <FeeField compact method={method} amount={t.price} mode={fee.mode} value={fee.value} direction="out" otherSide="العميل"
+            <FeeField amountIsParty compact method={method} amount={t.price} mode={fee.mode} value={fee.value} direction="out" otherSide="العميل"
               vesselLabel={methods.find((m) => m.value === method)?.label ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
           )}
           <div className="text-xs text-muted-foreground">
