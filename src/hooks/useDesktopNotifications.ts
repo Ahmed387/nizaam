@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { isPlatformOwnerOnly, notificationTarget } from "@/components/NotificationBell";
 
 /** Types that deserve a desktop (OS-level) push + sound. */
 const PUSH_TYPES = [
@@ -36,7 +37,10 @@ function beep() {
  * (works for admin / owner / cashier alike — it is per signed-in user).
  */
 export function useDesktopNotifications(options?: { onlyTypes?: string[] }) {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const platformOwner = isPlatformOwnerOnly(roles ?? []);
+  const platformOwnerRef = useRef(platformOwner);
+  platformOwnerRef.current = platformOwner;
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">(
     typeof Notification === "undefined" ? "unsupported" : Notification.permission,
   );
@@ -63,7 +67,8 @@ export function useDesktopNotifications(options?: { onlyTypes?: string[] }) {
             const notif = new Notification(n.title, { body: n.body ?? "", tag: n.id, dir: "rtl", lang: "ar" });
             notif.onclick = () => {
               window.focus();
-              if (n.link) window.location.assign(n.link);
+              const target = notificationTarget(n, { platformOwner: platformOwnerRef.current });
+              if (target) window.location.assign(target);
               notif.close();
             };
           } catch { /* ignore */ }
