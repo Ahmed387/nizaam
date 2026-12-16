@@ -373,8 +373,8 @@ async function pick(page, box, text) {
       check("10 مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" || ").slice(0, 300));
       await ctx.close();
     }
-    // 11 «زى المالك» (0393, owner 2026-12-16): the key holder (يعمل + يوافق, every branch) sees the other branch's balances
-    //    and saves a hawala whose two accounts are both in a branch he is not a member of — the request comes from that branch.
+    // 11 «زى المالك» (0393, owner 2026-12-16 «طبّق من غير التنفيذ الفوري»): the key holder SEES the other branch's balances,
+    //    a hawala wholly in a branch not his is refused («لازم يكون فرعك»), and between his branch and another it waits.
     {
       const db = withContacts(makeDb());
       db.noReadB2 = true; db.keyAllBranches = true;
@@ -390,20 +390,29 @@ async function pick(page, box, text) {
       check("11 صاحب الصلاحية: رصيد الفرع التاني ظاهر (4,000 في شلبى)", /شلبى/.test(q) && /4,000/.test(q), q.replace(/\n/g, " "));
       await page.getByTestId("ct-from-branch-confirm").click(); await page.getByTestId("ct-to-branch-confirm").click(); await page.waitForTimeout(200);
       await page.getByTestId("ct-method").selectOption("cash"); await page.getByTestId("ct-amount").fill("700"); await page.waitForTimeout(200);
-      check("11 مفيش «أحد الفرعين لازم يكون فرعك»", !/لازم يكون فرعك/.test(await page.getByTestId("ct-problem").innerText().catch(() => "")));
+      check("11 الحسابين في فرع مش فرعه: «أحد الفرعين لازم يكون فرعك»", /لازم يكون فرعك/.test(await page.getByTestId("ct-problem").innerText().catch(() => "")));
+      await ctx.close();
+    }
+    {
+      const db = withContacts(makeDb());
+      db.noReadB2 = true; db.keyAllBranches = true;
+      db.balancesB2 = { [C1]: { contact_id: C1, customer_balance: 4000, supplier_balance: null } };
+      db.balances = { ...db.balances }; delete db.balances[C1];
+      db.contacts = db.contacts.map((c) => c.id === C1 ? { ...c, branch_id: B2, branch_name: "مكتب ومخزن شلبى" } : c);
+      db.user_permissions = ["treasury.view", "contact_transfer.create", "contact_transfer.update"].map((k) => ({ user_id: CASH, tenant_id: T, permission_key: k, allowed: true, branch_id: null }));
+      const { ctx, page } = await open(browser, db, CASH);
+      await page.goto(`${BASE}/branch/${B1}/treasury`); await settle(page);
+      // 11b his branch ↔ the other branch, even with «يوافق»: a request that waits for the other branch
+      await openMenu(page); await menuItem(page).first().click(); await page.waitForTimeout(800);
+      await pick(page, "ct-from", "زبون التجربة"); await pick(page, "ct-to", "مورد التجربة");
+      await page.getByTestId("ct-from-branch-confirm").click().catch(() => {}); await page.getByTestId("ct-to-branch-confirm").click().catch(() => {}); await page.waitForTimeout(300);
+      const note = await page.getByTestId("ct-cross-note").innerText().catch(() => "");
+      check("11b بين فرعه والفرع التاني حتى مع «يوافق»: يروح طلب وينتظر (مفيش تنفيذ فوري)", /يصل طلب لفرع/.test(note) && !/تُنفَّذ فوراً/.test(note), note);
+      await page.getByTestId("ct-method").selectOption("cash"); await page.getByTestId("ct-amount").fill("700");
       await page.getByTestId("ct-save").click(); await page.waitForTimeout(700);
       const okBtn = page.getByRole("button", { name: /تأكيد|نفذ|حفظ|إرسال/ }).last(); if (await vis(page.locator("[data-testid=review-before-save]"))) { await okBtn.click(); await page.waitForTimeout(700); }
       const c = db.created || {};
-      check("11 الحفظ: الحوالة في فرع شلبى ومن فرع شلبى", c.p_from_branch === B2 && c.p_to_branch === B2 && c.p_req_branch === B2, JSON.stringify(c));
-      // 11b between two branches with «يوافق» in the other branch: runs at once (no «يصل طلب»)
-      db.created = null;
-      db.balances = { ...db.balances, [S1]: { contact_id: S1, customer_balance: null, supplier_balance: 9000 } }; db.balancesB2 = { [C1]: db.balancesB2[C1] };
-      await openMenu(page); await menuItem(page).first().click(); await page.waitForTimeout(800);
-      await pick(page, "ct-from", "زبون التجربة"); await pick(page, "ct-to", "مورد التجربة");
-      await page.getByTestId("ct-from-branch-confirm").click().catch(() => {}); await page.getByTestId("ct-to-branch-confirm").click().catch(() => {});
-      await page.getByTestId(`ct-to-branch-${B1}`).click().catch(() => {}); await page.waitForTimeout(300);
-      const note = await page.getByTestId("ct-cross-note").innerText().catch(() => "");
-      check("11b بين فرعين ومعاه «يوافق»: تتنفذ فوراً", /تُنفَّذ فوراً/.test(note) && !/يصل طلب/.test(note), note);
+      check("11b الطلب من فرعه (سكة تلة)", c.p_from_branch === B2 && c.p_to_branch === B1 && c.p_req_branch === B1, JSON.stringify(c));
       const errs = db.calls.filter((x) => x.pageerror);
       check("11 مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" || ").slice(0, 300));
       await ctx.close();

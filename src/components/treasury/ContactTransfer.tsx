@@ -122,9 +122,8 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   const [fromOk, setFromOk] = useState(false);
   const [toOk, setToOk] = useState(false);
   const cross = !!fromBr && !!toBr && fromBr !== toBr;
-  // 0393 (owner 2026-12-16 «زى المالك»): whoever holds the key in a branch may make the request from it, like the owner
-  const mayReq = (b: string) => isOwner || canInBranch("contact_transfer.create", b);
-  const reqBranch = fromBr && toBr ? requestBranch(branchId, fromBr, toBr, mayReq) : null;
+  // the request is made from our own branch (owner 2026-12-16 «في الفرع بتاعوا يعمل الحوالة … وينتظر موافقته»); only the owner from any
+  const reqBranch = fromBr && toBr ? requestBranch(branchId, fromBr, toBr, isOwner) : null;
   const branchName = (id: string | null) => allBranches.find((b) => b.id === id)?.name ?? "";
 
   const review = useReview(branchId);
@@ -189,10 +188,10 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   const effect = nets && amt > 0 && nets.from != null && nets.to != null ? transferEffect(nets.from, nets.to, amt) : null;
   const tmNow = canTime ? time : "";
   const ourNameNow = allBranches.find((b) => b.id === branchId)?.name ?? "";
-  const brProblem = branchProblem({ fromId, toId, fromBr, toBr, fromOk, toOk, current: branchId, currentName: ourNameNow, isOwner: mayReq });
+  const brProblem = branchProblem({ fromId, toId, fromBr, toBr, fromOk, toOk, current: branchId, currentName: ourNameNow, isOwner });
   const problem = transferProblem({ fromId, toId, amount, date, time: tmNow, method }, cairoTodayDay(), cairoNowTime()) ?? brProblem;
   const otherBr = cross ? (reqBranch === fromBr ? toBr! : fromBr!) : "";
-  const needsOk = cross && !!reqBranch && hawalaNeedsApproval(reqBranch, otherBr, isOwner || canInBranch("contact_transfer.update", otherBr));
+  const needsOk = cross && !!reqBranch && hawalaNeedsApproval(reqBranch, otherBr, isOwner);
   const ourName = branchName(branchId);
 
   const save = async () => {
@@ -343,7 +342,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
 
             {cross && (
               <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs leading-5" data-testid="ct-cross-note">
-                الحسابان في فرعين مختلفين («{branchName(fromBr)}» و«{branchName(toBr)}»): {needsOk ? `يصل طلب لفرع «${branchName(otherBr)}» ويُنفَّذ بعد موافقته (أو يُرفض بسبب).` : (isOwner ? "تُنفَّذ فوراً لأنك صاحب الشركة." : "تُنفَّذ فوراً لأن معك صلاحية «يوافق على طلب فرع آخر» في الفرعين.")}
+                الحسابان في فرعين مختلفين («{branchName(fromBr)}» و«{branchName(toBr)}»): {needsOk ? `يصل طلب لفرع «${branchName(otherBr)}» ويُنفَّذ بعد موافقته (أو يُرفض بسبب).` : "تُنفَّذ فوراً لأنك صاحب الشركة."}
                 {" "}التاريخ = يوم الطلب. تظهر في «الفروع الداخلية»: فرعنا أخذ وفرعه أعطى.
               </div>
             )}
