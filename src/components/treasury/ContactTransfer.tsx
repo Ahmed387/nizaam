@@ -63,7 +63,7 @@ function BranchPick({ choices, value, ok, onPick, onConfirm, testId }: { choices
     const b = choices[0];
     return (
       <div className="flex flex-wrap items-center gap-2 text-xs" data-testid={testId}>
-        <span>فرع الحساب: <b>{b.name}</b>{b.net ? <> — <span className={netTone(b.net)}>{netText(b.net)}</span></> : null}</span>
+        <span>فرع الحساب: <b>{b.name}</b>{b.net ? <> — <span className={netTone(b.net)}>{netText(b.net)}</span></> : null}{b.net == null && <span className="text-muted-foreground"> — رصيده هناك غير ظاهر لك</span>}</span>
         {ok ? <span className="text-success font-semibold" data-testid={`${testId}-ok`}>✓ مؤكَّد</span>
           : <button type="button" onClick={onConfirm} className="rounded-full border border-primary px-2.5 py-0.5 font-semibold text-primary" data-testid={`${testId}-confirm`}>تأكيد الفرع</button>}
       </div>
@@ -76,7 +76,7 @@ function BranchPick({ choices, value, ok, onPick, onConfirm, testId }: { choices
         {choices.map((b) => (
           <button key={b.id} type="button" onClick={() => onPick(b.id)} aria-pressed={value === b.id} data-testid={`${testId}-${b.id}`}
             className={`rounded-full border px-2.5 py-0.5 text-xs ${value === b.id ? "border-primary bg-primary text-primary-foreground" : "bg-background"}`}>
-            {b.name} — {netText(b.net)}
+            {b.name} — {b.net == null ? "رصيده غير ظاهر لك" : netText(b.net)}
           </button>
         ))}
       </div>
@@ -108,7 +108,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   const [reference, setReference] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [methods, setMethods] = useState<PaymentMethodOption[]>([]);
-  const [nets, setNets] = useState<{ from: number; to: number } | null>(null);
+  const [nets, setNets] = useState<{ from: number | null; to: number | null } | null>(null);
   const [saving, setSaving] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [cancelId, setCancelId] = useState<string | null>(null);
@@ -155,7 +155,9 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
     const setC = which === "from" ? setFromChoices : setToChoices, setB = which === "from" ? setFromBr : setToBr, setOk = which === "from" ? setFromOk : setToOk;
     setC([]); setB(null); setOk(false);
     if (!id || !allBranches.length) return;
-    const [per, c] = await Promise.all([Promise.all(allBranches.map((b) => fetchSideBalances([id], b.id).then((m) => ({ id: b.id, name: b.name, net: netOfSides(m.get(id)) })))),
+    // a branch he may not read is refused by the server: it stays a choice with an unknown balance (net null) instead of failing all
+    const [per, c] = await Promise.all([Promise.all(allBranches.map((b) => fetchSideBalances([id], b.id)
+      .then((m) => ({ id: b.id, name: b.name, net: netOfSides(m.get(id)) as number | null }), () => ({ id: b.id, name: b.name, net: null as number | null })))),
       getContactsByIds(branchId, [id])]);
     const row = c.find((x) => x.id === id) ?? null;
     if (which === "from") { setFrom(row); if (row) setFromSide(defaultSide(row.type, "from")); } else { setTo(row); if (row) setToSide(defaultSide(row.type, "to")); }
@@ -168,12 +170,12 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   useEffect(() => {
     if (!fromId && !toId) { setNets(null); return; }
     const f = fromChoices.find((b) => b.id === fromBr), t = toChoices.find((b) => b.id === toBr);
-    setNets({ from: f?.net ?? 0, to: t?.net ?? 0 });
+    setNets({ from: f ? f.net : 0, to: t ? t.net : 0 });
   }, [fromId, toId, fromBr, toBr, fromChoices, toChoices]);
 
   if (!allowed) return null;
   const amt = Number(amount) || 0;
-  const effect = nets && amt > 0 ? transferEffect(nets.from, nets.to, amt) : null;
+  const effect = nets && amt > 0 && nets.from != null && nets.to != null ? transferEffect(nets.from, nets.to, amt) : null;
   const tmNow = canTime ? time : "";
   const ourNameNow = allBranches.find((b) => b.id === branchId)?.name ?? "";
   const brProblem = branchProblem({ fromId, toId, fromBr, toBr, fromOk, toOk, current: branchId, currentName: ourNameNow, isOwner });
@@ -197,8 +199,8 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
         files.length > 0 && { label: "المرفقات", value: files.map((f) => f.name).join("، ") }],
       amount: amt,
       effects: effect && nets ? [
-        { label: `حساب ${from?.name ?? ""}`, before: netTextR(nets.from), after: netTextR(effect.fromAfter) },
-        { label: `حساب ${to?.name ?? ""}`, before: netTextR(nets.to), after: netTextR(effect.toAfter) },
+        { label: `حساب ${from?.name ?? ""}`, before: netTextR(nets.from ?? 0), after: netTextR(effect.fromAfter) },
+        { label: `حساب ${to?.name ?? ""}`, before: netTextR(nets.to ?? 0), after: netTextR(effect.toAfter) },
       ] : [],
       note: needsOk ? `تُرسل لفرع «${branchName(otherBr)}» — لا يتغير شيء حتى يوافق.` : "الخزينة والمحافظ لا تتأثر — يتغير رصيد الحسابين فقط.",
     });
@@ -261,8 +263,8 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
             </DialogDescription>
             {nets && (fromId || toId) && (
               <PartnerChips items={[
-                ...(fromId && from ? [{ label: `رصيد «${from.name}»`, value: netText(nets.from) }] : []),
-                ...(toId && to ? [{ label: `رصيد «${to.name}»`, value: netText(nets.to) }] : []),
+                ...(fromId && from ? [{ label: `رصيد «${from.name}»`, value: nets.from == null ? "غير ظاهر لك" : netText(nets.from) }] : []),
+                ...(toId && to ? [{ label: `رصيد «${to.name}»`, value: nets.to == null ? "غير ظاهر لك" : netText(nets.to) }] : []),
               ]} />
             )}
           </DialogHeader>
@@ -274,7 +276,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
                 <ContactLookup branchId={branchId} kind="any" value={fromId} onChange={(id) => setFromId(id || null)} placeholder="ابحث بالاسم أو التليفون" />
                 {fromId && <BranchPick choices={fromChoices} value={fromBr} ok={fromOk} onPick={(id) => { setFromBr(id); setFromOk(true); }} onConfirm={() => setFromOk(true)} testId="ct-from-branch" />}
                 {from && <SidePick type={from.type} value={fromSide} onChange={setFromSide} testId="ct-from-side" />}
-                {nets && fromId && <div className="text-xs">رصيده الآن: <b className={netTone(nets.from)}>{netText(nets.from)}</b>
+                {nets && fromId && nets.from != null && <div className="text-xs">رصيده الآن: <b className={netTone(nets.from)}>{netText(nets.from)}</b>
                   {effect && <> ← بعد الحوالة: <b className={netTone(effect.fromAfter)} data-testid="ct-from-after">{netText(effect.fromAfter)}</b></>}</div>}
               </div>
               <div className="space-y-1.5" data-testid="ct-to">
@@ -282,7 +284,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
                 <ContactLookup branchId={branchId} kind="any" value={toId} onChange={(id) => setToId(id || null)} placeholder="ابحث بالاسم أو التليفون" />
                 {toId && <BranchPick choices={toChoices} value={toBr} ok={toOk} onPick={(id) => { setToBr(id); setToOk(true); }} onConfirm={() => setToOk(true)} testId="ct-to-branch" />}
                 {to && <SidePick type={to.type} value={toSide} onChange={setToSide} testId="ct-to-side" />}
-                {nets && toId && <div className="text-xs">رصيده الآن: <b className={netTone(nets.to)}>{netText(nets.to)}</b>
+                {nets && toId && nets.to != null && <div className="text-xs">رصيده الآن: <b className={netTone(nets.to)}>{netText(nets.to)}</b>
                   {effect && <> ← بعد الحوالة: <b className={netTone(effect.toAfter)} data-testid="ct-to-after">{netText(effect.toAfter)}</b></>}</div>}
               </div>
             </section>

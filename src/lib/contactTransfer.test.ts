@@ -78,6 +78,12 @@ describe("one hawala screen — the branch of each account (owner 2026-12-13)", 
   it("no balance anywhere → his home branch", () => {
     expect(branchChoices([{ id: "s", name: "سكة", net: 0 }, { id: "a", name: "ع", net: 0 }], "a")).toEqual([{ id: "a", name: "ع", net: 0 }]);
   });
+  it("a branch we may not read (net null) does not drop the account: his home branch stays a choice (2026-12-16)", () => {
+    const n = [{ id: "s", name: "سكة", net: null }, { id: "sh", name: "شلبى", net: 0 }];
+    expect(branchChoices(n, "s")).toEqual([{ id: "s", name: "سكة", net: null }]);
+    expect(branchChoices([{ id: "s", name: "سكة", net: null }, { id: "sh", name: "شلبى", net: 500 }], "s").map((b) => b.id)).toEqual(["sh", "s"]);
+    expect(branchChoices([{ id: "s", name: "سكة", net: null }, { id: "sh", name: "شلبى", net: 0 }], "sh")).toEqual([{ id: "sh", name: "شلبى", net: 0 }]);
+  });
   it("the request is ours when one of the two branches is ours; else the owner's from the payer's branch", () => {
     expect(requestBranch("s", "s", "sh", false)).toBe("s");
     expect(requestBranch("s", "sh", "s", false)).toBe("s");

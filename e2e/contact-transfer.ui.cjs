@@ -103,7 +103,8 @@ async function open(browser, db, me) {
         return json(rows);
       }
       // a balance per branch (owner 2026-12-13): db.balances = B1; db.balancesB2 = the other branch
-      if (name === "contact_side_balances") { const src = body.p_branch_id === B2 ? (db.balancesB2 || {}) : db.balances; return json((body.p_contact_ids || []).map((id) => src[id]).filter(Boolean)); }
+      if (name === "contact_side_balances") { if (db.noReadB2 && body.p_branch_id === B2) return json({ code: "42501", message: "غير مصرح: ليس لديك صلاحية على هذا الفرع" }, 403);
+        const src = body.p_branch_id === B2 ? (db.balancesB2 || {}) : db.balances; return json((body.p_contact_ids || []).map((id) => src[id]).filter(Boolean)); }
       if (name === "create_contact_transfer_x") { db.created = body; return json({ id: "ct-new", transfer_number: "HW00002", from_voucher_id: "v-from", to_voucher_id: "v-to",
         approval_status: body.p_from_branch !== body.p_to_branch && me !== OWNER ? "pending" : null }); }
       if (name === "create_contact_transfer") { db.created = body; return json({ id: "ct-new", transfer_number: "HW00002", from_voucher_id: "v-from", to_voucher_id: "v-to" }); }
@@ -333,6 +334,33 @@ async function pick(page, box, text) {
       check("9 الطلب: من سكة تلة لشلبى، والطلب من فرعنا", c.p_from_branch === B1 && c.p_to_branch === B2 && c.p_req_branch === B1 && c.p_to === S1, JSON.stringify(c));
       const errs = db.calls.filter((x) => x.pageerror);
       check("9 مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" || ").slice(0, 300));
+      await ctx.close();
+    }
+    // 10 a branch manager who may not read the other branch (2026-12-16): the server refuses that branch's balances — before, the
+    //    whole lookup failed: no «تأكيد الفرع» and the save said «اختر فرع الحساب». Now the account's branch is still offered.
+    {
+      const db = withContacts(makeDb());
+      db.noReadB2 = true;
+      db.contacts = db.contacts.map((c) => c.id === S1 ? { ...c, branch_id: B2, branch_name: "مكتب ومخزن شلبى" } : c);
+      db.balances = { ...db.balances }; delete db.balances[S1];
+      db.user_permissions = ["treasury.view", "contact_transfer.create", "contact_transfer.update"].map((k) => ({ user_id: CASH, tenant_id: T, permission_key: k, allowed: true, branch_id: null }));
+      const { ctx, page } = await open(browser, db, CASH);
+      await page.goto(`${BASE}/branch/${B1}/treasury`); await settle(page);
+      await openMenu(page); await menuItem(page).first().click(); await page.waitForTimeout(800);
+      await pick(page, "ct-from", "زبون التجربة"); await pick(page, "ct-to", "مورد التجربة");
+      const q = await page.getByTestId("ct-to-branch").innerText().catch(() => "");
+      check("10 مدير فرع مش شايف الفرع التاني: فرع الحساب ظاهر و«تأكيد الفرع» ظاهر", /شلبى/.test(q) && await vis(page.getByTestId("ct-to-branch-confirm")), q.replace(/\n/g, " "));
+      await page.getByTestId("ct-from-branch-confirm").click(); await page.getByTestId("ct-to-branch-confirm").click(); await page.waitForTimeout(300);
+      check("10 بعد التأكيد: «✓ مؤكَّد»", await vis(page.getByTestId("ct-to-branch-ok")));
+      await page.getByTestId("ct-method").selectOption("cash"); await page.getByTestId("ct-amount").fill("500"); await page.waitForTimeout(200);
+      check("10 مفيش «اختر/أكّد فرع» تحت", !/فرع الحساب/.test(await page.getByTestId("ct-problem").innerText().catch(() => "")));
+      await page.screenshot({ path: `${OUT}/hawala-manager-other-branch.png` });
+      await page.getByTestId("ct-save").click(); await page.waitForTimeout(700);
+      const okBtn = page.getByRole("button", { name: /تأكيد|نفذ|حفظ|إرسال/ }).last(); if (await vis(page.locator("[data-testid=review-before-save]"))) { await okBtn.click(); await page.waitForTimeout(700); }
+      const c = db.created || {};
+      check("10 الطلب اتبعت: من سكة تلة لشلبى من فرعنا", c.p_from_branch === B1 && c.p_to_branch === B2 && c.p_req_branch === B1 && c.p_to === S1, JSON.stringify(c));
+      const errs = db.calls.filter((x) => x.pageerror);
+      check("10 مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" || ").slice(0, 300));
       await ctx.close();
     }
   } catch (e) { results.push("❌ crash " + String(e).slice(0, 300)); }

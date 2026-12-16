@@ -71,12 +71,17 @@ export const hawalaInView = (r: { status?: string | null; approval_status?: stri
 // ONE hawala screen (owner «نفذ» 2026-12-13): no «في نفس الفرع / مع فرع آخر» choice. Each account gets its branch:
 // several branches with a balance → «في أنهي فرع؟» (each with its balance there, the pick is the confirmation);
 // one branch (or none: his home branch) → chosen for him, but the person confirms it before saving.
-export type BranchChoice = { id: string; name: string; net: number };
-export function branchChoices(nets: { id: string; name: string; net: number }[], home: string | null | undefined): BranchChoice[] {
-  const withBal = nets.filter((b) => Math.abs(b.net) >= 0.005);
+// A branch whose balances the person may not read (a branch manager of another branch) comes back as net = null (2026-12-16:
+// before, one refused branch failed the whole lookup → no «تأكيد الفرع» and the save said «اختر فرع الحساب»).
+export type BranchChoice = { id: string; name: string; net: number | null };
+export function branchChoices(nets: { id: string; name: string; net: number | null }[], home: string | null | undefined): BranchChoice[] {
+  const withBal: BranchChoice[] = nets.filter((b) => b.net != null && Math.abs(b.net) >= 0.005);
+  const h = nets.find((b) => b.id === home);
+  // his own branch is one we cannot read: it may hold his balance, so it is always offered
+  if (h && h.net == null && !withBal.some((b) => b.id === h.id)) withBal.push(h);
   if (withBal.length) return withBal;
-  const h = nets.find((b) => b.id === home) ?? nets[0];
-  return h ? [{ ...h, net: 0 }] : [];
+  const d = h ?? nets[0];
+  return d ? [{ ...d, net: d.net == null ? null : 0 }] : [];
 }
 /** the branch whose request it is: ours when it is one of the two, else (owner only) the payer's branch; null = not allowed */
 export function requestBranch(current: string, fromBr: string, toBr: string, isOwner: boolean): string | null {
