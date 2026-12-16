@@ -261,6 +261,10 @@ export default function NewPurchaseReturn() {
       if (rs.mode === "mixed") { setCashPart(rs.cash); setTransferPart(rs.transfer); setBalancePart(rs.balance); }
       setRefundRef(r.refund_reference ?? "");
       setRefundAccount(r.refund_account ?? "");
+      // 0395: the fee of the transfer he sent back opens as it was saved (payment = on us, receipt = on the supplier)
+      const { data: fv } = await supabase.from("vouchers").select("type, amount")
+        .eq("source_type", "return_fee").eq("source_id", editId).eq("status", "active").maybeSingle();
+      if (fv) setRefundFee({ mode: (fv as any).type === "receipt" ? "other_fixed" : "fixed", value: String(Number((fv as any).amount)) });
       await pickShipment(r.shipment_id, qty);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -431,7 +435,10 @@ export default function NewPurchaseReturn() {
       if (editId) {
         // One transaction on the server: old return cancelled, new one on the old day (0131). The server keeps the
         // old recipient and the same purchase invoice; the date comes from the old return.
-        const { shipment_id: _s, invoice_date: _d, recipient_name: _r, ...rest } = header;
+        const { shipment_id: _s, invoice_date: _d, recipient_name: _r, ...hdr } = header;
+        // 0395: the fee follows the edit (none = no fee; not touched = the old fee carried over)
+        const rest = { ...hdr, fee_mode: refundMode === "transfer" && transferPart > 0 ? (refundFee.mode ?? null) : "none",
+          fee_value: Number(refundFee.value) || 0 };
         // 0141: the owner's edit runs now; anybody else's goes to the owner as «طلب موافقة» with «قبل ← بعد»
         const label = `مرتجع شراء ${editOld?.number ?? ""}`.trim();
         const sub = await submitDocumentEdit({
@@ -755,7 +762,7 @@ export default function NewPurchaseReturn() {
                   <div className="col-span-2"><FieldLabel>رقم العملية</FieldLabel>
                     <Input value={refundRef} onChange={(e) => setRefundRef(e.target.value)} className="h-8" placeholder="اختياري" /></div>
                   <div className="col-span-2"><PaymentProofInput compact files={refundProofs} onChange={setRefundProofs} /></div>
-                  {!editId && refundMode === "transfer" && (
+                  {refundMode === "transfer" && (
                     <div className="col-span-2">
                       <FeeField compact method={transferMethod} amount={transferPart} mode={refundFee.mode} value={refundFee.value}
                         direction="in" otherSide="المورد" party="المورد"

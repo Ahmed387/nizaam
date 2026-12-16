@@ -248,9 +248,7 @@ export function MultiMethodPaymentDialog({
       };
       const { error } = edit.kind === "invpay"
         ? await supabase.rpc("edit_invoice_payment" as any, { p_payment_id: edit.row.id, ...common, p_fee_on_customer: !!l.fee_on_customer })
-        : l.fee_on_customer
-          ? (() => { throw new Error("الدفعة دي عليها عمولة لصالحنا — الغي الدفعة واعمل واحدة جديدة بالعمولة الصح"); })()
-          : await supabase.rpc("edit_payment_transaction" as any, { p_tx_id: edit.row.id, ...common });
+        : await supabase.rpc("edit_payment_transaction" as any, { p_tx_id: edit.row.id, ...common, p_fee_on_customer: !!l.fee_on_customer });
       if (error) throw error;
       await attachPaymentProofs([{ files: l.proof_files, method: l.method, amount: amt, alt: Number(l.amount) }], since);
       toast.success(editChanges.length ? "تم تعديل الدفعة" : "تم الحفظ (لا يوجد تغيير)", {
