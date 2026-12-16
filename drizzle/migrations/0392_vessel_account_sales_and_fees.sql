@@ -1,3 +1,4 @@
+-- APPLIED to live 2026-12-16 (owner «طبّق دلوقتي»).
 -- 0392 (owner 2026-12-16, «لما بعمل فاتورة … بمحفظة فودافون كاش او انستا … مش بتحسب من رصيد الوعاء»، «سند صرف او قبض مش بتنزل فيه العمولة»):
 -- the money reached the VESSEL (فودافون كاش / إنستاباي …) but never the NUMBER («حسابات الأوعية», «كشف حركة الرقم»), because the
 -- till row had no number on it, so `zz_treasury_vessel_account` left `vessel_account_id` empty:
