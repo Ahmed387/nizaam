@@ -122,7 +122,9 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   const [fromOk, setFromOk] = useState(false);
   const [toOk, setToOk] = useState(false);
   const cross = !!fromBr && !!toBr && fromBr !== toBr;
-  const reqBranch = fromBr && toBr ? requestBranch(branchId, fromBr, toBr, isOwner) : null;
+  // 0393 (owner 2026-12-16 «زى المالك»): whoever holds the key in a branch may make the request from it, like the owner
+  const mayReq = (b: string) => isOwner || canInBranch("contact_transfer.create", b);
+  const reqBranch = fromBr && toBr ? requestBranch(branchId, fromBr, toBr, mayReq) : null;
   const branchName = (id: string | null) => allBranches.find((b) => b.id === id)?.name ?? "";
 
   const review = useReview(branchId);
@@ -150,15 +152,24 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
     if (!open) return;
     loadAllPaymentMethods().then((m) => setMethods(m.filter((x) => choosable(x) && x.kind !== "virtual" && x.value !== "hawala"))).catch(() => setMethods([]));
   }, [open]);
+  // the account's balance in every branch (0393: every branch where he reads OR his hawala key is open, like the owner);
+  // a branch left out is one he may not see (net null). Before 0393 is applied: each branch read on its own, a refused one = null.
+  const branchNets = async (id: string): Promise<{ id: string; name: string; net: number | null }[]> => {
+    const { data, error } = await supabase.rpc("contact_transfer_branch_balances" as any, { p_contact: id } as any);
+    if (!error) {
+      const m = new Map(((data ?? []) as any[]).map((r) => [r.branch_id as string, r]));
+      return allBranches.map((b) => ({ id: b.id, name: b.name, net: m.has(b.id) ? netOfSides(m.get(b.id)) : null }));
+    }
+    return Promise.all(allBranches.map((b) => fetchSideBalances([id], b.id)
+      .then((m) => ({ id: b.id, name: b.name, net: netOfSides(m.get(id)) as number | null }), () => ({ id: b.id, name: b.name, net: null as number | null }))));
+  };
   // each account's balance in every branch → its branch choices
   const loadChoices = async (id: string | null, which: "from" | "to") => {
     const setC = which === "from" ? setFromChoices : setToChoices, setB = which === "from" ? setFromBr : setToBr, setOk = which === "from" ? setFromOk : setToOk;
     setC([]); setB(null); setOk(false);
     if (!id || !allBranches.length) return;
     // a branch he may not read is refused by the server: it stays a choice with an unknown balance (net null) instead of failing all
-    const [per, c] = await Promise.all([Promise.all(allBranches.map((b) => fetchSideBalances([id], b.id)
-      .then((m) => ({ id: b.id, name: b.name, net: netOfSides(m.get(id)) as number | null }), () => ({ id: b.id, name: b.name, net: null as number | null })))),
-      getContactsByIds(branchId, [id])]);
+    const [per, c] = await Promise.all([branchNets(id), getContactsByIds(branchId, [id])]);
     const row = c.find((x) => x.id === id) ?? null;
     if (which === "from") { setFrom(row); if (row) setFromSide(defaultSide(row.type, "from")); } else { setTo(row); if (row) setToSide(defaultSide(row.type, "to")); }
     const ch = branchChoices(per, (row as any)?.branch_id ?? branchId);
@@ -178,10 +189,10 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   const effect = nets && amt > 0 && nets.from != null && nets.to != null ? transferEffect(nets.from, nets.to, amt) : null;
   const tmNow = canTime ? time : "";
   const ourNameNow = allBranches.find((b) => b.id === branchId)?.name ?? "";
-  const brProblem = branchProblem({ fromId, toId, fromBr, toBr, fromOk, toOk, current: branchId, currentName: ourNameNow, isOwner });
+  const brProblem = branchProblem({ fromId, toId, fromBr, toBr, fromOk, toOk, current: branchId, currentName: ourNameNow, isOwner: mayReq });
   const problem = transferProblem({ fromId, toId, amount, date, time: tmNow, method }, cairoTodayDay(), cairoNowTime()) ?? brProblem;
   const otherBr = cross ? (reqBranch === fromBr ? toBr! : fromBr!) : "";
-  const needsOk = cross && !!reqBranch && hawalaNeedsApproval(reqBranch, otherBr, isOwner);
+  const needsOk = cross && !!reqBranch && hawalaNeedsApproval(reqBranch, otherBr, isOwner || canInBranch("contact_transfer.update", otherBr));
   const ourName = branchName(branchId);
 
   const save = async () => {
@@ -332,7 +343,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
 
             {cross && (
               <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs leading-5" data-testid="ct-cross-note">
-                الحسابان في فرعين مختلفين («{branchName(fromBr)}» و«{branchName(toBr)}»): {needsOk ? `يصل طلب لفرع «${branchName(otherBr)}» ويُنفَّذ بعد موافقته (أو يُرفض بسبب).` : "تُنفَّذ فوراً لأنك صاحب الشركة."}
+                الحسابان في فرعين مختلفين («{branchName(fromBr)}» و«{branchName(toBr)}»): {needsOk ? `يصل طلب لفرع «${branchName(otherBr)}» ويُنفَّذ بعد موافقته (أو يُرفض بسبب).` : (isOwner ? "تُنفَّذ فوراً لأنك صاحب الشركة." : "تُنفَّذ فوراً لأن معك صلاحية «يوافق على طلب فرع آخر» في الفرعين.")}
                 {" "}التاريخ = يوم الطلب. تظهر في «الفروع الداخلية»: فرعنا أخذ وفرعه أعطى.
               </div>
             )}

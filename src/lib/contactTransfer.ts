@@ -83,14 +83,18 @@ export function branchChoices(nets: { id: string; name: string; net: number | nu
   const d = h ?? nets[0];
   return d ? [{ ...d, net: d.net == null ? null : 0 }] : [];
 }
-/** the branch whose request it is: ours when it is one of the two, else (owner only) the payer's branch; null = not allowed */
-export function requestBranch(current: string, fromBr: string, toBr: string, isOwner: boolean): string | null {
+/** the branch whose request it is: ours when it is one of the two, else the payer's (or the receiver's) branch when the owner — or
+ *  someone whose «حوالة بين حسابين» key is open there (0393, owner 2026-12-16 «زى المالك») — may make it; null = not allowed */
+export function requestBranch(current: string, fromBr: string, toBr: string, may: boolean | ((branch: string) => boolean)): string | null {
   if (current === fromBr || current === toBr) return current;
-  return isOwner ? fromBr : null;
+  const can = typeof may === "function" ? may : () => may;
+  if (can(fromBr)) return fromBr;
+  if (can(toBr)) return toBr;
+  return null;
 }
 /** what still stops the save about the two branches (null = fine) */
 export function branchProblem(p: { fromId: string | null; toId: string | null; fromBr: string | null; toBr: string | null; fromOk: boolean; toOk: boolean;
-  current: string; currentName: string; isOwner: boolean }): string | null {
+  current: string; currentName: string; isOwner: boolean | ((branch: string) => boolean) }): string | null {
   if (p.fromId && !p.fromBr) return "اختر فرع الحساب المحوِّل";
   if (p.toId && !p.toBr) return "اختر فرع الحساب المستلِم";
   if (p.fromId && !p.fromOk) return "أكّد فرع الحساب المحوِّل";

@@ -103,6 +103,16 @@ async function open(browser, db, me) {
         return json(rows);
       }
       // a balance per branch (owner 2026-12-13): db.balances = B1; db.balancesB2 = the other branch
+      // 0393: one call, every branch he may see (db.noReadB2 without db.keyAllBranches = the other branch left out)
+      if (name === "contact_transfer_branch_balances") {
+        if (db.oldServer) return json({ code: "PGRST202", message: "function not found" }, 404);
+        const rows = [];
+        for (const [br, src] of [[B1, db.balances || {}], [B2, db.balancesB2 || {}]]) {
+          if (br === B2 && db.noReadB2 && !db.keyAllBranches) continue;
+          const r = src[body.p_contact]; rows.push({ branch_id: br, customer_balance: r ? r.customer_balance : 0, supplier_balance: r ? r.supplier_balance : 0 });
+        }
+        return json(rows);
+      }
       if (name === "contact_side_balances") { if (db.noReadB2 && body.p_branch_id === B2) return json({ code: "42501", message: "غير مصرح: ليس لديك صلاحية على هذا الفرع" }, 403);
         const src = body.p_branch_id === B2 ? (db.balancesB2 || {}) : db.balances; return json((body.p_contact_ids || []).map((id) => src[id]).filter(Boolean)); }
       if (name === "create_contact_transfer_x") { db.created = body; return json({ id: "ct-new", transfer_number: "HW00002", from_voucher_id: "v-from", to_voucher_id: "v-to",
@@ -340,7 +350,7 @@ async function pick(page, box, text) {
     //    whole lookup failed: no «تأكيد الفرع» and the save said «اختر فرع الحساب». Now the account's branch is still offered.
     {
       const db = withContacts(makeDb());
-      db.noReadB2 = true;
+      db.noReadB2 = true; db.oldServer = true;
       db.contacts = db.contacts.map((c) => c.id === S1 ? { ...c, branch_id: B2, branch_name: "مكتب ومخزن شلبى" } : c);
       db.balances = { ...db.balances }; delete db.balances[S1];
       db.user_permissions = ["treasury.view", "contact_transfer.create", "contact_transfer.update"].map((k) => ({ user_id: CASH, tenant_id: T, permission_key: k, allowed: true, branch_id: null }));
@@ -361,6 +371,41 @@ async function pick(page, box, text) {
       check("10 الطلب اتبعت: من سكة تلة لشلبى من فرعنا", c.p_from_branch === B1 && c.p_to_branch === B2 && c.p_req_branch === B1 && c.p_to === S1, JSON.stringify(c));
       const errs = db.calls.filter((x) => x.pageerror);
       check("10 مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" || ").slice(0, 300));
+      await ctx.close();
+    }
+    // 11 «زى المالك» (0393, owner 2026-12-16): the key holder (يعمل + يوافق, every branch) sees the other branch's balances
+    //    and saves a hawala whose two accounts are both in a branch he is not a member of — the request comes from that branch.
+    {
+      const db = withContacts(makeDb());
+      db.noReadB2 = true; db.keyAllBranches = true;
+      db.balancesB2 = { [C1]: { contact_id: C1, customer_balance: 4000, supplier_balance: null }, [S1]: { contact_id: S1, customer_balance: null, supplier_balance: 6000 } };
+      db.balances = { ...db.balances }; delete db.balances[C1]; delete db.balances[S1];
+      db.contacts = db.contacts.map((c) => c.id === C1 || c.id === S1 ? { ...c, branch_id: B2, branch_name: "مكتب ومخزن شلبى" } : c);
+      db.user_permissions = ["treasury.view", "contact_transfer.create", "contact_transfer.update"].map((k) => ({ user_id: CASH, tenant_id: T, permission_key: k, allowed: true, branch_id: null }));
+      const { ctx, page } = await open(browser, db, CASH);
+      await page.goto(`${BASE}/branch/${B1}/treasury`); await settle(page);
+      await openMenu(page); await menuItem(page).first().click(); await page.waitForTimeout(800);
+      await pick(page, "ct-from", "زبون التجربة"); await pick(page, "ct-to", "مورد التجربة");
+      const q = await page.getByTestId("ct-from-branch").innerText().catch(() => "");
+      check("11 صاحب الصلاحية: رصيد الفرع التاني ظاهر (4,000 في شلبى)", /شلبى/.test(q) && /4,000/.test(q), q.replace(/\n/g, " "));
+      await page.getByTestId("ct-from-branch-confirm").click(); await page.getByTestId("ct-to-branch-confirm").click(); await page.waitForTimeout(200);
+      await page.getByTestId("ct-method").selectOption("cash"); await page.getByTestId("ct-amount").fill("700"); await page.waitForTimeout(200);
+      check("11 مفيش «أحد الفرعين لازم يكون فرعك»", !/لازم يكون فرعك/.test(await page.getByTestId("ct-problem").innerText().catch(() => "")));
+      await page.getByTestId("ct-save").click(); await page.waitForTimeout(700);
+      const okBtn = page.getByRole("button", { name: /تأكيد|نفذ|حفظ|إرسال/ }).last(); if (await vis(page.locator("[data-testid=review-before-save]"))) { await okBtn.click(); await page.waitForTimeout(700); }
+      const c = db.created || {};
+      check("11 الحفظ: الحوالة في فرع شلبى ومن فرع شلبى", c.p_from_branch === B2 && c.p_to_branch === B2 && c.p_req_branch === B2, JSON.stringify(c));
+      // 11b between two branches with «يوافق» in the other branch: runs at once (no «يصل طلب»)
+      db.created = null;
+      db.balances = { ...db.balances, [S1]: { contact_id: S1, customer_balance: null, supplier_balance: 9000 } }; db.balancesB2 = { [C1]: db.balancesB2[C1] };
+      await openMenu(page); await menuItem(page).first().click(); await page.waitForTimeout(800);
+      await pick(page, "ct-from", "زبون التجربة"); await pick(page, "ct-to", "مورد التجربة");
+      await page.getByTestId("ct-from-branch-confirm").click().catch(() => {}); await page.getByTestId("ct-to-branch-confirm").click().catch(() => {});
+      await page.getByTestId(`ct-to-branch-${B1}`).click().catch(() => {}); await page.waitForTimeout(300);
+      const note = await page.getByTestId("ct-cross-note").innerText().catch(() => "");
+      check("11b بين فرعين ومعاه «يوافق»: تتنفذ فوراً", /تُنفَّذ فوراً/.test(note) && !/يصل طلب/.test(note), note);
+      const errs = db.calls.filter((x) => x.pageerror);
+      check("11 مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" || ").slice(0, 300));
       await ctx.close();
     }
   } catch (e) { results.push("❌ crash " + String(e).slice(0, 300)); }
