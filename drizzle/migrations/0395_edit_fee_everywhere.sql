@@ -272,3 +272,196 @@ SELECT pg_temp.p0395('public.cancel_employee_advance(uuid,text)', ARRAY[
 $a$WHERE t.reference_id = a.id AND t.category IN ('advance', 'transfer_fee') AND t.type = 'expense'$a$,
 $b$WHERE t.reference_id = a.id AND (t.category = 'advance' AND t.type = 'expense' OR t.category = 'transfer_fee')$b$
 ]);
+
+-- ───────────────────────── (5) الحوالة بين حسابين: «تعديل» ─────────────────────────
+-- same branch: the 3 vouchers cancelled on their day, made again from the new values, same hawala number.
+-- between branches, still waiting: the request itself is edited. Approved: a non-owner's edit is a NEW request to the
+-- other branch (edit_of = the hawala); the hawala stays as it is until it is approved (رفض = nothing changes).
+-- The owner's edit runs at once.
+ALTER TABLE public.contact_transfers ADD COLUMN IF NOT EXISTS edit_of uuid REFERENCES public.contact_transfers(id);
+
+CREATE OR REPLACE FUNCTION public._ct_void_vouchers(p_id uuid, p_why text)
+ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE r public.contact_transfers%ROWTYPE; tr uuid; v_old text; v_cross boolean;
+BEGIN
+  SELECT * INTO r FROM public.contact_transfers WHERE id = p_id;
+  v_cross := r.to_branch_id IS NOT NULL AND r.to_branch_id <> r.branch_id;
+  IF v_cross THEN v_old := public._ct_as_owner(r.tenant_id); END IF;
+  PERFORM set_config('app.contact_transfer_op', '1', true);
+  FOR tr IN SELECT v.treasury_id FROM public.vouchers v WHERE v.id IN (r.from_voucher_id, r.to_voucher_id, r.fee_voucher_id) AND v.status::text = 'active' LOOP
+    PERFORM public.till_cancel_on_original_date(tr, p_why);
+  END LOOP;
+  PERFORM set_config('app.contact_transfer_op', '', true);
+  IF v_cross THEN PERFORM set_config('request.jwt.claims', v_old, true); END IF;
+END $function$;
+
+-- the vouchers of a same-branch hawala from its row (the create path of create_contact_transfer)
+CREATE OR REPLACE FUNCTION public._ct_post_same(p_id uuid)
+ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE r public.contact_transfers%ROWTYPE; f public.contacts%ROWTYPE; t public.contacts%ROWTYPE; v_mlabel text; v_desc text;
+  v_cat_from uuid; v_cat_to uuid; v_famt numeric; v_tamt numeric; v_fv uuid; v_tv uuid; v_fee_v uuid; v_ref text;
+BEGIN
+  SELECT * INTO r FROM public.contact_transfers WHERE id = p_id;
+  SELECT * INTO f FROM public.contacts WHERE id = r.from_contact_id;
+  SELECT * INTO t FROM public.contacts WHERE id = r.to_contact_id;
+  v_cat_from := public._contact_transfer_category(r.tenant_id, 'receipt', r.from_side);
+  v_cat_to := public._contact_transfer_category(r.tenant_id, 'payment', r.to_side);
+  v_mlabel := CASE r.pay_method WHEN 'cash' THEN 'نقدي' WHEN 'vodafone' THEN 'فودافون كاش' WHEN 'instapay' THEN 'إنستاباي' WHEN 'bank' THEN 'تحويل بنكي' END;
+  v_mlabel := coalesce((SELECT nullif(label, '') FROM public.transfer_fees WHERE tenant_id = r.tenant_id AND payment_method = r.pay_method LIMIT 1), v_mlabel, r.pay_method);
+  v_desc := 'حوالة ' || r.transfer_number || ': «' || f.name || '» حوّل لـ«' || t.name || '» ' || r.amount || ' — ' || v_mlabel
+            || coalesce(' من ' || r.pay_from_account, '') || coalesce(' إلى ' || r.pay_to_account, '') || coalesce(' — عملية ' || r.pay_reference, '')
+            || coalesce(' — ' || r.notes, '');
+  SELECT a.from_amount, a.to_amount INTO v_famt, v_tamt FROM public._ct_fee_amounts(r.amount, r.fee_amount, r.fee_bearer) a;
+  v_ref := coalesce(r.pay_reference, r.transfer_number);
+  PERFORM set_config('app.contact_transfer_op', '1', true);
+  v_fv := public.create_manual_voucher_at(r.branch_id, 'receipt', v_cat_from, v_famt, 'hawala', v_ref, coalesce(r.pay_to_account, 'حوالة'), 0,
+            r.from_side::voucher_party_type, f.id, f.name, v_desc, r.transfer_date, coalesce(r.pay_from_account, 'حوالة'), r.transfer_time);
+  v_tv := public.create_manual_voucher_at(r.branch_id, 'payment', v_cat_to, v_tamt, 'hawala', v_ref, coalesce(r.pay_to_account, 'حوالة'), 0,
+            r.to_side::voucher_party_type, t.id, t.name, v_desc, r.transfer_date, coalesce(r.pay_from_account, 'حوالة'), r.transfer_time);
+  v_fee_v := public._ct_fee_voucher(r.tenant_id, r.branch_id, r.fee_bearer, r.fee_amount, r.pay_method, v_ref, v_desc, r.transfer_date, r.transfer_time);
+  PERFORM set_config('app.contact_transfer_op', '', true);
+  UPDATE public.vouchers SET flow_class = 'internal' WHERE id IN (v_fv, v_tv);
+  UPDATE public.contact_transfers SET from_voucher_id = v_fv, to_voucher_id = v_tv, fee_voucher_id = v_fee_v WHERE id = r.id;
+END $function$;
+
+CREATE OR REPLACE FUNCTION public._ct_refresh(p_tenant uuid, p_contacts uuid[])
+ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE c uuid;
+BEGIN
+  FOR c IN SELECT DISTINCT x FROM unnest(p_contacts) x WHERE x IS NOT NULL LOOP
+    PERFORM public.ledger_refresh_contact(c);
+    PERFORM public.ledger_gl_sync(p_tenant, c, NULL);
+  END LOOP;
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.edit_contact_transfer(p_id uuid, p_req_branch uuid, p_from uuid, p_from_side text, p_to uuid, p_to_side text,
+  p_amount numeric, p_date date, p_time time without time zone, p_notes text, p_method text, p_from_account text, p_to_account text,
+  p_reference text, p_fee_amount numeric, p_fee_bearer text, p_reason text)
+ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE r public.contact_transfers%ROWTYPE; v_t uuid := public.current_tenant_id(); v_uid uuid := auth.uid(); f public.contacts%ROWTYPE;
+  t public.contacts%ROWTYPE; v_amt numeric := round(p_amount, 2); v_day date; v_m text := nullif(btrim(coalesce(p_method, '')), '');
+  v_fee numeric := round(coalesce(p_fee_amount, 0), 2); v_bearer text := coalesce(nullif(p_fee_bearer, ''), 'none');
+  v_why text := nullif(btrim(coalesce(p_reason, '')), ''); v_cross boolean; v_owner boolean; v_req uuid; v_new uuid; v_n int;
+  v_note text := nullif(btrim(coalesce(p_notes, '')), ''); v_other uuid;
+BEGIN
+  IF v_uid IS NULL THEN RAISE EXCEPTION 'يجب تسجيل الدخول أولاً' USING ERRCODE = '42501'; END IF;
+  SELECT * INTO r FROM public.contact_transfers WHERE id = p_id AND tenant_id = v_t FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'الحوالة غير موجودة'; END IF;
+  IF r.status <> 'active' THEN RAISE EXCEPTION 'الحوالة ملغاة — مينفعش تتعدل'; END IF;
+  IF v_why IS NULL THEN RAISE EXCEPTION 'اكتب سبب التعديل'; END IF;
+  IF EXISTS (SELECT 1 FROM public.contact_transfers q WHERE q.edit_of = r.id AND q.status = 'active' AND q.approval_status = 'pending') THEN
+    RAISE EXCEPTION 'فيه طلب تعديل للحوالة دي لسه مستني موافقة الفرع التاني — اسحبه الأول';
+  END IF;
+  v_day := coalesce(p_date, r.transfer_date);
+  -- the same checks as a new hawala
+  IF p_from_side NOT IN ('customer', 'supplier') OR p_to_side NOT IN ('customer', 'supplier') THEN RAISE EXCEPTION 'اختر نوع الحساب: عميل أم مورد'; END IF;
+  IF v_amt IS NULL OR v_amt <= 0 THEN RAISE EXCEPTION 'يجب أن يكون المبلغ أكبر من صفر'; END IF;
+  IF v_bearer NOT IN ('none', 'payer', 'receiver', 'us') THEN RAISE EXCEPTION 'اختار العمولة على مين'; END IF;
+  IF v_fee < 0 THEN RAISE EXCEPTION 'عمولة غير صالحة'; END IF;
+  IF v_bearer = 'none' OR v_fee = 0 THEN v_bearer := 'none'; v_fee := 0; END IF;
+  IF v_fee >= v_amt THEN RAISE EXCEPTION 'العمولة لازم تبقى أقل من مبلغ الحوالة'; END IF;
+  IF v_day < DATE '2026-01-01' OR v_day > public.cairo_today() THEN RAISE EXCEPTION 'يجب أن يكون التاريخ في 2026 وألا يكون في المستقبل'; END IF;
+  IF v_m IS NULL OR v_m = 'hawala' OR NOT public.vessel_is_known(v_t, v_m) THEN RAISE EXCEPTION 'اختر طريقة الدفع التي دفع بها'; END IF;
+  SELECT * INTO f FROM public.contacts WHERE id = p_from AND tenant_id = v_t AND NOT coalesce(is_archived, false);
+  IF NOT FOUND THEN RAISE EXCEPTION 'الحساب المحوِّل غير موجود'; END IF;
+  SELECT * INTO t FROM public.contacts WHERE id = p_to AND tenant_id = v_t AND NOT coalesce(is_archived, false);
+  IF NOT FOUND THEN RAISE EXCEPTION 'الحساب المحوَّل له غير موجود'; END IF;
+  IF f.id = t.id THEN RAISE EXCEPTION 'اختر حسابين مختلفين'; END IF;
+  IF f.type::text NOT IN (p_from_side, 'both') THEN RAISE EXCEPTION '«%» غير مسجّل ك%', f.name, CASE p_from_side WHEN 'customer' THEN 'عميل' ELSE 'مورد' END; END IF;
+  IF t.type::text NOT IN (p_to_side, 'both') THEN RAISE EXCEPTION '«%» غير مسجّل ك%', t.name, CASE p_to_side WHEN 'customer' THEN 'عميل' ELSE 'مورد' END; END IF;
+
+  v_cross := r.to_branch_id IS NOT NULL AND r.to_branch_id <> r.branch_id;
+  v_owner := public.is_owner(v_uid);
+
+  -- (a) a request still waiting (a new hawala between branches, or an edit request): the request itself changes
+  IF r.approval_status = 'pending' THEN
+    IF NOT (v_owner OR r.created_by = v_uid) THEN RAISE EXCEPTION 'يعدّل الطلب اللي عمله أو صاحب الشركة' USING ERRCODE = '42501'; END IF;
+    UPDATE public.contact_transfers SET from_contact_id = f.id, from_side = p_from_side, to_contact_id = t.id, to_side = p_to_side,
+           amount = v_amt, transfer_date = v_day, transfer_time = coalesce(p_time, transfer_time), notes = v_note, pay_method = v_m,
+           pay_from_account = nullif(btrim(coalesce(p_from_account, '')), ''), pay_to_account = nullif(btrim(coalesce(p_to_account, '')), ''),
+           pay_reference = nullif(btrim(coalesce(p_reference, '')), ''), fee_amount = v_fee, fee_bearer = v_bearer WHERE id = r.id;
+    RETURN jsonb_build_object('id', r.id, 'transfer_number', r.transfer_number, 'approval_status', 'pending');
+  END IF;
+
+  -- (b) same branch: on its day, same number
+  IF NOT v_cross THEN
+    PERFORM public.assert_access(r.branch_id, NULL);
+    IF NOT (v_owner OR public.perm_resolve(v_uid, 'contact_transfer.create', r.branch_id)) THEN
+      RAISE EXCEPTION 'تعديل الحوالة يحتاج صلاحية «حوالة بين حسابين» من صاحب الشركة' USING ERRCODE = '42501';
+    END IF;
+    PERFORM public._ct_void_vouchers(r.id, 'تعديل الحوالة ' || r.transfer_number || ': ' || v_why);
+    UPDATE public.contact_transfers SET from_contact_id = f.id, from_side = p_from_side, to_contact_id = t.id, to_side = p_to_side,
+           amount = v_amt, transfer_date = v_day, transfer_time = coalesce(p_time, transfer_time), notes = v_note, pay_method = v_m,
+           pay_from_account = nullif(btrim(coalesce(p_from_account, '')), ''), pay_to_account = nullif(btrim(coalesce(p_to_account, '')), ''),
+           pay_reference = nullif(btrim(coalesce(p_reference, '')), ''), fee_amount = v_fee, fee_bearer = v_bearer WHERE id = r.id;
+    PERFORM public._ct_post_same(r.id);
+    PERFORM public._ct_refresh(v_t, ARRAY[r.from_contact_id, r.to_contact_id, f.id, t.id]);
+    RETURN jsonb_build_object('id', r.id, 'transfer_number', r.transfer_number, 'approval_status', 'approved');
+  END IF;
+
+  -- (c) between branches, approved
+  v_req := coalesce(p_req_branch, r.requested_branch_id, r.branch_id);
+  IF v_req NOT IN (r.branch_id, r.to_branch_id) THEN RAISE EXCEPTION 'التعديل يتعمل من أحد الفرعين'; END IF;
+  PERFORM public.assert_access(v_req, NULL);
+  IF NOT (v_owner OR public.perm_resolve(v_uid, 'contact_transfer.create', v_req)) THEN
+    RAISE EXCEPTION 'تعديل الحوالة يحتاج صلاحية «حوالة بين حسابين» من صاحب الشركة' USING ERRCODE = '42501';
+  END IF;
+  IF v_owner THEN
+    PERFORM public._ct_void_vouchers(r.id, 'تعديل الحوالة ' || r.transfer_number || ': ' || v_why);
+    UPDATE public.contact_transfers SET from_contact_id = f.id, from_side = p_from_side, to_contact_id = t.id, to_side = p_to_side,
+           amount = v_amt, transfer_date = v_day, transfer_time = coalesce(p_time, transfer_time), notes = v_note, pay_method = v_m,
+           pay_from_account = nullif(btrim(coalesce(p_from_account, '')), ''), pay_to_account = nullif(btrim(coalesce(p_to_account, '')), ''),
+           pay_reference = nullif(btrim(coalesce(p_reference, '')), ''), fee_amount = v_fee, fee_bearer = v_bearer WHERE id = r.id;
+    PERFORM public._ct_execute(r.id, v_uid);
+    PERFORM public._ct_refresh(v_t, ARRAY[r.from_contact_id, r.to_contact_id]);
+    RETURN jsonb_build_object('id', r.id, 'transfer_number', r.transfer_number, 'approval_status', 'approved');
+  END IF;
+  SELECT count(*) + 1 INTO v_n FROM public.contact_transfers WHERE edit_of = r.id;
+  INSERT INTO public.contact_transfers (tenant_id, branch_id, to_branch_id, requested_branch_id, transfer_number, transfer_date, transfer_time,
+         from_contact_id, from_side, to_contact_id, to_side, amount, notes, created_by, pay_method, pay_from_account, pay_to_account, pay_reference,
+         approval_status, fee_amount, fee_bearer, edit_of)
+  VALUES (v_t, r.branch_id, r.to_branch_id, v_req, r.transfer_number || '-ت' || v_n, v_day, coalesce(p_time, r.transfer_time), f.id, p_from_side,
+          t.id, p_to_side, v_amt, v_note, v_uid, v_m, nullif(btrim(coalesce(p_from_account, '')), ''), nullif(btrim(coalesce(p_to_account, '')), ''),
+          nullif(btrim(coalesce(p_reference, '')), ''), 'pending', v_fee, v_bearer, r.id)
+  RETURNING id INTO v_new;
+  v_other := CASE WHEN v_req = r.branch_id THEN r.to_branch_id ELSE r.branch_id END;
+  PERFORM public._ct_notify(v_new, v_other, 'طلب تعديل الحوالة ' || r.transfer_number || ' محتاج موافقتك',
+          '«' || f.name || '» حوّل لـ«' || t.name || '» ' || v_amt || ' بدل ' || r.amount || ' — السبب: ' || v_why);
+  RETURN jsonb_build_object('id', v_new, 'transfer_number', r.transfer_number, 'approval_status', 'pending', 'edit_of', r.id);
+END $function$;
+REVOKE ALL ON FUNCTION public.edit_contact_transfer(uuid, uuid, uuid, text, uuid, text, numeric, date, time without time zone, text, text, text, text, text, numeric, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.edit_contact_transfer(uuid, uuid, uuid, text, uuid, text, numeric, date, time without time zone, text, text, text, text, text, numeric, text, text) TO authenticated, service_role;
+
+-- the other branch approved an edit request: the hawala takes the new values (old vouchers cancelled on their day)
+CREATE OR REPLACE FUNCTION public._ct_apply_edit_request(p_req uuid, p_actor uuid)
+ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE q public.contact_transfers%ROWTYPE; o public.contact_transfers%ROWTYPE;
+BEGIN
+  SELECT * INTO q FROM public.contact_transfers WHERE id = p_req FOR UPDATE;
+  SELECT * INTO o FROM public.contact_transfers WHERE id = q.edit_of FOR UPDATE;
+  IF o.status <> 'active' THEN RAISE EXCEPTION 'الحوالة الأصلية % اتلغت — الطلب ده مبقاش له لازمة', o.transfer_number; END IF;
+  PERFORM public._ct_void_vouchers(o.id, 'تعديل الحوالة ' || o.transfer_number || ' (موافقة ' || q.transfer_number || ')');
+  UPDATE public.contact_transfers SET from_contact_id = q.from_contact_id, from_side = q.from_side, to_contact_id = q.to_contact_id,
+         to_side = q.to_side, amount = q.amount, transfer_date = q.transfer_date, transfer_time = q.transfer_time, notes = q.notes,
+         pay_method = q.pay_method, pay_from_account = q.pay_from_account, pay_to_account = q.pay_to_account, pay_reference = q.pay_reference,
+         fee_amount = q.fee_amount, fee_bearer = q.fee_bearer, requested_branch_id = q.requested_branch_id WHERE id = o.id;
+  PERFORM public._ct_execute(o.id, p_actor);
+  UPDATE public.contact_transfers SET status = 'cancelled', approval_status = 'approved', decided_by = p_actor, decided_at = now(),
+         cancelled_at = now(), cancelled_by = p_actor, cancel_reason = 'اتطبق التعديل على الحوالة ' || o.transfer_number WHERE id = q.id;
+  PERFORM public._ct_refresh(o.tenant_id, ARRAY[o.from_contact_id, o.to_contact_id]);
+END $function$;
+REVOKE ALL ON FUNCTION public._ct_void_vouchers(uuid, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._ct_post_same(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._ct_refresh(uuid, uuid[]) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._ct_apply_edit_request(uuid, uuid) FROM PUBLIC, anon, authenticated;
+
+SELECT pg_temp.p0395('public.decide_contact_transfer(uuid,boolean,text)', ARRAY[
+$a$    PERFORM public._ct_execute(r.id, v_uid);$a$,
+$b$    IF r.edit_of IS NOT NULL THEN PERFORM public._ct_apply_edit_request(r.id, v_uid);   -- 0395: an edit request
+    ELSE PERFORM public._ct_execute(r.id, v_uid); END IF;$b$
+]);

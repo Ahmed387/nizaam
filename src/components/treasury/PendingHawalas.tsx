@@ -42,7 +42,7 @@ export function PendingHawalas({ branchId, onChanged }: { branchId: string; onCh
 
   const load = useCallback(async () => {
     const { data } = await supabase.from("contact_transfers" as any)
-      .select("id, transfer_number, transfer_date, amount, notes, branch_id, to_branch_id, requested_branch_id, from_side, to_side, pay_method, pay_from_account, pay_to_account, pay_reference, from_contact:contacts!contact_transfers_from_contact_id_fkey(name), to_contact:contacts!contact_transfers_to_contact_id_fkey(name), from_branch:branches!contact_transfers_branch_id_fkey(name), to_branch:branches!contact_transfers_to_branch_id_fkey(name)")
+      .select("id, transfer_number, transfer_date, amount, notes, edit_of, branch_id, to_branch_id, requested_branch_id, from_side, to_side, pay_method, pay_from_account, pay_to_account, pay_reference, from_contact:contacts!contact_transfers_from_contact_id_fkey(name), to_contact:contacts!contact_transfers_to_contact_id_fkey(name), from_branch:branches!contact_transfers_branch_id_fkey(name), to_branch:branches!contact_transfers_to_branch_id_fkey(name)")
       .eq("approval_status", "pending").eq("status", "active")
       .or(`branch_id.eq.${branchId},to_branch_id.eq.${branchId}`)
       .order("created_at", { ascending: true }).limit(50);
@@ -71,7 +71,7 @@ export function PendingHawalas({ branchId, onChanged }: { branchId: string; onCh
           <div key={r.id} className={`rounded-lg border bg-background p-3 text-sm ${focus === r.id ? "ring-2 ring-primary" : ""}`} data-testid="ph-row">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <b dir="ltr">{r.transfer_number}</b> · {r.transfer_date} · «{r.from_contact?.name}» ({sideWord(r.from_side)} — {r.from_branch?.name})
+                {(r as any).edit_of && <b className="text-warning">طلب تعديل · </b>}<b dir="ltr">{r.transfer_number}</b> · {r.transfer_date} · «{r.from_contact?.name}» ({sideWord(r.from_side)} — {r.from_branch?.name})
                 {" "}حوّل لـ«{r.to_contact?.name}» ({sideWord(r.to_side)} — {r.to_branch?.name})
               </div>
               <b className="tabular-nums">{formatEGP(r.amount)}</b>
