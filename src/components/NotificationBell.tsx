@@ -21,15 +21,31 @@ interface Notification {
   created_at: string;
 }
 
-/** Where a notification opens: an e-invoice opens that invoice's own page (owner 2026-11-15), else its link. */
-export function notificationTarget(n: Pick<Notification, "link" | "related_entity" | "related_entity_id">): string | null {
-  if (n.related_entity === "eta_documents" && n.related_entity_id) return `/admin/eta-invoices/${encodeURIComponent(n.related_entity_id)}`;
-  return n.link;
+/**
+ * Where a notification opens: an e-invoice opens that invoice's own page (owner 2026-11-15), else its link.
+ * The platform owner (super admin with no company role) only ever opens platform pages (/super/...):
+ * a company link would drop him into that company (owner 2026-12-16, migration 0391).
+ */
+export function notificationTarget(
+  n: Pick<Notification, "link" | "related_entity" | "related_entity_id">,
+  opts?: { platformOwner?: boolean },
+): string | null {
+  const target = n.related_entity === "eta_documents" && n.related_entity_id
+    ? `/admin/eta-invoices/${encodeURIComponent(n.related_entity_id)}`
+    : n.link;
+  if (opts?.platformOwner && target && !target.startsWith("/super")) return null;
+  return target;
+}
+
+/** A super admin who is not also a member of a company (only role = super_admin). */
+export function isPlatformOwnerOnly(roles: readonly string[]): boolean {
+  return roles.includes("super_admin") && roles.every((r) => r === "super_admin");
 }
 
 export function NotificationBell() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   const nav = useNavigate();
+  const platformOwner = isPlatformOwnerOnly(roles ?? []);
   const [items, setItems] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
 
@@ -87,7 +103,7 @@ export function NotificationBell() {
   const onClick = async (n: Notification) => {
     if (!n.is_read) await markRead(n.id);
     setOpen(false);
-    const target = notificationTarget(n);
+    const target = notificationTarget(n, { platformOwner });
     if (target) void confirmLeave().then((ok) => { if (ok) nav(target); });
   };
 
