@@ -47,7 +47,9 @@ export interface PaymentMethodValue {
 interface Props {
   amount: number;
   value: PaymentMethodValue;
-  onChange: (v: PaymentMethodValue) => void;
+  /** a React state setter (every screen passes one): updates are applied on the latest value, never on a stale copy —
+   *  owner 2026-12-17 (PV-9691 opened as «نقدي»): the fee sync ran with the empty first value and wiped the saved vessel */
+  onChange: (v: PaymentMethodValue | ((prev: PaymentMethodValue) => PaymentMethodValue)) => void;
   /** Show "received by" field for incoming payments */
   showReceivedBy?: boolean;
   /** Show "transferred from account" field (source account number) */
@@ -117,8 +119,9 @@ export function PaymentMethodPicker({
     const party = amountIsParty ? amount : partyAmount(amount, fee, direction, bearer);
     if (fee === value.fee_amount && value.total_with_fee === amount && !!value.fee_on_customer === onCust
         && value.party_amount === party) return;
-    onChange({
-      ...value,
+    // only the fee fields, on the latest value — and only while it still has the method / fee this run was computed for
+    onChange((p) => p.method !== value.method || p.fee_mode !== value.fee_mode || (p.fee_value ?? "") !== (value.fee_value ?? "") ? p : {
+      ...p,
       fee_amount: fee,
       fee_type: mode === "percent" || mode === "other_percent" ? "percentage" : mode === "fixed" || mode === "other_fixed" ? "fixed" : undefined,
       total_with_fee: amount,
@@ -136,7 +139,7 @@ export function PaymentMethodPicker({
         <Select
           value={value.method}
           disabled={disabled}
-          onValueChange={(v) => onChange({ ...value, method: v as PaymentMethod, ...(v !== value.method ? { fee_mode: undefined, fee_value: "" } : {}) })}
+          onValueChange={(v) => v && onChange((p) => v === p.method ? p : { ...p, method: v as PaymentMethod, fee_mode: undefined, fee_value: "" })}
         >
           <SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -157,7 +160,7 @@ export function PaymentMethodPicker({
             <Input
               disabled={disabled}
               value={value.reference_number ?? ""}
-              onChange={(e) => onChange({ ...value, reference_number: e.target.value })}
+              onChange={(e) => { const x = e.target.value; onChange((p) => ({ ...p, reference_number: x })); }}
               className="mt-1.5"
               placeholder="رقم التحويل المرجعي"
             />
@@ -168,7 +171,7 @@ export function PaymentMethodPicker({
               {direction === "out" || direction === "both" ? (
                 <VesselAccountSelect disabled={disabled} method={value.method} className="mt-1.5" sending
                                      value={value.transfer_from_account}
-                                     onChange={(v) => onChange({ ...value, transfer_from_account: v })}
+                                     onChange={(v) => onChange((p) => ({ ...p, transfer_from_account: v }))}
                                      placeholder="حسابنا الذي تم تحويله منه" />
               ) : (
               <Input
@@ -176,7 +179,7 @@ export function PaymentMethodPicker({
                 dir="ltr"
                 className="text-right mt-1.5"
                 value={value.transfer_from_account ?? ""}
-                onChange={(e) => onChange({ ...value, transfer_from_account: e.target.value })}
+                onChange={(e) => { const x = e.target.value; onChange((p) => ({ ...p, transfer_from_account: x })); }}
                 placeholder="الحساب الذي تم تحويله منه"
               />
               )}
@@ -186,7 +189,7 @@ export function PaymentMethodPicker({
               {direction === "in" || direction === "both" ? (
                 <VesselAccountSelect disabled={disabled} method={value.method} className="mt-1.5"
                                      value={value.transfer_to_account}
-                                     onChange={(v) => onChange({ ...value, transfer_to_account: v })}
+                                     onChange={(v) => onChange((p) => ({ ...p, transfer_to_account: v }))}
                                      placeholder="الحساب الذي تم تحويله إليه" />
               ) : (
               <Input
@@ -194,7 +197,7 @@ export function PaymentMethodPicker({
                 dir="ltr"
                 className="text-right mt-1.5"
                 value={value.transfer_to_account ?? ""}
-                onChange={(e) => onChange({ ...value, transfer_to_account: e.target.value })}
+                onChange={(e) => { const x = e.target.value; onChange((p) => ({ ...p, transfer_to_account: x })); }}
                 placeholder="الحساب الذي تم تحويله إليه"
               />
               )}
@@ -202,11 +205,11 @@ export function PaymentMethodPicker({
           </div>
 
           <PaymentProofInput disabled={disabled} files={value.proof_files}
-                             onChange={(f) => onChange({ ...value, proof_files: f })} />
+                             onChange={(f) => onChange((p) => ({ ...p, proof_files: f }))} />
 
           <FeeField method={value.method} amount={amount} mode={mode} value={value.fee_value} disabled={disabled}
             direction={direction} vesselLabel={vesselName} otherSide={otherSide} otherFee={otherFee} amountIsParty={amountIsParty}
-            onChange={(m, v) => onChange({ ...value, fee_mode: m, fee_value: v })} />
+            onChange={(m, v) => onChange((p) => ({ ...p, fee_mode: m, fee_value: v }))} />
         </>
       )}
 
@@ -217,7 +220,7 @@ export function PaymentMethodPicker({
           <Input
             disabled={disabled}
             value={value.received_by_name ?? ""}
-            onChange={(e) => onChange({ ...value, received_by_name: e.target.value })}
+            onChange={(e) => { const x = e.target.value; onChange((p) => ({ ...p, received_by_name: x })); }}
             className="mt-1.5"
             placeholder="اسم الموظف الذي استلم"
           />
