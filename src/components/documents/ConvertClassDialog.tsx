@@ -190,7 +190,7 @@ export function ConvertClassDialog({ open, onOpenChange, docType, ids, target, o
 
             {needsMethod && (
               <div className="rounded-lg border p-3">
-                <PaymentMethodPicker amount={totals.newAmount} value={pay} onChange={setPay} showTransferFrom label="طريقة الدفعة الجديدة" direction={docType === "invoice" ? "in" : "out"} />
+                <PaymentMethodPicker amountIsParty amount={totals.newAmount} value={pay} onChange={setPay} showTransferFrom label="طريقة الدفعة الجديدة" direction={docType === "invoice" ? "in" : "out"} />
                 {!single && pay.method !== "cash" && (
                   <p className="mt-2 text-[11px] text-muted-foreground">إيصال التحويل لكل فاتورة يُرفع بعد ذلك من 📎 على سندها.</p>
                 )}

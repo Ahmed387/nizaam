@@ -94,6 +94,7 @@ export async function applyStagedPayments(
           p_fee_amount: op.payload.fee_amount ?? 0,
           p_received_by_name: op.payload.received_by_name ?? null,
           p_reason: op.reason || "تعديل من صفحة تعديل الفاتورة",
+          p_fee_on_customer: op.payload.fee_on_customer ?? false,   // 0395
         });
         if (error) throw error;
       } else if (op.type === "delete_tx") {

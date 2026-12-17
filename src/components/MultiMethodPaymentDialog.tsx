@@ -3,7 +3,7 @@ import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { CurrentBalance, useAccountNet } from "@/components/contact/CurrentBalance";
 import { netAfter } from "@/lib/netBalance";
 import { FeeField } from "@/components/payments/FeeField";
-import { feeOf, type FeeMode } from "@/lib/paymentFee";
+import { bearerOf, feeOf, partyAmount, vesselAmountOf, type FeeMode } from "@/lib/paymentFee";
 import { useState, useEffect, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -90,23 +90,31 @@ const newLine = (amount = 0): PaymentLine => ({
 const NO_MODE: Mode = { kind: "plan", planId: "" };
 const methodLabel = (m: string) => PAYMENT_METHOD_OPTIONS.find((o) => o.value === m)?.label ?? m;
 
-/** The saved payment as the window's one line. */
-export function lineFromSaved(r: any): PaymentLine {
+/** The saved payment as the window's one line (0394: the line holds what moved in the vessel, the row the party amount). */
+export function lineFromSaved(r: any, direction: "in" | "out" = "in"): PaymentLine {
   const fee = Number(r?.fee_amount || 0);
   return {
-    id: crypto.randomUUID(), method: r?.payment_method || "cash", amount: Number(r?.amount || 0),
+    id: crypto.randomUUID(), method: r?.payment_method || "cash",
+    amount: vesselAmountOf(Number(r?.amount || 0), fee, direction, r?.fee_on_customer ? "other" : "us"),
     reference_number: r?.reference_number ?? undefined, transfer_to_account: r?.transfer_to_account ?? undefined,
     transfer_from_account: r?.transfer_from_account ?? undefined, fee_amount: fee, fee_on_customer: !!r?.fee_on_customer,
-    ...(fee > 0 ? { fee_mode: "fixed" as const, fee_value: String(fee), fee_type: "fixed" as const } : {}),
+    ...(fee > 0 ? { fee_mode: (r?.fee_on_customer ? "other_fixed" : "fixed") as FeeMode, fee_value: String(fee), fee_type: "fixed" as const } : {}),
   };
 }
 
+/** 0394: the amount booked on the party for one line */
+export const linePartyAmount = (l: PaymentLine, direction: "in" | "out"): number =>
+  partyAmount(Number(l.amount) || 0, Number(l.fee_amount || 0), direction, bearerOf(l.fee_mode));
+
+const feeTypeOf = (m: FeeMode | undefined) =>
+  m === "percent" || m === "other_percent" ? "percentage" as const : m === "fixed" || m === "other_fixed" ? "fixed" as const : undefined;
+
 /** «قبل ← بعد» of a payment edit. */
-export function paymentEditChanges(before: any, l: PaymentLine, receivedBy: string): string[] {
+export function paymentEditChanges(before: any, l: PaymentLine, receivedBy: string, direction: "in" | "out" = "in"): string[] {
   const money = (v: unknown) => `${Number(v || 0).toLocaleString("en-US")} ج.م`;
   return [
     ...changeLine("طريقة الدفع", methodLabel(before?.payment_method || "cash"), methodLabel(l.method)),
-    ...changeLine("المبلغ", Number(before?.amount || 0), Number(l.amount || 0), money),
+    ...changeLine("المبلغ", Number(before?.amount || 0), linePartyAmount(l, direction), money),
     ...changeLine("الرسوم", Number(before?.fee_amount || 0), Number(l.fee_amount || 0), money),
     ...changeLine("رقم العملية", before?.reference_number, l.reference_number),
     ...changeLine("حساب المُحوِّل", before?.transfer_from_account, l.transfer_from_account),
@@ -136,7 +144,7 @@ export function MultiMethodPaymentDialog({
 
   useEffect(() => {
     if (open) {
-      setLines([edit ? lineFromSaved(edit.row) : newLine(isContactOut ? liveOwed : defaultAmount)]);
+      setLines([edit ? lineFromSaved(edit.row, direction) : newLine(isContactOut ? liveOwed : defaultAmount)]);
       setReceivedBy(edit ? (edit.row?.received_by_name ?? "") : (profile?.name ?? ""));
       setNotes("");
       setEditReason("");
@@ -177,7 +185,7 @@ export function MultiMethodPaymentDialog({
     setLines((prev) =>
       prev.map((l) => {
         const fee = feeOf(l.method, l.amount, l.fee_mode, l.fee_value);
-        return { ...l, fee_amount: fee, fee_type: l.fee_mode === "percent" ? "percentage" as const : l.fee_mode === "fixed" ? "fixed" as const : undefined };
+        return { ...l, fee_amount: fee, fee_type: feeTypeOf(l.fee_mode), fee_on_customer: bearerOf(l.fee_mode) === "other" && fee > 0 };
       })
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -189,7 +197,7 @@ export function MultiMethodPaymentDialog({
         if (l.id !== id) return l;
         const merged = { ...l, ...patch };
         const fee = feeOf(merged.method, merged.amount, merged.fee_mode, merged.fee_value);
-        return { ...merged, fee_amount: fee, fee_type: merged.fee_mode === "percent" ? "percentage" as const : merged.fee_mode === "fixed" ? "fixed" as const : undefined };
+        return { ...merged, fee_amount: fee, fee_type: feeTypeOf(merged.fee_mode), fee_on_customer: bearerOf(merged.fee_mode) === "other" && fee > 0 };
       })
     );
   };
@@ -202,7 +210,9 @@ export function MultiMethodPaymentDialog({
   const removeLine = (id: string) =>
     setLines((prev) => (prev.length > 1 ? prev.filter((l) => l.id !== id) : prev));
 
-  const sumAmounts = useMemo(() => lines.reduce((s, l) => s + Number(l.amount || 0), 0), [lines]);
+  // 0394: what is booked on the party (the lines hold what moved in the vessels)
+  const sumAmounts = useMemo(() => lines.reduce((s, l) => s + linePartyAmount(l, direction), 0), [lines, direction]);
+  const sumVessel = useMemo(() => lines.reduce((s, l) => s + Number(l.amount || 0), 0), [lines]);
   const sumFeesOnUs = useMemo(
     () => lines.reduce((s, l) => s + (l.fee_on_customer ? 0 : Number(l.fee_amount || 0)), 0),
     [lines]
@@ -211,17 +221,17 @@ export function MultiMethodPaymentDialog({
     () => lines.reduce((s, l) => s + (l.fee_on_customer ? Number(l.fee_amount || 0) : 0), 0),
     [lines]
   );
-  const grandTotal = sumAmounts + (direction === "in" ? sumFeesOnCustomer : 0);
+  const grandTotal = sumVessel;
   const diff = Math.round((effectiveRequired - sumAmounts) * 100) / 100;
   const overpayAmount = isContactOut && sumAmounts > effectiveRequired + 0.01 ? sumAmounts - effectiveRequired : 0;
 
-  const editChanges = edit && lines[0] ? paymentEditChanges(edit.row, lines[0], receivedBy) : [];
+  const editChanges = edit && lines[0] ? paymentEditChanges(edit.row, lines[0], receivedBy, direction) : [];
 
   const submitEdit = async () => {
     if (!edit) return;
     const l = lines[0];
-    const amt = Number(l.amount);
-    if (!amt || amt <= 0) return toast.error("أدخل مبلغًا صحيحًا");
+    const amt = linePartyAmount(l, direction);
+    if (!(Number(l.amount) > 0) || amt <= 0) return toast.error("أدخل مبلغًا صحيحًا");
     const err = vesselAccountError({ method: l.method, transfer_to_account: l.transfer_to_account, transfer_from_account: l.transfer_from_account })
       ?? feeQuestionCheck([{ method: l.method, mode: l.fee_mode, amount: amt }]);
     if (err) return toast.error(err);
@@ -238,9 +248,9 @@ export function MultiMethodPaymentDialog({
       };
       const { error } = edit.kind === "invpay"
         ? await supabase.rpc("edit_invoice_payment" as any, { p_payment_id: edit.row.id, ...common, p_fee_on_customer: !!l.fee_on_customer })
-        : await supabase.rpc("edit_payment_transaction" as any, { p_tx_id: edit.row.id, ...common });
+        : await supabase.rpc("edit_payment_transaction" as any, { p_tx_id: edit.row.id, ...common, p_fee_on_customer: !!l.fee_on_customer });
       if (error) throw error;
-      await attachPaymentProofs([{ files: l.proof_files, method: l.method, amount: amt, alt: amt + Number(l.fee_amount || 0) }], since);
+      await attachPaymentProofs([{ files: l.proof_files, method: l.method, amount: amt, alt: Number(l.amount) }], since);
       toast.success(editChanges.length ? "تم تعديل الدفعة" : "تم الحفظ (لا يوجد تغيير)", {
         description: editChanges.length ? `${editChanges.join(" • ")} — الخزينة وحساب الطرف ضُبطا تلقائيًا` : undefined, duration: 8000,
       });
@@ -273,14 +283,14 @@ export function MultiMethodPaymentDialog({
           const { error } = await supabase.rpc("record_payment_transaction" as any, {
             p_payment_plan_id: mode.planId,
             p_installment_id: mode.installmentId ?? null,
-            p_amount: l.amount,
+            p_amount: linePartyAmount(l, direction),
             p_payment_method: l.method,
             p_reference_number: l.reference_number ?? null,
             p_transfer_to_account: l.transfer_to_account ?? null,
             p_received_by_name: receivedBy || profile?.name || null,
             p_fee_amount: l.fee_amount,
             p_fee_type: l.fee_type ?? null,
-            p_fee_on_customer: direction === "in" ? l.fee_on_customer : false,
+            p_fee_on_customer: !!l.fee_on_customer,
             p_direction: direction,
             p_transfer_from_account: l.transfer_from_account ?? null,
           });
@@ -290,22 +300,22 @@ export function MultiMethodPaymentDialog({
             p_contact_id: mode.contactId,
             p_branch_id: mode.branchId,
             p_direction: direction,
-            p_amount: l.amount,
+            p_amount: linePartyAmount(l, direction),
             p_payment_method: l.method,
             p_reference_number: l.reference_number ?? null,
             p_transfer_to_account: l.transfer_to_account ?? null,
             p_received_by_name: receivedBy || profile?.name || null,
             p_fee_amount: l.fee_amount,
             p_fee_type: l.fee_type ?? null,
-            p_fee_on_customer: direction === "in" ? l.fee_on_customer : false,
+            p_fee_on_customer: !!l.fee_on_customer,
             p_notes: notes || null,
             p_transfer_from_account: l.transfer_from_account ?? null,
           });
           if (error) throw error;
         }
       }
-      await attachPaymentProofs(lines.map((l) => ({ files: l.proof_files, method: l.method, amount: Number(l.amount),
-        alt: Number(l.amount) + (l.fee_on_customer ? Number(l.fee_amount || 0) : 0),
+      await attachPaymentProofs(lines.map((l) => ({ files: l.proof_files, method: l.method, amount: linePartyAmount(l, direction),
+        alt: Number(l.amount),
         branchId: mode.kind === "contact" ? mode.branchId : null })), since);
       toast.success(`تم تسجيل ${lines.length} ${lines.length > 1 ? "سطور" : "سطر"} دفع`);
       onOpenChange(false);
@@ -449,7 +459,7 @@ export function MultiMethodPaymentDialog({
                 {l.method !== "cash" && (
                   <FeeField compact method={l.method} amount={Number(l.amount) || 0} mode={l.fee_mode} value={l.fee_value}
                     direction={direction} vesselLabel={PAYMENT_METHOD_OPTIONS.find((o) => o.value === l.method)?.label ?? l.method} party={direction === "in" ? "العميل" : "المورد"}
-                    onChange={(m, v) => updateLine(l.id, { fee_mode: m, fee_value: v, fee_on_customer: false })} />
+                    otherFee onChange={(m, v) => updateLine(l.id, { fee_mode: m, fee_value: v })} />
                 )}
               </div>
             );
@@ -479,6 +489,16 @@ export function MultiMethodPaymentDialog({
           {sumFeesOnUs > 0 && (
             <div className="text-xs text-muted-foreground text-center">
               عمولات على الشركة (مصروف): {formatEGP(sumFeesOnUs)}
+            </div>
+          )}
+          {sumFeesOnCustomer > 0 && (
+            <div className="text-xs text-muted-foreground text-center">
+              عمولات لصالحنا (إيراد): {formatEGP(sumFeesOnCustomer)}
+            </div>
+          )}
+          {Math.abs(sumVessel - sumAmounts) > 0.001 && (
+            <div className="text-xs font-bold text-center" data-testid="pay-party-total">
+              يتسجل على {direction === "in" ? "العميل" : "المورد"}: {formatEGP(sumAmounts)}
             </div>
           )}
         </div>

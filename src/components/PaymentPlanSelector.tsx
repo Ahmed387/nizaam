@@ -1,6 +1,6 @@
 import { FieldTitle } from "@/components/forms/Field";
 import { FeeField } from "@/components/payments/FeeField";
-import { feeOf, type FeeMode } from "@/lib/paymentFee";
+import { bearerOf, feeOf, partyAmount, type FeeMode } from "@/lib/paymentFee";
 import { useEffect, useMemo, useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -40,6 +40,8 @@ export interface PaymentSplit {
   /** 0286: typed by whoever pays — none / fixed / percent */
   fee_mode?: FeeMode;
   fee_value?: string;
+  /** 0394: the fee is on the other side — our income */
+  fee_on_customer?: boolean;
   /** «إيصال التحويل» — uploaded to this payment's voucher after the save */
   proof_files?: File[];
   /** the purchase screen's automatic row: its amount follows the total until typed (never sent) */
@@ -264,7 +266,7 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
                     )}
 
                     {sp.method !== "cash" && (
-                      <FeeField compact method={sp.method} amount={Number(sp.amount) || 0} mode={sp.fee_mode} value={sp.fee_value}
+                      <FeeField amountIsParty compact method={sp.method} amount={Number(sp.amount) || 0} mode={sp.fee_mode} value={sp.fee_value}
                         direction="out" party="المورد" vesselLabel={PAYMENT_METHOD_OPTIONS.find((o) => o.value === sp.method)?.label ?? sp.method}
                         onChange={(m, v) => updateSplit(sp.id, { fee_mode: m, fee_value: v })} />
                     )}
@@ -301,7 +303,13 @@ export function PaymentPlanSelector({ total, value, onChange, showFeeBearerToggl
 
 export function withFee(s: PaymentSplit): PaymentSplit {
   const fee = feeOf(s.method, s.amount, s.fee_mode, s.fee_value);
-  return { ...s, fee_amount: fee, fee_type: s.fee_mode === "percent" ? "percentage" : s.fee_mode === "fixed" ? "fixed" : undefined };
+  const k = s.fee_mode === "percent" || s.fee_mode === "other_percent" ? "percentage" : s.fee_mode === "fixed" || s.fee_mode === "other_fixed" ? "fixed" : undefined;
+  return { ...s, fee_amount: fee, fee_type: k, fee_on_customer: bearerOf(s.fee_mode) === "other" && fee > 0 };
+}
+
+/** 0394: a split holds what moved in the vessel; this is what is booked on the party */
+export function splitParty(s: Pick<PaymentSplit, "amount" | "fee_amount" | "fee_mode">, direction: "in" | "out"): number {
+  return partyAmount(Number(s.amount) || 0, Number(s.fee_amount) || 0, direction, bearerOf(s.fee_mode));
 }
 
 function recalcFees(splits: PaymentSplit[], _fees?: TransferFee[]): PaymentSplit[] {

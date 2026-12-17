@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { PaymentPlanState } from "@/components/PaymentPlanSelector";
+import { splitParty, type PaymentPlanState } from "@/components/PaymentPlanSelector";
 
 interface CreatePlanArgs {
   branchId: string;
@@ -28,13 +28,16 @@ interface CreatePlanArgs {
  * Returns the created plan id.
  */
 /** The money paid with the document, one row per method (0274: a purchase sends these to record_shipment_with_credit). */
-export function planPayments(state: CreatePlanArgs["state"]): Array<{
+export function planPayments(state: CreatePlanArgs["state"], direction: "in" | "out" = "out"): Array<{
   method: string; amount: number; reference_number?: string | null; transfer_to_account?: string | null;
   transfer_from_account?: string | null; received_by_name?: string | null; fee_amount?: number; fee_type?: string | null;
+  fee_on_customer?: boolean;
 }> {
   const paidNow = state.mode === "credit" ? 0 : Number(state.paidNow || 0);
   if (paidNow <= 0) return [];
-  if (state.splits && state.splits.length > 0) return state.splits.filter((s: any) => Number(s.amount) > 0) as any;
+  // 0394: a split holds what moved in the vessel — the server gets the amount booked on the party
+  if (state.splits && state.splits.length > 0) return state.splits.filter((s: any) => Number(s.amount) > 0)
+    .map((s: any) => ({ ...s, amount: splitParty(s, direction), fee_on_customer: !!s.fee_on_customer })) as any;
   if (!state.method) return [];
   return [{
     method: state.method.method, amount: paidNow, reference_number: state.method.reference_number,
@@ -65,7 +68,7 @@ export async function createPaymentPlanWithInitial(args: CreatePlanArgs): Promis
   // Record initial payment(s) — supports multi-method splits (a purchase now sends them inside
   // record_shipment_with_credit, 0274, and passes skipPayments)
   if (paidNow > 0 && !args.skipPayments) {
-    const splits = planPayments(state);
+    const splits = planPayments(state, direction);
     for (const sp of splits) {
       const { error: te } = await supabase.rpc("record_payment_transaction" as any, {
         p_payment_plan_id: plan.id,
@@ -77,7 +80,7 @@ export async function createPaymentPlanWithInitial(args: CreatePlanArgs): Promis
         p_received_by_name: sp.received_by_name ?? null,
         p_fee_amount: sp.fee_amount ?? 0,
         p_fee_type: sp.fee_type ?? null,
-        p_fee_on_customer: direction === "in" ? state.feeOnCustomer : false,
+        p_fee_on_customer: !!(sp as any).fee_on_customer,
         p_direction: direction,
         p_transfer_from_account: sp.transfer_from_account ?? null,
         p_payment_date: paymentDate ?? null,

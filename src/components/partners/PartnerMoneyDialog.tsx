@@ -266,7 +266,7 @@ export function PartnerMoneyDialog({ kind, cards, active: activeIn, onClose, onD
                 </div>
               )}
               {!editing && <div className="mt-2">
-                <FeeField compact method={method} amount={amt} mode={fee.mode} value={fee.value} direction={isIn ? "in" : "out"} otherSide="الشريك"
+                <FeeField amountIsParty otherFee compact method={method} amount={amt} mode={fee.mode} value={fee.value} direction={isIn ? "in" : "out"} otherSide="الشريك"
                   vesselLabel={methods.find((m) => m.value === method)?.label ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
               </div>}
               {editing && <div className="mt-1 text-[11px] text-muted-foreground">الفرع والوعاء لا يتغيران بالتعديل</div>}

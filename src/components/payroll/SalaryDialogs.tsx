@@ -50,9 +50,11 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
  * صرف مرتب: الأساسي − خصم الغياب (محسوب على السيرفر) + بونص − خصم − قسط السلف = الصافي.
  * الإجازة حالة بس ومدفوعة. اليوم اللي مفيهوش تسجيل = يوم عادي مدفوع.
  */
-export function PaySalaryDialog({ employee, month: initialMonth, monthEditable = false, onClose, onDone }: {
+export function PaySalaryDialog({ employee, month: initialMonth, monthEditable = false, onClose, onDone, edit }: {
   employee: { id: string; name: string; branch_id?: string | null; user_id?: string | null };
   month: string; monthEditable?: boolean; onClose: () => void; onDone: () => void;
+  /** 0395 «تعديل» (owner ت2): the paid salary — the same window, only its vessel / numbers / fee change */
+  edit?: any;
 }) {
   const { user, profile } = useAuth();
   const review = useReview(employee.branch_id ?? null);
@@ -66,6 +68,31 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
   const [notes, setNotes] = useState("");
   const [pm, setPm] = useState<PaymentMethodValue>(emptyPaymentValue());
   const [saving, setSaving] = useState(false);
+  const [editWhy, setEditWhy] = useState("");
+  const [editReady, setEditReady] = useState(false);
+  useEffect(() => { if (edit) savedMoney(edit.id, "salary").then(({ pm }) => { setPm(pm); setEditReady(true); }); }, [edit?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saveEdit = async () => {
+    if (!edit) return;
+    if (!editWhy.trim()) return toast.error("اكتب سبب التعديل");
+    const { validateTransferPayment } = await import("@/lib/paymentMethods");
+    const pErr = validateTransferPayment(pm) ?? feeQuestionCheck([{ method: pm.method, mode: pm.fee_mode }]);
+    if (pErr) return toast.error(pErr);
+    if (!(await reviewBeforeSave({ title: `تعديل صرف مرتب ${edit.month} — ${employee.name}`, amount: n(edit.net_salary),
+      rows: [{ label: "طريقة الدفع", value: PML[pm.method as keyof typeof PML] ?? pm.method },
+        pm.fee_amount > 0 && { label: "العمولة", value: `${formatEGP(pm.fee_amount)} — ${pm.fee_on_customer ? "على الموظف (إيراد)" : "علينا (مصروف)"}` },
+        { label: "سبب التعديل", value: editWhy.trim() }].filter(Boolean) as any,
+      note: "الحركة القديمة تتلغي في يومها وتتسجل الجديدة في نفس اليوم." }))) return;
+    setSaving(true);
+    const { error } = await supabase.rpc("edit_salary_payment" as any, {
+      p_salary_id: edit.id, p_payment_method: pm.method, p_reference_number: pm.reference_number ?? null,
+      p_transfer_to_account: pm.transfer_to_account ?? null, p_transfer_from_account: pm.transfer_from_account ?? null,
+      p_fee_amount: pm.fee_amount || 0, p_fee_on_customer: !!pm.fee_on_customer, p_reason: editWhy.trim(),
+    } as any);
+    setSaving(false);
+    if (error) return toast.error(rpcErrorText(error, "تعديل صرف المرتب"));
+    toast.success("تم تعديل صرف المرتب");
+    onDone();
+  };
   // 0378: allowances, overtime and insurance — the same door as «مسير الشهر» once the server side is there
   const payrollOn = usePayrollAvailable();
   const [otDay, setOtDay] = useState("");
@@ -134,12 +161,12 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
       p_employee: employee.id, p_month: month, p_ot_day: n(otDay), p_ot_night: n(otNight), p_bonuses: n(bonus), p_deductions: n(extraDed), p_advance_deduct: adv,
       p_payment_method: pm.method, p_reference_number: pm.reference_number ?? null,
       p_transfer_to_account: pm.transfer_to_account ?? null, p_transfer_from_account: pm.transfer_from_account ?? null,
-      p_fee_amount: pm.fee_amount ?? 0, p_notes: notes.trim() || null,
+      p_fee_amount: pm.fee_amount ?? 0, p_fee_on_customer: !!pm.fee_on_customer, p_notes: notes.trim() || null,
     }) : await supabase.rpc("pay_employee_salary" as any, {
       p_employee_id: employee.id, p_month: month, p_bonuses: n(bonus), p_deductions: n(extraDed), p_advance_deduct: adv,
       p_payment_method: pm.method, p_reference_number: pm.reference_number ?? null,
       p_transfer_to_account: pm.transfer_to_account ?? null, p_transfer_from_account: pm.transfer_from_account ?? null,
-      p_fee_amount: pm.fee_amount ?? 0, p_notes: notes.trim() || null,
+      p_fee_amount: pm.fee_amount ?? 0, p_fee_on_customer: !!pm.fee_on_customer, p_notes: notes.trim() || null,
     } as any);
     setSaving(false);
     if (error) return toast.error(error.message);
@@ -173,7 +200,24 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-lg max-h-[92vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>صرف مرتب {employee.name}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{edit ? `تعديل صرف مرتب ${employee.name}` : `صرف مرتب ${employee.name}`}</DialogTitle></DialogHeader>
+        {edit ? (
+          <div className="space-y-3 text-sm" data-testid="salary-edit">
+            <div>
+              <FieldTitle>الشهر</FieldTitle>
+              <Input type="month" value={edit.month} disabled className="mt-1.5" />
+            </div>
+            <div className="rounded-lg bg-primary/10 p-3">
+              <div className="flex justify-between border-border text-base"><span className="font-bold">الصافي اللي اتصرف</span><b className="tabular-nums text-primary">{formatEGP(n(edit.net_salary))}</b></div>
+              <div className="text-[11px] text-muted-foreground mt-1">المبلغ نفسه بيتغير بـ«إلغاء الصرف» وصرف الشهر تاني — هنا الوعاء والعمولة بس.</div>
+            </div>
+            {editReady && n(edit.net_salary) > 0 && <PaymentMethodPicker amount={n(edit.net_salary)} value={pm} onChange={setPm} direction="out" otherSide="الموظف" branchId={employee.branch_id ?? undefined} otherFee amountIsParty />}
+            <div>
+              <FieldTitle>سبب التعديل *</FieldTitle>
+              <Textarea rows={2} value={editWhy} onChange={(e) => setEditWhy(e.target.value)} className="mt-1.5" />
+            </div>
+          </div>
+        ) : (
         <div className="space-y-3 text-sm">
           <div>
             <FieldTitle>الشهر</FieldTitle>
@@ -261,13 +305,16 @@ export function PaySalaryDialog({ employee, month: initialMonth, monthEditable =
               {pv.expense_date && pv.expense_date < cairoTodayDay() && <div className="text-[11px] text-muted-foreground" data-testid="salary-expense-date">
                 مصروف المرتب سيتم تسجيله في الحسابات يوم {pv.expense_date} (آخر يوم في شهره) — والفلوس ستظهر من الخزينة اليوم.
               </div>}
-              {net > 0 && <PaymentMethodPicker amount={net} value={pm} onChange={setPm} direction="out" otherSide="الموظف" branchId={employee.branch_id ?? undefined} />}
+              {net > 0 && <PaymentMethodPicker amount={net} value={pm} onChange={setPm} direction="out" otherSide="الموظف" branchId={employee.branch_id ?? undefined} otherFee amountIsParty />}
             </>
           )}
         </div>
+        )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>إغلاق</Button>
-          <Button onClick={submit} disabled={saving || !pv || !!pv.paid}>{saving ? "جاري الصرف..." : "صرف المرتب"}</Button>
+          {edit
+            ? <Button onClick={saveEdit} disabled={saving || !editReady}>{saving ? "جاري الحفظ..." : "حفظ التعديل"}</Button>
+            : <Button onClick={submit} disabled={saving || !pv || !!pv.paid}>{saving ? "جاري الصرف..." : "صرف المرتب"}</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -373,4 +420,28 @@ export function AdjustmentDialog({ employee, kind: initialKind = "bonus", onClos
 export async function cancelAdjustment(id: string, reason: string) {
   const { error } = await supabase.rpc("cancel_employee_adjustment" as any, { p_id: id, p_reason: reason } as any);
   if (error) throw new Error(rpcErrorText(error, "إلغاء البونص / الجزاء"));
+}
+
+/** 0395 (owner 2026-12-16 «تعديل» للمرتب والسلفة): the money row of a salary / an advance as it was saved — vessel, numbers and fee
+ *  (on the employee = our income, on us = our expense), read from its till rows (reference_id = the operation). */
+export async function savedMoney(refId: string, category: "salary" | "advance"): Promise<{ pm: PaymentMethodValue; amount: number }> {
+  const { data } = await supabase.from("treasury").select("id, category, type, amount, payment_method, reference_number, transfer_to_account, transfer_from_account, created_at")
+    .eq("reference_id", refId).in("category", [category, "transfer_fee"]).order("created_at", { ascending: false });
+  const rows = (data ?? []) as any[];
+  const ids = rows.map((r) => r.id);
+  const { data: vs } = ids.length ? await supabase.from("vouchers").select("treasury_id, status").in("treasury_id", ids) : { data: [] as any[] };
+  const { data: rev } = ids.length ? await supabase.from("treasury").select("reference_id").eq("category", "إلغاء سند").in("reference_id", ids) : { data: [] as any[] };
+  const dead = new Set([...(vs ?? []).filter((v: any) => v.status === "cancelled").map((v: any) => v.treasury_id), ...(rev ?? []).map((r: any) => r.reference_id)]);
+  const live = rows.filter((r) => !dead.has(r.id));
+  const main = live.find((r) => r.category === category && r.type === "expense");
+  const fees = live.filter((r) => r.category === "transfer_fee");
+  const fee = fees.reduce((s, r) => s + n(r.amount), 0);
+  const onEmp = fees.some((r) => r.type === "income");
+  return {
+    amount: n(main?.amount),
+    pm: { ...emptyPaymentValue(), method: (main?.payment_method ?? "cash") as any, reference_number: main?.reference_number ?? undefined,
+      transfer_to_account: main?.transfer_to_account ?? undefined, transfer_from_account: main?.transfer_from_account ?? undefined,
+      fee_mode: fee > 0 ? (onEmp ? "other_fixed" : "fixed") : (main?.payment_method && main.payment_method !== "cash" ? "none" : undefined),
+      fee_value: fee > 0 ? String(fee) : "" },
+  };
 }

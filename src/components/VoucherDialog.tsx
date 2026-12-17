@@ -17,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import { PaymentMethodPicker, emptyPaymentValue, PaymentMethodValue } from "./PaymentMethodPicker";
+import { vesselAmountOf } from "@/lib/paymentFee";
 import { BackdateDrawerQuestion } from "./shifts/BackdateDrawerQuestion";
 import { BACKDATE_MISSING, backdateAnswer, backdateMissing, isOldDay } from "@/lib/backdateDrawer";
 import { validateTransferPayment, PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
@@ -148,7 +149,9 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
       pendingPartyRef.current = ev.party_id || ev.party_name ? { id: ev.party_id ?? "", name: ev.party_name ?? "", type: (ev.party_type ?? "") as string } : null;
       setForm({
         category_id: ev.category_id,
-        amount: String(ev.amount ?? ""),
+        // 0394: the box holds what moved in the vessel; the voucher keeps the amount booked on the party
+        amount: String(vesselAmountOf(Number(ev.amount ?? 0), Number(ev.fee_amount ?? 0), ev.type === "receipt" ? "in" : "out",
+                                      (ev as any).fee_on_customer ? "other" : "us") || ""),
         party_type: (ev.party_type ?? "") as any,
         party_id: ev.party_id ?? "",
         party_name: ev.party_name ?? "",
@@ -161,7 +164,9 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
       initPm.transfer_to_account = ev.transferred_to ?? undefined;
       initPm.transfer_from_account = (ev as any).transferred_from ?? undefined;
       initPm.fee_amount = Number(ev.fee_amount ?? 0);
-      if (initPm.fee_amount > 0) { initPm.fee_mode = "fixed"; initPm.fee_value = String(initPm.fee_amount); }
+      if (initPm.fee_amount > 0) {
+        initPm.fee_mode = (ev as any).fee_on_customer ? "other_fixed" : "fixed"; initPm.fee_value = String(initPm.fee_amount);
+      }
       setPm(initPm);
       setVoucherTime("");
       // the till row keeps the hour and the account numbers the voucher was saved with
@@ -316,7 +321,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     const catName = (id: string) => (cats as any[]).find((c) => c.id === id)?.name ?? "";
     const before: [string, unknown, unknown][] = [
       ["التصنيف", catName(ev.category_id), catName(form.category_id)],
-      ["المبلغ", Number(ev.amount), Number(form.amount) || 0], ["التاريخ", ev.voucher_date, form.voucher_date],
+      ["المبلغ", Number(ev.amount), pm.party_amount ?? (Number(form.amount) || 0)], ["التاريخ", ev.voucher_date, form.voucher_date],
       ["الوعاء", PAYMENT_METHOD_LABELS[ev.payment_method] ?? ev.payment_method, PAYMENT_METHOD_LABELS[pm.method] ?? pm.method],
       ["البيان", ev.description ?? "", form.description.trim()],
       ["الطرف", ev.party_name ?? "", form.party_name.trim()],
@@ -329,9 +334,9 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     if (!form.category_id) return toast.error("اختر التصنيف");
     if (!amt || amt <= 0) return toast.error("أدخل مبلغ صحيح");
     const vErr = validateTransferPayment(pm);
-    if (!isEdit && type === "payment" && availableForMethod !== null && amt + Number(pm.fee_amount || 0) > availableForMethod) {
+    if (!isEdit && type === "payment" && availableForMethod !== null && amt > availableForMethod) {
       return toast.error("الأموال التي في الخزينة غير كافية", {
-        description: `تصرف من خزينة ${branchName} — وعاء ${PAYMENT_METHOD_LABELS[pm.method] ?? pm.method}${sharedNote(wallets, pm.method)} فيه ${formatEGP(availableForMethod)} فقط، والمطلوب ${formatEGP(amt + Number(pm.fee_amount || 0))} (بالعمولة).`,
+        description: `تصرف من خزينة ${branchName} — وعاء ${PAYMENT_METHOD_LABELS[pm.method] ?? pm.method}${sharedNote(wallets, pm.method)} فيه ${formatEGP(availableForMethod)} فقط، والمطلوب ${formatEGP(amt)}.`,
         duration: 8000,
       });
     }
@@ -353,6 +358,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
     const bdNo = !isEdit && pm.method === "cash" && isOldDay(form.voucher_date, cairoTodayDay()) && backdateAnswer() === false;
     // owner 2026-12-11: «راجع قبل التنفيذ» — everything typed, then the balances before ← after
     const fee = Number(pm.fee_amount || 0);
+    const party = pm.party_amount ?? amt;   // 0394: amt = what moved in the vessel
     const files = [...attachFiles, ...(pm.method !== "cash" ? pm.proof_files ?? [] : [])];
     const vesselName = PAYMENT_METHOD_LABELS[pm.method] ?? pm.method;
     const ok = await review({
@@ -362,7 +368,8 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
         { label: "الفرع", value: branchName },
         { label: type === "receipt" ? "المستلم (الكاشير)" : "الصارف (الكاشير)", value: recipient || __me },
         { label: "طريقة الدفع", value: `${vesselName}${pm.reference_number ? ` — رقم العملية ${pm.reference_number}` : ""}${pm.transfer_to_account ? ` — إلى ${pm.transfer_to_account}` : ""}${pm.transfer_from_account ? ` — من ${pm.transfer_from_account}` : ""}` },
-        fee > 0 && { label: "العمولة", value: formatEGP(fee) },
+        fee > 0 && { label: "العمولة", value: `${formatEGP(fee)} — ${pm.fee_on_customer ? "على الطرف الآخر (إيراد)" : "علينا (مصروف)"}` },
+        fee > 0 && { label: "يتسجل على الطرف", value: formatEGP(party) },
         { label: type === "receipt" ? "المدفوع منه" : "المستلم", value: form.party_name.trim() ? `${form.party_name.trim()}${form.party_type ? ` (${PARTY_TYPE_LABEL[form.party_type as VoucherPartyType] ?? ""})` : ""}` : "" },
         { label: "التصنيف", value: categoryName },
         { label: "البيان", value: form.description.trim() },
@@ -371,10 +378,10 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
       ],
       amount: amt, day: form.voucher_date,
       effects: [
-        !isEdit && availableForMethod !== null && type === "payment" && { label: `${vesselName} في خزينة ${branchName}`, before: availableForMethod, after: Math.round((availableForMethod - amt - fee) * 100) / 100 },
+        !isEdit && availableForMethod !== null && type === "payment" && { label: `${vesselName} في خزينة ${branchName}`, before: availableForMethod, after: Math.round((availableForMethod - amt) * 100) / 100 },
         !isEdit && !bdNo && pm.method === "cash" && shiftNow?.expected != null && { label: `درج وردية ${shiftNow.name ?? "الكاشير"}`, before: shiftNow.expected, after: Math.round((shiftNow.expected + (type === "receipt" ? amt : -(amt + fee))) * 100) / 100 },
         !isEdit && !bdNo && pm.method === "cash" && shiftNow && shiftNow.expected == null && { label: `درج وردية ${shiftNow.name ?? "الكاشير"}`, after: type === "receipt" ? `+${formatEGP(amt)}` : `−${formatEGP(amt + fee)}` },
-        !isEdit && accountNet && contactParty && { label: `حساب ${form.party_name.trim()}`, before: netText(accountNet.net), after: netText(netAfter(accountNet.net, type === "receipt" ? "receipt" : "payment", amt)) },
+        !isEdit && accountNet && contactParty && { label: `حساب ${form.party_name.trim()}`, before: netText(accountNet.net), after: netText(netAfter(accountNet.net, type === "receipt" ? "receipt" : "payment", party)) },
       ].filter(Boolean) as any,
       note: isEdit && !isOwner ? "التعديل يُرسل للمالك للموافقة قبل أن يُنفَّذ." : undefined,
     });
@@ -391,11 +398,12 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
         const sub = await submitDocumentEdit({
           entity: "voucher", entityId: ev.id, label, reason: editReason.trim(),
           payload: { rpc: "edit_voucher", diff, args: {
-            p_voucher_id: ev.id, p_category_id: form.category_id, p_amount: amt, p_payment_method: pm.method,
+            p_voucher_id: ev.id, p_category_id: form.category_id, p_amount: party, p_payment_method: pm.method,
             p_voucher_date: form.voucher_date, p_party_type: form.party_type || null, p_party_id: form.party_id || null,
             p_party_name: form.party_name.trim() || null, p_description: form.description.trim() || null,
             p_reference_number: pm.reference_number ?? null, p_transferred_to: pm.transfer_to_account ?? null,
-            p_transferred_from: pm.transfer_from_account ?? null, p_fee_amount: pm.fee_amount ?? 0, p_edit_reason: editReason.trim() } },
+            p_transferred_from: pm.transfer_from_account ?? null, p_fee_amount: pm.fee_amount ?? 0,
+            p_fee_on_customer: !!pm.fee_on_customer, p_edit_reason: editReason.trim() } },
         });
         if (sub.mode === "requested") {
           toast.success(submitMessage(sub, label));
@@ -423,12 +431,13 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
           p_branch_id: branchId,
           p_type: type,
           p_category_id: form.category_id,
-          p_amount: amt,
+          p_amount: party,
           p_payment_method: pm.method,
           p_reference_number: pm.reference_number ?? null,
           p_transferred_to: pm.transfer_to_account ?? null,
           p_transferred_from: pm.transfer_from_account ?? null,
           p_fee_amount: pm.fee_amount ?? 0,
+          p_fee_on_customer: !!pm.fee_on_customer,
           p_party_type: form.party_type || null,
           p_party_id: form.party_id || null,
           p_party_name: form.party_name.trim() || null,
@@ -602,7 +611,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
                 )}
               </div>
             )}
-            <PaymentMethodPicker amount={Number(form.amount) || 0} value={pm} onChange={setPm} showTransferFrom direction={type === "receipt" ? "in" : "out"} branchId={branchId} />
+            <PaymentMethodPicker amount={Number(form.amount) || 0} value={pm} onChange={setPm} showTransferFrom direction={type === "receipt" ? "in" : "out"} branchId={branchId} otherFee />
             {!isEdit && <BackdateDrawerQuestion branchId={branchId} date={form.voucher_date} direction={type === "receipt" ? "in" : "out"} cashAmount={pm.method === "cash" ? Number(form.amount) || 0 : 0} />}
 
           </section>

@@ -56,7 +56,7 @@ import { cairoTodayDay } from "@/lib/cairoDate";
 import { saveContact } from "@/lib/contactWrites";
 import { attachPaymentProofs, proofClock } from "@/lib/paymentProofs";
 import { AmountModeSwitch, DocHeader, DocTypeTabs, EditDocBanner, EditModeChip, EditSaveSection, FieldLabel, InvoiceLayout, LineNumberInput, MobileTotalBar, Panel, PaymentVessels, SaveButtons, SumRow, SumSection, TotalBand, afterTyping } from "@/components/invoice/InvoiceScreen";
-import { withFee, type PaymentSplit as PlanSplit } from "@/components/PaymentPlanSelector";
+import { splitParty, withFee, type PaymentSplit as PlanSplit } from "@/components/PaymentPlanSelector";
 import { VesselAccountSelect } from "@/components/payments/VesselAccountSelect";
 import { PaymentProofInput } from "@/components/payments/PaymentProofInput";
 import { FeeField } from "@/components/payments/FeeField";
@@ -566,10 +566,13 @@ export default function NewShipment() {
   const plannedPaidNow = (() => {
     if (plan.mode === "credit") return 0;
     if (plan.mode === "full") return grandTotal;
-    const splitsSum = (plan.splits ?? []).reduce((s: number, l: any) => s + Number(l.amount || 0), 0);
-    return Math.max(Number(plan.paidNow || 0), splitsSum);
+    // 0394: what is booked on the supplier (a split holds what moved in the vessel)
+    const splitsSum = (plan.splits ?? []).reduce((s: number, l: any) => s + splitParty(l, "out"), 0);
+    return (plan.splits ?? []).length ? +splitsSum.toFixed(2) : Number(plan.paidNow || 0);
   })();
-  const overTreasury = treasuryBalance !== null && plannedPaidNow > treasuryBalance + 0.01;
+  const vesselPaidNow = plan.mode === "credit" ? 0 : (plan.splits ?? []).length
+    ? (plan.splits ?? []).reduce((s: number, l: any) => s + (Number(l.amount) || 0), 0) : plannedPaidNow;
+  const overTreasury = treasuryBalance !== null && vesselPaidNow > treasuryBalance + 0.01;
 
 
   const handleProductChange = (i: number, productId: string) => {
@@ -731,11 +734,11 @@ export default function NewShipment() {
       if (err) return toast.error(`دفعة #${i + 1}: ${err}`);
     }
     // 🚫 امنع الدفع لو الخزنة مفيهاش رصيد كافي — متاح الآجل فقط
-    if (plannedPaidNow > 0) {
+    if (vesselPaidNow > 0) {
       const bal = await fetchTreasuryBalance();
-      if (bal !== null && plannedPaidNow > bal + 0.01) {
+      if (bal !== null && vesselPaidNow > bal + 0.01) {
         toast.error("رصيد الخزينة غير كفاية 🚫", {
-          description: `الخزينة فيها ${formatEGP(bal)} فقط، وانت تحاول تدفع ${formatEGP(plannedPaidNow)}. غيّر طريقة الدفع لـ "آجل" أو قلّل المبلغ المدفوع حتى ${formatEGP(bal)}.`,
+          description: `الخزينة فيها ${formatEGP(bal)} فقط، وانت تحاول تدفع ${formatEGP(vesselPaidNow)}. غيّر طريقة الدفع لـ "آجل" أو قلّل المبلغ المدفوع حتى ${formatEGP(bal)}.`,
           duration: 9000,
         });
         setOpenSections((s) => ({ ...s, payment: true }));
@@ -845,7 +848,7 @@ export default function NewShipment() {
           paymentDate: invoiceDate || null,
           skipPayments: true,
         });
-        await attachPaymentProofs((plan.splits ?? []).map((sp) => ({ files: sp.proof_files, method: sp.method, amount: Number(sp.amount), branchId })), proofSince);
+        await attachPaymentProofs((plan.splits ?? []).map((sp) => ({ files: sp.proof_files, method: sp.method, amount: splitParty(sp, "out"), alt: Number(sp.amount), branchId })), proofSince);
       } catch (planErr: any) {
         console.error("payment plan failed:", planErr);
         docWarning({
@@ -1302,14 +1305,14 @@ export default function NewShipment() {
                     <div className="col-span-2">
                       <FeeField compact method={sp.method} amount={Number(sp.amount) || 0} mode={sp.fee_mode} value={sp.fee_value}
                         direction="out" party="المورد" vesselLabel={payOptions.find((o) => o.value === sp.method)?.label ?? String(sp.method)}
-                        onChange={(m, v) => paySplit(i, { fee_mode: m, fee_value: v })} />
+                        otherFee onChange={(m, v) => paySplit(i, { fee_mode: m, fee_value: v })} />
                     </div>
                   </div>
                 );
               }} />
             {overTreasury && (
               <div className="rounded-md bg-destructive/10 text-destructive text-xs p-2">
-                لا يمكن دفع {formatEGP(plannedPaidNow)} — المتاح في الخزينة {formatEGP(treasuryBalance ?? 0)} فقط. اختر «آجل» أو قلّل المبلغ.
+                لا يمكن دفع {formatEGP(vesselPaidNow)} — المتاح في الخزينة {formatEGP(treasuryBalance ?? 0)} فقط. اختر «آجل» أو قلّل المبلغ.
               </div>
             )}
             <SaveButtons tone="red" busy={busy} saveLabel="حفظ الفاتورة"

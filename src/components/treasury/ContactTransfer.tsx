@@ -7,7 +7,7 @@
 import { FieldTitle } from "@/components/forms/Field";
 import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +19,7 @@ import { ContactLookup } from "@/components/ContactLookup";
 import { getContactsByIds, type ContactLookupRow } from "@/lib/contactLookup";
 import { fetchSideBalances } from "@/lib/ledger";
 import { netOfSides, netText, netTone } from "@/lib/netBalance";
-import { branchChoices, branchProblem, defaultSide, requestBranch, sidesOf, sideWord, transferEffect, transferProblem, type BranchChoice, type Side } from "@/lib/contactTransfer";
+import { branchChoices, branchProblem, defaultSide, hawalaFeeAmounts, requestBranch, sidesOf, sideWord, transferEffect, transferProblem, type BranchChoice, type HawalaFeeBearer, type Side } from "@/lib/contactTransfer";
 import { cairoTodayDay } from "@/lib/cairoDate";
 import { cairoNowTime } from "@/lib/movementTime";
 import { formatEGP } from "@/lib/format";
@@ -84,12 +84,19 @@ function BranchPick({ choices, value, ok, onPick, onConfirm, testId }: { choices
   );
 }
 
-export function ContactTransferButton({ branchId, onDone }: { branchId: string; onDone?: () => void }) {
+// 0395 (owner 2026-12-16 «تعديل» للحوالة): editId opens the same screen filled with the saved hawala (no button of its own);
+// the branches stay as saved, and saving goes through edit_contact_transfer with «سبب التعديل».
+export function ContactTransferButton({ branchId, onDone, editId, onEditClose }: { branchId: string; onDone?: () => void;
+  editId?: string | null; onEditClose?: () => void }) {
   const { isOwner, canInBranch, isAdmin, hasRole } = useAuth();
   const allowed = isOwner || canInBranch("contact_transfer.create", branchId);
   const canBackdate = isAdmin || hasRole("owner") || canInBranch("doc_backdate.create", branchId);
   const canTime = isAdmin || hasRole("owner") || canInBranch("doc_time.create", branchId);
-  const [open, setOpen] = useState(false);
+  const [open, setOpenRaw] = useState(false);
+  const setOpen = (o: boolean) => { setOpenRaw(o); if (!o && editId) onEditClose?.(); };
+  const [editRow, setEditRow] = useState<any | null>(null);
+  const [editWhy, setEditWhy] = useState("");
+  const seed = useRef<{ from?: { side: Side; br: string }; to?: { side: Side; br: string } }>({});
   const [fromId, setFromId] = useState<string | null>(null);
   const [toId, setToId] = useState<string | null>(null);
   const [from, setFrom] = useState<ContactLookupRow | null>(null);
@@ -106,6 +113,9 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   const [fromAcc, setFromAcc] = useState("");
   const [toAcc, setToAcc] = useState("");
   const [reference, setReference] = useState("");
+  // 0394: the hawala's fee and who carries it (on a side = our income «عمولات تحويل», on us = our expense)
+  const [feeBearer, setFeeBearer] = useState<HawalaFeeBearer>("none");
+  const [feeAmt, setFeeAmt] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [methods, setMethods] = useState<PaymentMethodOption[]>([]);
   const [nets, setNets] = useState<{ from: number | null; to: number | null } | null>(null);
@@ -130,8 +140,8 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
   const reviewBase = useReviewBase(branchId);
   const reset = () => {
     setFromId(null); setToId(null); setFrom(null); setTo(null); setAmount(""); setNotes(""); setNets(null);
-    setMethod(""); setFromAcc(""); setToAcc(""); setReference(""); setFiles([]);
-    setDate(cairoTodayDay()); setTime(cairoNowTime());
+    setMethod(""); setFromAcc(""); setToAcc(""); setReference(""); setFiles([]); setFeeBearer("none"); setFeeAmt("");
+    setDate(cairoTodayDay()); setTime(cairoNowTime()); setEditRow(null); setEditWhy(""); seed.current = {};
     setFromChoices([]); setToChoices([]); setFromBr(null); setToBr(null); setFromOk(false); setToOk(false);
   };
   const loadRows = async () => {
@@ -141,6 +151,20 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
     setRows((data ?? []) as unknown as Row[]);
   };
   useEffect(() => { if (open) loadRows(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!editId) return;
+    setOpenRaw(true);
+    (supabase.from("contact_transfers" as any) as any).select("*").eq("id", editId).maybeSingle().then(({ data: r }: any) => {
+      if (!r) { toast.error("الحوالة غير موجودة"); setOpen(false); return; }
+      const toBranch = r.to_branch_id ?? r.branch_id;
+      seed.current = { from: { side: r.from_side, br: r.branch_id }, to: { side: r.to_side, br: toBranch } };
+      setEditRow(r);
+      setFromId(r.from_contact_id); setToId(r.to_contact_id); setAmount(String(Number(r.amount)));
+      setDate(r.transfer_date); setTime(r.transfer_time ? String(r.transfer_time).slice(0, 5) : cairoNowTime()); setNotes(r.notes ?? "");
+      setMethod(r.pay_method ?? ""); setFromAcc(r.pay_from_account ?? ""); setToAcc(r.pay_to_account ?? ""); setReference(r.pay_reference ?? "");
+      setFeeBearer((r.fee_bearer ?? "none") as HawalaFeeBearer); setFeeAmt(Number(r.fee_amount) > 0 ? String(Number(r.fee_amount)) : "");
+    });
+  }, [editId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
     supabase.from("branches").select("id, name, code, is_system").order("code").then(({ data }) =>
@@ -174,6 +198,9 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
     const ch = branchChoices(per, (row as any)?.branch_id ?? branchId);
     setC(ch);
     if (ch.length === 1) setB(ch[0].id);
+    // edit: the saved side and branch (the branches of a hawala do not change)
+    const sd = seed.current[which];
+    if (sd) { (which === "from" ? setFromSide : setToSide)(sd.side); setB(sd.br); setOk(true); }
   };
   useEffect(() => { loadChoices(fromId, "from").catch(() => {}); }, [fromId, allBranches]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { loadChoices(toId, "to").catch(() => {}); }, [toId, allBranches]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -183,9 +210,11 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
     setNets({ from: f ? f.net : 0, to: t ? t.net : 0 });
   }, [fromId, toId, fromBr, toBr, fromChoices, toChoices]);
 
-  if (!allowed) return null;
+  if (!allowed && !editId) return null;
   const amt = Number(amount) || 0;
-  const effect = nets && amt > 0 && nets.from != null && nets.to != null ? transferEffect(nets.from, nets.to, amt) : null;
+  const fee = feeBearer === "none" ? 0 : Math.max(Number(feeAmt) || 0, 0);
+  const feeAm = hawalaFeeAmounts(amt, fee, feeBearer);
+  const effect = !editRow && nets && amt > 0 && nets.from != null && nets.to != null ? transferEffect(nets.from, nets.to, feeAm.from, feeAm.to) : null;
   const tmNow = canTime ? time : "";
   const ourNameNow = allBranches.find((b) => b.id === branchId)?.name ?? "";
   const brProblem = branchProblem({ fromId, toId, fromBr, toBr, fromOk, toOk, current: branchId, currentName: ourNameNow, isOwner });
@@ -199,14 +228,19 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
     const problem = transferProblem({ fromId, toId, amount, date, time: tm, method }, cairoTodayDay(), cairoNowTime());
     if (problem) return toast.error(problem);
     if (brProblem || !fromBr || !toBr || !reqBranch) return toast.error(brProblem ?? "اختر فرع كل حساب");
+    if (editRow && !editWhy.trim()) return toast.error("اكتب سبب التعديل");
     const ok = await review({
-      title: "حوالة بين حسابين",
+      title: editRow ? `تعديل الحوالة ${editRow.transfer_number}` : "حوالة بين حسابين",
       rows: [...reviewBase(cross ? null : date, cross ? "" : tm),
         { label: "من حساب", value: `${from?.name ?? ""} (${fromSide === "customer" ? "عميل" : "مورد"}) — فرع ${branchName(fromBr)}` },
         { label: "إلى حساب", value: `${to?.name ?? ""} (${toSide === "customer" ? "عميل" : "مورد"}) — فرع ${branchName(toBr)}` },
         { label: "طريقة الدفع", value: `${methods.find((m) => m.value === method)?.label ?? method}${fromAcc.trim() ? ` — من ${fromAcc.trim()}` : ""}${toAcc.trim() ? ` — إلى ${toAcc.trim()}` : ""}${reference.trim() ? ` — رقم العملية ${reference.trim()}` : ""}` },
+        fee > 0 && { label: "العمولة", value: `${formatEGP(fee)} — ${feeBearer === "us" ? "علينا (مصروف)" : `على ${feeBearer === "payer" ? from?.name ?? "المحوِّل" : to?.name ?? "المستلم"} (إيراد لصالحنا)`}` },
+        fee > 0 && { label: "يتسجل", value: `من ${from?.name ?? ""}: ${formatEGP(feeAm.from)} — على ${to?.name ?? ""}: ${formatEGP(feeAm.to)}` },
         { label: "ملاحظات", value: notes.trim() },
-        files.length > 0 && { label: "المرفقات", value: files.map((f) => f.name).join("، ") }],
+        files.length > 0 && { label: "المرفقات", value: files.map((f) => f.name).join("، ") },
+        editRow && { label: "قبل", value: `${formatEGP(Number(editRow.amount))}${Number(editRow.fee_amount) > 0 ? ` — عمولة ${formatEGP(Number(editRow.fee_amount))}` : ""}` },
+        editRow && { label: "سبب التعديل", value: editWhy.trim() }],
       amount: amt,
       effects: effect && nets ? [
         { label: `حساب ${from?.name ?? ""}`, before: netTextR(nets.from ?? 0), after: netTextR(effect.fromAfter) },
@@ -220,18 +254,26 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
       p_from: fromId, p_from_side: fromSide, p_to: toId, p_to_side: toSide, p_amount: amt,
       p_date: cross ? null : date, p_time: !cross && tm && !(date === cairoTodayDay() && tm === cairoNowTime()) ? tm : null, p_notes: notes || null,
       p_method: method, p_from_account: fromAcc.trim() || null, p_to_account: toAcc.trim() || null, p_reference: reference.trim() || null,
+      p_fee_amount: fee, p_fee_bearer: fee > 0 ? feeBearer : "none",
     };
     // one door: the same branch twice = the 0333 hawala in that branch; two branches = 0341's request
-    const { data, error } = await supabase.rpc("create_contact_transfer_x" as any, { p_req_branch: reqBranch, p_from_branch: fromBr, p_to_branch: toBr, ...common } as any);
+    // 0395: an edit keeps its number; between branches a non-owner's edit is a request to the other branch
+    const { data, error } = editRow
+      ? await supabase.rpc("edit_contact_transfer" as any, { p_id: editRow.id, p_req_branch: reqBranch, ...common,
+          p_date: cross ? null : date, p_reason: editWhy.trim() } as any)
+      : await supabase.rpc("create_contact_transfer_x" as any, { p_req_branch: reqBranch, p_from_branch: fromBr, p_to_branch: toBr, ...common } as any);
     if (error) { setSaving(false); return toast.error(rpcErrorText(error)); }
     const res = (data as any) ?? {};
-    toast.success(res.approval_status === "pending"
+    if (editRow) toast.success(res.approval_status === "pending" && cross && editRow.approval_status !== "pending"
+      ? `تم إرسال طلب تعديل الحوالة ${editRow.transfer_number} — في انتظار موافقة «${branchName(otherBr)}»`
+      : `تم تعديل الحوالة ${editRow.transfer_number}`);
+    else toast.success(res.approval_status === "pending"
       ? `تم إرسال طلب الحوالة ${res.transfer_number ?? ""} — في انتظار موافقة «${branchName(otherBr)}»`
       : `تم حفظ الحوالة ${res.transfer_number ?? ""}`);
     if (files.length) {
       const { data: auth } = await supabase.auth.getUser();
       // same branch: on both vouchers (each shows its 📎); between branches: on the hawala itself
-      const targets: [any, string][] = cross
+      const targets: [any, string][] = cross || editRow
         ? (res.id ? [["contact_transfer", res.id]] : [])
         : ([res.from_voucher_id, res.to_voucher_id].filter(Boolean) as string[]).map((v) => ["voucher", v] as [any, string]);
       let n = 0;
@@ -255,16 +297,18 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)} className="gap-1.5" data-testid="contact-transfer-open">
-        <ArrowLeftRight className="h-4 w-4" /> حوالة بين حسابين
-      </Button>
+      {!editId && (
+        <Button variant="outline" onClick={() => setOpen(true)} className="gap-1.5" data-testid="contact-transfer-open">
+          <ArrowLeftRight className="h-4 w-4" /> حوالة بين حسابين
+        </Button>
+      )}
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
         <DialogContent dir="rtl" className="max-w-2xl p-0 gap-0 overflow-hidden max-h-[92vh] flex flex-col text-right" data-testid="ct-dialog">
           <DialogHeader className="px-6 pt-6 pb-4 border-b bg-primary/5">
             <div className="flex items-start gap-3">
               <div className="shrink-0 rounded-full p-2.5 bg-primary/15 text-primary"><ArrowLeftRight className="w-5 h-5" /></div>
               <div className="min-w-0 text-right">
-                <DialogTitle className="text-lg">حوالة بين حسابين</DialogTitle>
+                <DialogTitle className="text-lg">{editRow ? `تعديل الحوالة ${editRow.transfer_number}` : "حوالة بين حسابين"}</DialogTitle>
                 <div className="text-sm font-semibold text-muted-foreground mt-0.5">{ourName}</div>
               </div>
             </div>
@@ -284,7 +328,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
               <div className="space-y-1.5" data-testid="ct-from">
                 <FieldTitle>الحساب المُحوِّل</FieldTitle>
                 <ContactLookup branchId={branchId} kind="any" value={fromId} onChange={(id) => setFromId(id || null)} placeholder="ابحث بالاسم أو التليفون" />
-                {fromId && <BranchPick choices={fromChoices} value={fromBr} ok={fromOk} onPick={(id) => { setFromBr(id); setFromOk(true); }} onConfirm={() => setFromOk(true)} testId="ct-from-branch" />}
+                {fromId && !editRow && <BranchPick choices={fromChoices} value={fromBr} ok={fromOk} onPick={(id) => { setFromBr(id); setFromOk(true); }} onConfirm={() => setFromOk(true)} testId="ct-from-branch" />}
                 {from && <SidePick type={from.type} value={fromSide} onChange={setFromSide} testId="ct-from-side" />}
                 {nets && fromId && nets.from != null && <div className="text-xs">رصيده الآن: <b className={netTone(nets.from)}>{netText(nets.from)}</b>
                   {effect && <> ← بعد الحوالة: <b className={netTone(effect.fromAfter)} data-testid="ct-from-after">{netText(effect.fromAfter)}</b></>}</div>}
@@ -292,7 +336,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
               <div className="space-y-1.5" data-testid="ct-to">
                 <FieldTitle>الحساب المستلِم</FieldTitle>
                 <ContactLookup branchId={branchId} kind="any" value={toId} onChange={(id) => setToId(id || null)} placeholder="ابحث بالاسم أو التليفون" />
-                {toId && <BranchPick choices={toChoices} value={toBr} ok={toOk} onPick={(id) => { setToBr(id); setToOk(true); }} onConfirm={() => setToOk(true)} testId="ct-to-branch" />}
+                {toId && !editRow && <BranchPick choices={toChoices} value={toBr} ok={toOk} onPick={(id) => { setToBr(id); setToOk(true); }} onConfirm={() => setToOk(true)} testId="ct-to-branch" />}
                 {to && <SidePick type={to.type} value={toSide} onChange={setToSide} testId="ct-to-side" />}
                 {nets && toId && nets.to != null && <div className="text-xs">رصيده الآن: <b className={netTone(nets.to)}>{netText(nets.to)}</b>
                   {effect && <> ← بعد الحوالة: <b className={netTone(effect.toAfter)} data-testid="ct-to-after">{netText(effect.toAfter)}</b></>}</div>}
@@ -328,6 +372,25 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
                 <div><FieldTitle>إلى رقم / حساب <span className="text-muted-foreground">(اختياري)</span></FieldTitle><Input dir="ltr" className="text-right" value={toAcc} onChange={(e) => setToAcc(e.target.value)} data-testid="ct-to-acc" /></div>
                 <div><FieldTitle>رقم العملية <span className="text-muted-foreground">(اختياري)</span></FieldTitle><Input dir="ltr" className="text-right" value={reference} onChange={(e) => setReference(e.target.value)} data-testid="ct-ref" /></div>
               </div>
+              <div className="mt-3 rounded-md border border-warning/30 bg-warning/5 p-2.5 text-sm space-y-2" data-testid="ct-fee">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold">العمولة:</span>
+                  {([["none", "لا يوجد"], ["payer", `على ${from?.name ?? "المحوِّل"}`], ["receiver", `على ${to?.name ?? "المستلم"}`], ["us", "علينا"]] as [HawalaFeeBearer, string][]).map(([k, l]) => (
+                    <button key={k} type="button" aria-pressed={feeBearer === k} data-testid={`ct-fee-${k}`}
+                      onClick={() => { setFeeBearer(k); if (k === "none") setFeeAmt(""); }}
+                      className={`text-xs px-3 py-1.5 rounded-full border ${feeBearer === k ? "bg-primary text-primary-foreground border-primary" : "bg-background"}`}>{l}</button>
+                  ))}
+                  {feeBearer !== "none" && (
+                    <Input type="number" min={0} step="0.01" className="h-8 w-28" value={feeAmt} placeholder="مثلاً 250" aria-label="مبلغ العمولة"
+                      onChange={(e) => setFeeAmt(e.target.value)} data-testid="ct-fee-amount" />
+                  )}
+                </div>
+                {fee > 0 && amt > 0 && (
+                  <p className="text-xs leading-6 text-muted-foreground" data-testid="ct-fee-hint">
+                    💡 يتسجل لـ{from?.name ?? "المحوِّل"} {formatEGP(feeAm.from)}، وعلى {to?.name ?? "المستلم"} {formatEGP(feeAm.to)}، و{formatEGP(fee)} {feeBearer === "us" ? "مصروف «عمولات تحويل» (خسارة)" : "إيراد «عمولات تحويل» تحت الوعاء (ربح)"} في فرع {ourName || "الحوالة"}.
+                  </p>
+                )}
+              </div>
             </section>
 
             <section>
@@ -356,7 +419,14 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
               </section>
             )}
 
-            {rows.length > 0 && (
+            {editRow && (
+              <section data-testid="ct-edit-why">
+                <FieldTitle htmlFor="ct-edit-why">سبب التعديل *</FieldTitle>
+                <Textarea id="ct-edit-why" value={editWhy} onChange={(e) => setEditWhy(e.target.value)} className="mt-1.5" rows={2} />
+              </section>
+            )}
+
+            {rows.length > 0 && !editRow && (
               <section className="border-t pt-4" data-testid="ct-list">
                 <div className="mb-2 text-sm font-bold">آخر الحوالات في الفرع</div>
                 <div className="max-h-52 space-y-1.5 overflow-y-auto">
@@ -383,7 +453,7 @@ export function ContactTransferButton({ branchId, onDone }: { branchId: string; 
 
           <div className="flex items-center gap-2 border-t bg-background px-6 py-3">
             <Button onClick={save} disabled={saving} className={problem ? "opacity-60" : undefined} data-testid="ct-save">
-              {saving ? "جاري الحفظ..." : needsOk ? "إرسال الطلب" : "حفظ الحوالة"}
+              {saving ? "جاري الحفظ..." : editRow ? (needsOk && editRow.approval_status !== "pending" ? "إرسال طلب التعديل" : "حفظ التعديل") : needsOk ? "إرسال الطلب" : "حفظ الحوالة"}
             </Button>
             <Button variant="ghost" onClick={() => setOpen(false)}>رجوع</Button>
             {problem && (amount !== "" || fromId || toId) && <span className="text-xs text-muted-foreground mr-auto" data-testid="ct-problem">{problem}</span>}

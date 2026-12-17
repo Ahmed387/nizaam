@@ -2,6 +2,7 @@ import { FieldTitle } from "@/components/forms/Field";
 import { vesselAccountError } from "@/lib/vesselAccounts";
 import { CancelReasonChips } from "@/components/documents/CancelReasonChips";
 import { feeQuestionCheck } from "@/lib/feeQuestion";
+import { vesselAmountOf, type FeeMode } from "@/lib/paymentFee";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -855,7 +856,6 @@ function PaymentFormDialog({
   const [reference, setReference] = useState("");
   const [receivedBy, setReceivedBy] = useState("");
   const [reason, setReason] = useState("");
-  const [feeOnCustomer, setFeeOnCustomer] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -864,28 +864,29 @@ function PaymentFormDialog({
         method: initial.payment_method || "cash",
         fee_amount: Number(initial.fee_amount || 0),
         ...(Number(initial.fee_amount || 0) > 0
-          ? (initial.fee_on_customer ? { fee_mode: "other" as const, fee_value: "" } : { fee_mode: "fixed" as const, fee_value: String(Number(initial.fee_amount)) })
+          ? { fee_mode: (initial.fee_on_customer ? "other_fixed" : "fixed") as FeeMode, fee_value: String(Number(initial.fee_amount)) }
           : {}),
         total_with_fee: Number(initial.amount || 0) + Number(initial.fee_amount || 0),
         transfer_to_account: initial.transfer_to_account ?? undefined,
         transfer_from_account: initial.transfer_from_account ?? undefined,
       });
-      setAmount(String(initial.amount ?? ""));
+      // 0394: the box holds what moved in the vessel; the payment keeps the amount booked on the invoice
+      setAmount(String(vesselAmountOf(Number(initial.amount ?? 0), Number(initial.fee_amount || 0),
+        initial?.direction === "out" ? "out" : "in", initial.fee_on_customer ? "other" : "us") || ""));
       setReference(initial.reference_number ?? "");
       setReceivedBy(initial.received_by_name ?? "");
-      setFeeOnCustomer(false); // owner 2026-12-05: a fee «على العميل» is no longer recorded as our income
     } else {
       setMethod({ method: "cash", fee_amount: 0, total_with_fee: 0 });
       setAmount("");
       setReference("");
       setReceivedBy("");
-      setFeeOnCustomer(false);
     }
     setReason("");
   }, [open, initial]);
 
   const submit = () => {
     const amt = Number(amount);
+    const party = method.party_amount ?? amt;
     { const accErr = vesselAccountError({ method: method.method, transfer_to_account: method.transfer_to_account, transfer_from_account: method.transfer_from_account });
       if (accErr) { toast.error(accErr); return; } }
     { const feeQ = feeQuestionCheck([{ method: method.method, mode: method.fee_mode, amount: amt }]);
@@ -894,7 +895,7 @@ function PaymentFormDialog({
       toast.error("ادخل مبلغ صحيح");
       return;
     }
-    if (typeof maxAllowed === "number" && amt > maxAllowed + 0.001) {
+    if (typeof maxAllowed === "number" && party > maxAllowed + 0.001) {
       toast.error(
         `المبلغ أكبر من المسموح (${maxAllowed.toFixed(2)} ج.م${
           invoiceTotal ? ` من إجمالي ${invoiceTotal.toFixed(2)}` : ""
@@ -909,12 +910,12 @@ function PaymentFormDialog({
     onSubmit(
       {
         method: method.method,
-        amount: amt,
+        amount: party,
         reference_number: reference || null,
         transfer_to_account: method.transfer_to_account || null,
         transfer_from_account: method.transfer_from_account || null,
         fee_amount: Number(method.fee_amount || 0),
-        fee_on_customer: feeOnCustomer,
+        fee_on_customer: !!method.fee_on_customer,
         received_by_name: receivedBy || null,
         proof_files: method.method !== "cash" ? method.proof_files : undefined,
       },
@@ -937,6 +938,7 @@ function PaymentFormDialog({
               onChange={setMethod}
               showReceivedBy
               direction={initial?.direction === "out" ? "out" : "in"}
+              otherFee
             />
           </div>
           <div>

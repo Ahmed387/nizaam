@@ -17,12 +17,13 @@ import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { formatEGP } from "@/lib/format";
 import { rpcErrorText } from "@/lib/rpcError";
+import { ContactTransferButton } from "@/components/treasury/ContactTransfer";
 import { HAWALA_STATE_LABEL, hawalaInView, hawalaState, sideWord, type Side } from "@/lib/contactTransfer";
 
 type Row = {
   id: string; transfer_number: string; transfer_date: string; transfer_time: string | null; amount: number; status: string; notes: string | null;
   from_side: Side; to_side: Side; branch_id: string; to_branch_id: string | null; approval_status: string | null; reject_reason: string | null;
-  cancel_reason: string | null; pay_method: string; pay_from_account: string | null; pay_to_account: string | null; pay_reference: string | null;
+  cancel_reason: string | null; edit_of?: string | null; pay_method: string; pay_from_account: string | null; pay_to_account: string | null; pay_reference: string | null;
   from_contact: { name: string } | null; to_contact: { name: string } | null; from_branch: { name: string } | null; to_branch: { name: string } | null;
 };
 const TONE: Record<string, string> = {
@@ -38,13 +39,15 @@ export function HawalasTable({ branchId, view, vesselName }: { branchId: string;
   const [target, setTarget] = useState<Row | null>(null);
   const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
   const load = useCallback(async () => {
     setLoading(true);
     const data = await fetchAllRows<Row>(() => (supabase.from("contact_transfers" as any) as any)
-      .select("id, transfer_number, transfer_date, transfer_time, amount, status, notes, from_side, to_side, branch_id, to_branch_id, approval_status, reject_reason, cancel_reason, pay_method, pay_from_account, pay_to_account, pay_reference, from_contact:contacts!contact_transfers_from_contact_id_fkey(name), to_contact:contacts!contact_transfers_to_contact_id_fkey(name), from_branch:branches!contact_transfers_branch_id_fkey(name), to_branch:branches!contact_transfers_to_branch_id_fkey(name)")
+      .select("id, transfer_number, transfer_date, transfer_time, amount, status, notes, from_side, to_side, branch_id, to_branch_id, approval_status, reject_reason, cancel_reason, edit_of, pay_method, pay_from_account, pay_to_account, pay_reference, from_contact:contacts!contact_transfers_from_contact_id_fkey(name), to_contact:contacts!contact_transfers_to_contact_id_fkey(name), from_branch:branches!contact_transfers_branch_id_fkey(name), to_branch:branches!contact_transfers_to_branch_id_fkey(name)")
       .or(`branch_id.eq.${branchId},to_branch_id.eq.${branchId}`)
       .order("transfer_date", { ascending: false }).order("id"));
-    setRows(data ?? []);
+    // 0395: an edit request shows while it waits; once approved / refused the hawala itself tells the story
+    setRows((data ?? []).filter((r) => !r.edit_of || (r.status === "active" && r.approval_status === "pending")));
     setLoading(false);
   }, [branchId]);
   useEffect(() => { load(); }, [load]);
@@ -100,12 +103,19 @@ export function HawalasTable({ branchId, view, vesselName }: { branchId: string;
             <div className="flex items-center justify-center gap-1" onClick={(e) => e.stopPropagation()}>
               <AttachmentsDialogButton recordType="contact_transfer" recordId={r.id} count={0} />
               {canCancel && hawalaState(r) === "done" && (
+                <Button size="sm" variant="outline" onClick={() => setEditId(r.id)} data-testid={`hawala-edit-${r.transfer_number}`}>تعديل</Button>
+              )}
+              {canCancel && hawalaState(r) === "done" && (
                 <Button size="sm" variant="outline" className="text-destructive" onClick={() => { setTarget(r); setWhy(""); }} data-testid={`hawala-cancel-${r.transfer_number}`}>إلغاء</Button>
               )}
             </div>
           ) },
         ]}
       />
+      {editId && (
+        <ContactTransferButton branchId={branchId} editId={editId} onEditClose={() => setEditId(null)}
+          onDone={() => { load(); window.dispatchEvent(new Event("treasury:refresh")); }} />
+      )}
       {target && (
         <FormShell open onOpenChange={(o) => !o && setTarget(null)} busy={busy} testId="hawala-cancel" tone="warning"
           icon={<Ban className="h-5 w-5" />} title={`إلغاء الحوالة ${target.transfer_number}`}

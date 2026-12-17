@@ -65,7 +65,7 @@ export function CancelPurchaseDialog({ open, onOpenChange, shipment, onDone }: P
     if (!reason.trim()) return toast.error("اكتب سبب الإلغاء");
     if (needsChoice && !choice) return toast.error("اختر سيحدث ماذا في الأموال المدفوعة");
     if (action === "refund") { const fq = feeQuestionCheck([{ method, mode: fee.mode }]); if (fq) return toast.error(fq); }
-    const feePart = action === "refund" && (fee.mode === "fixed" || fee.mode === "percent") ? { fee_mode: fee.mode, fee_value: Number(fee.value) || 0 } : {};
+    const feePart = action === "refund" && ["fixed", "percent", "other_fixed", "other_percent"].includes(fee.mode ?? "") ? { fee_mode: fee.mode, fee_value: Number(fee.value) || 0 } : {};
     setBusy(true);
     if (isAdmin) {
       const proofSince = proofClock();
@@ -137,7 +137,7 @@ export function CancelPurchaseDialog({ open, onOpenChange, shipment, onDone }: P
             />
           ) : null}
           {needsChoice && choice === "refund" && (
-            <FeeField compact method={method} amount={direct} mode={fee.mode} value={fee.value} direction="in" otherSide="المورد"
+            <FeeField amountIsParty otherFee compact method={method} amount={direct} mode={fee.mode} value={fee.value} direction="in" otherSide="المورد"
               vesselLabel={(PAYMENT_METHOD_LABELS as Record<string, string>)[method] ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
           )}
           {needsChoice ? null : toAccount > 0.005 ? (

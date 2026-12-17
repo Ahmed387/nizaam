@@ -273,6 +273,10 @@ export default function NewSaleReturn() {
       if (rs.mode === "mixed") { setCashPart(rs.cash); setTransferPart(rs.transfer); setBalancePart(rs.balance); }
       setRefundRef(rr.refund_reference ?? "");
       setRefundAccount(rr.refund_account ?? "");
+      // 0395: the fee of the transfer back opens as it was saved (payment = on us, receipt = on the customer)
+      const { data: fv } = await supabase.from("vouchers").select("type, amount")
+        .eq("source_type", "return_fee").eq("source_id", editId).eq("status", "active").maybeSingle();
+      if (fv) setRefundFee({ mode: (fv as any).type === "receipt" ? "other_fixed" : "fixed", value: String(Number((fv as any).amount)) });
       await pickInvoice(rr.invoice_id, qty);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -456,7 +460,9 @@ export default function NewSaleReturn() {
           payload: { rpc: "edit_sale_return", args: {
             _return_id: editId, _edit_reason: editReason.trim(), _reason: finalReason, _notes: notes.trim() || null,
             _refund_method: refundMethodFinal, _refund_reference: refundRef.trim() || null, _refund_account: refundAccount.trim() || null,
-            _items: itemsPayload },
+            _items: itemsPayload,
+            // 0395: the fee follows the edit (none = no fee; not touched = the old fee carried over)
+            _fee_mode: transferPart > 0 ? (refundFee.mode ?? null) : "none", _fee_value: Number(refundFee.value) || 0 },
             diff: fullDiff },
         });
         if (sub.mode === "requested") {
@@ -519,7 +525,7 @@ export default function NewSaleReturn() {
         if (dErr) console.warn("invoice_date update blocked:", dErr.message);
       }
       // the fee WE carry on the transfer back (after the date, so it sits on the return's day)
-      if (transferPart > 0 && (rr as any).id && (refundFee.mode === "fixed" || refundFee.mode === "percent")) {
+      if (transferPart > 0 && (rr as any).id && ["fixed", "percent", "other_fixed", "other_percent"].includes(refundFee.mode ?? "")) {   // 0394: «على الطرف» = our income
         const { error: fErr } = await supabase.rpc("record_return_fee" as any, {
           p_kind: "sale_return", p_return_id: (rr as any).id, p_fee_mode: refundFee.mode, p_fee_value: Number(refundFee.value) || 0,
         });
@@ -842,14 +848,12 @@ export default function NewSaleReturn() {
                   <div className="col-span-2"><FieldLabel>رقم العملية</FieldLabel>
                     <Input value={refundRef} onChange={(e) => setRefundRef(e.target.value)} className="h-8" placeholder="اختياري" /></div>
                   <div className="col-span-2"><PaymentProofInput compact files={refundProofs} onChange={setRefundProofs} /></div>
-                  {!editId && (
-                    <div className="col-span-2">
-                      <FeeField compact method={transferMethod} amount={transferPart} mode={refundFee.mode} value={refundFee.value}
-                        direction="out" otherSide="العميل" party="العميل"
-                        vesselLabel={refundOptions.find((o) => o.value === transferMethod)?.label ?? transferMethod}
-                        onChange={(m, v) => setRefundFee({ mode: m, value: v })} />
-                    </div>
-                  )}
+                  <div className="col-span-2">
+                    <FeeField compact method={transferMethod} amount={transferPart} mode={refundFee.mode} value={refundFee.value}
+                      direction="out" otherSide="العميل" party="العميل"
+                      vesselLabel={refundOptions.find((o) => o.value === transferMethod)?.label ?? transferMethod}
+                      otherFee amountIsParty onChange={(m, v) => setRefundFee({ mode: m, value: v })} />
+                  </div>
                 </div>
               );
             }} />

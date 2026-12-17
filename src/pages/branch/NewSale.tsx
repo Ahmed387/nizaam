@@ -9,7 +9,7 @@ import { feeQuestionCheck } from "@/lib/feeQuestion";
 import { canSeeCost } from "@/lib/costVisibility";
 import { FeeField } from "@/components/payments/FeeField";
 import { payMethodLabel } from "@/lib/treasuryLinks";
-import { feeOf, type FeeMode } from "@/lib/paymentFee";
+import { bearerOf, feeOf, partyAmount, type FeeMode } from "@/lib/paymentFee";
 import { VesselAccountSelect } from "@/components/payments/VesselAccountSelect";
 import { vesselAccountError } from "@/lib/vesselAccounts";
 import { CustomerSelect } from "@/components/CustomerSelect";
@@ -1002,7 +1002,8 @@ export default function NewSale() {
       let dirty = false;
       const next = curr.map((p) => {
         const fee = feeOf(p.payment_method, Number(p.amount) || 0, p.fee_mode, p.fee_value);
-        if (fee !== p.fee_amount) { dirty = true; return { ...p, fee_amount: fee }; }
+        const onCust = bearerOf(p.fee_mode) === "other" && fee > 0;   // 0394: the fee on the customer is our income
+        if (fee !== p.fee_amount || onCust !== !!p.fee_on_customer) { dirty = true; return { ...p, fee_amount: fee, fee_on_customer: onCust }; }
         return p;
       });
       return dirty ? next : curr;
@@ -1010,7 +1011,10 @@ export default function NewSale() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(payments.map((p) => [p.payment_method, p.amount, p.fee_mode, p.fee_value]))]);
 
-  const paymentsSum = useMemo(() => payments.reduce((s, p) => s + (Number(p.amount) || 0), 0), [payments]);
+  // 0394: a payment line holds what moved in the vessel; the invoice is credited the party amount
+  const payParty = (p: { amount: number | string; fee_amount: number; fee_mode?: FeeMode }) =>
+    partyAmount(Number(p.amount) || 0, Number(p.fee_amount) || 0, "in", bearerOf(p.fee_mode));
+  const paymentsSum = useMemo(() => payments.reduce((s, p) => s + payParty(p), 0), [payments]);
   const companyFeeTotal = useMemo(
     () => payments.reduce((s, p) => s + (p.fee_on_customer ? 0 : (Number(p.fee_amount) || 0)), 0),
     [payments]
@@ -1265,7 +1269,7 @@ export default function NewSale() {
         p_total: total,
         p_payment_method: primaryMethod,
         p_items: items as any,
-        p_payments: payments.map(({ proof_files: _pf, follow: _fo, ...p }) => ({ ...p, fee_on_customer: false, received_by_name: profile?.name ?? p.received_by_name })), // دائمًا قائمة (قد تكون فارغة) — لا افتراض للدفع النقدي؛ المستلم = الحساب الذي داخل (السيرفر بيكتبه أيضاً)
+        p_payments: payments.map(({ proof_files: _pf, follow: _fo, ...p }) => ({ ...p, amount: payParty(p), fee_on_customer: !!p.fee_on_customer, received_by_name: profile?.name ?? p.received_by_name })), // دائمًا قائمة (قد تكون فارغة) — لا افتراض للدفع النقدي؛ المستلم = الحساب الذي داخل (السيرفر بيكتبه أيضاً)
         p_vat_rate: vatEnabled ? Number(vatRate) || 0 : 0,
         p_vat_amount: vatAmount,
         p_invoice_date: invoiceDate || null,
@@ -1314,8 +1318,8 @@ export default function NewSale() {
       }
 
       // المستلم والملاحظات والرصيد المسبق اتحفظوا جوه process_sale_once → process_sale_full
-      await attachPaymentProofs(payments.map((p) => ({ files: p.proof_files, method: p.payment_method, amount: Number(p.amount),
-        alt: Number(p.amount) + (p.fee_on_customer ? Number(p.fee_amount || 0) : 0), branchId })), proofSince);
+      await attachPaymentProofs(payments.map((p) => ({ files: p.proof_files, method: p.payment_method, amount: payParty(p),
+        alt: Number(p.amount), branchId })), proofSince);
 
       await logAudit({
         userId: user!.id, userName: profile!.name, branchId, action: "CREATE",
@@ -1862,7 +1866,7 @@ export default function NewSale() {
                   <div className="col-span-2">
                     <FeeField compact method={p.payment_method} amount={Number(p.amount) || 0} mode={p.fee_mode} value={p.fee_value}
                       direction="in" vesselLabel={methodOptions.find((o) => o.value === p.payment_method)?.label ?? payMethodLabel(p.payment_method)}
-                      onChange={(m, v) => updatePayment(idx, { fee_mode: m, fee_value: v, fee_on_customer: false })} />
+                      otherFee onChange={(m, v) => updatePayment(idx, { fee_mode: m, fee_value: v })} />
                   </div>
                 </div>
               );

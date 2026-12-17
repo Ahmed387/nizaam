@@ -136,7 +136,7 @@ export function CapitalMoveDialog({ mode, open, onClose, onDone, branches, partn
             </Select>
             {from && <div className="mt-1 text-xs text-muted-foreground">المتاح في «{nameOf(from)}» على هذا الوعاء: <b>{balance === null ? "..." : formatEGP(balance)}</b></div>}
           </div>
-          <FeeField compact method={method} amount={amt} mode={fee.mode} value={fee.value} direction="both"
+          <FeeField amountIsParty compact method={method} amount={amt} mode={fee.mode} value={fee.value} direction="both"
             vesselLabel={methods.find((m) => m.value === method)?.label ?? method} onChange={(m, v) => setFee({ mode: m, value: v })} />
           {needsAccounts && (
             <div className="grid sm:grid-cols-2 gap-2">
