@@ -14,6 +14,14 @@
 --             count made are changed IN PLACE (same SJ number) or cancelled / created; the «من يتحملها» accounts move by ONE
 --             entry holding only the difference, on the effect date. No reversal rows (owner 2026-12-17: «مش حركة عكسية»).
 --   * note  — always «للعلم بس».
+--   * move / transfer (س2 أ, «بس مش حركة عكسية»): the phase 2 tools as a NEW operation on the effect date, tied to the count:
+--       move     — «نقل بين الأصناف»: the short item's line and the over item's line change in place (each its «/n» document,
+--                  like «qty»), then one move document «/n» takes the pieces from one item to the other at the chosen cost
+--                  (own / carry / custom, as 0388) with the value difference entry on the effect date;
+--       transfer — «تحويل من / لفرع»: this line changes in place («/n»), the other branch's APPROVED count line too when the
+--                  owner picks it («/n» of THAT count, its bearers follow), or its OPEN count line like 0405; then one
+--                  ordinary stock transfer dated the effect date, received at once.
+--     Both are real movements after the approval: «إلغاء الجرد» refuses them like any later movement.
 --  «إلغاء الجرد» still undoes everything (its loop reverses every entry of the count, the edits' entries included); its check
 --  «حركة بعد الاعتماد» no longer counts the edits' own stock documents.
 
@@ -24,7 +32,7 @@ CREATE TABLE IF NOT EXISTS public.count_edits (
   session_id uuid NOT NULL REFERENCES public.inventory_sessions(id) ON DELETE CASCADE,
   code text NOT NULL,
   product_name text,
-  kind text NOT NULL CHECK (kind IN ('qty', 'link', 'bearer', 'value', 'note')),
+  kind text NOT NULL CHECK (kind IN ('qty', 'link', 'bearer', 'value', 'note', 'move', 'transfer')),
   impact boolean NOT NULL,
   before jsonb NOT NULL DEFAULT '{}'::jsonb,
   after jsonb NOT NULL DEFAULT '{}'::jsonb,
@@ -64,6 +72,22 @@ RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS
     (SELECT 'JRD-' || to_char(s.approved_at AT TIME ZONE 'Africa/Cairo', 'YYYYMMDDHH24MISS') FROM inventory_sessions s WHERE s.id = p_session));
 $function$;
 REVOKE ALL ON FUNCTION public._count_base_number(uuid) FROM PUBLIC, anon, authenticated;
+
+-- the next free «/n» number of a count's approval document
+CREATE OR REPLACE FUNCTION public._count_next_doc(p_session uuid)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
+DECLARE s record; v_base text := public._count_base_number(p_session); v_n int; v_doc text;
+BEGIN
+  SELECT * INTO s FROM inventory_sessions WHERE id = p_session;
+  SELECT count(*) INTO v_n FROM stock_adjustments WHERE branch_id = s.branch_id AND adjustment_number LIKE v_base || '/%';
+  LOOP
+    v_n := v_n + 1; v_doc := v_base || '/' || v_n;
+    EXIT WHEN NOT EXISTS (SELECT 1 FROM stock_adjustments WHERE tenant_id = s.tenant_id AND adjustment_number = v_doc)
+          AND NOT EXISTS (SELECT 1 FROM journal_entries WHERE tenant_id = s.tenant_id AND entry_number = v_doc);
+  END LOOP;
+  RETURN v_doc;
+END $function$;
+REVOKE ALL ON FUNCTION public._count_next_doc(uuid) FROM PUBLIC, anon, authenticated;
 
 -- 3) one line's difference moves (qty / link): stock, batches, the «/n» document and its entry --------------------------------
 CREATE OR REPLACE FUNCTION public._count_edit_line(p_item uuid, p_new_actual numeric, p_new_system numeric, p_at timestamptz,
@@ -381,6 +405,189 @@ REVOKE ALL ON FUNCTION public._count_rebearer_check(text, uuid, text, text) FROM
 -- p_payload: qty {actual} · link {doc_kind, doc_id} · bearer {bearer, employee_id, partner_id, mode, monthly} ·
 --            value {approved (null = back to the real value), gap_to} · note {note}
 -- p_preview: the whole edit is done and rolled back (SQLSTATE CEAPV) so «ما سيحدث» shows the real result.
+-- 4b) «نقل بين الأصناف» after the approval (س2): both lines in place + one dated move document --------------------------------
+CREATE OR REPLACE FUNCTION public._count_edit_move(p_session uuid, p_item uuid, p_p jsonb, p_at timestamptz, p_day date, p_reason text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
+DECLARE s record; i record; j record; a record; b record; pa record; pb record; v_q int := (p_p->>'qty')::int; v_mode text := p_p->>'cost_mode';
+  v_short numeric; v_over numeric; v_out_unit numeric; v_own numeric; v_in_unit numeric; v_out numeric; v_in numeric;
+  v_d1 text; v_d2 text; v_d3 text; l1 jsonb; l2 jsonb; v_adj uuid; v_eid uuid; v_id uuid := gen_random_uuid(); v_recost jsonb;
+  v_today date := (now() AT TIME ZONE 'Africa/Cairo')::date;
+BEGIN
+  SELECT * INTO s FROM inventory_sessions WHERE id = p_session;
+  SELECT * INTO i FROM inventory_session_items WHERE id = p_item;
+  SELECT * INTO j FROM inventory_session_items WHERE session_id = p_session AND coalesce(nullif(product_code, ''), product_id::text) = p_p->>'other_code'
+     AND id <> p_item LIMIT 1;
+  IF j.id IS NULL THEN RAISE EXCEPTION 'اختر الصنف الآخر من نفس الجرد'; END IF;
+  -- a = the short item (gives), b = the over item (receives); the owner may open either line
+  IF coalesce(i.actual_quantity, 0) - i.system_quantity < 0 THEN a := i; b := j; ELSE a := j; b := i; END IF;
+  v_short := a.system_quantity - coalesce(a.actual_quantity, 0);
+  v_over := coalesce(b.actual_quantity, 0) - b.system_quantity;
+  IF v_short <= 0 OR v_over <= 0 THEN RAISE EXCEPTION 'النقل يكون من صنف فيه عجز إلى صنف فيه زيادة'; END IF;
+  IF coalesce(v_q, 0) <= 0 THEN RAISE EXCEPTION 'كمية غير صحيحة'; END IF;
+  IF v_q > least(v_short, v_over) THEN RAISE EXCEPTION 'الكمية أكبر من العجز / الزيادة (الحد %)', floor(least(v_short, v_over))::int; END IF;
+  IF coalesce(v_mode, '') NOT IN ('own', 'carry', 'custom') THEN RAISE EXCEPTION 'اختر طريقة التكلفة'; END IF;
+  SELECT * INTO pa FROM products WHERE id = a.product_id;
+  SELECT * INTO pb FROM products WHERE id = b.product_id;
+  v_out_unit := round(coalesce(nullif(a.unit_cost, 0), nullif(pa.avg_cost, 0), pa.cost_price, 0), 4);
+  v_own := round(coalesce(nullif(b.unit_cost, 0), nullif(pb.avg_cost, 0), pb.cost_price, 0), 4);
+  v_in_unit := CASE v_mode WHEN 'own' THEN v_own WHEN 'carry' THEN v_out_unit ELSE round(coalesce((p_p->>'unit_cost')::numeric, 0), 4) END;
+  IF v_in_unit <= 0 THEN RAISE EXCEPTION 'اكتب تكلفة القطعة'; END IF;
+  v_out := round(v_q * v_out_unit, 2); v_in := round(v_q * v_in_unit, 2);
+
+  -- the two lines: each difference shrinks by q, in place (their «/n» documents)
+  v_d1 := public._count_next_doc(p_session);
+  l1 := public._count_edit_line(a.id, NULL, a.system_quantity - v_q, p_at, p_day, v_d1, p_reason || ' (نقل ' || v_q || ' إلى ' || b.product_code || ')');
+  v_d2 := public._count_next_doc(p_session);
+  l2 := public._count_edit_line(b.id, NULL, b.system_quantity + v_q, p_at, p_day, v_d2, p_reason || ' (نقل ' || v_q || ' من ' || a.product_code || ')');
+
+  -- the move itself, on the effect date
+  v_d3 := public._count_next_doc(p_session);
+  PERFORM set_config('app.stocktake_apply', 'on', true);
+  INSERT INTO stock_adjustments (branch_id, adjustment_number, reason, notes, created_by, tenant_id)
+  VALUES (s.branch_id, v_d3, 'نقل بين الأصناف (جرد)', v_q || ' من «' || a.product_name || '» إلى «' || b.product_name || '» — ' || p_reason, auth.uid(), s.tenant_id)
+  RETURNING id INTO v_adj;
+  PERFORM public._count_move_line_at(v_adj, s.tenant_id, s.branch_id, a.product_id, a.product_name, -v_q, v_out_unit, p_at);
+  PERFORM public._count_move_line_at(v_adj, s.tenant_id, s.branch_id, b.product_id, b.product_name, v_q, v_in_unit, p_at);
+  PERFORM set_config('app.stocktake_apply', 'off', true);
+  IF round(v_in - v_out, 2) <> 0 THEN
+    PERFORM public.ensure_count_variance_accounts(s.tenant_id);
+    v_eid := public.post_journal(s.tenant_id, p_day, 'نقل بين الأصناف ' || v_d3 || ': ' || v_q || ' من «' || a.product_name || '» إلى «' || b.product_name || '»',
+      'count_item_move', v_id,
+      CASE WHEN v_in < v_out THEN jsonb_build_array(
+             jsonb_build_object('account_code', '5600', 'debit', round(v_out - v_in, 2), 'credit', 0, 'description', 'فرق تكلفة نقل بين الأصناف (عجز جرد)'),
+             jsonb_build_object('account_code', '1300', 'debit', 0, 'credit', round(v_out - v_in, 2), 'description', 'تخفيض المخزون — نقل بين الأصناف'))
+           ELSE jsonb_build_array(
+             jsonb_build_object('account_code', '1300', 'debit', round(v_in - v_out, 2), 'credit', 0, 'description', 'زيادة المخزون — نقل بين الأصناف'),
+             jsonb_build_object('account_code', '4300', 'debit', 0, 'credit', round(v_in - v_out, 2), 'description', 'فرق تكلفة نقل بين الأصناف (فروقات جرد)')) END);
+    IF v_eid IS NOT NULL THEN UPDATE journal_entries SET branch_id = s.branch_id, entry_number = v_d3 WHERE id = v_eid; END IF;
+  END IF;
+  INSERT INTO count_item_moves (id, tenant_id, branch_id, session_id, from_product, to_product, from_code, to_code, from_name, to_name,
+    qty, cost_mode, out_unit_cost, in_unit_cost, out_value, in_value, reason, adjustment_id, entry_id, created_by)
+  VALUES (v_id, s.tenant_id, s.branch_id, p_session, a.product_id, b.product_id, a.product_code, b.product_code, a.product_name, b.product_name,
+    v_q, v_mode, v_out_unit, v_in_unit, v_out, v_in, p_reason || ' [بعد الاعتماد]', v_adj, v_eid, auth.uid());
+  PERFORM public.refresh_product_avg_cost(a.product_id);
+  PERFORM public.refresh_product_avg_cost(b.product_id);
+  IF p_day < v_today THEN v_recost := public.recost_product_sales(ARRAY[a.product_id, b.product_id], p_at); END IF;
+  RETURN jsonb_build_object('doc', v_d1, 'docs', jsonb_build_array(v_d1, v_d2, v_d3), 'adjustment_id', l1->>'adjustment_id',
+    'from', l1, 'to', l2, 'move', jsonb_build_object('doc', v_d3, 'qty', v_q, 'out_unit', v_out_unit, 'in_unit', v_in_unit,
+      'out_value', v_out, 'in_value', v_in, 'diff', v_in - v_out, 'entry', v_eid IS NOT NULL), 'recost', v_recost,
+    'after', jsonb_build_object('qty', v_q, 'from_code', a.product_code, 'from_name', a.product_name, 'to_code', b.product_code, 'to_name', b.product_name,
+      'cost_mode', v_mode, 'difference', (SELECT difference FROM inventory_session_items WHERE id = p_item)));
+END $function$;
+REVOKE ALL ON FUNCTION public._count_edit_move(uuid, uuid, jsonb, timestamptz, date, text) FROM PUBLIC, anon, authenticated;
+
+-- one line of a dated move document (0388's _count_item_move_line, on the effect date)
+CREATE OR REPLACE FUNCTION public._count_move_line_at(p_adj uuid, p_tenant uuid, p_branch uuid, p_product uuid, p_name text,
+  p_delta integer, p_unit numeric, p_at timestamptz)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
+DECLARE v_cur integer; b record; v_left numeric; v_take numeric;
+BEGIN
+  SELECT coalesce(quantity, 0) INTO v_cur FROM products WHERE id = p_product FOR UPDATE;
+  IF v_cur + p_delta < 0 THEN RAISE EXCEPTION 'رصيد «%» الآن % فقط — لا يمكن نقل % منه', p_name, v_cur, -p_delta; END IF;
+  INSERT INTO stock_adjustment_items (adjustment_id, product_id, product_name, system_quantity, actual_quantity, difference, unit_cost)
+  VALUES (p_adj, p_product, p_name, v_cur, v_cur + p_delta, p_delta, round(p_unit, 4));
+  PERFORM public.stock_mv_ctx('adjustment', 'stock_adjustment', p_adj, p_product, p_at);
+  UPDATE products SET quantity = v_cur + p_delta WHERE id = p_product;
+  IF p_delta > 0 THEN
+    INSERT INTO product_batches (tenant_id, branch_id, product_id, quantity_purchased, quantity_remaining,
+                                 cost_price, base_purchase_price, true_unit_cost, batch_type, effective_at)
+    VALUES (p_tenant, p_branch, p_product, p_delta, p_delta, round(p_unit, 4), round(p_unit, 4), round(p_unit, 4), 'adjustment', p_at);
+  ELSE
+    v_left := -p_delta;
+    FOR b IN SELECT id, quantity_remaining FROM product_batches
+              WHERE product_id = p_product AND branch_id = p_branch AND quantity_remaining > 0
+              ORDER BY effective_at ASC, created_at ASC, id ASC FOR UPDATE LOOP
+      EXIT WHEN v_left <= 0;
+      v_take := least(b.quantity_remaining, v_left);
+      UPDATE product_batches SET quantity_remaining = quantity_remaining - v_take WHERE id = b.id;
+      v_left := v_left - v_take;
+    END LOOP;
+  END IF;
+END $function$;
+REVOKE ALL ON FUNCTION public._count_move_line_at(uuid, uuid, uuid, uuid, text, integer, numeric, timestamptz) FROM PUBLIC, anon, authenticated;
+
+-- 4c) «تحويل من / لفرع» after the approval (س2): this line in place, the other side's count line, one dated transfer ----------
+CREATE OR REPLACE FUNCTION public._count_edit_transfer(p_session uuid, p_item uuid, p_p jsonb, p_at timestamptz, p_day date, p_reason text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
+DECLARE s record; i record; v_other record; os record; oi record; v_q int := (p_p->>'qty')::int; v_d numeric; v_code text;
+  v_from uuid; v_to uuid; v_from_pid uuid; v_d1 text; v_do text; l1 jsonb; lo jsonb; rbo jsonb; v_os uuid; v_group uuid; v_tid uuid;
+  v_recost jsonb; v_today date := (now() AT TIME ZONE 'Africa/Cairo')::date; v_here text;
+BEGIN
+  SELECT * INTO s FROM inventory_sessions WHERE id = p_session;
+  SELECT * INTO i FROM inventory_session_items WHERE id = p_item;
+  IF coalesce(i.not_counted, false) THEN RAISE EXCEPTION 'الصنف لم يُعدّ'; END IF;
+  SELECT id, name INTO v_other FROM branches WHERE id = (p_p->>'branch_id')::uuid AND tenant_id = s.tenant_id;
+  IF v_other.id IS NULL OR v_other.id = s.branch_id THEN RAISE EXCEPTION 'اختر فرعًا آخر'; END IF;
+  v_here := (SELECT name FROM branches WHERE id = s.branch_id);
+  v_d := coalesce(i.actual_quantity, 0) - i.system_quantity;
+  IF v_d = 0 THEN RAISE EXCEPTION 'لا يوجد فرق في هذا الصنف'; END IF;
+  IF coalesce(v_q, 0) <= 0 THEN RAISE EXCEPTION 'كمية غير صحيحة'; END IF;
+  IF v_q > abs(v_d) THEN RAISE EXCEPTION 'الكمية أكبر من الفرق (%)', abs(v_d)::int; END IF;
+  v_code := coalesce(nullif(i.product_code, ''), (SELECT sku FROM products WHERE id = i.product_id));
+  -- shortage here: this branch sent the pieces; surplus here: the other branch sent them
+  IF v_d < 0 THEN v_from := s.branch_id; v_to := v_other.id; ELSE v_from := v_other.id; v_to := s.branch_id; END IF;
+  IF v_from = s.branch_id THEN v_from_pid := i.product_id;
+  ELSE SELECT id INTO v_from_pid FROM products WHERE branch_id = v_from AND sku = v_code ORDER BY archived_at NULLS FIRST LIMIT 1; END IF;
+  IF v_from_pid IS NULL THEN RAISE EXCEPTION 'الصنف «%» غير موجود في «%»', i.product_name, v_other.name; END IF;
+
+  -- this line: the difference shrinks by q, in place (shortage: system −q, surplus: system +q)
+  v_d1 := public._count_next_doc(p_session);
+  l1 := public._count_edit_line(i.id, NULL, i.system_quantity + sign(v_d) * v_q, p_at, p_day, v_d1,
+          p_reason || ' (تحويل ' || v_q || CASE WHEN v_d < 0 THEN ' إلى ' ELSE ' من ' END || v_other.name || ')');
+
+  -- the other branch: its approved count the owner picked (its line in place, its bearers follow), or its open count
+  IF nullif(p_p->>'other_session', '') IS NOT NULL THEN
+    SELECT * INTO os FROM inventory_sessions WHERE id = (p_p->>'other_session')::uuid AND tenant_id = s.tenant_id;
+    IF os.id IS NULL OR os.branch_id <> v_other.id OR os.status <> 'closed' OR os.approved_at IS NULL OR coalesce(os.provisional, false) THEN
+      RAISE EXCEPTION 'اختر جردًا معتمدًا لفرع «%»', v_other.name;
+    END IF;
+    SELECT * INTO oi FROM inventory_session_items WHERE session_id = os.id AND coalesce(nullif(product_code, ''), product_id::text) = v_code
+       AND NOT coalesce(not_counted, false) LIMIT 1;
+    IF oi.id IS NULL THEN RAISE EXCEPTION 'الصنف ليس في جرد «%» المختار', v_other.name; END IF;
+    -- the other side's difference is the opposite one: a surplus there when we are short, a shortage there when we are over
+    IF sign(coalesce(oi.actual_quantity, 0) - oi.system_quantity) <> -sign(v_d) OR abs(coalesce(oi.actual_quantity, 0) - oi.system_quantity) < v_q THEN
+      RAISE EXCEPTION 'جرد «%» ليس فيه % مقابل بهذه الكمية', v_other.name, CASE WHEN v_d < 0 THEN 'زيادة' ELSE 'عجز' END;
+    END IF;
+    v_do := public._count_next_doc(os.id);
+    lo := public._count_edit_line(oi.id, NULL, oi.system_quantity - sign(v_d) * v_q, p_at, p_day, v_do,
+            p_reason || ' (تحويل ' || v_q || CASE WHEN v_d < 0 THEN ' من ' ELSE ' إلى ' END || v_here || ')');
+    rbo := public._count_rebearer(os.id, p_day, v_do);
+    INSERT INTO count_edits (tenant_id, session_id, code, product_name, kind, impact, before, after, reason, effect_date, count_session_id,
+                             doc_number, adjustment_id, result, created_by)
+    VALUES (s.tenant_id, os.id, v_code, oi.product_name, 'transfer', true,
+            jsonb_build_object('system', oi.system_quantity, 'actual', oi.actual_quantity, 'difference', oi.difference),
+            jsonb_build_object('qty', v_q, 'branch', v_here, 'direction', CASE WHEN v_d < 0 THEN 'in' ELSE 'out' END,
+                               'difference', (SELECT difference FROM inventory_session_items WHERE id = oi.id)),
+            p_reason, p_day, os.id, v_do, (lo->>'adjustment_id')::uuid, jsonb_build_object('line', lo, 'bearers', rbo), auth.uid());
+  ELSE
+    v_os := public._cc_open_session(v_other.id);
+    IF v_os IS NOT NULL THEN
+      UPDATE inventory_session_items SET system_quantity = system_quantity - sign(v_d) * v_q,
+             reason = btrim(coalesce(reason, '') || ' [تحويل ' || v_q || CASE WHEN v_d < 0 THEN ' من ' ELSE ' إلى ' END || v_here || ': ' || p_reason || ']'),
+             updated_at = now()
+       WHERE session_id = v_os AND coalesce(nullif(product_code, ''), product_id::text) = v_code AND NOT coalesce(not_counted, false);
+    END IF;
+  END IF;
+
+  -- the transfer itself, dated the effect date, received at once
+  v_group := public.transfer_stock_multi_atomic(v_from, v_to,
+    jsonb_build_array(jsonb_build_object('product_id', v_from_pid, 'quantity', v_q)), 'من الجرد (بعد الاعتماد): ' || p_reason, p_day);
+  SELECT id INTO v_tid FROM stock_transfers WHERE group_id = v_group LIMIT 1;
+  PERFORM public.partial_confirm_transfer(v_tid, v_q);
+  INSERT INTO count_compare_actions (tenant_id, kind, code, product_name, from_branch, to_branch, from_session, to_session, qty, reason,
+    status, transfer_id, created_by, done_by, done_at)
+  VALUES (s.tenant_id, 'transfer', v_code, i.product_name, v_from, v_to,
+    CASE WHEN v_from = s.branch_id THEN s.id ELSE coalesce(os.id, v_os) END, CASE WHEN v_to = s.branch_id THEN s.id ELSE coalesce(os.id, v_os) END,
+    v_q, p_reason || ' [بعد الاعتماد]', 'done', v_tid, auth.uid(), auth.uid(), now());
+  IF p_day < v_today THEN v_recost := public.recost_product_sales(ARRAY[i.product_id], p_at); END IF;
+  RETURN jsonb_build_object('doc', v_d1, 'docs', jsonb_build_array(v_d1) || CASE WHEN v_do IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(v_do) END,
+    'adjustment_id', l1->>'adjustment_id', 'line', l1, 'other_line', lo, 'other_bearers', rbo, 'other_open_count', v_os IS NOT NULL,
+    'transfer_id', v_tid, 'recost', v_recost,
+    'after', jsonb_build_object('qty', v_q, 'branch', v_other.name, 'direction', CASE WHEN v_d < 0 THEN 'out' ELSE 'in' END,
+      'other_doc', v_do, 'difference', (SELECT difference FROM inventory_session_items WHERE id = p_item)));
+END $function$;
+REVOKE ALL ON FUNCTION public._count_edit_transfer(uuid, uuid, jsonb, timestamptz, date, text) FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.count_edit_after_approval(p_session uuid, p_code text, p_kind text, p_payload jsonb, p_impact boolean,
   p_effect_date date, p_count_session uuid, p_reason text, p_preview boolean DEFAULT false)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
@@ -395,7 +602,8 @@ BEGIN
   IF NOT public._count_is_owner(s.tenant_id) THEN RAISE EXCEPTION 'التعديل بعد الاعتماد لمالك الشركة فقط'; END IF;
   IF s.status <> 'closed' OR s.approved_at IS NULL THEN RAISE EXCEPTION 'الجرد غير معتمد — عدّله من مراجعة الفروقات'; END IF;
   IF coalesce(s.provisional, false) THEN RAISE EXCEPTION 'تسوية هذا الجرد مؤقتة — استخدم «تعديل الجرد» أو «تأكيد نهائي» أولاً'; END IF;
-  IF p_kind NOT IN ('qty', 'link', 'bearer', 'value', 'note') THEN RAISE EXCEPTION 'نوع تعديل غير معروف'; END IF;
+  IF p_kind NOT IN ('qty', 'link', 'bearer', 'value', 'note', 'move', 'transfer') THEN RAISE EXCEPTION 'نوع تعديل غير معروف'; END IF;
+  IF p_kind IN ('move', 'transfer') AND NOT coalesce(p_impact, false) THEN RAISE EXCEPTION 'النقل والتحويل يحركان الأرقام دائمًا — اختر «نعم»'; END IF;
   IF p_kind = 'note' THEN v_reason := coalesce(v_reason, nullif(btrim(coalesce(v_p->>'note', '')), '')); END IF;
   IF v_reason IS NULL AND NOT p_preview THEN RAISE EXCEPTION 'اكتب سبب التعديل'; END IF;
   SELECT * INTO i FROM inventory_session_items WHERE session_id = p_session AND coalesce(nullif(product_code, ''), product_id::text) = p_code
@@ -473,6 +681,8 @@ BEGIN
       ELSIF v_old.approved IS NULL THEN RAISE EXCEPTION 'الصنف بقيمته الحقيقية بالفعل';
       END IF;
       v_after := jsonb_build_object('real', v_real, 'approved', round((v_p->>'approved')::numeric, 2), 'gap_to', v_p->>'gap_to');
+    ELSIF p_kind IN ('move', 'transfer') THEN
+      v_before := jsonb_build_object('system', i.system_quantity, 'actual', i.actual_quantity, 'difference', i.difference);
     ELSE
       IF nullif(btrim(coalesce(v_p->>'note', '')), '') IS NULL AND v_reason IS NULL THEN RAISE EXCEPTION 'اكتب الملاحظة'; END IF;
       v_after := jsonb_build_object('note', btrim(coalesce(v_p->>'note', v_reason)));
@@ -481,12 +691,7 @@ BEGIN
     -- the numbers move only with «له تأثير»
     IF v_impact THEN
       IF p_kind IN ('qty', 'link') THEN
-        SELECT count(*) INTO v_n FROM stock_adjustments WHERE branch_id = s.branch_id AND adjustment_number LIKE v_base || '/%';
-        LOOP
-          v_n := v_n + 1; v_doc := v_base || '/' || v_n;
-          EXIT WHEN NOT EXISTS (SELECT 1 FROM stock_adjustments WHERE tenant_id = s.tenant_id AND adjustment_number = v_doc)
-                AND NOT EXISTS (SELECT 1 FROM journal_entries WHERE tenant_id = s.tenant_id AND entry_number = v_doc);
-        END LOOP;
+        v_doc := public._count_next_doc(p_session);
         IF p_kind = 'qty' THEN
           v_line := public._count_edit_line(i.id, v_new, NULL, v_at, v_day, v_doc, v_reason);
         ELSE
@@ -496,6 +701,12 @@ BEGIN
           VALUES (s.tenant_id, s.id, i.id, d.kind, d.doc_id, d.doc_number, d.effect, auth.uid());
         END IF;
         IF v_day < v_today THEN v_recost := public.recost_product_sales(ARRAY[i.product_id], v_at); END IF;
+      ELSIF p_kind = 'move' THEN
+        v_line := public._count_edit_move(p_session, i.id, v_p, v_at, v_day, coalesce(v_reason, '-'));
+        v_doc := v_line->>'doc'; v_after := v_line->'after'; v_recost := v_line->'recost';
+      ELSIF p_kind = 'transfer' THEN
+        v_line := public._count_edit_transfer(p_session, i.id, v_p, v_at, v_day, coalesce(v_reason, '-'));
+        v_doc := v_line->>'doc'; v_after := v_line->'after'; v_recost := v_line->'recost';
       ELSIF p_kind = 'bearer' THEN
         IF EXISTS (SELECT 1 FROM count_bearers WHERE session_id = p_session AND code = p_code) THEN
           UPDATE count_bearers SET bearer = v_after->>'bearer', employee_id = (v_after->>'employee_id')::uuid, partner_id = (v_after->>'partner_id')::uuid,
