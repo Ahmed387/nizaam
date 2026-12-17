@@ -1,5 +1,21 @@
 # Project rules
 
+## «الفورم أو الشكل / الديزاين» — طبّقها لوحدك من غير ما تطلب (owner 2026-12-17)
+Read this first, before ANY work. Every window, page, form or table you make or touch follows the agreed look BY ITSELF —
+never wait for the owner to ask, never ask him whether to apply it (owner: «عاوزك تضيف الفورم او الشكل/الديزاين في القاعدة …
+ومكتوب فيها إنك تطبقها لوحدك من غير ما تطلب», after reminding of it four times):
+1. Windows = `FormShell` (header band + chips, scrolling body, footer: main button first, «إلغاء» outline beside it); fields =
+   `ShellField` / `Field` / `FieldTitle` / `CheckField` (title above, red «*» when required, box h-10, ONE hint line under it);
+   pickers = `Select` h-10; dates = `DateTimeBoxes` with its own word over each box (`dateLabel="تاريخ …"`, the hour read-only
+   when the server takes no hour); document screens open with `DocHeader`. Details: «One form look» and «التنسيق» below.
+2. What will happen = `EffectBox` / `EffectLine` «قبل ← بعد» (numbers in a `dir="ltr"` span so the sign shows first), and a
+   decision window saves only after «راجع قبل التنفيذ» (`review` spec + `reviewBranchId`).
+3. Every box under its own word, nothing cut or clipped, same heights, one gap rhythm (`gap-4` / `space-y-4`), one text size per
+   role, nothing scrolls sideways except a wide table on purpose (`data-wide` + a min width, scrolling inside its card).
+4. Pages: cards = `StatCard` with `metricHint`; tables = `PermTable` / `DataTable`; no dialect words in UI text (`noDialect.test`).
+5. Before pushing: look at a real screenshot at 1280 px (and the window's own width), run `formLook.test`, `noDialect.test`,
+   `permissionCatalog.test`.
+
 - Stock movements use document dates, not `created_at`, for correct point-in-time balances.
 - Set `public.stock_mv_ctx(...)` immediately before transfer quantity changes.
 - Validate backdated transfers with `stock_balance_as_of`; block insufficient stock without override.
