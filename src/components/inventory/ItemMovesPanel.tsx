@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { FormShell, EffectBox, EffectLine, ShellField } from "@/components/forms/FormShell";
 import { formatEGP } from "@/lib/format";
 import { rpcErrorText } from "@/lib/rpcError";
-import { COST_MODES, diffText, moveProblem, shortOf as lacks, suggestItemMoves, type CostMode, type ItemLine, type MovePreview } from "@/lib/countItemMoves";
+import { COST_MODES, diffText, invoiceReason, moveProblem, purchaseLinesOf, purchaseLineText, serverCostMode, shortOf as lacks, suggestItemMoves, type CostMode, type ItemLine, type MovePreview, type PurchaseLine, type UiCostMode } from "@/lib/countItemMoves";
 
 interface MoveRow {
   id: string; session_id: string; branch_id: string; from_code: string; to_code: string; from_name: string; to_name: string; qty: number;
@@ -36,7 +36,10 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
   useEffect(() => { if (sessions.length) loadMoves(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [sessions.join(",")]);
 
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [mode, setMode] = useState<CostMode>("carry");
+  const [mode, setMode] = useState<UiCostMode>("carry");
+  // «بسعر فاتورة شراء»: the purchase lines of the two items in the branch, and the one picked
+  const [buys, setBuys] = useState<PurchaseLine[] | null>(null);
+  const [buy, setBuy] = useState("");
   const [unit, setUnit] = useState("");
   const [reason, setReason] = useState("");
   const [prev, setPrev] = useState<MovePreview | null>(null);
@@ -45,7 +48,7 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
   const [undo, setUndo] = useState<MoveRow | null>(null);
   const [undoReason, setUndoReason] = useState("");
 
-  const open = (d: Draft) => { setDraft(d); setMode("carry"); setUnit(""); setReason(d.suggested ? "سُجّلت أثناء العدّ تحت صنف خطأ" : ""); setPrev(null); setPrevErr(null); };
+  const open = (d: Draft) => { setDraft(d); setMode("carry"); setUnit(""); setBuy(""); setBuys(null); setReason(d.suggested ? "سُجّلت أثناء العدّ تحت صنف خطأ" : ""); setPrev(null); setPrevErr(null); };
   const branchLines = (b: string) => lines.filter((l) => l.branch_id === b);
   const shortOf = (b: string) => branchLines(b).filter((l) => lacks(l) > 0);
   const overOf = (b: string) => branchLines(b).filter((l) => !l.not_counted && Number(l.actual) > Number(l.system));
@@ -56,11 +59,29 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
     let on = true;
     const t = setTimeout(() => {
       (supabase.rpc as any)("count_item_move", { p_session: draft.session, p_from_code: draft.from, p_to_code: draft.to, p_qty: draft.qty || null,
-        p_cost_mode: mode, p_unit_cost: Number(unit) || null, p_reason: null, p_preview: true })
+        p_cost_mode: serverCostMode(mode), p_unit_cost: Number(unit) || null, p_reason: null, p_preview: true })
         .then(({ data, error }: any) => { if (!on) return; if (error) { setPrev(null); setPrevErr(rpcErrorText(error)); } else { setPrev(data as MovePreview); setPrevErr(null); } });
     }, 250);
     return () => { on = false; clearTimeout(t); };
   }, [draft?.session, draft?.from, draft?.to, draft?.qty, mode, unit]);
+  // the purchase lines are read once the window asks for them
+  useEffect(() => {
+    if (mode !== "invoice" || !draft?.from || !draft.to) return;
+    let on = true;
+    setBuys(null);
+    (async () => {
+      const { data: ps } = await supabase.from("products").select("id").eq("branch_id", draft.branch).in("sku", [draft.from, draft.to]);
+      const ids = ((ps ?? []) as any[]).map((p) => p.id);
+      if (!ids.length) { if (on) setBuys([]); return; }
+      const { data } = await (supabase.from("shipment_items") as any)
+        .select("id, quantity, cost_price, product:products(sku, name), shipment:shipments(shipment_number, invoice_date, status)")
+        .in("product_id", ids).limit(200);
+      if (on) setBuys(purchaseLinesOf((data ?? []) as any[]).slice(0, 30));
+    })();
+    return () => { on = false; };
+  }, [mode, draft?.branch, draft?.from, draft?.to]);
+  const pickBuy = (id: string) => { setBuy(id); const l = buys?.find((b) => b.id === id); setUnit(l ? String(l.unit) : ""); };
+  const buyLine = buys?.find((b) => b.id === buy) ?? null;
   // the first preview caps the suggested quantity at what can move now
   useEffect(() => { if (draft && prev && draft.qty > prev.max_qty) setDraft({ ...draft, qty: prev.max_qty }); }, [prev?.max_qty]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -69,7 +90,8 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
     if (!draft || problem) return problem && toast.error(problem);
     setBusy(true);
     const { data, error } = await (supabase.rpc as any)("count_item_move", { p_session: draft.session, p_from_code: draft.from, p_to_code: draft.to,
-      p_qty: draft.qty, p_cost_mode: mode, p_unit_cost: mode === "custom" ? Number(unit) : null, p_reason: reason.trim(), p_preview: false });
+      p_qty: draft.qty, p_cost_mode: serverCostMode(mode), p_unit_cost: mode === "custom" || mode === "invoice" ? Number(unit) : null,
+      p_reason: mode === "invoice" && buyLine ? invoiceReason(reason, buyLine) : reason.trim(), p_preview: false });
     setBusy(false);
     if (error) return toast.error(rpcErrorText(error));
     toast.success(`تم النقل (${data?.number ?? ""}) — ${diffText(Number(data?.diff ?? 0), formatEGP)}`);
@@ -159,7 +181,7 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
             title: `نقل ${draft.qty} من «${fromL.name}» إلى «${toL.name}»`,
             rows: [{ label: "الفرع", value: nameOf(draft.branch) }, { label: "من", value: `${fromL.name} (كود ${fromL.code})` },
               { label: "إلى", value: `${toL.name} (كود ${toL.code})` }, { label: "الكمية", value: String(draft.qty) },
-              { label: "التكلفة", value: COST_MODES.find((c) => c.key === mode)!.label }, { label: "الأثر", value: diffText(prev.diff, formatEGP) },
+              { label: "التكلفة", value: mode === "invoice" && buyLine ? `بسعر فاتورة ${buyLine.number} — ${formatEGP(buyLine.unit)} للقطعة` : COST_MODES.find((c) => c.key === mode)!.label }, { label: "الأثر", value: diffText(prev.diff, formatEGP) },
               { label: "السبب", value: reason.trim() }],
             effects: [
               { label: `«${fromL.name}» في المخزن`, before: prev.from_now, after: prev.from_now - draft.qty },
@@ -199,12 +221,13 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
                 onChange={(e) => setDraft({ ...draft, qty: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} />
             </ShellField>
             <ShellField label="تكلفة القطع الداخلة إلى الصنف الصحيح" required>
-              <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" data-testid="im-mode">
+              <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" data-testid="im-mode">
                 {COST_MODES.map((c) => {
                   const on = mode === c.key;
-                  const v = c.key === "carry" ? prev?.out_unit : c.key === "own" ? prev?.own_unit : Number(unit) || null;
+                  const v = c.key === "carry" ? prev?.out_unit : c.key === "own" ? prev?.own_unit : c.key === mode ? Number(unit) || null : null;
                   return (
-                    <button key={c.key} type="button" role="radio" aria-checked={on} data-testid={`im-mode-${c.key}`} onClick={() => setMode(c.key)}
+                    <button key={c.key} type="button" role="radio" aria-checked={on} data-testid={`im-mode-${c.key}`}
+                      onClick={() => { if (c.key !== mode) { setUnit(""); setBuy(""); } setMode(c.key); }}
                       className={`flex items-start gap-2 rounded-lg border p-2.5 text-right transition-colors ${on ? "border-primary bg-primary/5" : "bg-card hover:bg-muted/40"}`}>
                       <span className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-primary" : "border-muted-foreground/60"}`}>
                         {on && <span className="h-2 w-2 rounded-full bg-primary" />}</span>
@@ -217,6 +240,15 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
                 })}
               </div>
             </ShellField>
+            {mode === "invoice" && (
+              <ShellField label="فاتورة الشراء" required
+                hint={buys === null ? "جارٍ تحميل فواتير شراء الصنفين…" : buys.length ? "فواتير شراء الصنفين في هذا الفرع، الأحدث أولًا" : "لا توجد فواتير شراء لهذين الصنفين في هذا الفرع"}>
+                <Select value={buy} onValueChange={pickBuy} disabled={!buys?.length}>
+                  <SelectTrigger className="h-10" data-testid="im-buy"><SelectValue placeholder="— اختر الفاتورة —" /></SelectTrigger>
+                  <SelectContent>{(buys ?? []).map((l) => <SelectItem key={l.id} value={l.id}>{purchaseLineText(l, formatEGP)}</SelectItem>)}</SelectContent>
+                </Select>
+              </ShellField>
+            )}
             {mode === "custom" && (
               <ShellField label="تكلفة القطعة" required>
                 <Input type="number" min={0} value={unit} onChange={(e) => setUnit(e.target.value)} className="h-10 w-48 tabular-nums" data-testid="im-unit" />
