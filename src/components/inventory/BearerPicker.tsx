@@ -1,4 +1,4 @@
-/** «على مَن يقع الفرق؟» — one choice (a branch in the bulk settlement, or one item). Migration 0379. */
+/** «على مَن يقع الفرق؟» — one choice (a branch in the bulk settlement, or one item). Migration 0379; the partner 0407. */
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
@@ -15,21 +15,31 @@ function branchEmployees(branchId: string) {
   return empCache.get(branchId)!;
 }
 
+let partnersP: Promise<{ id: string; name: string }[]> | null = null;
+function activePartners() {
+  partnersP ??= Promise.resolve(supabase.from("equity_partners").select("id, name").eq("is_active", true).is("archived_at", null).order("name"))
+    .then(({ data }) => (data ?? []) as { id: string; name: string }[], () => []);
+  return partnersP;
+}
+
 export function BearerPicker({ value, onChange, branchId, shortage, hasShortage, testId, compact }: {
   value: BearerChoice; onChange: (v: BearerChoice) => void; branchId: string; shortage: number; hasShortage: boolean; testId: string; compact?: boolean;
 }) {
   const [emps, setEmps] = useState<{ id: string; name: string }[]>([]);
+  const [partners, setPartners] = useState<{ id: string; name: string }[]>([]);
   useEffect(() => { let on = true; branchEmployees(branchId).then((x) => { if (on) setEmps(x); }); return () => { on = false; }; }, [branchId]);
+  useEffect(() => { let on = true; if (hasShortage) activePartners().then((x) => { if (on) setPartners(x); }); return () => { on = false; }; }, [hasShortage]);
   const options = bearersFor(hasShortage);
   return (
     <div className="space-y-2" data-testid={testId}>
-      <div className={`grid gap-2 ${compact ? "grid-cols-1 sm:grid-cols-3" : "sm:grid-cols-3"}`} role="radiogroup">
+      <div className={`grid gap-2 ${compact ? "grid-cols-1 sm:grid-cols-2" : options.length > 3 ? "sm:grid-cols-2" : "sm:grid-cols-3"}`} role="radiogroup">
         {options.map((b) => {
           const on = value.bearer === b;
           return (
             <button key={b} type="button" role="radio" aria-checked={on} data-testid={`${testId}-opt-${b}`}
               onClick={() => onChange(b === "employee" ? { bearer: b, mode: value.mode ?? "advance", monthly: value.monthly ?? (Math.round(shortage) || undefined),
-                employeeId: value.employeeId, employeeName: value.employeeName } : { bearer: b })}
+                employeeId: value.employeeId, employeeName: value.employeeName }
+                : b === "partner" ? { bearer: b, mode: value.mode ?? "advance", partnerId: value.partnerId, partnerName: value.partnerName } : { bearer: b })}
               className={`flex items-start gap-2 rounded-lg border p-2.5 text-right transition-colors ${on ? "border-primary bg-primary/5" : "bg-card hover:bg-muted/40"}`}>
               <span className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-primary" : "border-muted-foreground/60"}`}>
                 {on && <span className="h-2 w-2 rounded-full bg-primary" />}</span>
@@ -67,6 +77,31 @@ export function BearerPicker({ value, onChange, branchId, shortage, hasShortage,
           ) : <div className="self-end pb-2 text-xs leading-6 text-muted-foreground">يُخصم من مرتب شهر الاعتماد</div>}
           <div className="text-xs leading-6 text-muted-foreground sm:col-span-2">
             العجز بالتكلفة: <b className="tabular-nums" dir="ltr">{formatEGP(shortage)}</b> — يُسجَّل على الموظف عند اعتماد الجرد، ويُلغى إذا اخترت «تعديل الجرد».
+          </div>
+        </div>
+      )}
+      {value.bearer === "partner" && (
+        <div className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2" data-testid={`${testId}-partner-box`}>
+          <div className="space-y-1.5">
+            <FieldTitle required>الشريك</FieldTitle>
+            <Select value={value.partnerId ?? ""} onValueChange={(id) => onChange({ ...value, partnerId: id, partnerName: partners.find((q) => q.id === id)?.name })}>
+              <SelectTrigger className="h-10" data-testid={`${testId}-partner`}><SelectValue placeholder="— اختر —" /></SelectTrigger>
+              <SelectContent>{partners.map((q) => <SelectItem key={q.id} value={q.id}>{q.name}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <FieldTitle required>طريقة الخصم</FieldTitle>
+            <Select value={value.mode ?? "advance"} onValueChange={(m) => onChange({ ...value, mode: m as BearerChoice["mode"] })}>
+              <SelectTrigger className="h-10" data-testid={`${testId}-partner-mode`}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="advance">سلفة من أرباحه</SelectItem>
+                <SelectItem value="penalty">خصم مرة واحدة من أرباحه</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="text-xs leading-6 text-muted-foreground sm:col-span-2">
+            العجز بالتكلفة: <b className="tabular-nums" dir="ltr">{formatEGP(shortage)}</b> — يُسجَّل على الشريك عند اعتماد الجرد بدون حركة خزنة،
+            ويُلغى إذا اخترت «تعديل الجرد» ما دام لم يُخصم من توزيع أرباح.
           </div>
         </div>
       )}

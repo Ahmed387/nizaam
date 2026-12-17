@@ -14,8 +14,15 @@ describe("«على مَن يقع الفرق؟»", () => {
     expect(bearerText({ bearer: "employee", employeeName: "أمين المخزن", mode: "advance", monthly: 1000 }, 4500)).toBe("أمين المخزن — سلفة بقسط 1,000 شهريًا (5 أشهر)");
     expect(bearerText({ bearer: "employee", employeeName: "أمين المخزن", mode: "penalty" })).toBe("أمين المخزن — جزاء مرة واحدة من مرتب الشهر");
   });
-  it("a surplus is never an employee's", () => {
+  it("a surplus is never an employee's or a partner's", () => {
     expect(bearersFor(false)).toEqual(["year", "prior"]);
-    expect(bearersFor(true)).toContain("employee");
+    expect(bearersFor(true)).toEqual(["year", "prior", "employee", "partner"]);
+  });
+  it("a partner choice needs the partner and the way (0407)", () => {
+    expect(bearerProblem({ bearer: "partner" })).toBe("اختر الشريك الذي يتحمل العجز");
+    expect(bearerProblem({ bearer: "partner", partnerId: "p" })).toBe("اختر: سلفة تُخصم من أرباحه أو خصم مرة واحدة");
+    expect(bearerProblem({ bearer: "partner", partnerId: "p", mode: "advance" })).toBeNull();
+    expect(bearerText({ bearer: "partner", partnerName: "م/محمد", mode: "advance" })).toBe("م/محمد — سلفة تُخصم من أرباحه في التوزيع القادم");
+    expect(bearerText({ bearer: "partner", partnerName: "م/محمد", mode: "penalty" })).toBe("م/محمد — خصم مرة واحدة من أرباحه");
   });
 });

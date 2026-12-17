@@ -2,6 +2,8 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { ChevronDown, ChevronLeft, FileSpreadsheet, FileText, Loader2, Scale, TrendingDown, TrendingUp, Warehouse } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { ApprovedValueDialog } from "@/components/inventory/ApprovedValueDialog";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { PermTable } from "@/components/PermTable";
 import { StatCard } from "@/components/StatCard";
@@ -16,7 +18,7 @@ import { INV_STATUS_LABELS } from "@/components/InventoryStatusBadge";
 import { DOC_KIND_LABEL } from "@/lib/countDocLink";
 import {
   applyFilter, bearerChoices, buildRows, EMPTY_FILTER, excelRows, sortRows, SIDE_LABEL, totals,
-  type Side, type VAction, type VBearer, type VFilter, type VLine, type VLink, type VMove, type VProduct, type VRow,
+  type Side, type VAction, type VBearer, type VFilter, type VLine, type VLink, type VMove, type VOverride, type VProduct, type VRow,
 } from "@/lib/countVarianceReport";
 
 const MOVE_KIND: Record<string, string> = {
@@ -43,13 +45,16 @@ export default function Variance() {
   const [minText, setMinText] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [docs, setDocs] = useState<Record<string, DocMove[] | "loading">>({});
+  const { isOwner } = useAuth();
+  const [valueRow, setValueRow] = useState<VRow | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!sessionId || !branchId) return;
     (async () => {
       setLoading(true); setError(null);
       try {
-        const [sRes, lines, products, mvRes, acRes, lkRes, brRes, bRes] = await Promise.all([
+        const [sRes, lines, products, mvRes, acRes, lkRes, brRes, bRes, ovRes] = await Promise.all([
           supabase.from("inventory_sessions" as any).select("*, branches(name)").eq("id", sessionId).maybeSingle(),
           fetchAllRows<VLine>(() => supabase.from("inventory_session_items" as any)
             .select("id, product_id, product_code, product_name, system_quantity, actual_quantity, difference, unit_cost, not_counted")
@@ -61,6 +66,7 @@ export default function Variance() {
           supabase.from("inventory_item_doc_links" as any).select("item_id, kind, doc_number, effect, created_at").eq("session_id", sessionId),
           supabase.from("branches").select("id, name"),
           (supabase.rpc as any)("count_bearers_of", { p_session: sessionId }),
+          supabase.from("count_value_overrides" as any).select("code, real_value, approved, reason, gap_to").eq("session_id", sessionId),
         ]);
         if (sRes.error) throw sRes.error;
         const names = new Map(((brRes.data as any[]) ?? []).map((b) => [b.id, b.name]));
@@ -71,13 +77,14 @@ export default function Variance() {
           actions: (acRes.data as unknown as VAction[]) ?? [],
           links: (lkRes.data as unknown as VLink[]) ?? [],
           bearers: ((bRes.data as VBearer[]) ?? []),
+          overrides: ovRes.error ? [] : ((ovRes.data as unknown as VOverride[]) ?? []),   // before 0407 the table is not there
           branchName: (id) => names.get(id ?? "") ?? "فرع آخر",
         })));
       } catch (e: any) {
         setError(e?.message ?? "تعذّر تحميل التقرير");
       } finally { setLoading(false); }
     })();
-  }, [sessionId, branchId]);
+  }, [sessionId, branchId, reloadKey]);
 
   const shown = useMemo(() => applyFilter(rows, filter), [rows, filter]);
   const t = useMemo(() => totals(rows), [rows]);
@@ -85,6 +92,8 @@ export default function Variance() {
   const bearers = useMemo(() => bearerChoices(rows), [rows]);
   const branchName = sess?.branches?.name ?? "";
   const title = `تقرير فروقات الجرد — ${branchName}`;
+  /** «القيمة المعتمدة» is the owner's, while the count is not approved yet (0407) */
+  const canSetValue = isOwner && !!sess && !["closed", "cancelled"].includes(sess.status);
 
   const toggle = async (r: VRow) => {
     if (open === r.id) { setOpen(null); return; }
@@ -173,7 +182,7 @@ export default function Variance() {
       </div>
 
       <div className="card-elevated overflow-x-auto" data-wide>
-        <PermTable className="w-full text-sm" style={{ minWidth: 1380 }} data-testid="variance-table">
+        <PermTable className="w-full text-sm" style={{ minWidth: 1500 }} data-testid="variance-table">
           <thead>
             <tr className="bg-muted/50 text-right">
               <th className="p-2 w-8" />
@@ -184,6 +193,7 @@ export default function Variance() {
               <th className="p-2 whitespace-nowrap text-center">الفرق</th>
               <th className="p-2 whitespace-nowrap" data-xf-sum="0">تكلفة القطعة</th>
               <th className="p-2 whitespace-nowrap">قيمة الفرق</th>
+              <th className="p-2 whitespace-nowrap" data-xf-sum="0">القيمة المعتمدة</th>
               <th className="p-2 whitespace-nowrap">المتاح حاليًا</th>
               <th className="p-2">الإجراء</th>
               <th className="p-2 whitespace-nowrap">من يتحمل الفرق</th>
@@ -202,6 +212,9 @@ export default function Variance() {
                   <td className={`p-2 text-center font-bold ${sideTone(r.side)}`}>{r.side === "uncounted" ? "—" : num(r.diff)}</td>
                   <td className="p-2 whitespace-nowrap tabular-nums">{formatEGP(r.unitCost)}</td>
                   <td className={`p-2 whitespace-nowrap font-semibold ${sideTone(r.side)}`}><span dir="ltr" className="inline-block tabular-nums">{formatEGP(r.value)}</span></td>
+                  <td className="p-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <ApprovedCell r={r} canSet={canSetValue} onOpen={() => setValueRow(r)} />
+                  </td>
                   <td className="p-2 whitespace-nowrap tabular-nums">{r.nowQty == null ? "—" : <>{r.nowQty} <span className="text-xs text-muted-foreground">({money(r.nowValue)})</span></>}</td>
                   <td className="p-2 text-xs">{r.actions.length ? r.actions.join(" — ") : <span className="text-muted-foreground">—</span>}</td>
                   <td className="p-2 text-xs whitespace-nowrap">{r.bearerLabel || "—"}</td>
@@ -209,18 +222,40 @@ export default function Variance() {
                 </tr>
                 {open === r.id && (
                   <tr data-no-export className="bg-muted/20">
-                    <td colSpan={12} className="p-4">
+                    <td colSpan={13} className="p-4">
                       <RowDetails r={r} docs={docs[r.code]} />
                     </td>
                   </tr>
                 )}
               </Fragment>
             ))}
-            {!shown.length && <tr><td colSpan={12} className="p-8 text-center text-muted-foreground">لا توجد أصناف بهذا الفلتر</td></tr>}
+            {!shown.length && <tr><td colSpan={13} className="p-8 text-center text-muted-foreground">لا توجد أصناف بهذا الفلتر</td></tr>}
           </tbody>
         </PermTable>
       </div>
+      {valueRow && sessionId && branchId && (
+        <ApprovedValueDialog row={valueRow} sessionId={sessionId} branchId={branchId} onClose={() => setValueRow(null)}
+          onSaved={() => { setValueRow(null); setReloadKey((k) => k + 1); }} />
+      )}
     </ConditionalLayout>
+  );
+}
+
+/** «القيمة المعتمدة»: the approved value with its gap, or the owner's button while the count is open */
+function ApprovedCell({ r, canSet, onOpen }: { r: VRow; canSet: boolean; onOpen: () => void }) {
+  const has = r.side === "short" || r.side === "over";
+  if (!has || r.value === 0) return <span className="text-muted-foreground">—</span>;
+  const text = r.approved == null ? null : (
+    <span title={r.approvedReason ?? undefined}>
+      <span dir="ltr" className="inline-block tabular-nums font-semibold text-amber-700">{formatEGP(r.approved)}</span>
+      <span className="block text-[11px] text-muted-foreground">الفرق على {r.gapTo === "prior" ? "السنوات السابقة" : "السنة الحالية"}</span>
+    </span>
+  );
+  if (!canSet) return text ?? <span className="text-muted-foreground">الحقيقية</span>;
+  return (
+    <Button type="button" size="sm" variant="outline" className="h-auto min-h-8 py-1" onClick={onOpen} data-testid={`av-open-${r.code}`}>
+      {text ?? "حدّد"}
+    </Button>
   );
 }
 
