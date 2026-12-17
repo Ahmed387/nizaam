@@ -17,7 +17,7 @@ import { countActions, DOC_KIND_LABEL, type DocKind } from "@/lib/countDocLink";
 import { LinkCountDocDialog } from "@/components/inventory/LinkCountDocDialog";
 import { FileText, Link2, Scale, Truck } from "lucide-react";
 import { useRef } from "react";
-import { ArrowLeftRight, CheckCircle2, ListChecks, Shuffle, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowLeftRight, CheckCircle2, FileBarChart, ListChecks, Shuffle, TrendingDown, TrendingUp } from "lucide-react";
 import { CountCompareDialog } from "@/components/inventory/CountCompareDialog";
 import { RefreshSystemButton } from "@/components/inventory/RefreshSystemButton";
 import { UnlinkedDocsCard } from "@/components/inventory/UnlinkedDocsCard";
@@ -156,6 +156,10 @@ export default function Review() {
               className="gap-2" data-testid="count-item-moves-btn">
               <Shuffle className="w-4 h-4" /> نقل بين الأصناف
             </Button>)}
+          <Button variant="outline" onClick={() => navigate(`/branch/${branchId}/inventory-count/${sessionId}/variance`)} disabled={loading}
+            className="gap-2" data-testid="count-variance-btn">
+            <FileBarChart className="w-4 h-4" /> تقرير الفروقات
+          </Button>
           <Button variant="outline" onClick={backToCount} disabled={saving || loading || sess?.status !== "reviewing"} className="gap-2">
             <Undo2 className="w-4 h-4" /> أعده للعد
           </Button>

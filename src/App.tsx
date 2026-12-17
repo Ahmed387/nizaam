@@ -218,6 +218,7 @@ const InvCountReview = lazy(() => import("./pages/branch/inventory-count/Review"
 const InvCountCompare = lazy(() => import("./pages/branch/inventory-count/Compare"));
 const InvCountApproval = lazy(() => import("./pages/branch/inventory-count/Approval"));
 const InvCountReport = lazy(() => import("./pages/branch/inventory-count/Report"));
+const InvCountVariance = lazy(() => import("./pages/branch/inventory-count/Variance"));
 const InvCountSnapshot = lazy(() => import("./pages/branch/inventory-count/Snapshot"));
 
 const SuperDashboard = lazy(() => import("./pages/super/Dashboard"));
@@ -495,6 +496,7 @@ const App = () => (
             <Route path="/branch/:id/inventory-count/:sessionId/compare" element={<ProtectedRoute perm="inventory.view"><InvCountCompare /></ProtectedRoute>} />
             <Route path="/branch/:id/inventory-count/:sessionId/approve" element={<ProtectedRoute perm="inventory.view"><InvCountApproval /></ProtectedRoute>} />
             <Route path="/branch/:id/inventory-count/:sessionId/report" element={<ProtectedRoute perm="inventory.view"><InvCountReport /></ProtectedRoute>} />
+            <Route path="/branch/:id/inventory-count/:sessionId/variance" element={<ProtectedRoute perm="inventory.view"><InvCountVariance /></ProtectedRoute>} />
             <Route path="/branch/:id/inventory-count/:sessionId/snapshot" element={<ProtectedRoute perm="inventory.view"><InvCountSnapshot /></ProtectedRoute>} />
 
 

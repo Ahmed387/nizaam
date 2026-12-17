@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PermTable } from "@/components/PermTable";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/button";
 import { InventoryStatusBadge, INV_STATUS_LABELS } from "@/components/InventoryStatusBadge";
 import { formatDateTime } from "@/lib/format";
 import { exportElementToPdf } from "@/lib/inventoryPdf";
-import { Loader2, Download } from "lucide-react";
+import { Loader2, Download, FileBarChart } from "lucide-react";
 import { toast } from "sonner";
 import { VariantLine } from "@/components/VariantChips";
 
 export default function Report() {
-  const { sessionId } = useParams<{ sessionId: string }>();
+  const { id: branchId, sessionId } = useParams<{ id: string; sessionId: string }>();
+  const navigate = useNavigate();
   const { tenant, isAdmin, hasRole } = useAuth();
   const [sess, setSess] = useState<any>(null);
   const [items, setItems] = useState<any[]>([]);
@@ -96,12 +97,17 @@ export default function Report() {
       title="تقرير جرد الفرع"
       subtitle={`جلسة بتاريخ ${formatDateTime(sess.created_at)}`}
       actions={
-        canExport ? (
-          <Button onClick={exportPdf} disabled={exporting} className="gap-2">
-            {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-            تصدير PDF
+        <div className="flex gap-2 flex-wrap">
+          <Button variant="outline" onClick={() => navigate(`/branch/${branchId}/inventory-count/${sessionId}/variance`)} className="gap-2" data-testid="count-variance-btn">
+            <FileBarChart className="w-4 h-4" /> تقرير الفروقات المفصّل
           </Button>
-        ) : null
+          {canExport && (
+            <Button onClick={exportPdf} disabled={exporting} className="gap-2">
+              {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              تصدير PDF
+            </Button>
+          )}
+        </div>
       }
     >
       <div ref={reportRef} dir="rtl" className="bg-white text-black p-8 rounded-xl shadow" style={{ fontFamily: "system-ui, 'Segoe UI', Tahoma, sans-serif" }}>
