@@ -57,23 +57,28 @@ export function lineTransferProblem(f: { otherBranch: string; qty: number; date:
   return null;
 }
 
-/** the effect lines shown before saving */
-export function lineTransferEffects(p: LineTransferPreview, qty: number, here: string): string[] {
-  const from = p.direction === "in" ? p.other_name : here;
-  const to = p.direction === "in" ? here : p.other_name;
-  const out = [
-    `تحويل مخزني ${qty} قطعة من «${from}» إلى «${to}» يُستلم فورًا`,
-    `تكلفة القطعة ${p.unit_cost.toLocaleString("en-US")} (متوسط تكلفة الفرع المُرسِل) — الإجمالي ${(p.unit_cost * qty).toLocaleString("en-US")}`,
-    `فرق هذا الجرد يصبح ${p.difference > 0 ? "+" : ""}${p.difference - Math.sign(p.difference) * qty}`,
+const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+
+export interface EffectRow { label: string; before: string; after: string; warn?: boolean }
+
+/** «ما سيحدث» lines (before ← after), shown in the window and on «راجع قبل التنفيذ» */
+export function lineTransferEffects(p: LineTransferPreview, qty: number, here: string, money: (n: number) => string): EffectRow[] {
+  const sender = p.direction === "in" ? p.other_name : here;
+  const rows: EffectRow[] = [
+    { label: `رصيد «${sender}» في المخزن`, before: String(p.sender_now), after: String(p.sender_now - qty) },
+    { label: `فرق جرد «${here}»`, before: signed(p.difference), after: signed(p.difference - Math.sign(p.difference) * qty) },
   ];
   if (p.other_line) {
     const otherDiff = Number(p.other_line.actual ?? 0) - Number(p.other_line.system);
-    const after = otherDiff + Math.sign(p.difference) * qty;
-    out.push(`فرق جرد «${p.other_name}» المفتوح يصبح ${after > 0 ? "+" : ""}${after} (كان ${otherDiff > 0 ? "+" : ""}${otherDiff})`);
-  } else if (p.other_count) {
-    out.push(`الصنف غير موجود في جرد «${p.other_name}» المفتوح`);
-  } else {
-    out.push(`«${p.other_name}» ليس له جرد مفتوح — يتغير رصيده فقط`);
+    rows.push({ label: `فرق جرد «${p.other_name}»`, before: signed(otherDiff), after: signed(otherDiff + Math.sign(p.difference) * qty) });
   }
-  return out;
+  rows.push({ label: "قيمة التحويل", before: `${qty} × ${money(p.unit_cost)}`, after: money(p.unit_cost * qty) });
+  return rows;
+}
+
+/** the note under «ما سيحدث» about the other branch's count */
+export function otherCountNote(p: LineTransferPreview): string {
+  if (p.other_line) return `يتعدّل سطر الصنف في جرد «${p.other_name}» المفتوح أيضًا حتى لا يُحسب الفرق مرتين.`;
+  if (p.other_count) return `الصنف غير موجود في جرد «${p.other_name}» المفتوح — يتغير رصيده فقط.`;
+  return `«${p.other_name}» ليس له جرد مفتوح — يتغير رصيده فقط.`;
 }

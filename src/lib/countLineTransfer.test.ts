@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineTransferEffects, lineTransferLabel, lineTransferProblem, type LineTransferPreview } from "./countLineTransfer";
+import { lineTransferEffects, lineTransferLabel, lineTransferProblem, otherCountNote, type LineTransferPreview } from "./countLineTransfer";
 
 const p: LineTransferPreview = {
   direction: "in", difference: 4, max_qty: 4, sender_now: 71, sender_on_day: 71, unit_cost: 3825,
@@ -33,18 +33,22 @@ describe("count line transfer", () => {
     expect(lineTransferProblem(f, { ...short, direction: "out", difference: -4 })).toMatch(/هذا الفرع لا يكفي/);
   });
 
+  const money = (n: number) => n.toLocaleString("en-US");
   it("shows both counts after the transfer", () => {
-    const lines = lineTransferEffects(p, 2, "معرض عبدالمنعم");
-    expect(lines[0]).toBe("تحويل مخزني 2 قطعة من «معرض سكة تلة» إلى «معرض عبدالمنعم» يُستلم فورًا");
-    expect(lines[1]).toMatch(/الإجمالي 7,650/);
-    expect(lines[2]).toBe("فرق هذا الجرد يصبح +2");
-    expect(lines[3]).toBe("فرق جرد «معرض سكة تلة» المفتوح يصبح -68 (كان -70)");
+    const rows = lineTransferEffects(p, 2, "معرض عبدالمنعم", money);
+    expect(rows[0]).toEqual({ label: "رصيد «معرض سكة تلة» في المخزن", before: "71", after: "69" });
+    expect(rows[1]).toEqual({ label: "فرق جرد «معرض عبدالمنعم»", before: "+4", after: "+2" });
+    expect(rows[2]).toEqual({ label: "فرق جرد «معرض سكة تلة»", before: "-70", after: "-68" });
+    expect(rows[3]).toEqual({ label: "قيمة التحويل", before: "2 × 3,825", after: "7,650" });
+    expect(otherCountNote(p)).toMatch(/أيضًا/);
   });
 
-  it("says when the other branch has no open count", () => {
-    const lines = lineTransferEffects({ ...p, other_count: false, other_line: null, direction: "out", difference: -3 }, 3, "شلبى");
-    expect(lines[0]).toMatch(/من «شلبى» إلى «معرض سكة تلة»/);
-    expect(lines[2]).toBe("فرق هذا الجرد يصبح 0");
-    expect(lines[3]).toMatch(/ليس له جرد مفتوح/);
+  it("a shortage line sends from this branch; no open count on the other side", () => {
+    const q = { ...p, other_count: false, other_line: null, direction: "out" as const, difference: -3, sender_now: 5 };
+    const rows = lineTransferEffects(q, 3, "شلبى", money);
+    expect(rows[0]).toEqual({ label: "رصيد «شلبى» في المخزن", before: "5", after: "2" });
+    expect(rows[1].after).toBe("0");
+    expect(rows).toHaveLength(3);
+    expect(otherCountNote(q)).toMatch(/ليس له جرد مفتوح/);
   });
 });

@@ -294,7 +294,7 @@ export default function Review() {
         </div>
       )}
       <LinkCountDocDialog item={linkFor?.item ?? null} only={linkFor?.only} onClose={() => setLinkFor(null)} onLinked={load} />
-      <CountLineTransferDialog item={transferFor ? { id: transferFor.id, product_name: transferFor.product_name, difference: Number(transferFor.difference) } : null}
+      <CountLineTransferDialog item={transferFor ? { id: transferFor.id, product_name: transferFor.product_name, product_code: transferFor.product_code, system_quantity: Number(transferFor.system_quantity), actual_quantity: transferFor.actual_quantity == null ? null : Number(transferFor.actual_quantity), difference: Number(transferFor.difference) } : null}
         branchId={branchId!} branchName={branchName} onClose={() => setTransferFor(null)} onDone={load} />
     </ConditionalLayout>
   );
