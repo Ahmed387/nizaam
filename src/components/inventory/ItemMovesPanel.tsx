@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { FormShell, EffectBox, EffectLine, ShellField } from "@/components/forms/FormShell";
 import { formatEGP } from "@/lib/format";
 import { rpcErrorText } from "@/lib/rpcError";
-import { COST_MODES, diffText, invoiceReason, moveProblem, purchaseLinesOf, purchaseLineText, serverCostMode, shortOf as lacks, suggestItemMoves, type CostMode, type ItemLine, type MovePreview, type PurchaseLine, type UiCostMode } from "@/lib/countItemMoves";
+import { COST_MODES, diffText, fetchPurchaseLines, invoiceReason, moveProblem, purchaseLineText, serverCostMode, shortOf as lacks, suggestItemMoves, type CostMode, type ItemLine, type MovePreview, type PurchaseLine, type UiCostMode } from "@/lib/countItemMoves";
 
 interface MoveRow {
   id: string; session_id: string; branch_id: string; from_code: string; to_code: string; from_name: string; to_name: string; qty: number;
@@ -69,15 +69,7 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
     if (mode !== "invoice" || !draft?.from || !draft.to) return;
     let on = true;
     setBuys(null);
-    (async () => {
-      const { data: ps } = await supabase.from("products").select("id").eq("branch_id", draft.branch).in("sku", [draft.from, draft.to]);
-      const ids = ((ps ?? []) as any[]).map((p) => p.id);
-      if (!ids.length) { if (on) setBuys([]); return; }
-      const { data } = await (supabase.from("shipment_items") as any)
-        .select("id, quantity, cost_price, product:products(sku, name), shipment:shipments(shipment_number, invoice_date, status)")
-        .in("product_id", ids).limit(200);
-      if (on) setBuys(purchaseLinesOf((data ?? []) as any[]).slice(0, 30));
-    })();
+    fetchPurchaseLines(draft.branch, [draft.from, draft.to]).then((ls) => on && setBuys(ls)).catch(() => on && setBuys([]));
     return () => { on = false; };
   }, [mode, draft?.branch, draft?.from, draft?.to]);
   const pickBuy = (id: string) => { setBuy(id); const l = buys?.find((b) => b.id === id); setUnit(l ? String(l.unit) : ""); };

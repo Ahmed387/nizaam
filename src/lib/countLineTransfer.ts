@@ -82,3 +82,37 @@ export function otherCountNote(p: LineTransferPreview): string {
   if (p.other_count) return `الصنف غير موجود في جرد «${p.other_name}» المفتوح — يتغير رصيده فقط.`;
   return `«${p.other_name}» ليس له جرد مفتوح — يتغير رصيده فقط.`;
 }
+
+/**
+ * «صنف غلط وفرع غلط» (migration 0406, spec 2.2 ب): the pieces of item X short in branch A were counted in branch B under item Y.
+ * One server call = «تحويل لفرع» of X from A to B on the chosen day + «نقل بين الأصناف» X → Y in B's count.
+ */
+export interface CrossMovePreview { transfer: LineTransferPreview; move: import("@/lib/countItemMoves").MovePreview }
+export interface CrossLine { id: string; session_id: string; code: string; name: string; system: number; actual: number; difference: number }
+export interface CrossMoveArgs { shortItem: string; overItem: string; qty: number; date: string; mode: "carry" | "own" | "custom"; unit: number | null; reason: string }
+
+const crossRpc = (a: CrossMoveArgs, preview: boolean) => (supabase.rpc as any)("count_cross_move", {
+  p_short_item: a.shortItem, p_over_item: a.overItem, p_qty: a.qty, p_date: a.date, p_cost_mode: a.mode, p_unit_cost: a.unit,
+  p_reason: a.reason, p_preview: preview,
+});
+export async function previewCrossMove(a: CrossMoveArgs): Promise<CrossMovePreview> {
+  const { data, error } = await crossRpc(a, true);
+  if (error) throw error;
+  return data as CrossMovePreview;
+}
+export async function runCrossMove(a: CrossMoveArgs): Promise<{ transfer: { transfer_id: string }; move: { number: string; diff: number } }> {
+  const { data, error } = await crossRpc(a, false);
+  if (error) throw error;
+  return data;
+}
+
+/** the other branch's open-count lines that can pair with this line: this short → their surplus, this surplus → their shortage */
+export function crossCandidates(lines: CrossLine[], thisDifference: number, thisCode: string): CrossLine[] {
+  return lines
+    .filter((l) => l.code !== thisCode && (thisDifference < 0 ? l.difference > 0 : l.difference < 0))
+    .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference) || a.name.localeCompare(b.name));
+}
+
+/** the largest quantity: the sender's stock on the day, the short line's shortage and the over line's surplus */
+export const crossMax = (p: CrossMovePreview, shortBy: number, overBy: number) =>
+  Math.max(0, Math.min(p.transfer.max_qty, Math.abs(shortBy), Math.abs(overBy)));

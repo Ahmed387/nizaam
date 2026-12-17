@@ -107,6 +107,18 @@ export function purchaseLinesOf(rows: { id: string; quantity: number; cost_price
 /** the line's words in the picker and in the move's reason */
 export const purchaseLineText = (l: PurchaseLine, money: (n: number) => string) =>
   `${l.number} — ${l.day.split("-").reverse().join("/")} — ${l.name} — ${l.qty} × ${money(l.unit)}`;
+/** the purchase lines of these codes in a branch (for «بسعر فاتورة شراء») */
+export async function fetchPurchaseLines(branchId: string, codes: string[]): Promise<PurchaseLine[]> {
+  const { supabase } = await import("@/integrations/supabase/client");
+  const { data: ps } = await supabase.from("products").select("id").eq("branch_id", branchId).in("sku", codes);
+  const ids = ((ps ?? []) as any[]).map((p) => p.id);
+  if (!ids.length) return [];
+  const { data } = await (supabase.from("shipment_items") as any)
+    .select("id, quantity, cost_price, product:products(sku, name), shipment:shipments(shipment_number, invoice_date, status)")
+    .in("product_id", ids).limit(200);
+  return purchaseLinesOf((data ?? []) as any[]).slice(0, 30);
+}
+
 export const invoiceReason = (reason: string, l: PurchaseLine) => `${reason.trim()} (بسعر فاتورة ${l.number})`;
 
 /** the server's preview (count_item_move p_preview) */

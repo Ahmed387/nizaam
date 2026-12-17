@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineTransferEffects, lineTransferLabel, lineTransferProblem, otherCountNote, type LineTransferPreview } from "./countLineTransfer";
+import { crossCandidates, crossMax, lineTransferEffects, lineTransferLabel, lineTransferProblem, otherCountNote, type LineTransferPreview } from "./countLineTransfer";
 
 const p: LineTransferPreview = {
   direction: "in", difference: 4, max_qty: 4, sender_now: 71, sender_on_day: 71, unit_cost: 3825,
@@ -50,5 +50,22 @@ describe("count line transfer", () => {
     expect(rows[1].after).toBe("0");
     expect(rows).toHaveLength(3);
     expect(otherCountNote(q)).toMatch(/ليس له جرد مفتوح/);
+  });
+});
+
+describe("«صنف غلط وفرع غلط» (0406)", () => {
+  const L = (id: string, code: string, difference: number) => ({ id, session_id: "s", code, name: `صنف ${code}`, system: 0, actual: 0, difference });
+  const lines = [L("a", "1255", -2), L("b", "1259", 2), L("c", "1260", 5), L("d", "1412", 3)];
+  it("a shortage here pairs with their surpluses (biggest first, never the same code)", () => {
+    expect(crossCandidates(lines, -2, "1412").map((l) => l.code)).toEqual(["1260", "1259"]);
+  });
+  it("a surplus here pairs with their shortages", () => {
+    expect(crossCandidates(lines, 2, "1259").map((l) => l.code)).toEqual(["1255"]);
+  });
+  it("the limit is the smallest of stock on the day, the shortage and the surplus", () => {
+    const xp = { transfer: { max_qty: 5 }, move: {} } as any;
+    expect(crossMax(xp, -2, 4)).toBe(2);
+    expect(crossMax({ ...xp, transfer: { max_qty: 1 } }, -2, 4)).toBe(1);
+    expect(crossMax(xp, -3, 0)).toBe(0);
   });
 });
