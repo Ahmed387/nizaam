@@ -22,6 +22,8 @@ import { CountCompareDialog } from "@/components/inventory/CountCompareDialog";
 import { RefreshSystemButton } from "@/components/inventory/RefreshSystemButton";
 import { UnlinkedDocsCard } from "@/components/inventory/UnlinkedDocsCard";
 import { fetchUnlinkedDocs, type UnlinkedDoc } from "@/lib/countUnlinkedDocs";
+import { CountLineTransferDialog } from "@/components/inventory/CountLineTransferDialog";
+import { lineTransferLabel } from "@/lib/countLineTransfer";
 
 export default function Review() {
   const { id: branchId, sessionId } = useParams<{ id: string; sessionId: string }>();
@@ -45,6 +47,8 @@ export default function Review() {
   // 0404: documents made after the count started that nobody marked as «تصليح» (linked) or «حركة عادية»
   const [unlinked, setUnlinked] = useState<UnlinkedDoc[]>([]);
   const [branchName, setBranchName] = useState("");
+  // 0405: «تحويل من فرع / لفرع» from the line (owner only)
+  const [transferFor, setTransferFor] = useState<any | null>(null);
   useEffect(() => {
     if (!branchId) return;
     supabase.from("branches").select("name").eq("id", branchId).maybeSingle().then(({ data }) => setBranchName((data as any)?.name ?? ""));
@@ -272,6 +276,10 @@ export default function Review() {
                                   onClick={() => setLinkFor({ item: it, only: a.kind })}><Truck className="h-4 w-4" /></Button>)}
                             <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title="اربط مستندًا سُجِّل بالفعل" data-label="اربط مستندًا سُجِّل بالفعل"
                               onClick={() => setLinkFor({ item: it })}><Link2 className="h-4 w-4" /></Button>
+                            {isOwner && !it.not_counted && (
+                              <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title={lineTransferLabel(d)} data-label={lineTransferLabel(d)}
+                                data-testid={`line-transfer-${it.id}`} onClick={() => setTransferFor(it)}><ArrowLeftRight className="h-4 w-4" /></Button>
+                            )}
                             <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title="تسوية (يُسجَّل فرق جرد)" data-label="تسوية (يُسجَّل فرق جرد)"
                               onClick={() => { reasonRefs.current[it.id]?.focus(); toast.info("اكتب سبب الفرق — يُسجَّل فرق جرد عند اعتماد الجرد"); }}><Scale className="h-4 w-4" /></Button>
                           </div>
@@ -286,6 +294,8 @@ export default function Review() {
         </div>
       )}
       <LinkCountDocDialog item={linkFor?.item ?? null} only={linkFor?.only} onClose={() => setLinkFor(null)} onLinked={load} />
+      <CountLineTransferDialog item={transferFor ? { id: transferFor.id, product_name: transferFor.product_name, difference: Number(transferFor.difference) } : null}
+        branchId={branchId!} branchName={branchName} onClose={() => setTransferFor(null)} onDone={load} />
     </ConditionalLayout>
   );
 }
