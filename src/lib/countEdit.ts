@@ -13,10 +13,11 @@ import type { BearerChoice } from "@/lib/countBearer";
 import { bearerProblem } from "@/lib/countBearer";
 import type { DocKind } from "@/lib/countDocLink";
 
-export type EditKind = "qty" | "link" | "bearer" | "value" | "note";
+export type EditKind = "qty" | "link" | "bearer" | "value" | "note" | "move" | "transfer";
 
 export const EDIT_KIND_LABEL: Record<EditKind, string> = {
   qty: "الكمية المعدودة", link: "ربط مستند بالفرق", bearer: "من يتحمل الفرق", value: "القيمة المعتمدة", note: "ملاحظة",
+  move: "نقل بين الأصناف", transfer: "تحويل من / لفرع",
 };
 export const EDIT_KIND_HINT: Record<EditKind, string> = {
   qty: "عُدّت خطأ — اكتب الكمية الصحيحة",
@@ -24,6 +25,8 @@ export const EDIT_KIND_HINT: Record<EditKind, string> = {
   bearer: "غيّر من يتحمل فرق الصنف",
   value: "غيّر القيمة التي يتحملها الموظف أو الشريك",
   note: "ملاحظة في السجل فقط — لا تغيّر أي رقم",
+  move: "القطع عُدّت تحت صنف آخر من نفس الجرد",
+  transfer: "القطع ذهبت إلى فرع أو جاءت منه دون تحويل",
 };
 
 export interface EditState {
@@ -39,6 +42,14 @@ export interface EditState {
   gapTo: "year" | "prior";
   clearValue: boolean;
   note: string;
+  /** move: the other item of this count (its code), the pieces and their cost */
+  otherCode: string;
+  qty: string;
+  costMode: "own" | "carry" | "custom";
+  unitCost: string;
+  /** transfer: the other branch, and its approved count when that count has the matching difference */
+  branchId: string;
+  otherSession: string;
 }
 
 export interface EditLine { id: string; code: string; name: string; system: number; actual: number | null; diff: number; unitCost: number; real: number; approved: number | null }
@@ -48,12 +59,13 @@ export function kindsFor(line: EditLine): EditKind[] {
   const out: EditKind[] = ["qty", "link"];
   if (line.diff !== 0) out.push("bearer");
   if (line.real > 0) out.push("value");
+  if (line.diff !== 0) out.push("move", "transfer");
   out.push("note");
   return out;
 }
 
 /** a note never moves numbers; every other kind asks */
-export const impactOf = (s: Pick<EditState, "kind" | "impact">) => s.kind !== "note" && s.impact;
+export const impactOf = (s: Pick<EditState, "kind" | "impact">) => s.kind === "move" || s.kind === "transfer" || (s.kind !== "note" && s.impact);
 
 /** what is still missing, in words — or null */
 export function editProblem(s: EditState, line: EditLine): string | null {
@@ -64,6 +76,14 @@ export function editProblem(s: EditState, line: EditLine): string | null {
     if (v === (line.actual ?? 0)) return "الكمية الجديدة هي نفس المعدودة";
   }
   if (s.kind === "link" && !s.doc) return "اختر المستند";
+  if (s.kind === "move" || s.kind === "transfer") {
+    if (s.kind === "move" && !s.otherCode) return "اختر الصنف الآخر";
+    if (s.kind === "transfer" && !s.branchId) return "اختر الفرع";
+    const q = Number(s.qty);
+    if (s.qty.trim() === "" || !Number.isInteger(q) || q <= 0) return "اكتب عدد القطع";
+    if (q > Math.abs(line.diff)) return `عدد القطع حتى ${Math.abs(line.diff)}`;
+    if (s.kind === "move" && s.costMode === "custom" && !(Number(s.unitCost) > 0)) return "اكتب تكلفة القطعة";
+  }
   if (s.kind === "bearer") { const p = bearerProblem(s.bearer); if (p) return p; }
   if (s.kind === "value" && !s.clearValue) {
     const v = Number(s.approved.replace(/,/g, ""));
@@ -91,6 +111,8 @@ export function editPayload(s: EditState): Record<string, unknown> {
     };
     case "value": return s.clearValue ? { approved: null } : { approved: Number(s.approved.replace(/,/g, "")), gap_to: s.gapTo };
     case "note": return { note: s.note.trim() };
+    case "move": return { other_code: s.otherCode, qty: Number(s.qty), cost_mode: s.costMode, unit_cost: s.costMode === "custom" ? Number(s.unitCost) : null };
+    case "transfer": return { branch_id: s.branchId, qty: Number(s.qty), other_session: s.otherSession || null };
   }
 }
 

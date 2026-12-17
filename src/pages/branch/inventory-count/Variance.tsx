@@ -310,6 +310,7 @@ export default function Variance() {
         <CountEditDialog sessionId={sessionId} branchId={branchId} countDay={String(sess.created_at).slice(0, 10)}
           line={{ id: editRow.id, code: editRow.code, name: editRow.name, system: editRow.system, actual: editRow.actual, diff: editRow.diff,
             unitCost: editRow.unitCost, real: Math.round(Math.abs(editRow.value) * 100) / 100, approved: editRow.approved }}
+          others={rows.filter((r) => r.side !== "uncounted" && r.diff !== 0).map((r) => ({ code: r.code, name: r.name, diff: r.diff }))}
           onClose={() => setEditRow(null)} onSaved={() => { setEditRow(null); setReloadKey((k) => k + 1); }} />
       )}
       {valueRow && sessionId && branchId && (

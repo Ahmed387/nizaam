@@ -16,7 +16,7 @@
 --   * note  — always «للعلم بس».
 --   * move / transfer (س2 أ, «بس مش حركة عكسية»): the phase 2 tools as a NEW operation on the effect date, tied to the count:
 --       move     — «نقل بين الأصناف»: the short item's line and the over item's line change in place (each its «/n» document,
---                  like «qty»), then one move document «/n» takes the pieces from one item to the other at the chosen cost
+--                  like «qty»), then one move document «TNQ-…» (0388's numbering) takes the pieces from one item to the other at the chosen cost
 --                  (own / carry / custom, as 0388) with the value difference entry on the effect date;
 --       transfer — «تحويل من / لفرع»: this line changes in place («/n»), the other branch's APPROVED count line too when the
 --                  owner picks it («/n» of THAT count, its bearers follow), or its OPEN count line like 0405; then one
@@ -441,7 +441,8 @@ BEGIN
   l2 := public._count_edit_line(b.id, NULL, b.system_quantity + v_q, p_at, p_day, v_d2, p_reason || ' (نقل ' || v_q || ' من ' || a.product_code || ')');
 
   -- the move itself, on the effect date
-  v_d3 := public._count_next_doc(p_session);
+  -- the move keeps 0388's own «TNQ-» number: it is not a count line, so «من يتحملها» (which sums the «/n» documents) never reads it
+  v_d3 := public._count_free_number('TNQ-' || to_char(now() AT TIME ZONE 'Africa/Cairo', 'YYYYMMDDHH24MISS'), s.tenant_id);
   PERFORM set_config('app.stocktake_apply', 'on', true);
   INSERT INTO stock_adjustments (branch_id, adjustment_number, reason, notes, created_by, tenant_id)
   VALUES (s.branch_id, v_d3, 'نقل بين الأصناف (جرد)', v_q || ' من «' || a.product_name || '» إلى «' || b.product_name || '» — ' || p_reason, auth.uid(), s.tenant_id)
@@ -510,7 +511,7 @@ REVOKE ALL ON FUNCTION public._count_move_line_at(uuid, uuid, uuid, uuid, text, 
 CREATE OR REPLACE FUNCTION public._count_edit_transfer(p_session uuid, p_item uuid, p_p jsonb, p_at timestamptz, p_day date, p_reason text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
 DECLARE s record; i record; v_other record; os record; oi record; v_q int := (p_p->>'qty')::int; v_d numeric; v_code text;
-  v_from uuid; v_to uuid; v_from_pid uuid; v_d1 text; v_do text; l1 jsonb; lo jsonb; rbo jsonb; v_os uuid; v_group uuid; v_tid uuid;
+  v_from uuid; v_to uuid; v_from_pid uuid; v_d1 text; v_do text; l1 jsonb; lo jsonb; rbo jsonb; v_os uuid; v_osid uuid; v_group uuid; v_tid uuid;
   v_recost jsonb; v_today date := (now() AT TIME ZONE 'Africa/Cairo')::date; v_here text;
 BEGIN
   SELECT * INTO s FROM inventory_sessions WHERE id = p_session;
@@ -541,6 +542,7 @@ BEGIN
     IF os.id IS NULL OR os.branch_id <> v_other.id OR os.status <> 'closed' OR os.approved_at IS NULL OR coalesce(os.provisional, false) THEN
       RAISE EXCEPTION 'اختر جردًا معتمدًا لفرع «%»', v_other.name;
     END IF;
+    v_osid := os.id;
     SELECT * INTO oi FROM inventory_session_items WHERE session_id = os.id AND coalesce(nullif(product_code, ''), product_id::text) = v_code
        AND NOT coalesce(not_counted, false) LIMIT 1;
     IF oi.id IS NULL THEN RAISE EXCEPTION 'الصنف ليس في جرد «%» المختار', v_other.name; END IF;
@@ -577,7 +579,7 @@ BEGIN
   INSERT INTO count_compare_actions (tenant_id, kind, code, product_name, from_branch, to_branch, from_session, to_session, qty, reason,
     status, transfer_id, created_by, done_by, done_at)
   VALUES (s.tenant_id, 'transfer', v_code, i.product_name, v_from, v_to,
-    CASE WHEN v_from = s.branch_id THEN s.id ELSE coalesce(os.id, v_os) END, CASE WHEN v_to = s.branch_id THEN s.id ELSE coalesce(os.id, v_os) END,
+    CASE WHEN v_from = s.branch_id THEN s.id ELSE coalesce(v_osid, v_os) END, CASE WHEN v_to = s.branch_id THEN s.id ELSE coalesce(v_osid, v_os) END,
     v_q, p_reason || ' [بعد الاعتماد]', 'done', v_tid, auth.uid(), auth.uid(), now());
   IF p_day < v_today THEN v_recost := public.recost_product_sales(ARRAY[i.product_id], p_at); END IF;
   RETURN jsonb_build_object('doc', v_d1, 'docs', jsonb_build_array(v_d1) || CASE WHEN v_do IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(v_do) END,

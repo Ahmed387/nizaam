@@ -37,14 +37,17 @@ function Choice({ on, title, hint, onClick, testId }: { on: boolean; title: stri
   );
 }
 
-export function CountEditDialog({ line, sessionId, branchId, countDay, onClose, onSaved }: {
-  line: EditLine; sessionId: string; branchId: string; countDay: string; onClose: () => void; onSaved: () => void;
+export function CountEditDialog({ line, sessionId, branchId, countDay, others = [], onClose, onSaved }: {
+  line: EditLine; sessionId: string; branchId: string; countDay: string;
+  /** the other lines of this count with the opposite difference (the candidates of «نقل بين الأصناف») */
+  others?: { code: string; name: string; diff: number }[];
+  onClose: () => void; onSaved: () => void;
 }) {
   const kinds = kindsFor(line);
   const [s, setS] = useState<EditState>({
     kind: "qty", impact: true, effectDate: cairoTodayDay(), countSession: sessionId, reason: "",
     actual: "", doc: null, bearer: DEFAULT_BEARER, approved: line.approved == null ? "" : String(line.approved), gapTo: "year",
-    clearValue: false, note: "",
+    clearValue: false, note: "", otherCode: "", qty: "", costMode: "carry", unitCost: "", branchId: "", otherSession: "",
   });
   const set = (p: Partial<EditState>) => setS((x) => ({ ...x, ...p }));
   const [counts, setCounts] = useState<{ id: string; created_at: string }[]>([]);
@@ -60,6 +63,21 @@ export function CountEditDialog({ line, sessionId, branchId, countDay, onClose, 
       .order("created_at", { ascending: false }).limit(50)
       .then(({ data }) => setCounts(((data as any[]) ?? []) as { id: string; created_at: string }[]));
   }, [branchId]);
+  const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
+  const [otherCounts, setOtherCounts] = useState<{ id: string; created_at: string }[]>([]);
+  useEffect(() => {
+    if (s.kind !== "transfer" || branches.length) return;
+    supabase.from("branches").select("id, name").order("name")
+      .then(({ data }) => setBranches((((data as any[]) ?? []) as { id: string; name: string }[]).filter((b) => b.id !== branchId)));
+  }, [s.kind, branches.length, branchId]);
+  useEffect(() => {
+    setOtherCounts([]);
+    if (s.kind !== "transfer" || !s.branchId) return;
+    supabase.from("inventory_sessions" as any).select("id, created_at").eq("branch_id", s.branchId).eq("status", "closed")
+      .order("created_at", { ascending: false }).limit(20)
+      .then(({ data }) => setOtherCounts(((data as any[]) ?? []) as { id: string; created_at: string }[]));
+  }, [s.kind, s.branchId]);
+  const pairs = others.filter((o) => o.code !== line.code && Math.sign(o.diff) === -Math.sign(line.diff));
   useEffect(() => {
     if (s.kind !== "link" || docs) return;
     fetchCandidates(line.id).then(setDocs).catch(() => setDocs([]));
@@ -194,7 +212,64 @@ export function CountEditDialog({ line, sessionId, branchId, countDay, onClose, 
           </>
         )}
 
-        {s.kind === "note" ? (
+        {s.kind === "move" && (
+          <>
+            <ShellField label={line.diff < 0 ? "الصنف الذي عُدّت القطع تحته (فيه زيادة)" : "الصنف الذي نقصت منه القطع (فيه عجز)"} required
+              hint="من نفس الجرد، فرقه عكس فرق هذا الصنف">
+              {!pairs.length ? (
+                <div className="rounded-lg border p-3 text-sm text-muted-foreground">لا يوجد صنف في هذا الجرد بفرق عكس فرق هذا الصنف.</div>
+              ) : (
+                <Select value={s.otherCode} onValueChange={(v) => set({ otherCode: v })}>
+                  <SelectTrigger className="h-10" data-testid="ce-other"><SelectValue placeholder="— اختر —" /></SelectTrigger>
+                  <SelectContent>{pairs.map((o) => (
+                    <SelectItem key={o.code} value={o.code}>{o.code} — {o.name} (الفرق {o.diff > 0 ? `+${o.diff}` : o.diff})</SelectItem>))}
+                  </SelectContent>
+                </Select>
+              )}
+            </ShellField>
+            <ShellField label="تكلفة القطع المنقولة" required>
+              <div className="grid gap-2 sm:grid-cols-3" role="radiogroup">
+                {([["carry", "بتكلفة الصنف الخارج", "لا ربح ولا خسارة"], ["own", "بتكلفة الصنف الصحيح", "الفرق ربح أو خسارة جرد"],
+                   ["custom", "تكلفة أحددها", "اكتب تكلفة القطعة"]] as const).map(([k, t, h]) => (
+                  <Choice key={k} on={s.costMode === k} title={t} hint={h} testId={`ce-cost-${k}`} onClick={() => set({ costMode: k })} />
+                ))}
+              </div>
+            </ShellField>
+            {s.costMode === "custom" && (
+              <ShellField label="تكلفة القطعة" required>
+                <Input inputMode="decimal" dir="ltr" className="h-10 tabular-nums" value={s.unitCost} onChange={(e) => set({ unitCost: e.target.value })} data-testid="ce-unit" />
+              </ShellField>
+            )}
+          </>
+        )}
+
+        {s.kind === "transfer" && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <ShellField label={line.diff < 0 ? "الفرع الذي ذهبت إليه القطع" : "الفرع الذي جاءت منه القطع"} required>
+              <Select value={s.branchId} onValueChange={(v) => set({ branchId: v, otherSession: "" })}>
+                <SelectTrigger className="h-10" data-testid="ce-branch"><SelectValue placeholder="— اختر —" /></SelectTrigger>
+                <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
+              </Select>
+            </ShellField>
+            <ShellField label="جرد الفرع الآخر" hint="اختره إذا كان جرده المعتمد فيه الفرق المقابل، ليتعدل معه">
+              <Select value={s.otherSession || "none"} onValueChange={(v) => set({ otherSession: v === "none" ? "" : v })} disabled={!s.branchId}>
+                <SelectTrigger className="h-10" data-testid="ce-other-count"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">بدون — تحويل فقط</SelectItem>
+                  {otherCounts.map((c) => <SelectItem key={c.id} value={c.id}>جرد {formatDateTime(c.created_at)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </ShellField>
+          </div>
+        )}
+
+        {(s.kind === "move" || s.kind === "transfer") && (
+          <ShellField label="عدد القطع" required hint={<>حتى {Math.abs(line.diff)} — فرق هذا الصنف</>}>
+            <Input inputMode="numeric" dir="ltr" className="h-10 tabular-nums" value={s.qty} onChange={(e) => set({ qty: e.target.value })} data-testid="ce-qty" />
+          </ShellField>
+        )}
+
+        {s.kind === "move" || s.kind === "transfer" ? null : s.kind === "note" ? (
           <ShellField label="الملاحظة" required hint="تُحفظ في سجل المالك فقط، ولا تغيّر أي رقم">
             <Input value={s.note} onChange={(e) => set({ note: e.target.value })} data-testid="ce-note" />
           </ShellField>
@@ -249,6 +324,12 @@ export function effectLines(r: EditResult | null): { label: string; before: stri
       out.push({ label: "رصيد الصنف في الفرع", before: String(r.line.stock_before), after: String(r.line.stock_after) });
       if (r.doc) out.push({ label: "مستند المخزون", before: "—", after: r.doc });
     }
+  }
+  if (r.kind === "move" || r.kind === "transfer") {
+    out.push({ label: "فرق الصنف", before: String(b.difference ?? "—"), after: String(a.difference ?? "—") });
+    out.push(r.kind === "move"
+      ? { label: "نقل بين الأصناف", before: "—", after: `${a.qty} من ${a.from_code} إلى ${a.to_code}` }
+      : { label: "تحويل", before: "—", after: `${a.qty} ${a.direction === "out" ? "إلى" : "من"} ${a.branch}` });
   }
   if (r.kind === "bearer") out.push({ label: "من يتحمل الفرق", before: b.who || bearerWord(b.bearer), after: a.who || bearerWord(a.bearer), warn: true });
   if (r.kind === "value") out.push({ label: "القيمة المعتمدة", before: b.approved == null ? "الحقيقية" : formatEGP(Number(b.approved)), after: a.approved == null ? "الحقيقية" : formatEGP(Number(a.approved)), warn: true });

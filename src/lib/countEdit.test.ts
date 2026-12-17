@@ -5,12 +5,12 @@ import { effectLines } from "@/components/inventory/CountEditDialog";
 const line: EditLine = { id: "i1", code: "336", name: "شاشة", system: 8, actual: 3, diff: -5, unitCost: 2104.11, real: 10520.55, approved: 6000 };
 const base: EditState = {
   kind: "qty", impact: true, effectDate: "2026-12-16", countSession: "s1", reason: "وُجدت قطعة",
-  actual: "4", doc: null, bearer: { bearer: "year" }, approved: "", gapTo: "year", clearValue: false, note: "",
+  actual: "4", doc: null, bearer: { bearer: "year" }, approved: "", gapTo: "year", clearValue: false, note: "", otherCode: "", qty: "", costMode: "carry", unitCost: "", branchId: "", otherSession: "",
 };
 
 describe("countEdit", () => {
   it("offers bearer / value only where they mean something", () => {
-    expect(kindsFor(line)).toEqual(["qty", "link", "bearer", "value", "note"]);
+    expect(kindsFor(line)).toEqual(["qty", "link", "bearer", "value", "move", "transfer", "note"]);
     expect(kindsFor({ ...line, diff: 0, real: 0 })).toEqual(["qty", "link", "note"]);
   });
 
@@ -55,5 +55,28 @@ describe("countEdit", () => {
                  lines: [{ code: "5600", name: "Inventory Shrinkage", debit: 5416.44, credit: 0 }] },
     });
     expect(lines.map((l) => l.label)).toEqual(["القيمة المعتمدة", "SJ-0015 — شريك (نفس السند)", "قيد الفرق — Inventory Shrinkage"]);
+  });
+});
+
+describe("move / transfer after approval", () => {
+  const line = { id: "l", code: "336", name: "x", system: 8, actual: 3, diff: -5, unitCost: 100, real: 500, approved: null };
+  const base = { kind: "move" as const, impact: false, effectDate: "2026-12-16", countSession: "s", reason: "سبب", actual: "", doc: null,
+    bearer: { bearer: "year" as const }, approved: "", gapTo: "year" as const, clearValue: false, note: "",
+    otherCode: "SKU-1", qty: "3", costMode: "carry" as const, unitCost: "", branchId: "", otherSession: "" };
+  it("a line with a difference offers both; they always move numbers", () => {
+    expect(kindsFor(line)).toEqual(expect.arrayContaining(["move", "transfer"]));
+    expect(kindsFor({ ...line, actual: 8, diff: 0 })).not.toContain("move");
+    expect(impactOf(base)).toBe(true);
+  });
+  it("asks for the other item / branch and a quantity within the difference", () => {
+    expect(editProblem({ ...base, otherCode: "" }, line)).toBe("اختر الصنف الآخر");
+    expect(editProblem({ ...base, qty: "6" }, line)).toBe("عدد القطع حتى 5");
+    expect(editProblem({ ...base, costMode: "custom" }, line)).toBe("اكتب تكلفة القطعة");
+    expect(editProblem({ ...base, kind: "transfer" }, line)).toBe("اختر الفرع");
+    expect(editProblem(base, line)).toBeNull();
+  });
+  it("sends the server what it reads", () => {
+    expect(editPayload(base)).toEqual({ other_code: "SKU-1", qty: 3, cost_mode: "carry", unit_cost: null });
+    expect(editPayload({ ...base, kind: "transfer", branchId: "b2" })).toEqual({ branch_id: "b2", qty: 3, other_session: null });
   });
 });
