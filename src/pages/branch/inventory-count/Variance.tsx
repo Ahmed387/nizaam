@@ -4,6 +4,7 @@ import { ChevronDown, ChevronLeft, FileSpreadsheet, FileText, Loader2, Scale, Tr
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApprovedValueDialog } from "@/components/inventory/ApprovedValueDialog";
+import { CountEditDialog } from "@/components/inventory/CountEditDialog";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { PermTable } from "@/components/PermTable";
 import { StatCard } from "@/components/StatCard";
@@ -16,6 +17,7 @@ import { exportToExcel, printReport } from "@/lib/export";
 import { sheetHtml } from "@/lib/tableExport";
 import { INV_STATUS_LABELS } from "@/components/InventoryStatusBadge";
 import { DOC_KIND_LABEL } from "@/lib/countDocLink";
+import { EDIT_KIND_LABEL, editSummary, fetchEdits, type CountEditRow } from "@/lib/countEdit";
 import {
   applyFilter, bearerChoices, buildRows, EMPTY_FILTER, excelRows, sortRows, SIDE_LABEL, totals,
   type Side, type VAction, type VBearer, type VFilter, type VLine, type VLink, type VMove, type VOverride, type VProduct, type VRow,
@@ -48,6 +50,9 @@ export default function Variance() {
   const { isOwner } = useAuth();
   const [valueRow, setValueRow] = useState<VRow | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [editRow, setEditRow] = useState<VRow | null>(null);
+  const [edits, setEdits] = useState<CountEditRow[]>([]);
+  const [logTab, setLogTab] = useState<"impact" | "owner">("impact");
 
   useEffect(() => {
     if (!sessionId || !branchId) return;
@@ -69,6 +74,7 @@ export default function Variance() {
           supabase.from("count_value_overrides" as any).select("code, real_value, approved, reason, gap_to").eq("session_id", sessionId),
         ]);
         if (sRes.error) throw sRes.error;
+        if ((sRes.data as any)?.status === "closed") fetchEdits(sessionId).then(setEdits);
         const names = new Map(((brRes.data as any[]) ?? []).map((b) => [b.id, b.name]));
         setSess(sRes.data);
         setRows(sortRows(buildRows({
@@ -94,6 +100,14 @@ export default function Variance() {
   const title = `تقرير فروقات الجرد — ${branchName}`;
   /** «القيمة المعتمدة» is the owner's, while the count is not approved yet (0407) */
   const canSetValue = isOwner && !!sess && !["closed", "cancelled"].includes(sess.status);
+  /** «تعديل بعد الاعتماد» is the owner's, on an approved count that is not provisional (0408) */
+  const canEditAfter = isOwner && !!sess && sess.status === "closed" && !!sess.approved_at && !sess.provisional;
+  const editsOf = useMemo(() => {
+    const m = new Map<string, CountEditRow[]>();
+    for (const e of edits) m.set(e.code, [...(m.get(e.code) ?? []), e]);
+    return m;
+  }, [edits]);
+  const logRows = edits.filter((e) => (logTab === "owner" ? !e.impact : e.impact));
 
   const toggle = async (r: VRow) => {
     if (open === r.id) { setOpen(null); return; }
@@ -191,6 +205,7 @@ export default function Variance() {
               <th className="p-2 whitespace-nowrap text-center" data-xf-sum="0">النظام</th>
               <th className="p-2 whitespace-nowrap text-center" data-xf-sum="0">الفعلي</th>
               <th className="p-2 whitespace-nowrap text-center">الفرق</th>
+              <th className="p-2 whitespace-nowrap">بعد الاعتماد</th>
               <th className="p-2 whitespace-nowrap" data-xf-sum="0">تكلفة القطعة</th>
               <th className="p-2 whitespace-nowrap">قيمة الفرق</th>
               <th className="p-2 whitespace-nowrap" data-xf-sum="0">القيمة المعتمدة</th>
@@ -210,6 +225,20 @@ export default function Variance() {
                   <td className="p-2 text-center tabular-nums">{r.system}</td>
                   <td className="p-2 text-center tabular-nums">{r.actual ?? "—"}</td>
                   <td className={`p-2 text-center font-bold ${sideTone(r.side)}`}>{r.side === "uncounted" ? "—" : num(r.diff)}</td>
+                  <td className="p-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-2">
+                      {editsOf.has(r.code) && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800" data-testid={`edited-${r.code}`}
+                          title={editsOf.get(r.code)!.map((e) => editSummary(e)).join("\n")}>معدّل ({editsOf.get(r.code)!.length})</span>
+                      )}
+                      {canEditAfter && (
+                        <Button type="button" size="sm" variant="outline" className="h-8" onClick={() => setEditRow(r)} data-testid={`ce-open-${r.code}`}>
+                          تعديل
+                        </Button>
+                      )}
+                      {!canEditAfter && !editsOf.has(r.code) && <span className="text-muted-foreground">—</span>}
+                    </div>
+                  </td>
                   <td className="p-2 whitespace-nowrap tabular-nums">{formatEGP(r.unitCost)}</td>
                   <td className={`p-2 whitespace-nowrap font-semibold ${sideTone(r.side)}`}><span dir="ltr" className="inline-block tabular-nums">{formatEGP(r.value)}</span></td>
                   <td className="p-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
@@ -222,17 +251,67 @@ export default function Variance() {
                 </tr>
                 {open === r.id && (
                   <tr data-no-export className="bg-muted/20">
-                    <td colSpan={13} className="p-4">
-                      <RowDetails r={r} docs={docs[r.code]} />
+                    <td colSpan={14} className="p-4">
+                      <RowDetails r={r} docs={docs[r.code]} edits={editsOf.get(r.code) ?? []} />
                     </td>
                   </tr>
                 )}
               </Fragment>
             ))}
-            {!shown.length && <tr><td colSpan={13} className="p-8 text-center text-muted-foreground">لا توجد أصناف بهذا الفلتر</td></tr>}
+            {!shown.length && <tr><td colSpan={14} className="p-8 text-center text-muted-foreground">لا توجد أصناف بهذا الفلتر</td></tr>}
           </tbody>
         </PermTable>
       </div>
+      {edits.length > 0 && (
+        <div className="card-elevated p-4 mt-4 space-y-4" data-testid="count-edits-log">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-bold me-2">سجل التعديلات بعد الاعتماد</h3>
+            <Button size="sm" variant={logTab === "impact" ? "default" : "outline"} className="rounded-full h-9" onClick={() => setLogTab("impact")}
+              data-testid="log-impact">التعديلات ({edits.filter((e) => e.impact).length})</Button>
+            {isOwner && (
+              <Button size="sm" variant={logTab === "owner" ? "default" : "outline"} className="rounded-full h-9" onClick={() => setLogTab("owner")}
+                data-testid="log-owner">سجل المالك — للعلم فقط ({edits.filter((e) => !e.impact).length})</Button>
+            )}
+          </div>
+          <PermTable className="w-full text-sm" data-testid="count-edits-table">
+            <thead>
+              <tr className="bg-muted/50 text-right">
+                <th className="p-2 whitespace-nowrap">وقت التسجيل</th>
+                <th className="p-2 whitespace-nowrap">الكود</th>
+                <th className="p-2">الصنف</th>
+                <th className="p-2 whitespace-nowrap">التعديل</th>
+                <th className="p-2">قبل ← بعد</th>
+                <th className="p-2 whitespace-nowrap">تاريخ التأثير</th>
+                <th className="p-2 whitespace-nowrap">المستند</th>
+                <th className="p-2">السبب</th>
+                <th className="p-2 whitespace-nowrap">بواسطة</th>
+              </tr>
+            </thead>
+            <tbody>
+              {logRows.map((e) => (
+                <tr key={e.id} className="border-t">
+                  <td className="p-2 whitespace-nowrap">{formatDateTime(e.at)}</td>
+                  <td className="p-2 font-mono">{e.code}</td>
+                  <td className="p-2">{e.name}</td>
+                  <td className="p-2 whitespace-nowrap">{EDIT_KIND_LABEL[e.kind]}</td>
+                  <td className="p-2">{editSummary(e)}</td>
+                  <td className="p-2 whitespace-nowrap">{e.effect_date ?? "—"}</td>
+                  <td className="p-2 whitespace-nowrap font-mono">{e.doc ?? "—"}</td>
+                  <td className="p-2">{e.reason}</td>
+                  <td className="p-2 whitespace-nowrap">{e.by ?? "—"}</td>
+                </tr>
+              ))}
+              {!logRows.length && <tr><td colSpan={9} className="p-6 text-center text-muted-foreground">لا يوجد</td></tr>}
+            </tbody>
+          </PermTable>
+        </div>
+      )}
+      {editRow && sessionId && branchId && (
+        <CountEditDialog sessionId={sessionId} branchId={branchId} countDay={String(sess.created_at).slice(0, 10)}
+          line={{ id: editRow.id, code: editRow.code, name: editRow.name, system: editRow.system, actual: editRow.actual, diff: editRow.diff,
+            unitCost: editRow.unitCost, real: Math.round(Math.abs(editRow.value) * 100) / 100, approved: editRow.approved }}
+          onClose={() => setEditRow(null)} onSaved={() => { setEditRow(null); setReloadKey((k) => k + 1); }} />
+      )}
       {valueRow && sessionId && branchId && (
         <ApprovedValueDialog row={valueRow} sessionId={sessionId} branchId={branchId} onClose={() => setValueRow(null)}
           onSaved={() => { setValueRow(null); setReloadKey((k) => k + 1); }} />
@@ -259,7 +338,7 @@ function ApprovedCell({ r, canSet, onOpen }: { r: VRow; canSet: boolean; onOpen:
   );
 }
 
-function RowDetails({ r, docs }: { r: VRow; docs: DocMove[] | "loading" | undefined }) {
+function RowDetails({ r, docs, edits }: { r: VRow; docs: DocMove[] | "loading" | undefined; edits: CountEditRow[] }) {
   const since = Array.isArray(docs) && docs[0]?.last_count_at;
   return (
     <div className="sticky right-0 max-w-3xl space-y-4 text-right whitespace-normal" data-testid="variance-details">
@@ -276,6 +355,14 @@ function RowDetails({ r, docs }: { r: VRow; docs: DocMove[] | "loading" | undefi
             </tbody>
           </PermTable>)}
       </section>
+      {edits.length > 0 && (
+        <section data-testid="row-edits">
+          <h4 className="font-bold mb-2">تعديلات بعد الاعتماد</h4>
+          <ul className="text-sm space-y-1">{edits.map((e) => (
+            <li key={e.id}>{formatDateTime(e.at)} — {EDIT_KIND_LABEL[e.kind]}: {editSummary(e)}{e.doc ? ` — ${e.doc}` : ""}
+              {e.impact ? ` — تأثير ${e.effect_date}` : " — للعلم فقط"} — {e.reason}</li>))}</ul>
+        </section>
+      )}
       <section className="grid gap-4 sm:grid-cols-2">
         <div>
           <h4 className="font-bold mb-2">المستندات المربوطة بالجرد</h4>
