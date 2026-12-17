@@ -20,6 +20,8 @@ import { useRef } from "react";
 import { ArrowLeftRight, CheckCircle2, ListChecks, Shuffle, TrendingDown, TrendingUp } from "lucide-react";
 import { CountCompareDialog } from "@/components/inventory/CountCompareDialog";
 import { RefreshSystemButton } from "@/components/inventory/RefreshSystemButton";
+import { UnlinkedDocsCard } from "@/components/inventory/UnlinkedDocsCard";
+import { fetchUnlinkedDocs, type UnlinkedDoc } from "@/lib/countUnlinkedDocs";
 
 export default function Review() {
   const { id: branchId, sessionId } = useParams<{ id: string; sessionId: string }>();
@@ -40,6 +42,8 @@ export default function Review() {
   const reasonRefs = useRef<Record<string, HTMLInputElement | null>>({});
   // «قارن مع جرد فرع آخر» (owner 2026-12-10)
   const [compareOpen, setCompareOpen] = useState(false);
+  // 0404: documents made after the count started that nobody marked as «تصليح» (linked) or «حركة عادية»
+  const [unlinked, setUnlinked] = useState<UnlinkedDoc[]>([]);
   const [branchName, setBranchName] = useState("");
   useEffect(() => {
     if (!branchId) return;
@@ -65,6 +69,7 @@ export default function Review() {
     const lm: Record<string, { kind: DocKind; doc_number: string | null }[]> = {};
     for (const r of (lk ?? []) as any[]) (lm[r.item_id] ??= []).push({ kind: r.kind, doc_number: r.doc_number });
     setLinks(lm);
+    fetchUnlinkedDocs(sessionId).then(setUnlinked).catch(() => setUnlinked([]));
     setLoading(false);
   };
   useEffect(() => { load(); }, [sessionId]);
@@ -150,7 +155,8 @@ export default function Review() {
           <Button variant="outline" onClick={backToCount} disabled={saving || loading || sess?.status !== "reviewing"} className="gap-2">
             <Undo2 className="w-4 h-4" /> أعده للعد
           </Button>
-          <Button onClick={send} disabled={saving || loading || sess?.status !== "reviewing"} className="gap-2">
+          <Button onClick={send} disabled={saving || loading || sess?.status !== "reviewing" || unlinked.length > 0} className="gap-2"
+            title={unlinked.length ? "حدّد أولًا المستندات الصادرة بعد بداية الجرد" : undefined}>
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             إرسال للاعتماد
           </Button>
@@ -158,6 +164,7 @@ export default function Review() {
       }
     >
       {branchId && sessionId && <CountCompareDialog open={compareOpen} onOpenChange={setCompareOpen} branchId={branchId} sessionId={sessionId} branchName={branchName} />}
+      <UnlinkedDocsCard docs={unlinked} canEdit={canEdit} onDone={load} />
       {un.total > 0 && (
         <div className="card-elevated mb-4 border-warning/40 bg-warning/5 p-4 space-y-2" data-testid="uncounted-card">
           <div className="flex flex-wrap items-center justify-between gap-2">

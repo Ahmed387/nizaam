@@ -11,6 +11,8 @@ import { toast } from "sonner";
 import { Loader2, Check, X } from "lucide-react";
 import { VariantLine } from "@/components/VariantChips";
 import { rpcErrorText } from "@/lib/rpcError";
+import { UnlinkedDocsCard } from "@/components/inventory/UnlinkedDocsCard";
+import { fetchUnlinkedDocs, type UnlinkedDoc } from "@/lib/countUnlinkedDocs";
 
 export default function Approval() {
   const { id: branchId, sessionId } = useParams<{ id: string; sessionId: string }>();
@@ -21,6 +23,8 @@ export default function Approval() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const canProvisional = useProvisionalAvailable(isOwner);
+  // 0404: the approval is refused while a document after the count start is not answered
+  const [unlinked, setUnlinked] = useState<UnlinkedDoc[]>([]);
 
   // 0267: approving is the company owner's (the server refuses anybody else)
   const allowed = isOwner;
@@ -34,6 +38,7 @@ export default function Approval() {
     ]);
     setSess(s.data);
     setItems((it.data as any) ?? []);
+    fetchUnlinkedDocs(sessionId).then(setUnlinked).catch(() => setUnlinked([]));
     setLoading(false);
   };
   useEffect(() => { load(); }, [sessionId]);
@@ -92,6 +97,7 @@ export default function Approval() {
       title="اعتماد الجرد"
       subtitle="مراجعة الفروقات قبل التطبيق النهائي على المخزون"
     >
+      <UnlinkedDocsCard docs={unlinked} canEdit={["reviewing", "pending_approval"].includes(sess?.status)} onDone={load} />
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
         <PermCard label="إجمالي المنتجات"><div className="card-elevated p-4"><div className="text-xs text-muted-foreground">إجمالي المنتجات</div><div className="text-2xl font-bold">{stats.total}</div></div></PermCard>
         <PermCard label="مطابق"><div className="card-elevated p-4"><div className="text-xs text-muted-foreground">مطابق</div><div className="text-2xl font-bold">{stats.match}</div></div></PermCard>
@@ -150,7 +156,7 @@ export default function Approval() {
               تسوية مؤقتة
             </Button>
             )}
-            <Button onClick={approve} disabled={saving || sess?.status !== "pending_approval"} className="gap-2">
+            <Button onClick={approve} disabled={saving || sess?.status !== "pending_approval" || unlinked.length > 0} className="gap-2">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
               اعتماد وتطبيق على المخزون
             </Button>
