@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diffText, keyWords, moveProblem, nameScore, nameTokens, suggestItemMoves, type ItemLine } from "./countItemMoves";
+import { diffText, invoiceReason, keyWords, moveProblem, nameScore, nameTokens, purchaseLinesOf, purchaseLineText, serverCostMode, suggestItemMoves, type ItemLine } from "./countItemMoves";
 
 const L = (p: Partial<ItemLine> & { code: string; name: string; system: number; actual: number }): ItemLine =>
   ({ branch_id: "sh", session_id: "s1", ...p });
@@ -83,5 +83,26 @@ describe("moveProblem / diffText", () => {
     expect(diffText(-3745, m)).toBe("خسارة 3745 في «فروقات الجرد»");
     expect(diffText(0, m)).toBe("لا مكسب ولا خسارة");
     expect(diffText(500, m)).toBe("مكسب 500 في «فروقات الجرد»");
+  });
+});
+
+describe("«بسعر فاتورة شراء» (owner 2026-12-17)", () => {
+  const row = (id: string, number: string, day: string, status: string, cost: number, sku = "901") => ({
+    id, quantity: 5, cost_price: cost, product: { sku, name: `بوتاجاز ريال تك ${sku}` },
+    shipment: { shipment_number: number, invoice_date: day, status },
+  });
+  it("lists active priced lines newest first", () => {
+    const ls = purchaseLinesOf([row("a", "PO1", "2026-11-01", "active", 3000), row("b", "PO2", "2026-12-10", "active", 3100, "902"),
+      row("c", "PO3", "2026-12-12", "cancelled", 3200), row("d", "PO4", "2026-12-11", "active", 0)]);
+    expect(ls.map((l) => l.number)).toEqual(["PO2", "PO1"]);
+    expect(purchaseLineText(ls[0], (n) => String(n))).toBe("PO2 — 10/12/2026 — بوتاجاز ريال تك 902 — 5 × 3100");
+    expect(invoiceReason(" سُجّلت تحت صنف خطأ ", ls[1])).toBe("سُجّلت تحت صنف خطأ (بسعر فاتورة PO1)");
+  });
+  it("is sent to the server as a typed cost, and needs a picked invoice", () => {
+    expect(serverCostMode("invoice")).toBe("custom");
+    expect(serverCostMode("carry")).toBe("carry");
+    const base = { from: "901", to: "902", qty: 2, max: 5, reason: "خطأ" };
+    expect(moveProblem({ ...base, mode: "invoice", unit: 0 })).toBe("اختر فاتورة الشراء");
+    expect(moveProblem({ ...base, mode: "invoice", unit: 3100 })).toBeNull();
   });
 });

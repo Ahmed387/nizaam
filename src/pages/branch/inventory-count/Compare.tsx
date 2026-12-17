@@ -2,7 +2,7 @@ import { BearerPicker } from "@/components/inventory/BearerPicker";
 import { DEFAULT_BEARER, bearerProblem, bearerText, saveBearer, useBearerAvailable, type BearerChoice } from "@/lib/countBearer";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeftRight, ArrowRight, ChevronDown, ChevronLeft, Eye, EyeOff, Layers, Scale, Send } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, ChevronDown, ChevronLeft, Eye, EyeOff, Layers, Scale, Send, Shuffle, Truck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
@@ -198,7 +198,9 @@ export default function CountCompare() {
       <div className="mb-3 flex flex-wrap gap-2" data-testid="cc-tabs">
         {([["transfer", "تنقل بين الفروع"], ["items", "نقل بين الأصناف"], ["shortage", "عجز"], ["surplus", "زيادة"], ...(showAll ? [["matched", "مطابق"]] : [])] as [CompareTab | "items", string][]).map(([k, l]) => (
           <button key={k} onClick={() => { setTab(k); setOpen(null); }} data-testid={`cc-tab-${k}`}
-            className={`rounded-full px-4 py-1.5 text-sm ${tabAll === k ? "bg-primary text-primary-foreground" : "border bg-card"}`}>
+            title={k === "transfer" ? "نفس الصنف ناقص في فرع وزايد في فرع آخر — تحويل بين الفروع" : k === "items" ? "صنف ناقص وصنف آخر زايد في نفس الفرع — نقل الكمية للصنف الصحيح" : undefined}
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm ${tabAll === k ? "bg-primary text-primary-foreground" : "border bg-card"}`}>
+            {k === "transfer" && <Truck className="h-4 w-4" />}{k === "items" && <Shuffle className="h-4 w-4" />}
             {l} ({counts[k]})
           </button>
         ))}

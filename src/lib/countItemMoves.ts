@@ -81,11 +81,45 @@ export function suggestItemMoves(lines: ItemLine[], minScore = MIN_SCORE): ItemP
 }
 
 export type CostMode = "carry" | "own" | "custom";
-export const COST_MODES: { key: CostMode; label: string; hint: string }[] = [
+/** «بسعر فاتورة شراء» (owner 2026-12-17 «الاتنين وأنا أختار كل مرة»): the price of a purchase line he picks, sent as «custom» */
+export type UiCostMode = CostMode | "invoice";
+export const serverCostMode = (m: UiCostMode): CostMode => (m === "invoice" ? "custom" : m);
+export const COST_MODES: { key: UiCostMode; label: string; hint: string }[] = [
   { key: "carry", label: "بتكلفة الصنف الخارج", hint: "تدخل القطع الصنف الصحيح بتكلفة الصنف الذي خرجت منه — بلا مكسب ولا خسارة" },
   { key: "own", label: "بتكلفة الصنف الصحيح", hint: "يدخل الصنف الصحيح بتكلفته هو — يُسجَّل الفرق في «فروقات الجرد»" },
+  { key: "invoice", label: "بسعر فاتورة شراء", hint: "تختار فاتورة الشراء التي سُجّلت فيها القطع — تدخل بسعرها فيها، ويُسجَّل الفرق في «فروقات الجرد»" },
   { key: "custom", label: "تكلفة أحددها", hint: "تكتب تكلفة القطعة — يُسجَّل الفرق في «فروقات الجرد»" },
 ];
+
+/** one purchase line of the two items in the branch, to take its price */
+export interface PurchaseLine { id: string; number: string; day: string; code: string; name: string; qty: number; unit: number }
+
+/** newest first; cancelled invoices and lines with no price are left out */
+export function purchaseLinesOf(rows: { id: string; quantity: number; cost_price: number; product: { sku: string; name: string } | null;
+  shipment: { shipment_number: string | null; invoice_date: string | null; status: string | null } | null }[]): PurchaseLine[] {
+  return rows
+    .filter((r) => r.shipment && r.shipment.status === "active" && Number(r.cost_price) > 0 && r.product)
+    .map((r) => ({ id: r.id, number: r.shipment!.shipment_number ?? "", day: (r.shipment!.invoice_date ?? "").slice(0, 10),
+      code: r.product!.sku, name: r.product!.name, qty: Number(r.quantity), unit: Number(r.cost_price) }))
+    .sort((a, b) => b.day.localeCompare(a.day) || b.number.localeCompare(a.number));
+}
+
+/** the line's words in the picker and in the move's reason */
+export const purchaseLineText = (l: PurchaseLine, money: (n: number) => string) =>
+  `${l.number} — ${l.day.split("-").reverse().join("/")} — ${l.name} — ${l.qty} × ${money(l.unit)}`;
+/** the purchase lines of these codes in a branch (for «بسعر فاتورة شراء») */
+export async function fetchPurchaseLines(branchId: string, codes: string[]): Promise<PurchaseLine[]> {
+  const { supabase } = await import("@/integrations/supabase/client");
+  const { data: ps } = await supabase.from("products").select("id").eq("branch_id", branchId).in("sku", codes);
+  const ids = ((ps ?? []) as any[]).map((p) => p.id);
+  if (!ids.length) return [];
+  const { data } = await (supabase.from("shipment_items") as any)
+    .select("id, quantity, cost_price, product:products(sku, name), shipment:shipments(shipment_number, invoice_date, status)")
+    .in("product_id", ids).limit(200);
+  return purchaseLinesOf((data ?? []) as any[]).slice(0, 30);
+}
+
+export const invoiceReason = (reason: string, l: PurchaseLine) => `${reason.trim()} (بسعر فاتورة ${l.number})`;
 
 /** the server's preview (count_item_move p_preview) */
 export interface MovePreview {
@@ -101,11 +135,12 @@ export function diffText(diff: number, money: (n: number) => string): string {
 }
 
 /** a reason to refuse the form before asking the server */
-export function moveProblem(p: { from?: string; to?: string; qty: number; max: number | null; mode: CostMode; unit: number; reason: string; ownUnit?: number | null }): string | null {
+export function moveProblem(p: { from?: string; to?: string; qty: number; max: number | null; mode: UiCostMode; unit: number; reason: string; ownUnit?: number | null }): string | null {
   if (!p.from || !p.to) return "اختر الصنفين";
   if (p.from === p.to) return "اختر صنفين مختلفين";
   if (!Number.isInteger(p.qty) || p.qty <= 0) return "اكتب الكمية";
   if (p.max !== null && p.qty > p.max) return `أقصى كمية ${p.max}`;
+  if (p.mode === "invoice" && !(p.unit > 0)) return "اختر فاتورة الشراء";
   if (p.mode === "custom" && !(p.unit > 0)) return "اكتب تكلفة القطعة";
   if (p.mode === "own" && p.ownUnit !== undefined && p.ownUnit !== null && !(p.ownUnit > 0)) return "الصنف الصحيح ليس له تكلفة — اختر «بتكلفة الصنف الخارج» أو اكتب التكلفة";
   if (!p.reason.trim()) return "اكتب السبب";
