@@ -1,0 +1,135 @@
+// «تقرير فروقات الجرد» (spec stocktake-review §4, phase 3): cards, filters, row details, Excel / PDF buttons.
+// Database faked in the browser. Run: npm run build && npx vite preview --host 127.0.0.1 --port 4173, then: node e2e/count-variance.ui.cjs
+const { chromium } = require("playwright");
+const OUT = process.env.OUT_DIR || __dirname;
+const BASE = "http://127.0.0.1:4173";
+const SB = "https://kkfiplnucefytutlwaiz.supabase.co";
+const REF = "kkfiplnucefytutlwaiz";
+const T = "5316fbfe-b862-4c91-b48b-1d81c8aa5a71";
+const OWNER = "85c76e60-3d27-4a99-8cd7-c8f8b39d914a";
+const B1 = "7a9f9e1b-d6ae-47c0-9965-bf23d0d31213";
+const P1 = "b0000001-0000-4000-8000-000000000001";
+const E1 = "e0000001-0000-4000-8000-000000000009";
+
+const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const jwt = (sub) => `${b64url({ alg: "HS256", typ: "JWT" })}.${b64url({ sub, role: "authenticated", aud: "authenticated", exp: 4102444800 })}.sig`;
+
+
+
+const S1 = "51000000-0000-4000-8000-000000000001";
+const NAMES = ["شاشة 43 بوصة", "غسالة 8 كيلو", "ثلاجة 16 قدم", "مروحة ستاند", "سخان غاز 10 لتر", "بوتاجاز 5 شعلة", "مكواة بخار", "خلاط كهربائي", "تكييف 1.5 حصان", "ميكروويف 25 لتر"];
+const DIFFS = [-2, 3, 0, -1, 1, 0, -4, 2, 0, -1];
+const COST = [9800, 11500, 14200, 1450, 3900, 7600, 650, 1200, 21500, 3300];
+function makeDb() {
+  const items = NAMES.map((n, i) => ({ id: `i${i}`, session_id: S1, product_id: `p${i}`, product_code: String(901 + i), product_name: n,
+    system_quantity: 5, actual_quantity: 5 + DIFFS[i], difference: DIFFS[i], unit_cost: COST[i], not_counted: false }));
+  items.push({ id: "i10", session_id: S1, product_id: "p10", product_code: "911", product_name: "مكنسة كهربائية", system_quantity: 2, actual_quantity: null, difference: -2, unit_cost: 2500, not_counted: true });
+  return { calls: [],
+    profiles: [{ id: OWNER, name: "المالك", username: "owner", tenant_id: T, is_active: true }],
+    user_roles: [{ user_id: OWNER, role: "owner", tenant_id: T }, { user_id: OWNER, role: "admin", tenant_id: T }],
+    branch_users: [], role_permissions: [], user_permissions: [], permission_templates: [], transfer_fees: [],
+    branches: [{ id: B1, name: "معرض سكة تلة", code: "FR-004", tenant_id: T, is_active: true, is_system: false, platform_paused: false },
+      { id: "b2", name: "معرض عبدالمنعم", code: "FR-005", tenant_id: T, is_active: true, is_system: false, platform_paused: false }],
+    tenants: [{ id: T, name: "A & N", slug: "an", is_suspended: false, owner_user_id: OWNER, setup_completed: true }],
+    inventory_sessions: [{ id: S1, tenant_id: T, branch_id: B1, status: "reviewing", created_at: "2026-12-16T16:10:52Z", branches: { name: "معرض سكة تلة" } }],
+    inventory_session_items: items,
+    products: items.map((it, i) => ({ id: it.product_id, sku: it.product_code, branch_id: B1, quantity: 5 + (DIFFS[i] ?? 0), avg_cost: COST[i] ?? 2500, cost_price: 0 })),
+    count_item_moves: [{ id: "m1", session_id: S1, from_code: "907", to_code: "908", from_name: "", to_name: "", qty: 2, status: "active", in_value: 1300, out_value: 1300, created_at: "2026-12-17T10:00:00Z", reason: "اتسجلت على كود غلط" }],
+    count_compare_actions: [{ id: "a1", kind: "transfer", code: "902", from_branch: "b2", to_branch: B1, from_session: "s2", to_session: S1, session_id: null, qty: 1, status: "done", reason: "أخذها الفرع ولم تُسجّل", created_at: "2026-12-17T11:00:00Z" }],
+    inventory_item_doc_links: [{ session_id: S1, item_id: "i1", kind: "purchase", doc_number: "PO25287", effect: 1, created_at: "2026-12-17T09:00:00Z" }],
+  };
+}
+const RPC = {
+  count_bearers_of: [{ code: "901", bearer: "employee", employee: "محمد علي", mode: "advance" }, { code: null, bearer: "year", employee: null, mode: null }],
+  count_compare_moves: [{ branch_id: B1, branch_name: "معرض سكة تلة", last_count_at: "2026-11-30", day: "2026-12-03", kind: "sale", doc: "IN48012", qty: -1 },
+    { branch_id: B1, branch_name: "معرض سكة تلة", last_count_at: "2026-11-30", day: "2026-12-09", kind: "purchase", doc: "PO25210", qty: 2 }],
+};
+function filt(rows, url) {
+  for (const [k, v] of url.searchParams) {
+    if (["select", "order", "limit", "offset", "on_conflict", "or"].includes(k) || k.includes(".")) continue;
+    const m = /^(eq|neq|is|in)\.(.*)$/.exec(v); if (!m) continue;
+    const [, op, raw] = m;
+    rows = rows.filter((r) => {
+      const x = r[k];
+      if (op === "eq") return x === undefined || String(x) === raw;
+      if (op === "neq") return String(x) !== raw;
+      if (op === "is") return raw === "null" ? x == null : String(x) === raw;
+      return raw.replace(/[()"]/g, "").split(",").includes(String(x));
+    });
+  }
+  return rows;
+}
+
+async function open(browser, db, me) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "ar-EG" });
+  // these checks click a row's own buttons: keep them in the row (the «⋮» menu itself is tested in column-resize / roles-buttons)
+  await ctx.addInitScript(() => { const on = () => document.documentElement?.setAttribute("data-no-row-menu", ""); on(); document.addEventListener("readystatechange", on); });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => db.calls.push({ pageerror: String(e).slice(0, 300) }));
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await ctx.route(`${SB}/**`, async (route) => {
+    const req = route.request(); const url = new URL(req.url()); const path = url.pathname;
+    const json = (d, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(d) });
+    if (path.startsWith("/auth/v1/user")) return json({ id: me, aud: "authenticated", app_metadata: {}, user_metadata: {} });
+    if (path.startsWith("/auth/v1/")) return json({});
+    if (path.startsWith("/functions/v1/")) return json({ ok: true });
+    if (path.startsWith("/rest/v1/rpc/")) {
+      const name = path.split("/").pop(); let body = {}; try { body = req.postDataJSON() || {}; } catch {}
+      db.calls.push({ rpc: name, body });
+      if (RPC[name]) return json(RPC[name]);
+      return json(null);
+    }
+    if (path.startsWith("/rest/v1/")) {
+      const table = path.split("/").pop(); const method = req.method();
+      if (method !== "GET" && method !== "HEAD") { db.calls.push({ table, method }); return json([]); }
+      const rows = filt(db[table] ?? [], url);
+      const single = (req.headers()["accept"] || "").includes("vnd.pgrst.object");
+      if (single) return rows.length ? json(rows[0]) : route.fulfill({ status: 406, contentType: "application/json", body: JSON.stringify({ code: "PGRST116", message: "0 rows" }) });
+      return route.fulfill({ status: 200, contentType: "application/json", headers: { "content-range": `0-${Math.max(rows.length - 1, 0)}/${rows.length}`, "access-control-allow-origin": "*", "access-control-expose-headers": "Content-Range" }, body: JSON.stringify(rows) });
+    }
+    return json({});
+  });
+  const sess = { access_token: jwt(me), refresh_token: "r", token_type: "bearer", expires_in: 31536000, expires_at: 4102444800, user: { id: me, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {} } };
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [`sb-${REF}-auth-token`, JSON.stringify(sess)]);
+  return { ctx, page };
+}
+
+
+const results = [];
+const check = (name, ok, extra = "") => results.push(`${ok ? "✅" : "❌"} ${name}${extra ? " — " + extra : ""}`);
+const settle = async (page) => { await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(900); };
+
+(async () => {
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const db = makeDb();
+  const { page, ctx } = await open(browser, db, OWNER);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${BASE}/branch/${B1}/inventory-count/${S1}/variance`); await settle(page);
+  const cards = await page.getByTestId("variance-cards").innerText();
+  check("كارت العجز = 2×9800 + 1450 + 4×650 + 3300 = 26,950 والزيادة 40,800", cards.includes("26,950") && cards.includes("40,800"), cards.replace(/\n/g, " | "));
+  check("11 صنف في الجدول", (await page.locator("tbody tr[data-testid^=vrow-]").count()) === 11);
+  check("أول صف = أكبر قيمة (902: 34,500)", (await page.locator("tbody tr[data-testid^=vrow-]").first().getAttribute("data-testid")) === "vrow-902");
+  const r1 = await page.getByTestId("vrow-901").innerText();
+  check("901: من يتحمل = محمد علي (سلفة)", r1.includes("محمد علي (سلفة)"), r1.replace(/\s+/g, " "));
+  const r2 = await page.getByTestId("vrow-902").innerText();
+  check("902: الإجراء فيه التحويل والفاتورة", r2.includes("تحويل 1 من معرض عبدالمنعم") && r2.includes("PO25287"), r2.replace(/\s+/g, " "));
+  await page.screenshot({ path: `${OUT}/count-variance-1280.png`, fullPage: true });
+  await page.getByTestId("side-short").click(); await page.waitForTimeout(300);
+  check("فلتر العجز = 4 أصناف", (await page.locator("tbody tr[data-testid^=vrow-]").count()) === 4);
+  await page.getByTestId("min-value").fill("5000"); await page.waitForTimeout(300);
+  check("فلتر قيمة > 5000 = صنف واحد", (await page.locator("tbody tr[data-testid^=vrow-]").count()) === 1);
+  await page.getByTestId("min-value").fill(""); await page.getByTestId("side-all").click(); await page.waitForTimeout(300);
+  await page.getByTestId("vrow-908").click(); await settle(page);
+  const det = await page.getByTestId("variance-details").innerText();
+  check("السهم بيفتح المستندات والنقل", det.includes("IN48012") && det.includes("نقل 2 من 907 إلى 908"), det.replace(/\s+/g, " "));
+  await page.screenshot({ path: `${OUT}/count-variance-details-1280.png`, fullPage: true });
+  const hscroll = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
+  check("الصفحة من غير اسكرول جانبي", !hscroll);
+  const errs = db.calls.filter((c) => c.pageerror);
+  check("مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" | "));
+  check("مفيش كتابة على جداول الجرد", !db.calls.some((c) => c.method && /inventory|count_/.test(c.table)), JSON.stringify(db.calls.filter((c) => c.method)));
+  await ctx.close();
+  console.log(results.join("\n"));
+  await browser.close();
+  process.exit(results.some((r) => r.startsWith("❌")) ? 1 : 0);
+})();
