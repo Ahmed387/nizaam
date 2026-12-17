@@ -2,23 +2,22 @@
  * Settings → «صاحب الشركة وتليجرام» (migrations 0237 / 0240, owner 2026-11-16): the owner's name / mobile / e-mail,
  * the company's Telegram GROUP (the owner adds his employees to it in Telegram) and the owner's own Telegram (the daily
  * activity report, which is about the employees, so never the group).
- * Linking (0266, owner 2026-11-18 «حوار الربط مدوخني … نفذه بالكامل مع وضع الخطوات»): one box per link with a QR (scan
- * it with the phone camera when the page is on a computer), the 6-digit code in big letters (typed to the bot when the
- * link opens with no Start), open / WhatsApp / copy, a countdown, and the page notices the link by itself
- * (`tg_link_status` every 3 s).
+ * Linking (0402, owner 2026-12-17 «الشركة تعمل scan ل QR … ويربطه بالشركة علطول»): ONE QR (`CompanyTelegramQR`) links
+ * the owner's chat, then the bot's button adds it to the group; documents and the daily report switch on by themselves.
+ * The old 6-digit steps were removed (owner «اللي ملوش لازمة … شيله»); the bot still accepts an old code.
  */
 import { FieldTitle } from "@/components/forms/Field";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useFormGuard } from "@/hooks/useUnsavedChanges";
-import QRCode from "qrcode";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, Send, Link2, Unlink, Save, CheckCircle2, AlertTriangle, Copy, MessageCircle, ExternalLink } from "lucide-react";
-import { tgCodeShown, tgInviteCode, tgTimeLeft, tgWhatsappHref } from "@/lib/telegramInvite";
+import { Loader2, Send, Unlink, Save, CheckCircle2, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { CompanyTelegramQR } from "@/components/telegram/CompanyTelegramQR";
+import { SupportSessionsList } from "@/components/settings/SupportSessionsList";
 import { toast } from "sonner";
 import { rpcErrorText } from "@/lib/rpcError";
 
@@ -31,7 +30,6 @@ export interface OwnerContact {
 }
 
 export type Purpose = "owner" | "group";
-export interface Invite { purpose: Purpose; url: string; code: string; expiresAt: number }
 
 const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("ar-EG", { timeZone: "Africa/Cairo", day: "2-digit", month: "2-digit", hour: "numeric", minute: "2-digit" }) : "—";
@@ -42,14 +40,14 @@ export default function OwnerContactTelegram() {
   const [formReady, setFormReady] = useState(false);
   // owner 2026-12-05: leaving with the owner's details typed and not saved asks first
   const formGuard = useFormGuard(form, formReady);
-  const [busy, setBusy] = useState<"" | "save" | "link" | "unlink" | "test">("");
-  const poll = useRef<number | null>(null);
-  const [invite, setInvite] = useState<Invite | null>(null);
+  const [busy, setBusy] = useState<"" | "save" | "unlink" | "test">("");
   // 0268: every document to the group (one PDF each, its own vouchers inside, «اتلغى» on cancel)
-  const [docs, setDocs] = useState<{ enabled: boolean; today: number; failed: number } | null>(null);
+  const [docs, setDocs] = useState<{ enabled: boolean; today: number; failed: number; daily: boolean; planDaily: boolean } | null>(null);
   const loadDocs = useCallback(async () => {
     const { data: s } = await (supabase.rpc as any)("tg_link_status");
-    if (s) setDocs({ enabled: !!s.docs_enabled, today: Number(s.docs_sent_today ?? 0), failed: Number(s.docs_failed ?? 0) });
+    if (s) setDocs({ enabled: !!s.docs_enabled, today: Number(s.docs_sent_today ?? 0), failed: Number(s.docs_failed ?? 0),
+      daily: !!s.daily_report_enabled, planDaily: s.plan_daily_report !== false });
+    return s;
   }, []);
   useEffect(() => { loadDocs(); }, [loadDocs]);
   const setDocsOn = async (on: boolean) => {
@@ -57,11 +55,6 @@ export default function OwnerContactTelegram() {
     if (error) return toast.error(rpcErrorText(error));
     toast.success(on ? "سيتم إرساله على المجموعة كل مستند جديد" : "وقفت إرسال المستندات على المجموعة");
     loadDocs();
-  };
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { if (!invite) return; const t = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(t); }, [invite]);
-  const copy = async (text: string, what: string) => {
-    try { await navigator.clipboard.writeText(text); toast.success(`تم نسخ ${what}`); } catch { toast.error("لم أستطع أنسخ — علّم على النص وانسخه بإيدك"); }
   };
 
   const load = useCallback(async () => {
@@ -71,10 +64,15 @@ export default function OwnerContactTelegram() {
     return d as OwnerContact;
   }, []);
 
-  const stopPoll = () => { if (poll.current) window.clearInterval(poll.current); poll.current = null; };
+  // 0402: the QR card waits for the bot — the owner / group come from owner_contact_get, documents / daily from tg_link_status
+  const refreshTg = useCallback(async () => {
+    const [d, st] = await Promise.all([load(), loadDocs()]);
+    if (!d) return null;
+    return { owner: d.tg_linked, group: d.group_linked, docs: !!st?.docs_enabled, daily: !!st?.daily_report_enabled, planDaily: st?.plan_daily_report !== false };
+  }, [load, loadDocs]);
+
   useEffect(() => {
     load().then((d) => { if (d) setForm({ name: d.owner_name ?? "", phone: d.owner_phone ?? "", email: d.owner_email ?? "" }); setFormReady(true); });
-    return stopPoll;
   }, [load]);
 
   const save = async () => {
@@ -85,29 +83,6 @@ export default function OwnerContactTelegram() {
     setData(d as OwnerContact);
     toast.success("تم حفظ بيانات صاحب الشركة");
     formGuard.markSaved();
-  };
-
-  const link = async (purpose: Purpose) => {
-    setBusy("link");
-    const { data: d, error } = await (supabase.rpc as any)("tg_link_start", { p_purpose: purpose });
-    setBusy("");
-    if (error) return toast.error(rpcErrorText(error));
-    const url = (d as any).url as string;
-    const code = String((d as any).code ?? tgInviteCode(url) ?? "");
-    const expiresAt = Date.now() + Number((d as any).expires_in ?? 900) * 1000;
-    setInvite({ purpose, url, code, expiresAt });
-    // wait for the bot (small read every 3 s, until linked or the code's 15 minutes are over)
-    stopPoll();
-    poll.current = window.setInterval(async () => {
-      if (Date.now() > expiresAt) { stopPoll(); return; }
-      const { data: s } = await (supabase.rpc as any)("tg_link_status");
-      const done = purpose === "group" ? s?.group_linked : s?.owner_linked;
-      if (!done) return;
-      stopPoll();
-      setInvite(null);
-      await load();
-      toast.success(purpose === "group" ? "✓ المجموعة تم ربطه" : "✓ تليجرامك تم ربطه");
-    }, 3000);
   };
 
   const unlink = async (which: Purpose) => {
@@ -129,8 +104,8 @@ export default function OwnerContactTelegram() {
   };
 
   if (!data) return <div className="flex justify-center p-8"><Loader2 className="w-5 h-5 animate-spin" /></div>;
+  const tgState = { owner: data.tg_linked, group: data.group_linked, docs: !!docs?.enabled, daily: !!docs?.daily, planDaily: docs?.planDaily };
   const owner = data.is_owner;
-  const bot = data.bot_username ? `@${data.bot_username}` : "البوت";
 
   return (
     <div className="space-y-4">
@@ -166,6 +141,9 @@ export default function OwnerContactTelegram() {
             </div>
           )}
 
+          {/* ---------------- 0402: one QR links the owner, the group, documents and the daily report */}
+          <CompanyTelegramQR state={tgState} botReady={data.bot_ready} ownerPhone={data.owner_phone} canLink={owner} refresh={refreshTg} />
+
           {/* ---------------- the group */}
           <div className="rounded-lg border p-3 space-y-2">
             <div className="flex items-center gap-2 font-bold">
@@ -190,30 +168,10 @@ export default function OwnerContactTelegram() {
                 )}
               </div>
             ) : (
-              <ol className="list-decimal pr-5 space-y-1 text-muted-foreground" data-testid="tg-group-steps">
-                <li>أنشئ مجموعة على تليجرام (مثلاً «الشركة») وأضف إليها الموظفين الذين تريدهم أن يروا التنبيهات. ويجب أن تكون أنت مشرف المجموعة.</li>
-                <li>اضغط «اربط المجموعة» تحت.</li>
-                <li><b>لو هذه الصفحة على كمبيوتر:</b> صوّر الكود (QR) الذي سيظهر بكاميرا موبايلك. <b>لو على الموبايل:</b> اضغط «افتح تليجرام».</li>
-                <li>تليجرام سيسألك: تضيف {bot} لأنهي مجموعة؟ ← اختر المجموعة ← «إضافة».</li>
-                <li>الصفحة ستكتب «مربوط» تلقائياً، والبوت سيكتب في المجموعة إنه تم ربطه.</li>
-                <li>إذا أُضيف البوت ولم يكتب شيئاً: اكتب داخل المجموعة<b>‎/link‎</b> ومعاها الكود (6 أرقام) الذي سيظهر هنا.</li>
-              </ol>
+              <div className="text-muted-foreground">تتربط من «QR الشركة» فوق.</div>
             )}
-            {owner && !data.group_linked && invite?.purpose === "group" && (
-              <InviteBox invite={invite} now={now} onCopy={copy} fallback={`/link ${invite.code}`}
-                fallbackText="إذا أُضيف البوت ولم يكتب «تم الربط»، فاكتب داخل المجموعة:" />
-            )}
-            {owner && (
-              <div className="flex flex-wrap gap-2">
-                {!data.group_linked ? (
-                  <Button onClick={() => link("group")} disabled={!data.bot_ready || busy !== ""}>
-                    {busy === "link" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
-                    {invite?.purpose === "group" ? "أنشئ كود جديد" : "اربط المجموعة"}
-                  </Button>
-                ) : (
-                  <Button variant="ghost" onClick={() => unlink("group")} disabled={busy !== ""}><Unlink className="w-4 h-4" /> فك ربط المجموعة</Button>
-                )}
-              </div>
+            {owner && data.group_linked && (
+              <Button variant="ghost" onClick={() => unlink("group")} disabled={busy !== ""}><Unlink className="w-4 h-4" /> فك ربط المجموعة</Button>
             )}
           </div>
 
@@ -226,30 +184,10 @@ export default function OwnerContactTelegram() {
             {data.tg_linked ? (
               <div className="flex items-center gap-2" data-testid="tg-owner-done"><CheckCircle2 className="w-4 h-4 text-success" /> مربوط{data.tg_username ? ` بحساب @${data.tg_username}` : ""} من {when(data.tg_linked_at)}</div>
             ) : (
-              <ol className="list-decimal pr-5 space-y-1 text-muted-foreground" data-testid="tg-owner-steps">
-                <li>اضغط «اربط تليجرامك» تحت — سيظهر كود QR ورقم من 6 أرقام.</li>
-                <li><b>لو هذه الصفحة على كمبيوتر:</b> صوّر الكود (QR) بكاميرا موبايلك ← تليجرام سيفتح ← اضغط <b>Start</b> (أو «ابدأ»).</li>
-                <li><b>لو على الموبايل:</b> اضغط «افتح تليجرام» ← <b>Start</b>.</li>
-                <li><b>لو التقرير لصاحب الشركة على موبايل آخر:</b> اضغط «أرسل الرابط واتساب» ← يفتحه ويدوس Start.</li>
-                <li><b>لو تليجرام تم فتحه ولا يوجد Start:</b> اكتب للبوت الـ 6 أرقام التي ظاهرين وابعتهم.</li>
-                <li>الكود نشط 15 دقيقة ولمرة واحدة. الصفحة ستكتب «مربوط» تلقائياً، وبعدها اضغط «أرسل رسالة تجربة».</li>
-              </ol>
+              <div className="text-muted-foreground">يتربط من «QR الشركة» فوق.</div>
             )}
-            {owner && !data.tg_linked && invite?.purpose === "owner" && (
-              <InviteBox invite={invite} now={now} onCopy={copy} whatsapp={tgWhatsappHref(invite.url, data.owner_phone)}
-                fallback={invite.code} fallbackText={`لو لا يوجد Start، أرسل هذا الرقم لـ ${bot}:`} />
-            )}
-            {owner && (
-              <div className="flex flex-wrap gap-2">
-                {!data.tg_linked ? (
-                  <Button variant="outline" onClick={() => link("owner")} disabled={!data.bot_ready || busy !== ""}>
-                    {busy === "link" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
-                    {invite?.purpose === "owner" ? "أنشئ كود جديد" : "اربط تليجرامك"}
-                  </Button>
-                ) : (
-                  <Button variant="ghost" onClick={() => unlink("owner")} disabled={busy !== ""}><Unlink className="w-4 h-4" /> فك الربط</Button>
-                )}
-              </div>
+            {owner && data.tg_linked && (
+              <Button variant="ghost" onClick={() => unlink("owner")} disabled={busy !== ""}><Unlink className="w-4 h-4" /> فك الربط</Button>
             )}
           </div>
 
@@ -265,51 +203,9 @@ export default function OwnerContactTelegram() {
               {busy === "test" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} أرسل رسالة تجربة
             </Button>
           )}
+          {owner && <SupportSessionsList />}
         </CardContent>
       </Card>
-    </div>
-  );
-}
-
-/** QR + the code in big digits + open / WhatsApp / copy + countdown, while the page waits for the bot (also used on the
- *  platform owner's company page, 0273) */
-export function InviteBox({ invite, now, onCopy, whatsapp, fallback, fallbackText }: {
-  invite: Invite; now: number; onCopy: (t: string, what: string) => void; whatsapp?: string; fallback: string; fallbackText: string;
-}) {
-  const [qr, setQr] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    QRCode.toDataURL(invite.url, { width: 200, margin: 1 }).then((u: string) => live && setQr(u)).catch(() => live && setQr(null));
-    return () => { live = false; };
-  }, [invite.url]);
-  const left = tgTimeLeft(invite.expiresAt, now);
-  if (!left) return (
-    <div className="rounded-md bg-warning/10 p-2 text-warning">الكود انتهى (عدّى 15 دقيقة) — اضغط «أنشئ كود جديد».</div>
-  );
-  return (
-    <div className="rounded-md border border-primary/30 bg-primary/5 p-3" data-testid={`tg-invite-${invite.purpose}`}>
-      <div className="flex flex-wrap items-start gap-4">
-        {qr && <img src={qr} alt="كود QR للربط — صوّره بكاميرا الموبايل" width={160} height={160} className="rounded bg-white p-1" data-testid="tg-qr" />}
-        <div className="space-y-2 min-w-[14rem] flex-1">
-          <div className="text-xs text-muted-foreground">الكود — باقي <b className="tabular-nums">{left}</b> دقيقة</div>
-          <div dir="ltr" className="text-3xl font-bold tracking-widest tabular-nums text-primary" data-testid="tg-code">{tgCodeShown(invite.code)}</div>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild size="sm"><a href={invite.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4" /> افتح تليجرام</a></Button>
-            {whatsapp && (
-              <Button asChild size="sm" variant="outline" className="border-success text-success hover:bg-success/10">
-                <a href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle className="w-4 h-4" /> أرسل الرابط واتساب</a>
-              </Button>
-            )}
-            <Button size="sm" variant="outline" onClick={() => onCopy(invite.url, "الرابط")}><Copy className="w-4 h-4" /> انسخ الرابط</Button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span>{fallbackText}</span>
-            <code dir="ltr" className="rounded bg-muted px-1.5 py-0.5">{fallback}</code>
-            <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => onCopy(fallback, "الكود")}><Copy className="w-3.5 h-3.5" /></Button>
-          </div>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="w-3.5 h-3.5 animate-spin" /> مستني الربط… الصفحة سيتم تحديثه تلقائياً</div>
-        </div>
-      </div>
     </div>
   );
 }

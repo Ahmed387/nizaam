@@ -9826,7 +9826,6 @@ export type Database = {
         }
         Returns: undefined
       }
-      super_tenants_monthly_profit: { Args: { p_month: string }; Returns: Json }
       supplier_outstanding_payable: {
         Args: { _contact_id: string }
         Returns: number
