@@ -7,6 +7,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { AdminLayout } from "@/components/layout/Layouts";
 import { FollowUpCards } from "@/components/dashboard/FollowUpCards";
+import { CompanySetupCard } from "@/components/dashboard/CompanySetupCard";
 import { PageHeader } from "@/components/layout/AppShell";
 import { StatCard } from "@/components/StatCard";
 import { DataTable } from "@/components/DataTable";
@@ -29,7 +30,7 @@ import { RecentDocDetails } from "@/components/RecentDocDetails";
 export default function AdminDashboard() {
   const nav = useNavigate();
   // audit tools (data errors, alerts, overdue marking) are admin only on the server — a viewer / partner never calls them
-  const { isAdmin } = useAuth();
+  const { isAdmin, isOwner } = useAuth();
   const [loading, setLoading] = useState(true);
   const [salesToday, setSalesToday] = useState(0);
   const [invoicesToday, setInvoicesToday] = useState(0);
@@ -92,6 +93,8 @@ export default function AdminDashboard() {
   return (
     <AdminLayout>
       <PageHeader title="الرئيسية" subtitle="هل نربح أم نخسر — وما حال اليوم" />
+      {/* «جهّز شركتك» (0402): the company owner finishes his setup himself; hidden when done */}
+      {isOwner && <CompanySetupCard />}
 
 
       {/* 1) The answer first: are we winning, and what is the stock worth (this month) */}

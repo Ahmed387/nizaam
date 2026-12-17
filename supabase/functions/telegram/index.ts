@@ -15,7 +15,7 @@
 //                    (`tg_daily_mark`; no activity → nothing is sent). Nothing is stored.
 // The bot token never leaves the server (Vault → `tg_bot_token`, service role).
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { cancelMessage, docCaption, docFileName, etaMessage, linkCodeOf, reportCaption } from "./format.ts";
+import { botCommandOf, cancelMessage, docCaption, docFileName, etaMessage, linkCodeOf, linkReply, reportCaption } from "./format.ts";
 import type { DocPayload, EtaPending } from "./format.ts";
 import { buildReportPdf } from "./report.ts";
 import { buildDocPdf } from "./doc.ts";
@@ -114,24 +114,42 @@ Deno.serve(async (req) => {
         const { data: res } = await admin.rpc("tg_link_finish", {
           p_code: m.code, p_chat: chat, p_username: msg?.from?.username ?? null, p_chat_type: type, p_title: msg?.chat?.title ?? null,
         });
-        const company = String(res?.company ?? "").replace(/[<>&]/g, "");
+        const reply = linkReply(res, m.code);
         await tg("sendMessage", {
-          chat_id: chat, parse_mode: "HTML",
-          text: res?.ok
-            ? (res.group
-                ? `✅ تم ربط هذه المجموعة بشركة <b>${company}</b>.\nستصل هنا كل فاتورة إلكترونية أو إشعار دائن / مدين يُقبل على المنظومة، ويراها كل من في المجموعة.`
-                : `✅ تم ربط تليجرامك بشركة <b>${company}</b>.\nسيصلك هنا تقرير النشاط اليومي (وإن لم توجد مجموعة، فالفواتير الإلكترونية أيضاً).`)
-            : res?.reason === "need_group" ? `هذا الكود لربط مجموعة، لا لمحادثة خاصة. اكتبه داخل المجموعة هكذا: /link ${m.code}`
-            : res?.reason === "need_private" ? "هذا الكود لتليجرامك الشخصي، لا للمجموعة. أرسله إلى البوت في محادثة خاصة (لا في المجموعة)."
-            : res?.reason === "too_many" ? "أُرسلت أكواد خاطئة كثيرة. انتظر ساعة، ثم أنشئ كودًا جديدًا من صفحة الربط وأرسله."
-            : "هذا الكود خاطئ أو منتهٍ (الكود صالح 15 دقيقة ولمرة واحدة). أنشئ كودًا جديدًا من صفحة الربط في النظام وأرسله هنا.",
+          chat_id: chat, parse_mode: "HTML", text: reply.text,
+          ...(reply.button ? { reply_markup: { inline_keyboard: [[reply.button]] } } : {}),
         });
+        // 0402: a company's owner chat moved to another Telegram account → tell the old one
+        if (res?.ok && res?.prev_chat) {
+          await tg("sendMessage", { chat_id: res.prev_chat, text: `⚠️ تليجرام شركة «${String(res.company ?? "").replace(/[<>&]/g, "")}» اتربط بحساب تاني${msg?.from?.username ? ` (@${msg.from.username})` : ""}. لو مش انت اللي عملت كده، ادخل النظام ← الإعدادات ← «صاحب الشركة وتليجرام» وفك الربط.` }).catch(() => {});
+        }
+      } else if (!m && botCommandOf(text)) {
+        const cmd = botCommandOf(text);
+        if (cmd === "status") {
+          const { data: st } = await admin.rpc("tg_bot_status", { p_chat: chat });
+          const own = ((st?.owner_of ?? []) as string[]).map((n) => `• ${String(n).replace(/[<>&]/g, "")}`);
+          const grp = ((st?.group_of ?? []) as string[]).map((n) => `• ${String(n).replace(/[<>&]/g, "")}`);
+          const text2 = isGroup
+            ? (grp.length ? `هذه المجموعة مربوطة بـ:\n${grp.join("\n")}` : "هذه المجموعة غير مربوطة بأي شركة.")
+            : (own.length ? `تليجرامك مربوط كصاحب شركة لـ:\n${own.join("\n")}` : "تليجرامك غير مربوط بأي شركة. اطلب لينك الربط من النظام ← الإعدادات.");
+          await tg("sendMessage", { chat_id: chat, text: text2 });
+        } else if (cmd === "unlink") {
+          if (isGroup) {
+            await tg("sendMessage", { chat_id: chat, text: "فك ربط المجموعة يتم من النظام ← الإعدادات ← «صاحب الشركة وتليجرام»، أو بإخراج البوت من المجموعة." });
+          } else {
+            const { data: u } = await admin.rpc("tg_bot_unlink", { p_chat: chat, p_username: msg?.from?.username ?? null });
+            const names = ((u?.companies ?? []) as string[]).map((n) => String(n).replace(/[<>&]/g, ""));
+            await tg("sendMessage", { chat_id: chat, text: names.length ? `تم فك ربط تليجرامك من: ${names.join("، ")}. لن يصلك التقرير اليومي.` : "تليجرامك غير مربوط بأي شركة." });
+          }
+        } else {
+          await tg("sendMessage", { chat_id: chat, text: "أوامر البوت:\n/status حالة الربط\n/unlink فك ربط تليجرامك\nللربط: صوّر QR الشركة من النظام ← الإعدادات ← «صاحب الشركة وتليجرام»." });
+        }
       } else if (m === "bare") {
         await tg("sendMessage", {
           chat_id: chat, parse_mode: "HTML",
           text: isGroup
             ? "👋 لربط هذه المجموعة: افتح النظام ← الإعدادات ← «صاحب الشركة وتليجرام» ← «اربط المجموعة»، ثم اكتب هنا:\n<code>/link الكود</code>\n(الكود 6 أرقام ظاهر في الصفحة)"
-            : "👋 أهلاً! أرسل لي هنا <b>الكود</b> الظاهر في صفحة الربط في النظام (6 أرقام) فقط.\nمكانه: الإعدادات ← «صاحب الشركة وتليجرام» ← «اربط تليجرامك».",
+            : "👋 أهلاً! للربط: صوّر <b>QR الشركة</b> من النظام ← الإعدادات ← «صاحب الشركة وتليجرام» (أو افتح اللينك اللي وصلك)، أو أرسل لي هنا الكود (6 أرقام).",
         });
       } else if (!isGroup) {
         await tg("sendMessage", { chat_id: chat, text: "هذا البوت للتنبيهات فقط. للربط: أرسل لي الكود (6 أرقام) الظاهر في النظام ← الإعدادات ← «صاحب الشركة وتليجرام»." });

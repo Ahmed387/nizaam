@@ -1,4 +1,5 @@
-import { FieldTitle } from "@/components/forms/Field";
+import { FieldTitle, Field } from "@/components/forms/Field";
+import { welcomeWhatsappHref } from "@/lib/companyWelcome";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Loader2, Search, Power, Building2, AlertOctagon, CheckCircle2, Plus, Copy, ChevronLeft } from "lucide-react";
+import { Loader2, Search, Power, Building2, AlertOctagon, CheckCircle2, Plus, Copy, ChevronLeft, MessageCircle } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
@@ -31,7 +32,7 @@ interface Tenant {
   is_test: boolean | null;
 }
 
-interface Counts { branches: number; users: number; products: number; }
+interface Counts { branches: number; users: number; }
 
 export default function Tenants() {
   const { user, profile } = useAuth();
@@ -51,6 +52,7 @@ export default function Tenants() {
   const [suspendTarget, setSuspendTarget] = useState<Tenant | null>(null);
   const [reason, setReason] = useState("");
   // The owner's login is shown ONCE after creating the company (passwords are never stored readable).
+  const [welcomePhone, setWelcomePhone] = useState("");
   const [createdCreds, setCreatedCreds] = useState<{ company: string; email: string; password: string; limit: number } | null>(null);
 
   const load = async () => {
@@ -65,16 +67,15 @@ export default function Tenants() {
 
     const ids = (data ?? []).map((t: any) => t.id);
     if (ids.length) {
-      const [br, us, pr] = await Promise.all([
+      // counts only — a company's own data (products, documents) is not read here (owner 2026-12-17, 0403)
+      const [br, us] = await Promise.all([
         supabase.from("branches").select("tenant_id").eq("is_system", false),
         supabase.from("profiles").select("tenant_id"),
-        supabase.from("products").select("tenant_id"),
       ]);
       const c: Record<string, Counts> = {};
-      ids.forEach((id) => (c[id] = { branches: 0, users: 0, products: 0 }));
+      ids.forEach((id) => (c[id] = { branches: 0, users: 0 }));
       (br.data ?? []).forEach((r: any) => r.tenant_id && c[r.tenant_id] && c[r.tenant_id].branches++);
       (us.data ?? []).forEach((r: any) => r.tenant_id && c[r.tenant_id] && c[r.tenant_id].users++);
-      (pr.data ?? []).forEach((r: any) => r.tenant_id && c[r.tenant_id] && c[r.tenant_id].products++);
       setCounts(c);
     }
     setLoading(false);
@@ -131,6 +132,7 @@ export default function Tenants() {
       });
     }
     toast.success(`تم إنشاء شركة "${f.company_name.trim()}" وحساب المالك`);
+    setWelcomePhone("");
     setCreatedCreds({ company: f.company_name.trim(), email: f.admin_email.trim(), password: f.admin_password, limit });
     setCreateOpen(false); setForm(emptyForm);
     load();
@@ -180,7 +182,7 @@ export default function Tenants() {
       ) : (
         <div className="grid gap-3">
           {filtered.map((t) => {
-            const c = counts[t.id] ?? { branches: 0, users: 0, products: 0 };
+            const c = counts[t.id] ?? { branches: 0, users: 0 };
             return (
               <div key={t.id} className={`card-elevated p-4 flex items-center gap-4 flex-wrap ${t.is_suspended ? "border-destructive/40" : ""}`}>
                 <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${t.is_suspended ? "bg-destructive/15" : "gradient-primary"}`}>
@@ -205,7 +207,6 @@ export default function Tenants() {
                 <div className="flex gap-4 text-sm">
                   <div className="text-center"><div className="font-bold text-primary">{c.users}</div><div className="text-xs text-muted-foreground">مستخدم</div></div>
                   <div className="text-center"><div className="font-bold text-primary tabular-nums">{branchUsage(c.branches, t.max_branches)}</div><div className="text-xs text-muted-foreground">فرع مسموح</div></div>
-                  <div className="text-center"><div className="font-bold text-primary">{c.products}</div><div className="text-xs text-muted-foreground">منتج</div></div>
                 </div>
                 <div className="flex gap-2">
                   <Button size="sm" onClick={() => nav(`/super/tenants/${t.id}`)}>
@@ -310,6 +311,9 @@ export default function Tenants() {
             <div className="flex gap-3"><dt className="w-20 text-muted-foreground">كلمة المرور</dt><dd dir="ltr" className="font-extrabold tracking-wide">{createdCreds?.password}</dd></div>
           </dl>
           <p className="text-sm text-warning">لن تظهر كلمة المرور هذه مرة أخرى. وإذا نُسيت فافتح الشركة واضغط «تغيير كلمة مرور صاحبها».</p>
+          <Field label="موبايل صاحب الشركة (واتساب)" hint="اختياري — إن تُرك فارغًا تختار المحادثة من واتساب">
+            <Input dir="ltr" inputMode="tel" value={welcomePhone} onChange={(e) => setWelcomePhone(e.target.value)} placeholder="01xxxxxxxxx" data-testid="welcome-phone" />
+          </Field>
           <DialogFooter>
             <Button onClick={async () => {
               if (!createdCreds) return;
@@ -318,6 +322,11 @@ export default function Tenants() {
                 toast.success("تم نسخ");
               } catch { toast.error("لم أستطع أنسخ — انسخهم بإيدك"); }
             }}><Copy className="w-4 h-4 ml-1" /> نسخ البريد الإلكتروني وكلمة المرور</Button>
+            <Button asChild className="bg-success text-success-foreground hover:bg-success/90" data-testid="welcome-whatsapp">
+              <a target="_blank" rel="noreferrer" href={createdCreds ? welcomeWhatsappHref({ origin: window.location.origin, company: createdCreds.company, email: createdCreds.email, password: createdCreds.password, phone: welcomePhone }) : "#"}>
+                <MessageCircle className="w-4 h-4 ml-1" /> إرسال البيانات واتساب + «أكمل جهّز شركتك»
+              </a>
+            </Button>
             <Button variant="outline" onClick={() => setCreatedCreds(null)}>تمام</Button>
           </DialogFooter>
         </DialogContent>

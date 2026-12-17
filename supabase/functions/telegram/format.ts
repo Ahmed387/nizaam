@@ -176,6 +176,39 @@ export function linkCodeOf(text: string, isGroup: boolean): { code: string } | "
   return null;
 }
 
+/** /status or /unlink (with or without @bot), else null (0402) */
+export function botCommandOf(text: string): "status" | "unlink" | "help" | null {
+  const m = /^\/(status|unlink|help)(?:@\w+)?$/i.exec(String(text ?? "").trim());
+  return m ? (m[1].toLowerCase() as "status" | "unlink" | "help") : null;
+}
+
+export interface LinkResult {
+  ok?: boolean; reason?: string; company?: string; group?: boolean; daily?: boolean; docs?: boolean; group_url?: string | null;
+}
+
+/** the bot's answer to a link code; `button` = the «add the bot to the group» button of a company link (0402) */
+export function linkReply(res: LinkResult | null, code: string): { text: string; button: { text: string; url: string } | null } {
+  const company = String(res?.company ?? "").replace(/[<>&]/g, "");
+  if (res?.ok && res.group) {
+    return { button: null, text: `✅ تم ربط هذه المجموعة بشركة <b>${company}</b>.\nسيصل هنا كل مستند جديد (فاتورة، مرتجع، سند) ويراه كل من في المجموعة.` };
+  }
+  if (res?.ok) {
+    const lines = [`✅ أهلاً، تم ربط تليجرامك بشركة <b>${company}</b>.`];
+    if (res.daily) lines.push("📊 سيصلك هنا تقرير النشاط اليومي كل ليلة.");
+    if (res.group_url) lines.push("", "الخطوة الأخيرة: اضغط الزرار تحت واختار مجموعة الشركة (أو اعمل مجموعة جديدة) — البوت يدخلها ويربطها لوحده.");
+    lines.push("", "أوامر: /status حالة الربط — /unlink فك الربط");
+    return { text: lines.join("\n"), button: res.group_url ? { text: "➕ ضيف البوت لمجموعة الشركة", url: res.group_url } : null };
+  }
+  const r = res?.reason;
+  const text = r === "need_group" ? `هذا الكود لربط مجموعة، لا لمحادثة خاصة. اكتبه داخل المجموعة هكذا: /link ${code}`
+    : r === "need_private" ? "هذا اللينك لتليجرامك الشخصي، لا للمجموعة. افتحه في محادثة خاصة مع البوت."
+    : r === "group_taken" ? "هذه المجموعة مربوطة بشركة أخرى. استخدم مجموعة غيرها، أو فك ربطها من الشركة الأخرى الأول."
+    : r === "used" ? "هذا اللينك اتستخدم قبل كده. لو محتاج تربط تاني، اطلب لينك جديد من الإعدادات ← «صاحب الشركة وتليجرام»."
+    : r === "too_many" ? "أُرسلت أكواد خاطئة كثيرة. انتظر ساعة، ثم أنشئ كودًا جديدًا من صفحة الربط وأرسله."
+    : "هذا اللينك أو الكود خاطئ أو منتهٍ. اطلب لينك جديد من النظام ← الإعدادات ← «صاحب الشركة وتليجرام».";
+  return { text, button: null };
+}
+
 // ---------------------------------------------------------------- documents to the company group (0268)
 export interface DocPayload {
   id: number; kind: string; doc_type: string; event: string; title: string; number: string | null;

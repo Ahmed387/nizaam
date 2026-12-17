@@ -2,6 +2,7 @@ import { NavLink, useLocation, Link, useNavigate } from "react-router-dom";
 import { confirmLeave } from "@/lib/leaveGuard";
 import { autoButtons } from "@/contexts/PermCustomize";
 import { OpenDocsBar } from "@/components/documents/OpenDocsBar";
+import { AnnouncementBar } from "@/components/announcements/AnnouncementBar";
 import { SideTab } from "@/components/sidetab/SideTab";
 import { useAuth } from "@/contexts/AuthContext";
 import { ROLE_LABELS } from "@/lib/roles";
@@ -495,6 +496,7 @@ export function AppShell({
               <NotificationBell />
             </div>
           </div>
+          <AnnouncementBar />
           <OpenDocsBar />
           {children}
         </div>

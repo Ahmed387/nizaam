@@ -19,6 +19,7 @@ import { edgeErrorMessage } from "@/lib/edgeError";
 import { TenantOpsCard } from "@/components/super/TenantOpsCard";
 import { TenantSubscriptionCard } from "@/components/super/TenantSubscriptionCard";
 import { TenantDevicesCard } from "@/components/super/TenantDevicesCard";
+import { TenantSupportCard } from "@/components/super/TenantSupportCard";
 import { BUSINESS_TYPES, DEFAULT_BUSINESS_TYPE, branchLabel, suggestPassword } from "@/lib/businessTypes";
 
 interface TenantRow {
@@ -198,6 +199,7 @@ export default function TenantDetail() {
         </div>
       </section>
 
+      <TenantSupportCard tenantId={t.id} onChange={load} />
       <TenantSubscriptionCard tenantId={t.id} />
 
       <TenantDevicesCard tenantId={t.id} />
@@ -225,7 +227,7 @@ export default function TenantDetail() {
                 <tr key={b.id} className="border-t">
                   <td className="p-3 font-bold">{b.name}</td>
                   <td className="p-3 font-mono text-muted-foreground" dir="ltr">{b.code}</td>
-                  <td className="p-3 tabular-nums">{staff[b.id] ?? 0}</td>
+                  <td className="p-3 tabular-nums">{Object.keys(staff).length ? (staff[b.id] ?? 0) : "—"}</td>
                   <td className="p-3">
                     {b.platform_paused
                       ? <Badge className="bg-destructive text-destructive-foreground" title={b.platform_paused_reason ?? undefined}>موقوف مؤقتاً</Badge>
