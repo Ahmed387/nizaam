@@ -7,6 +7,7 @@ import { Voucher, VOUCHER_TYPE_LABEL } from "@/lib/vouchers";
 import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods";
 import { formatEGP, formatDate } from "@/lib/format";
 import { RecordAttachments } from "./RecordAttachments";
+import { VoucherEditedLine } from "./vouchers/VoucherEditedLine";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Calendar, Wallet, Tag, CreditCard, User2, CheckCircle2, XCircle, FileText, Paperclip, Hash, Pencil,
@@ -68,6 +69,7 @@ export function VoucherViewDialog({
               </div>
             </DialogTitle>
           </DialogHeader>
+          <VoucherEditedLine voucher={voucher} />
 
           {/* Big amount */}
           <div className="mt-5 text-center">

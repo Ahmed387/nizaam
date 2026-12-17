@@ -527,7 +527,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
               </DialogTitle>
               <p className="text-xs text-muted-foreground">
                 {isEdit
-                  ? "سيتم إلغاء السند الأصلي وإصدار سند جديد بالبيانات المعدلة (يتم عكس الأثر المحاسبي تلقائياً)"
+                  ? "التعديل بيتسجل على نفس السند ونفس رقمه — من غير إلغاء ولا حركة عكسية"
                   : (isReceipt ? "تسجيل مبلغ مستلم في خزينة الفرع" : "تسجيل مبلغ مصروف من خزينة الفرع")}
               </p>
             </DialogHeader>
@@ -799,7 +799,7 @@ export function VoucherDialog({ open, onOpenChange, branchId, type, onSuccess, e
               <EditChangesBox changes={editChanges} />
               <EditReasonField value={editReason} onChange={setEditReason} />
               <p className="text-[11px] text-muted-foreground">
-                ⚠️ عند الحفظ: يُلغى السند الأصلي ({editingVoucher?.voucher_number}) ويُصدَر سند جديد. الأثر المحاسبي والقيود تُحدَّث تلقائياً.
+                ⚠️ عند الحفظ: السند ({editingVoucher?.voucher_number}) يتعدّل هو نفسه بنفس رقمه، والقيود والأرصدة تتحدّث تلقائياً.
               </p>
             </section>
           )}
