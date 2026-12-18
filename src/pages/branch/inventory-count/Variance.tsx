@@ -9,9 +9,11 @@ import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { PermTable } from "@/components/PermTable";
 import { StatCard } from "@/components/StatCard";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
+import { HideZeroToggle } from "@/components/HideZeroToggle";
+import { SettleAllDialog } from "@/components/inventory/SettleAllDialog";
+import { useHideZero } from "@/lib/hideZero";
+import { hasAny } from "@/lib/listFilter";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { formatDateTime, formatEGP } from "@/lib/format";
 import { exportToExcel, printReport } from "@/lib/export";
@@ -44,11 +46,20 @@ export default function Variance() {
   const [rows, setRows] = useState<VRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<VFilter>({ ...EMPTY_FILTER, side: "all", hideZero: true });
-  const [minText, setMinText] = useState("");
+  // the ONE filter panel of the system (owner 2026-12-19 «الفلتر بتاعنا»): a draft applied on «بحث»; «استبعاد الكميات الصفرية»
+  // is the system's remembered checkbox
+  const [af, setAf] = useState<DocumentFilters>(EMPTY_DOCUMENT_FILTERS);
+  const [hideZero, setHideZero] = useHideZero("count-variance");
+  const toNum = (v: string) => { const x = Number(String(v).replace(/,/g, "")); return String(v).trim() && Number.isFinite(x) ? x : null; };
+  const filter: VFilter = {
+    ...EMPTY_FILTER, side: (af.status || "all") as VFilter["side"], search: af.q, bearer: af.partyId || "all",
+    minValue: toNum(af.amountMin), maxValue: toNum(af.amountMax), hideZero,
+  };
   const [open, setOpen] = useState<string | null>(null);
   const [docs, setDocs] = useState<Record<string, DocMove[] | "loading">>({});
-  const { isOwner } = useAuth();
+  const { isOwner, canInBranch } = useAuth();
+  // «تسوية جماعية» (0412): the approval from this report, for whoever may approve
+  const [settling, setSettling] = useState(false);
   const [valueRow, setValueRow] = useState<VRow | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [editRow, setEditRow] = useState<VRow | null>(null);
@@ -93,14 +104,20 @@ export default function Variance() {
     })();
   }, [sessionId, branchId, reloadKey]);
 
-  const shown = useMemo(() => applyFilter(rows, filter), [rows, filter]);
+  const shown = useMemo(() => applyFilter(rows, filter), [rows, JSON.stringify(filter)]); // eslint-disable-line react-hooks/exhaustive-deps
   // «استبعاد الكميات الصفرية»: the counts on the chips and «من … صنف» leave them out too
-  const base = useMemo(() => (filter.hideZero ? rows.filter((r) => !isZeroRow(r)) : rows), [rows, filter.hideZero]);
+  const base = useMemo(() => (hideZero ? rows.filter((r) => !isZeroRow(r)) : rows), [rows, hideZero]);
   const zeroCount = useMemo(() => rows.filter(isZeroRow).length, [rows]);
   const t = useMemo(() => totals(base), [base]);
   const tShown = useMemo(() => totals(shown), [shown]);
   const bearers = useMemo(() => bearerChoices(rows), [rows]);
   const branchName = sess?.branches?.name ?? "";
+  const canSettle = !!sess && ["reviewing", "pending_approval"].includes(sess.status)
+    && (isOwner || canInBranch("stock_count_approve.update", branchId));
+  const bearerOfCode = useMemo(() => {
+    const m = new Map(rows.map((r) => [r.code, { key: r.bearerKey, label: r.bearerLabel }]));
+    return (code: string) => m.get(code) ?? { key: "", label: "" };
+  }, [rows]);
   const title = `تقرير فروقات الجرد — ${branchName}`;
   /** «القيمة المعتمدة» is the owner's, while the count is not approved yet (0407) */
   const canSetValue = isOwner && !!sess && !["closed", "cancelled"].includes(sess.status);
@@ -145,6 +162,8 @@ export default function Variance() {
       subtitle={`${branchName} — جرد بتاريخ ${formatDateTime(sess.created_at)} — ${INV_STATUS_LABELS[sess.status] ?? sess.status}`}
       actions={
         <div className="flex gap-2 flex-wrap">
+          {canSettle && (
+            <Button className="gap-2" onClick={() => setSettling(true)} data-testid="settle-all-btn"><Scale className="w-4 h-4" /> تسوية جماعية</Button>)}
           <Button variant="outline" className="gap-2" onClick={exportExcel} disabled={!shown.length}><FileSpreadsheet className="w-4 h-4" /> Excel</Button>
           <Button variant="outline" className="gap-2" onClick={exportPdf} disabled={!shown.length}><FileText className="w-4 h-4" /> PDF</Button>
         </div>
@@ -162,42 +181,23 @@ export default function Variance() {
           metricHint={{ meaning: "تكلفة الموجود حاليًا من أصناف الجرد في الفرع", source: "الأصناف (الكمية ومتوسط التكلفة)", formula: "مجموع (الكمية الحالية × متوسط التكلفة)" }} />
       </div>
 
-      <div className="card-elevated p-4 mb-4 flex flex-wrap items-end gap-4" data-testid="variance-filters">
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">الحالة</span>
-          <div className="flex flex-wrap gap-1.5">
-            {SIDES.map((s) => (
-              <Button key={s.key} size="sm" variant={filter.side === s.key ? "default" : "outline"} className="rounded-full h-9"
-                onClick={() => setFilter((f) => ({ ...f, side: s.key }))} data-testid={`side-${s.key}`}>
-                {s.label}{s.key !== "all" && <span className="ms-1 opacity-70">({t[s.key as Side]})</span>}
-              </Button>
-            ))}
-          </div>
+      <div data-testid="variance-filters">
+        <UnifiedDocumentFilters
+          title="الأصناف" noun="صنف" shown={{ from: shown.length ? 1 : 0, to: shown.length, total: base.length }}
+          value={af} onChange={setAf} onReset={() => setAf(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(af)}
+          showDate={false} showAmount
+          searchLabel="بحث (الكود أو اسم الصنف)" searchPlaceholder="ابحث بالكود أو اسم الصنف"
+          statusOptions={SIDES.filter((x) => x.key !== "all").map((x) => ({ value: x.key, label: `${x.label} (${t[x.key as Side]})` }))}
+          customField={(d, set) => (
+            <UnifiedDocumentFilters.Field label="من يتحمل الفرق">
+              <UnifiedDocumentFilters.Select value={d.partyId} options={bearers.map((b) => ({ value: b.key, label: b.label }))}
+                onChange={(v) => set({ partyId: v })} ariaLabel="من يتحمل الفرق" />
+            </UnifiedDocumentFilters.Field>
+          )}
+          exports={{ excel: shown.length ? exportExcel : false, pdf: shown.length ? exportPdf : false }} />
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <HideZeroToggle checked={hideZero} onChange={setHideZero} label={`استبعاد الكميات الصفرية${zeroCount ? ` (${zeroCount})` : ""}`} />
         </div>
-        <label className="flex flex-col gap-1.5 w-44">
-          <span className="text-sm font-medium">قيمة الفرق أكبر من</span>
-          <Input className="h-10" inputMode="decimal" value={minText} placeholder="مثلًا 1000" data-testid="min-value"
-            onChange={(e) => { setMinText(e.target.value); const v = Number(e.target.value.replace(/,/g, "")); setFilter((f) => ({ ...f, minValue: e.target.value.trim() && Number.isFinite(v) ? v : null })); }} />
-        </label>
-        <div className="flex flex-col gap-1.5 w-56">
-          <span className="text-sm font-medium">من يتحمل الفرق</span>
-          <Select value={filter.bearer} onValueChange={(v) => setFilter((f) => ({ ...f, bearer: v }))}>
-            <SelectTrigger className="h-10" data-testid="bearer-filter"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">الكل</SelectItem>
-              {bearers.map((b) => <SelectItem key={b.key} value={b.key}>{b.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <label className="flex flex-col gap-1.5 flex-1 min-w-48">
-          <span className="text-sm font-medium">بحث</span>
-          <Input className="h-10" value={filter.search} placeholder="الكود أو اسم الصنف" onChange={(e) => setFilter((f) => ({ ...f, search: e.target.value }))} />
-        </label>
-        <label className="flex h-10 items-center gap-2 rounded-md border px-3 text-sm cursor-pointer" data-testid="hide-zero"
-          title="يخفي الأصناف التي رصيدها صفر في النظام، وكميتها الفعلية صفر أو لم تُعدّ، ولا يوجد منها شيء في الفرع الآن">
-          <Checkbox checked={!!filter.hideZero} onCheckedChange={(v) => setFilter((f) => ({ ...f, hideZero: v === true }))} />
-          استبعاد الكميات الصفرية{zeroCount ? <span className="opacity-70">({zeroCount})</span> : null}
-        </label>
       </div>
 
       <div className="text-sm text-muted-foreground mb-2" data-testid="variance-shown">
@@ -326,6 +326,9 @@ export default function Variance() {
         <ApprovedValueDialog row={valueRow} sessionId={sessionId} branchId={branchId} onClose={() => setValueRow(null)}
           onSaved={() => { setValueRow(null); setReloadKey((k) => k + 1); }} />
       )}
+      {sessionId && canSettle && (
+        <SettleAllDialog sessionId={sessionId} open={settling} onOpenChange={setSettling} bearerOf={bearerOfCode}
+          stockValue={totals(rows).nowValue} onDone={() => setReloadKey((k) => k + 1)} />)}
     </ConditionalLayout>
   );
 }
