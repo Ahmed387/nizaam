@@ -1285,6 +1285,7 @@ export default function NewSale() {
 
       // حفظ ذري: الفاتورة + الخزينة + الملاحظات + المستلم + الرصيد السابق في معاملة واحدة
       const proofSince = proofClock();
+      await countLink.arm("sale");
       const { data: invId, error: rpcErr } = await supabase.rpc("process_sale_once" as any, {
         ...payload,
         p_recipient: recipientName.trim() || null,

@@ -22,6 +22,8 @@ const lines = [
 ];
 const COST = { "1613": 6349, "183": 5600, "336": 2210, "SKU-109712": 0, "1105": 4330, "840": 7000 };
 const NOW = { "1613": 5, "336": 5, "1105": 8 };
+// 0409: the purchase cost of the batches the pieces leave from (1613: 3 pieces in batches at 6,200, the rest none)
+const BATCH = { "1613": 6200 }, BATCH_QTY = { "1613": 3 };
 const items = lines.filter((l) => l.branch_id === SH).map((l, i) => ({ id: `it-${i}`, session_id: S_SH, product_id: l.product_id, product_name: l.name, product_code: l.code, unit: "قطعة",
   system_quantity: l.system, actual_quantity: l.actual, difference: l.actual - l.system, reason: null, not_counted: l.not_counted }));
 function makeDb(me) {
@@ -30,8 +32,9 @@ function makeDb(me) {
     const f = lines.find((l) => l.session_id === b.p_session && l.code === b.p_from_code), t = lines.find((l) => l.session_id === b.p_session && l.code === b.p_to_code);
     const short = f.not_counted ? f.system : f.system - f.actual, over = t.actual - t.system, max = Math.min(short, over, NOW[f.code] ?? 0);
     const q = b.p_preview ? Math.min(b.p_qty ?? max, max) : b.p_qty;
-    const out = COST[f.code], own = COST[t.code], inn = b.p_cost_mode === "own" ? own : b.p_cost_mode === "carry" ? out : Number(b.p_unit_cost || 0);
-    return { qty: q, max_qty: max, short, over, from_now: NOW[f.code] ?? 0, sold_since: Math.max(short - (NOW[f.code] ?? 0), 0), out_unit: out, own_unit: own, in_unit: inn,
+    const out = COST[f.code], own = COST[t.code], bu = BATCH[f.code] ?? out;
+    const inn = b.p_cost_mode === "own" ? own : b.p_cost_mode === "carry" ? out : b.p_cost_mode === "batch" ? bu : Number(b.p_unit_cost || 0);
+    return { qty: q, max_qty: max, short, over, from_now: NOW[f.code] ?? 0, sold_since: Math.max(short - (NOW[f.code] ?? 0), 0), out_unit: out, own_unit: own, in_unit: inn, batch_unit: bu, batch_covered: Math.min(q, BATCH_QTY[f.code] ?? 0),
       out_value: q * out, in_value: q * inn, diff: q * inn - q * out, from_name: f.name, to_name: t.name, from_system: f.system, from_actual: f.actual, to_system: t.system, to_actual: t.actual };
   };
   return {
@@ -160,6 +163,11 @@ const text = async (loc) => ((await loc.innerText().catch(() => "")) || "").repl
   check("الكمية اتظبطت على المتاح الآن (5)", (await page.getByTestId("im-qty").inputValue()) === "5", await page.getByTestId("im-qty").inputValue());
   const dT = await text(dlg);
   check("بيقول إن 10 اتباعت بعد بداية الجرد", /أقصى كمية الآن 5/.test(dT) && /10 منها بيعت/.test(dT));
+  check("الافتراضي «بتكلفة دفعاتها الحقيقية» = 6,200 للقطعة وخسارة 745", (await page.getByTestId("im-mode-batch").getAttribute("aria-checked")) === "true"
+    && /6,200/.test(await text(page.getByTestId("im-mode-batch"))) && /خسارة 745/.test(await text(page.getByTestId("im-effect"))), await text(page.getByTestId("im-effect")));
+  check("بيقول إن 2 من 5 ليس لها دفعة شراء", /2 من 5 ليس لها دفعة شراء/.test(await text(page.getByTestId("im-effect"))));
+  await shot(page, "im-2a-batch", dlg);
+  await page.getByTestId("im-mode-carry").click(); await page.waitForTimeout(800);
   check("«بتكلفة الصنف الخارج» = 6,349 للقطعة ولا مكسب ولا خسارة", /6,349/.test(await text(page.getByTestId("im-mode-carry"))) && /لا مكسب ولا خسارة/.test(await text(page.getByTestId("im-effect"))));
   await shot(page, "im-2-carry", dlg);
   await page.getByTestId("im-mode-own").click(); await page.waitForTimeout(800);

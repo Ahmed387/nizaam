@@ -89,7 +89,7 @@ export function otherCountNote(p: LineTransferPreview): string {
  */
 export interface CrossMovePreview { transfer: LineTransferPreview; move: import("@/lib/countItemMoves").MovePreview }
 export interface CrossLine { id: string; session_id: string; code: string; name: string; system: number; actual: number; difference: number }
-export interface CrossMoveArgs { shortItem: string; overItem: string; qty: number; date: string; mode: "carry" | "own" | "custom"; unit: number | null; reason: string }
+export interface CrossMoveArgs { shortItem: string; overItem: string; qty: number; date: string; mode: import("@/lib/countItemMoves").CostMode; unit: number | null; reason: string }
 
 const crossRpc = (a: CrossMoveArgs, preview: boolean) => (supabase.rpc as any)("count_cross_move", {
   p_short_item: a.shortItem, p_over_item: a.overItem, p_qty: a.qty, p_date: a.date, p_cost_mode: a.mode, p_unit_cost: a.unit,

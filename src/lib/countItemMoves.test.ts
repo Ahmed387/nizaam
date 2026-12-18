@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diffText, invoiceReason, keyWords, moveProblem, nameScore, nameTokens, purchaseLinesOf, purchaseLineText, serverCostMode, suggestItemMoves, type ItemLine } from "./countItemMoves";
+import { batchShortText, COST_MODES, DEFAULT_COST_MODE, diffText, invoiceReason, keyWords, moveProblem, nameScore, nameTokens, purchaseLinesOf, purchaseLineText, serverCostMode, suggestItemMoves, type ItemLine } from "./countItemMoves";
 
 const L = (p: Partial<ItemLine> & { code: string; name: string; system: number; actual: number }): ItemLine =>
   ({ branch_id: "sh", session_id: "s1", ...p });
@@ -104,5 +104,19 @@ describe("«بسعر فاتورة شراء» (owner 2026-12-17)", () => {
     const base = { from: "901", to: "902", qty: 2, max: 5, reason: "خطأ" };
     expect(moveProblem({ ...base, mode: "invoice", unit: 0 })).toBe("اختر فاتورة الشراء");
     expect(moveProblem({ ...base, mode: "invoice", unit: 3100 })).toBeNull();
+  });
+});
+
+describe("«بتكلفة دفعاتها الحقيقية» (0409)", () => {
+  it("is the default choice and listed first", () => {
+    expect(DEFAULT_COST_MODE).toBe("batch");
+    expect(COST_MODES[0].key).toBe("batch");
+    expect(serverCostMode("batch")).toBe("batch");
+  });
+  it("warns only when some pieces have no batch behind them", () => {
+    expect(batchShortText({ qty: 3, batch_covered: 3 })).toBeNull();
+    expect(batchShortText({ qty: 3, batch_covered: 1 })).toBe("2 من 3 ليس لها دفعة شراء — تدخل بتكلفة الصنف الخارج");
+    expect(batchShortText({ qty: 3 })).toBeNull();
+    expect(batchShortText(null)).toBeNull();
   });
 });

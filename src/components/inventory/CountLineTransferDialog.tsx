@@ -15,7 +15,7 @@ import {
   runCrossMove, runLineTransfer, type CrossLine, type CrossMovePreview, type LineTransferPreview,
 } from "@/lib/countLineTransfer";
 import {
-  COST_MODES, diffText, fetchPurchaseLines, invoiceReason, purchaseLineText, serverCostMode, type PurchaseLine, type UiCostMode,
+  COST_MODES, DEFAULT_COST_MODE, batchShortText, diffText, fetchPurchaseLines, invoiceReason, purchaseLineText, serverCostMode, type PurchaseLine, type UiCostMode,
 } from "@/lib/countItemMoves";
 
 const OPEN = ["counting", "reviewing", "pending_approval"];
@@ -44,7 +44,7 @@ export function CountLineTransferDialog({ item, branchId, branchName, onClose, o
   const [cross, setCross] = useState(false);
   const [otherLines, setOtherLines] = useState<CrossLine[] | null>(null);
   const [pair, setPair] = useState("");
-  const [mode, setMode] = useState<UiCostMode>("carry");
+  const [mode, setMode] = useState<UiCostMode>(DEFAULT_COST_MODE);
   const [unit, setUnit] = useState("");
   const [buys, setBuys] = useState<PurchaseLine[] | null>(null);
   const [buy, setBuy] = useState("");
@@ -54,7 +54,7 @@ export function CountLineTransferDialog({ item, branchId, branchName, onClose, o
   useEffect(() => {
     if (!item) return;
     setOther(""); setQty(String(Math.abs(item.difference))); setDate(today); setReason(""); setPreview(null); setPreviewError(null);
-    setCross(false); setOtherLines(null); setPair(""); setMode("carry"); setUnit(""); setBuys(null); setBuy(""); setXp(null);
+    setCross(false); setOtherLines(null); setPair(""); setMode(DEFAULT_COST_MODE); setUnit(""); setBuys(null); setBuy(""); setXp(null);
     supabase.from("branches").select("id,name").eq("is_system", false).neq("id", branchId).order("name")
       .then(({ data }) => setBranches((data ?? []) as any));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -248,7 +248,7 @@ export function CountLineTransferDialog({ item, branchId, branchName, onClose, o
               <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" data-testid="clt-mode">
                 {COST_MODES.map((c) => {
                   const on = mode === c.key;
-                  const v = c.key === "carry" ? xp?.move.out_unit : c.key === "own" ? xp?.move.own_unit : on ? Number(unit) || null : null;
+                  const v = c.key === "batch" ? xp?.move.batch_unit : c.key === "carry" ? xp?.move.out_unit : c.key === "own" ? xp?.move.own_unit : on ? Number(unit) || null : null;
                   return (
                     <button key={c.key} type="button" role="radio" aria-checked={on} data-testid={`clt-mode-${c.key}`}
                       onClick={() => { if (c.key !== mode) { setUnit(""); setBuy(""); } setMode(c.key); }}
@@ -287,7 +287,8 @@ export function CountLineTransferDialog({ item, branchId, branchName, onClose, o
               <>
                 <EffectLine label={`«${moveFrom}» يخرج من «${toBranch}»`} before={`${xp.move.qty} × ${formatEGP(xp.move.out_unit)}`} after={formatEGP(xp.move.out_value)} />
                 <EffectLine label={`«${moveTo}» يدخل «${toBranch}»`} before={`${xp.move.qty} × ${formatEGP(xp.move.in_unit)}`} after={formatEGP(xp.move.in_value)} />
-                <EffectLine label="الأرباح" before={mode === "carry" ? "نفس التكلفة" : "فرق التكلفة"} after={diffText(xp.move.diff, formatEGP)} warn={Math.abs(xp.move.diff) >= 0.005} />
+                {mode === "batch" && batchShortText(xp.move) && <EffectLine label="الدفعات" before={batchShortText(xp.move)!} after="بتكلفة الصنف الخارج" warn />}
+                <EffectLine label="الأرباح" before={mode === "carry" ? "نفس التكلفة" : mode === "batch" ? "سعر الدفعات" : "فرق التكلفة"} after={diffText(xp.move.diff, formatEGP)} warn={Math.abs(xp.move.diff) >= 0.005} />
               </>
             )}
           </EffectBox>

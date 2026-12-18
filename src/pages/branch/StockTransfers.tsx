@@ -215,6 +215,7 @@ export default function StockTransfers({ embedded }: { embedded?: boolean } = {}
 
     // التاريخ يُمرَّر مع التحويل نفسه: الرصيد التاريخي بيتحقق منه داخل نفس المعاملة
     // ولو الرصيد في اليوم المختار مش كافي التحويل بيترفض تمامًا (بدون تجاوز).
+    await countLink.arm("transfer_out");
     const { data: groupId, error } = await supabase.rpc("transfer_stock_multi_atomic" as any, {
       p_from_branch: branchId!,
       p_to_branch: toBranch,

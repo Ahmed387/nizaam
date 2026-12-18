@@ -45,7 +45,7 @@ export interface EditState {
   /** move: the other item of this count (its code), the pieces and their cost */
   otherCode: string;
   qty: string;
-  costMode: "own" | "carry" | "custom";
+  costMode: "batch" | "own" | "carry" | "custom";
   unitCost: string;
   /** transfer: the other branch, and its approved count when that count has the matching difference */
   branchId: string;

@@ -471,6 +471,7 @@ export default function NewPurchaseReturn() {
         setPrintOpen(true);
         return;
       }
+      await countLink.arm("purchase_return");
       const { data: pr, error } = await (supabase.rpc as any)("create_purchase_return", {
         p_header: header,
         p_items: itemsPayload,

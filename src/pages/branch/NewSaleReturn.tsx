@@ -492,6 +492,7 @@ export default function NewSaleReturn() {
         setPrintOpen(true);
         return;
       }
+      await countLink.arm("sale_return");
       const { data: rr, error } = await supabase.rpc("register_sale_return_full" as any, {
         _invoice_id: invoice.id,
         _reason: finalReason,
