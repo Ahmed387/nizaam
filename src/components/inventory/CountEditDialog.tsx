@@ -47,7 +47,7 @@ export function CountEditDialog({ line, sessionId, branchId, countDay, others = 
   const [s, setS] = useState<EditState>({
     kind: "qty", impact: true, effectDate: cairoTodayDay(), countSession: sessionId, reason: "",
     actual: "", doc: null, bearer: DEFAULT_BEARER, approved: line.approved == null ? "" : String(line.approved), gapTo: "year",
-    clearValue: false, note: "", otherCode: "", qty: "", costMode: "carry", unitCost: "", branchId: "", otherSession: "",
+    clearValue: false, note: "", otherCode: "", qty: "", costMode: "batch", unitCost: "", branchId: "", otherSession: "",
   });
   const set = (p: Partial<EditState>) => setS((x) => ({ ...x, ...p }));
   const [counts, setCounts] = useState<{ id: string; created_at: string }[]>([]);
@@ -228,8 +228,8 @@ export function CountEditDialog({ line, sessionId, branchId, countDay, others = 
               )}
             </ShellField>
             <ShellField label="تكلفة القطع المنقولة" required>
-              <div className="grid gap-2 sm:grid-cols-3" role="radiogroup">
-                {([["carry", "بتكلفة الصنف الخارج", "لا ربح ولا خسارة"], ["own", "بتكلفة الصنف الصحيح", "الفرق ربح أو خسارة جرد"],
+              <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">
+                {([["batch", "بتكلفة دفعاتها الحقيقية", "سعر شراء الدفعات التي خرجت منها"], ["carry", "بتكلفة الصنف الخارج", "لا ربح ولا خسارة"], ["own", "بتكلفة الصنف الصحيح", "الفرق ربح أو خسارة جرد"],
                    ["custom", "تكلفة أحددها", "اكتب تكلفة القطعة"]] as const).map(([k, t, h]) => (
                   <Choice key={k} on={s.costMode === k} title={t} hint={h} testId={`ce-cost-${k}`} onClick={() => set({ costMode: k })} />
                 ))}

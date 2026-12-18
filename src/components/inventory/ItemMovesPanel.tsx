@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { FormShell, EffectBox, EffectLine, ShellField } from "@/components/forms/FormShell";
 import { formatEGP } from "@/lib/format";
 import { rpcErrorText } from "@/lib/rpcError";
-import { COST_MODES, diffText, fetchPurchaseLines, invoiceReason, moveProblem, purchaseLineText, serverCostMode, shortOf as lacks, suggestItemMoves, type CostMode, type ItemLine, type MovePreview, type PurchaseLine, type UiCostMode } from "@/lib/countItemMoves";
+import { COST_MODES, DEFAULT_COST_MODE, batchShortText, diffText, fetchPurchaseLines, invoiceReason, moveProblem, purchaseLineText, serverCostMode, shortOf as lacks, suggestItemMoves, type CostMode, type ItemLine, type MovePreview, type PurchaseLine, type UiCostMode } from "@/lib/countItemMoves";
 
 interface MoveRow {
   id: string; session_id: string; branch_id: string; from_code: string; to_code: string; from_name: string; to_name: string; qty: number;
@@ -36,7 +36,7 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
   useEffect(() => { if (sessions.length) loadMoves(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [sessions.join(",")]);
 
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [mode, setMode] = useState<UiCostMode>("carry");
+  const [mode, setMode] = useState<UiCostMode>(DEFAULT_COST_MODE);
   // «بسعر فاتورة شراء»: the purchase lines of the two items in the branch, and the one picked
   const [buys, setBuys] = useState<PurchaseLine[] | null>(null);
   const [buy, setBuy] = useState("");
@@ -48,7 +48,7 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
   const [undo, setUndo] = useState<MoveRow | null>(null);
   const [undoReason, setUndoReason] = useState("");
 
-  const open = (d: Draft) => { setDraft(d); setMode("carry"); setUnit(""); setBuy(""); setBuys(null); setReason(d.suggested ? "سُجّلت أثناء العدّ تحت صنف خطأ" : ""); setPrev(null); setPrevErr(null); };
+  const open = (d: Draft) => { setDraft(d); setMode(DEFAULT_COST_MODE); setUnit(""); setBuy(""); setBuys(null); setReason(d.suggested ? "سُجّلت أثناء العدّ تحت صنف خطأ" : ""); setPrev(null); setPrevErr(null); };
   const branchLines = (b: string) => lines.filter((l) => l.branch_id === b);
   const shortOf = (b: string) => branchLines(b).filter((l) => lacks(l) > 0);
   const overOf = (b: string) => branchLines(b).filter((l) => !l.not_counted && Number(l.actual) > Number(l.system));
@@ -216,7 +216,7 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
               <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" data-testid="im-mode">
                 {COST_MODES.map((c) => {
                   const on = mode === c.key;
-                  const v = c.key === "carry" ? prev?.out_unit : c.key === "own" ? prev?.own_unit : c.key === mode ? Number(unit) || null : null;
+                  const v = c.key === "batch" ? prev?.batch_unit : c.key === "carry" ? prev?.out_unit : c.key === "own" ? prev?.own_unit : c.key === mode ? Number(unit) || null : null;
                   return (
                     <button key={c.key} type="button" role="radio" aria-checked={on} data-testid={`im-mode-${c.key}`}
                       onClick={() => { if (c.key !== mode) { setUnit(""); setBuy(""); } setMode(c.key); }}
@@ -250,7 +250,8 @@ export function ItemMovesPanel({ lines, branches, onDone }: {
               <EffectBox testId="im-effect">
                 <EffectLine label={`«${fromL.name}» يخرج من المخزن`} before={`${prev.qty} × ${formatEGP(prev.out_unit)}`} after={formatEGP(prev.out_value)} />
                 <EffectLine label={`«${toL.name}» يدخل المخزن`} before={`${prev.qty} × ${formatEGP(prev.in_unit)}`} after={formatEGP(prev.in_value)} />
-                <EffectLine label="الأرباح" before={mode === "carry" ? "نفس التكلفة" : "فرق التكلفة"} after={diffText(prev.diff, formatEGP)} warn={Math.abs(prev.diff) >= 0.005} />
+                <EffectLine label="الأرباح" before={mode === "carry" ? "نفس التكلفة" : mode === "batch" ? "سعر الدفعات" : "فرق التكلفة"} after={diffText(prev.diff, formatEGP)} warn={Math.abs(prev.diff) >= 0.005} />
+                {mode === "batch" && batchShortText(prev) && <EffectLine label="الدفعات" before={batchShortText(prev)!} after="بتكلفة الصنف الخارج" warn />}
                 <EffectLine label="الجرد بعدها" before={`عجز ${prev.short} / زيادة ${prev.over}`} after={`عجز ${prev.short - prev.qty} / زيادة ${prev.over - prev.qty}`} />
               </EffectBox>
             )}

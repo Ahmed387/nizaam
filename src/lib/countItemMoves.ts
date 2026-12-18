@@ -80,11 +80,13 @@ export function suggestItemMoves(lines: ItemLine[], minScore = MIN_SCORE): ItemP
   return out;
 }
 
-export type CostMode = "carry" | "own" | "custom";
+export type CostMode = "batch" | "carry" | "own" | "custom";
 /** «بسعر فاتورة شراء» (owner 2026-12-17 «الاتنين وأنا أختار كل مرة»): the price of a purchase line he picks, sent as «custom» */
 export type UiCostMode = CostMode | "invoice";
 export const serverCostMode = (m: UiCostMode): CostMode => (m === "invoice" ? "custom" : m);
 export const COST_MODES: { key: UiCostMode; label: string; hint: string }[] = [
+  // 0409 (spec §1.3 ب, owner س3: the default): the purchase cost of the batches the pieces leave from
+  { key: "batch", label: "بتكلفة دفعاتها الحقيقية", hint: "تدخل القطع بسعر شراء الدفعات التي خرجت منها — إذا اختلف عن متوسط الصنف الخارج يُسجَّل الفرق في «فروقات الجرد»" },
   { key: "carry", label: "بتكلفة الصنف الخارج", hint: "تدخل القطع الصنف الصحيح بتكلفة الصنف الذي خرجت منه — بلا مكسب ولا خسارة" },
   { key: "own", label: "بتكلفة الصنف الصحيح", hint: "يدخل الصنف الصحيح بتكلفته هو — يُسجَّل الفرق في «فروقات الجرد»" },
   { key: "invoice", label: "بسعر فاتورة شراء", hint: "تختار فاتورة الشراء التي سُجّلت فيها القطع — تدخل بسعرها فيها، ويُسجَّل الفرق في «فروقات الجرد»" },
@@ -125,7 +127,19 @@ export const invoiceReason = (reason: string, l: PurchaseLine) => `${reason.trim
 export interface MovePreview {
   qty: number; max_qty: number; short: number; over: number; from_now: number; sold_since: number; from_not_counted?: boolean;
   out_unit: number; own_unit: number; in_unit: number; out_value: number; in_value: number; diff: number;
+  /** 0409: the batches' cost of the pieces and how many of them have a batch behind them (the rest at the count cost) */
+  batch_unit?: number; batch_covered?: number;
   from_name: string; to_name: string; from_system: number; from_actual: number; to_system: number; to_actual: number;
+}
+
+/** the default cost choice of a move window (0409) */
+export const DEFAULT_COST_MODE: UiCostMode = "batch";
+
+/** «بتكلفة دفعاتها الحقيقية» warning: some pieces have no batch behind them (stock below zero / batches used up) */
+export function batchShortText(p: { qty: number; batch_covered?: number } | null | undefined): string | null {
+  if (!p || p.batch_covered === undefined || p.qty <= 0) return null;
+  const left = p.qty - Number(p.batch_covered);
+  return left > 0 ? `${left} من ${p.qty} ليس لها دفعة شراء — تدخل بتكلفة الصنف الخارج` : null;
 }
 
 /** what the chosen cost does to profit, in words */
