@@ -110,12 +110,17 @@ export function totals(rows: VRow[]): VTotals {
   return t;
 }
 
-export interface VFilter { side: "all" | Side; minValue: number | null; bearer: string; search: string }
-export const EMPTY_FILTER: VFilter = { side: "all", minValue: null, bearer: "all", search: "" };
+/** «استبعاد الكميات الصفرية» (owner 2026-12-19): zero in the system, zero or not counted, and nothing in the branch now */
+export const isZeroRow = (r: Pick<VRow, "system" | "actual" | "nowQty">) =>
+  r.system === 0 && (r.actual == null || r.actual === 0) && !r.nowQty;
+
+export interface VFilter { side: "all" | Side; minValue: number | null; bearer: string; search: string; hideZero?: boolean }
+export const EMPTY_FILTER: VFilter = { side: "all", minValue: null, bearer: "all", search: "", hideZero: false };
 export function applyFilter(rows: VRow[], f: VFilter): VRow[] {
   const q = f.search.trim().toLowerCase();
   return rows.filter((r) =>
-    (f.side === "all" || r.side === f.side)
+    !(f.hideZero && isZeroRow(r))
+    && (f.side === "all" || r.side === f.side)
     && (f.minValue == null || Math.abs(r.value) >= f.minValue)
     && (f.bearer === "all" || r.bearerKey === f.bearer)
     && (!q || r.code.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)));
