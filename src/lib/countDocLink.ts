@@ -4,6 +4,8 @@
  * sale, goods sent to a branch, purchase return; or left as «تسوية». The document screen opens in a new tab with the item and
  * the quantity (`count_item`, `count_product`, `count_qty`); after the save it is linked to the count line
  * (`inventory_item_link_doc`), which moves the line's system quantity so the approval does not count it twice.
+ * Since 0410 the screen «arms» the link before saving (`count_link_arm`) and the server links inside the save itself — a
+ * document is never saved while its link fails; the call after the save is the fallback (offline sale, older database).
  */
 import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -59,6 +61,10 @@ export async function linkDoc(itemId: string, kind: DocKind, docId: string) {
   return data as { effect: number; number: string | null; difference: number };
 }
 
+/** the save already linked it (0410): the old second call answers «مربوط بالسطر من قبل» */
+export const alreadyLinked = (e: { message?: string } | null | undefined) => /مربوط بالسطر من قبل/.test(e?.message ?? "");
+const isMissingRpc = (e: { message?: string; code?: string }) => e.code === "PGRST202" || /Could not find the function/.test(e.message ?? "");
+
 /** a candidate that moves the difference the right way (towards zero) — the others are shown last */
 export const fixesDifference = (difference: number, effect: number) => (difference > 0 ? effect > 0 : effect < 0);
 
@@ -72,14 +78,22 @@ export function useCountDocLink(hint?: string) {
     if (itemId && hint) toast.info(hint, { duration: 8000 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemId]);
+  /** 0410: call just BEFORE the save — the server links the document inside the save's own transaction */
+  const arm = async (kind: DocKind) => {
+    if (!itemId || kind === "transfer_in") return;
+    const { error } = await (supabase.rpc as any)("count_link_arm", { p_item: itemId, p_kind: kind });
+    // a database without 0410 (or a refused arm): the link after the save below still runs
+    if (error && !isMissingRpc(error)) console.warn("count_link_arm", error.message);
+  };
   const link = async (kind: DocKind, docId: string | null | undefined) => {
     if (!itemId || !docId) return;
     try {
       const r = await linkDoc(itemId, kind, docId);
       toast.success(`اتربط المستند بسطر الجرد — الفرق الآن ${Number(r.difference)}`);
     } catch (e: any) {
+      if (alreadyLinked(e)) { toast.success("اتربط المستند بسطر الجرد مع الحفظ"); return; }
       toast.warning(`المستند اتحفظ، لكن لم يُربط بسطر الجرد: ${e?.message ?? ""}. اربطه من «مراجعة الفروقات» ← «اربط مستند».`, { duration: 9000 });
     }
   };
-  return { active: !!itemId && !!productId, itemId, productId, qty, link };
+  return { active: !!itemId && !!productId, itemId, productId, qty, arm, link };
 }

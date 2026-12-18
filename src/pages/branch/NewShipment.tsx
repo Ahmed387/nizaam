@@ -786,6 +786,7 @@ export default function NewShipment() {
         size: l.size?.trim() || undefined,
       }));
       const proofSince = proofClock();
+      await countLink.arm("purchase");
       const { data: rpcRes, error: rpcErr } = await supabase.rpc("record_shipment_with_credit" as any, {
         p_header: {
           branch_id: branchId!,

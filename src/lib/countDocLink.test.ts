@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countActions, docHref, fixesDifference } from "./countDocLink";
+import { alreadyLinked, countActions, docHref, fixesDifference } from "./countDocLink";
 
 const line = (difference: number) => ({ id: "i1", product_id: "p1", difference });
 
@@ -26,5 +26,13 @@ describe("count review actions", () => {
     expect(fixesDifference(2, 1)).toBe(true);
     expect(fixesDifference(2, -1)).toBe(false);
     expect(fixesDifference(-2, -2)).toBe(true);
+  });
+});
+
+describe("0410: the save links the document itself", () => {
+  it("the fallback link reads «مربوط بالسطر من قبل» as done", () => {
+    expect(alreadyLinked({ message: "هذا المستند مربوط بالسطر من قبل" })).toBe(true);
+    expect(alreadyLinked({ message: "المستند لا يحتوي هذا الصنف" })).toBe(false);
+    expect(alreadyLinked(null)).toBe(false);
   });
 });
