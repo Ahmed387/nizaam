@@ -9,6 +9,7 @@ import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { PermTable } from "@/components/PermTable";
 import { StatCard } from "@/components/StatCard";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { fetchAllRows } from "@/lib/fetchAll";
@@ -19,7 +20,7 @@ import { INV_STATUS_LABELS } from "@/components/InventoryStatusBadge";
 import { DOC_KIND_LABEL } from "@/lib/countDocLink";
 import { EDIT_KIND_LABEL, editSummary, fetchEdits, type CountEditRow } from "@/lib/countEdit";
 import {
-  applyFilter, bearerChoices, buildRows, EMPTY_FILTER, excelRows, sortRows, SIDE_LABEL, totals,
+  applyFilter, bearerChoices, isZeroRow, buildRows, EMPTY_FILTER, excelRows, sortRows, SIDE_LABEL, totals,
   type Side, type VAction, type VBearer, type VFilter, type VLine, type VLink, type VMove, type VOverride, type VProduct, type VRow,
 } from "@/lib/countVarianceReport";
 
@@ -43,7 +44,7 @@ export default function Variance() {
   const [rows, setRows] = useState<VRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<VFilter>({ ...EMPTY_FILTER, side: "all" });
+  const [filter, setFilter] = useState<VFilter>({ ...EMPTY_FILTER, side: "all", hideZero: true });
   const [minText, setMinText] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [docs, setDocs] = useState<Record<string, DocMove[] | "loading">>({});
@@ -93,7 +94,10 @@ export default function Variance() {
   }, [sessionId, branchId, reloadKey]);
 
   const shown = useMemo(() => applyFilter(rows, filter), [rows, filter]);
-  const t = useMemo(() => totals(rows), [rows]);
+  // «استبعاد الكميات الصفرية»: the counts on the chips and «من … صنف» leave them out too
+  const base = useMemo(() => (filter.hideZero ? rows.filter((r) => !isZeroRow(r)) : rows), [rows, filter.hideZero]);
+  const zeroCount = useMemo(() => rows.filter(isZeroRow).length, [rows]);
+  const t = useMemo(() => totals(base), [base]);
   const tShown = useMemo(() => totals(shown), [shown]);
   const bearers = useMemo(() => bearerChoices(rows), [rows]);
   const branchName = sess?.branches?.name ?? "";
@@ -189,10 +193,15 @@ export default function Variance() {
           <span className="text-sm font-medium">بحث</span>
           <Input className="h-10" value={filter.search} placeholder="الكود أو اسم الصنف" onChange={(e) => setFilter((f) => ({ ...f, search: e.target.value }))} />
         </label>
+        <label className="flex h-10 items-center gap-2 rounded-md border px-3 text-sm cursor-pointer" data-testid="hide-zero"
+          title="يخفي الأصناف التي رصيدها صفر في النظام، وكميتها الفعلية صفر أو لم تُعدّ، ولا يوجد منها شيء في الفرع الآن">
+          <Checkbox checked={!!filter.hideZero} onCheckedChange={(v) => setFilter((f) => ({ ...f, hideZero: v === true }))} />
+          استبعاد الكميات الصفرية{zeroCount ? <span className="opacity-70">({zeroCount})</span> : null}
+        </label>
       </div>
 
       <div className="text-sm text-muted-foreground mb-2" data-testid="variance-shown">
-        المعروض {shown.length} من {rows.length} صنف — العجز {formatEGP(tShown.shortValue)} — الزيادة {formatEGP(tShown.overValue)} — الصافي {formatEGP(tShown.net)}
+        المعروض {shown.length} من {base.length} صنف — العجز {formatEGP(tShown.shortValue)} — الزيادة {formatEGP(tShown.overValue)} — الصافي {formatEGP(tShown.net)}
       </div>
 
       <div className="card-elevated overflow-x-auto" data-wide>

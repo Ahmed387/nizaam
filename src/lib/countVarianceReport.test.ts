@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyFilter, approvedEffect, approvedProblem, bearerChoices, bearerOf, buildRows, EMPTY_FILTER, excelRows, pieceCost, sortRows, totals, type VLine } from "./countVarianceReport";
+import { applyFilter, approvedEffect, approvedProblem, bearerChoices, bearerOf, buildRows, EMPTY_FILTER, isZeroRow, excelRows, pieceCost, sortRows, totals, type VLine } from "./countVarianceReport";
 
 const S = "s1";
 const line = (o: Partial<VLine>): VLine => ({
@@ -75,5 +75,18 @@ describe("countVarianceReport", () => {
     expect(approvedProblem("1,00", 100)).toBeNull();
     expect(approvedEffect(1142.5, 500, "prior", "partner:م")).toEqual({ gap: 642.5, charged: 500, gapLabel: "أرباح السنوات السابقة", noEffect: false });
     expect(approvedEffect(100, 40, "year", "year").noEffect).toBe(true);
+  });
+
+  it("«استبعاد الكميات الصفرية» hides zero lines with nothing in the branch now", () => {
+    const products = [{ id: "p1", sku: "1", quantity: 0, avg_cost: 10, cost_price: 10 }, { id: "p2", sku: "2", quantity: 3, avg_cost: 10, cost_price: 10 }];
+    const rows = buildRows({ sessionId: S, products, moves: [], actions: [], links: [], bearers: [], lines: [
+      line({ id: "z", product_id: "p1", product_code: "1", system_quantity: 0, actual_quantity: 0 }),
+      line({ id: "u", product_id: "p1", product_code: "1", system_quantity: 0, actual_quantity: null, not_counted: true }),
+      line({ id: "n", product_id: "p2", product_code: "2", system_quantity: 0, actual_quantity: 0 }),
+      line({ id: "o", product_id: "p1", product_code: "1", system_quantity: 0, actual_quantity: 1, difference: 1 }),
+    ] });
+    expect(rows.filter(isZeroRow).map((r) => r.id)).toEqual(["z", "u"]);
+    expect(applyFilter(rows, { ...EMPTY_FILTER, hideZero: true }).map((r) => r.id)).toEqual(["n", "o"]);
+    expect(applyFilter(rows, EMPTY_FILTER)).toHaveLength(4);
   });
 });
