@@ -125,6 +125,11 @@ export function DisplaySettingsTab() {
         <Switch checked={s.filtersOpen} onCheckedChange={(v) => setS({ ...s, filtersOpen: v })} data-testid="ds-filters-open" />
       </label>
       <label className="flex items-start justify-between gap-3">
+        <span><span className="font-medium text-sm">بحث تلقائي</span>
+          <span className="block text-xs text-muted-foreground">الفلتر يبحث وحده بعد الكتابة أو الاختيار مباشرة، من غير الضغط على «بحث» — في كل صفحات النظام.</span></span>
+        <Switch checked={s.autoSearch} onCheckedChange={(v) => setS({ ...s, autoSearch: v })} data-testid="ds-auto-search" />
+      </label>
+      <label className="flex items-start justify-between gap-3">
         <span><span className="font-medium text-sm">إظهار اللسان الجانبي «صفحاتي المفضلة»</span>
           <span className="block text-xs text-muted-foreground">الماسكة الصغيرة على حرف الشاشة الأيسر في كل الصفحات. إذا أُخفي: تختفي لكل المستخدمين، والتسويات التي تنتظر قرارك تبقى في صندوق الوارد والإشعارات.</span></span>
         <Switch checked={s.sideTab} onCheckedChange={(v) => setS({ ...s, sideTab: v })} data-testid="ds-side-tab" />

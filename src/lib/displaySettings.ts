@@ -23,6 +23,8 @@ export interface DisplaySettings {
   pageSize: 25 | 50 | 100;
   /** the filter box of the lists opens open */
   filtersOpen: boolean;
+  /** «بحث تلقائي» (owner 2026-12-19): the unified filter applies what is typed / chosen by itself, no «بحث» press */
+  autoSearch: boolean;
   /** amounts: «auto» = 1,500 ج.م and 1,500.50 ج.م; «always» = 1,500.00 ج.م */
   decimals: "auto" | "always";
   /** the general search starts after 1 or 2 letters */
@@ -41,7 +43,7 @@ export const PAGE_LABEL: Record<PageKey, string> = {
   treasury: "الخزينة", documents: "الفواتير والمستندات", statement: "كشف الحساب", journal: "القيود وسجل المستندات", shifts: "الورديات",
 };
 export const DEFAULT_DISPLAY: DisplaySettings = { period: "this_month", pages: {}, remember: true, hideZero: true,
-  pageSize: 50, filtersOpen: false, decimals: "auto", searchMin: 2, print: "a4", sideTab: true };
+  pageSize: 50, filtersOpen: false, autoSearch: false, decimals: "auto", searchMin: 2, print: "a4", sideTab: true };
 
 const PERIODS = Object.keys(PERIOD_LABEL) as PeriodKey[];
 const PAGES = Object.keys(PAGE_LABEL) as PageKey[];
@@ -59,6 +61,7 @@ export function normDisplay(raw: unknown): DisplaySettings {
     hideZero: typeof v.hideZero === "boolean" ? v.hideZero : DEFAULT_DISPLAY.hideZero,
     pageSize: [25, 50, 100].includes(v.pageSize) ? v.pageSize : DEFAULT_DISPLAY.pageSize,
     filtersOpen: typeof v.filtersOpen === "boolean" ? v.filtersOpen : DEFAULT_DISPLAY.filtersOpen,
+    autoSearch: typeof v.autoSearch === "boolean" ? v.autoSearch : DEFAULT_DISPLAY.autoSearch,
     decimals: v.decimals === "always" ? "always" : "auto",
     searchMin: v.searchMin === 1 ? 1 : 2,
     print: v.print === "thermal" ? "thermal" : "a4",
