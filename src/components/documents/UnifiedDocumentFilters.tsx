@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type InputHTMLAttributes, type FormEvent } from "react";
-import { getDisplaySettings } from "@/lib/displaySettings";
+import { getDisplaySettings, useDisplaySettings } from "@/lib/displaySettings";
 import { Search, X, Calendar as CalendarIcon, ChevronDown, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { exportShownExcel, exportShownPdf } from "@/lib/tableExport";
@@ -86,6 +86,8 @@ function OptSelect({ value, options, onChange, ariaLabel }: { value: string; opt
 }
 
 const sameFilters = (a: DocumentFilters, b: DocumentFilters) => JSON.stringify(a) === JSON.stringify(b);
+/** «بحث تلقائي»: the wait after the last key before the filter applies itself */
+export const AUTO_SEARCH_MS = 400;
 
 /**
  * The ONE search + filter panel of every document / money screen (owner 2026-11-18 «الشكل موحد»): search, من / إلى with a
@@ -105,6 +107,15 @@ export function UnifiedDocumentFilters(p: Props) {
   };
   const dirty = !sameFilters(draft, p.value);
   const apply = (e?: FormEvent) => { e?.preventDefault(); p.onChange(draft); };
+  // «بحث تلقائي» (settings ← «البحث والعرض», owner 2026-12-19): the draft is applied by itself, a moment after the last
+  // key / choice, so typing a word asks once
+  const auto = useDisplaySettings().autoSearch;
+  const draftKey = JSON.stringify(draft);
+  useEffect(() => {
+    if (!auto || !dirty) return;
+    const t = setTimeout(() => p.onChange(draft), AUTO_SEARCH_MS);
+    return () => clearTimeout(t);
+  }, [auto, draftKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const preset = presetOf(draft.from, draft.to);
   const recipientOpts = useMemo(() => {
     const o = p.recipientOptions ?? [];
@@ -149,8 +160,8 @@ export function UnifiedDocumentFilters(p: Props) {
                 className="hidden sm:block max-w-[45%] truncate rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{chips.join(" · ")}</button>
             )}
             <span className="hidden md:inline shrink-0 text-xs text-muted-foreground tabular-nums">{p.shown.total.toLocaleString("en-US")} {noun}</span>
-            <Button type="submit" size="sm" className={cn("h-8 shrink-0 gap-1 rounded-full px-3", dirty && "ring-2 ring-primary/40 animate-pulse")}
-              title={dirty ? "توجد تغييرات لم تُطبَّق بعد — اضغط بحث" : "بحث"} aria-label="بحث"><Search className="w-3.5 h-3.5" /> بحث</Button>
+            <Button type="submit" size="sm" className={cn("h-8 shrink-0 gap-1 rounded-full px-3", dirty && !auto && "ring-2 ring-primary/40 animate-pulse")}
+              title={dirty && !auto ? "توجد تغييرات لم تُطبَّق بعد — اضغط بحث" : "بحث"} aria-label="بحث"><Search className="w-3.5 h-3.5" /> بحث</Button>
           </div>
           {!open && p.searchAddon}
         </div>
@@ -183,8 +194,8 @@ export function UnifiedDocumentFilters(p: Props) {
               </SelectContent>
             </Select>
           )}
-          <Button type="submit" size="sm" className={cn("h-9 gap-1.5 rounded-full px-4", dirty && "ring-2 ring-primary/40 animate-pulse")}
-            title={dirty ? "توجد تغييرات لم تُطبَّق بعد — اضغط بحث" : "بحث"}>
+          <Button type="submit" size="sm" className={cn("h-9 gap-1.5 rounded-full px-4", dirty && !auto && "ring-2 ring-primary/40 animate-pulse")}
+            title={dirty && !auto ? "توجد تغييرات لم تُطبَّق بعد — اضغط بحث" : "بحث"}>
             <Search className="w-4 h-4" /> بحث
           </Button>
           <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5 rounded-full px-4"

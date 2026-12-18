@@ -14,6 +14,9 @@ describe("«البحث والعرض» (owner 2026-12-10)", () => {
     expect(DEFAULT_DISPLAY.sideTab).toBe(true);
     expect(normDisplay({ sideTab: false }).sideTab).toBe(false);
     expect(normDisplay({ sideTab: "no" }).sideTab).toBe(true);
+    expect(DEFAULT_DISPLAY.autoSearch).toBe(false);   // «بحث تلقائي» (owner 2026-12-19): off until the owner turns it on
+    expect(normDisplay({ autoSearch: true }).autoSearch).toBe(true);
+    expect(normDisplay({ autoSearch: "yes" }).autoSearch).toBe(false);
     const s = normDisplay({ pageSize: 100, filtersOpen: true, decimals: "always", searchMin: 1, print: "thermal" });
     expect([s.pageSize, s.filtersOpen, s.decimals, s.searchMin, s.print]).toEqual([100, true, "always", 1, "thermal"]);
     const b = normDisplay({ pageSize: 7, decimals: "x", searchMin: 5, print: "pdf" });

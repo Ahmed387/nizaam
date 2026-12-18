@@ -162,6 +162,12 @@ const shot1280 = (page, loc, name) => loc.screenshot({ path: `${OUT}/${name}.png
   if (await confirm.count()) { await confirm.click(); await settle(page); }
   const call = db.calls.find((c) => c.rpc === "count_set_value");
   check("الحفظ بيبعت count_set_value بالقيمة والسبب واتجاه الفرق", !!call && call.body.p_code === "902" && call.body.p_approved === 30000 && call.body.p_gap_to === "prior" && call.body.p_reason === "تجربة", JSON.stringify(call?.body));
+  // «بحث تلقائي» (settings ← «البحث والعرض»): typing filters with no «بحث» press
+  db.settings = [{ key: "display_settings", value: { autoSearch: true } }];
+  await page.reload(); await settle(page);
+  await page.getByTestId("variance-filters").getByTestId("uf-pill-search").fill("غسالة"); await page.waitForTimeout(900);
+  check("بحث تلقائي: الكتابة بتفلتر من غير «بحث»", (await page.locator("tbody tr[data-testid^=vrow-]").count()) === 1);
+  db.settings = []; await page.evaluate(() => localStorage.removeItem("ds:v1"));
   // «تسوية جماعية»
   await page.goto(`${BASE}/branch/${B1}/inventory-count/${S1}/variance`).catch(() => {}); await settle(page);
   await page.evaluate(() => { window.__E2E_REVIEW__ = true; });
