@@ -100,6 +100,7 @@ const results = [];
 const check = (name, ok, extra = "") => results.push(`${ok ? "✅" : "❌"} ${name}${extra ? " — " + extra : ""}`);
 const settle = async (page) => { await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(900); };
 
+const shot1280 = (page, loc, name) => loc.screenshot({ path: `${OUT}/${name}.png` }).catch(() => {});
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const db = makeDb();
@@ -115,11 +116,19 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   const r2 = await page.getByTestId("vrow-902").innerText();
   check("902: الإجراء فيه التحويل والفاتورة", r2.includes("تحويل 1 من معرض عبدالمنعم") && r2.includes("PO25287"), r2.replace(/\s+/g, " "));
   await page.screenshot({ path: `${OUT}/count-variance-1280.png`, fullPage: true });
-  await page.getByTestId("side-short").click(); await page.waitForTimeout(300);
+  // the ONE filter panel of the system (owner 2026-12-19): a draft applied on «بحث»
+  const vf = page.getByTestId("variance-filters");
+  check("الفلتر الموحد + «استبعاد الكميات الصفرية»", await vf.locator("[data-unified-filters]").isVisible() && /استبعاد الكميات الصفرية/.test(await vf.innerText()));
+  await vf.getByTestId("uf-toggle").click(); await page.waitForTimeout(300);
+  await vf.getByRole("combobox", { name: "الحالة" }).click(); await page.getByRole("option", { name: /^عجز/ }).click(); await page.waitForTimeout(200);
+  check("قبل «بحث» الجدول زي ما هو", (await page.locator("tbody tr[data-testid^=vrow-]").count()) === 11);
+  await vf.getByRole("button", { name: /^بحث$/ }).click(); await page.waitForTimeout(300);
   check("فلتر العجز = 4 أصناف", (await page.locator("tbody tr[data-testid^=vrow-]").count()) === 4);
-  await page.getByTestId("min-value").fill("5000"); await page.waitForTimeout(300);
-  check("فلتر قيمة > 5000 = صنف واحد", (await page.locator("tbody tr[data-testid^=vrow-]").count()) === 1);
-  await page.getByTestId("min-value").fill(""); await page.getByTestId("side-all").click(); await page.waitForTimeout(300);
+  await shot1280(page, vf, "count-variance-filter-1280");
+  await vf.getByLabel("المبلغ من").fill("5000"); await vf.getByRole("button", { name: /^بحث$/ }).click(); await page.waitForTimeout(300);
+  check("فلتر قيمة الفرق من 5000 = صنف واحد", (await page.locator("tbody tr[data-testid^=vrow-]").count()) === 1);
+  await vf.getByRole("button", { name: "مسح الفلتر" }).click(); await page.waitForTimeout(300);
+  check("«مسح الفلتر» رجّع الـ 11", (await page.locator("tbody tr[data-testid^=vrow-]").count()) === 11);
   await page.getByTestId("vrow-908").click(); await settle(page);
   const det = await page.getByTestId("variance-details").innerText();
   check("السهم بيفتح المستندات والنقل", det.includes("IN48012") && det.includes("نقل 2 من 907 إلى 908"), det.replace(/\s+/g, " "));

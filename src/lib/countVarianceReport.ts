@@ -4,6 +4,7 @@
  * linked documents) and who bears the difference. Read only — built from tables the page can already read.
  */
 import { DOC_KIND_LABEL, type DocKind } from "@/lib/countDocLink";
+import { searchMatch } from "@/lib/search";
 
 export interface VLine {
   id: string; product_id: string | null; product_code: string | null; product_name: string;
@@ -114,16 +115,17 @@ export function totals(rows: VRow[]): VTotals {
 export const isZeroRow = (r: Pick<VRow, "system" | "actual" | "nowQty">) =>
   r.system === 0 && (r.actual == null || r.actual === 0) && !r.nowQty;
 
-export interface VFilter { side: "all" | Side; minValue: number | null; bearer: string; search: string; hideZero?: boolean }
+export interface VFilter { side: "all" | Side; minValue: number | null; maxValue?: number | null; bearer: string; search: string; hideZero?: boolean }
 export const EMPTY_FILTER: VFilter = { side: "all", minValue: null, bearer: "all", search: "", hideZero: false };
 export function applyFilter(rows: VRow[], f: VFilter): VRow[] {
-  const q = f.search.trim().toLowerCase();
+  const q = f.search.trim();
   return rows.filter((r) =>
     !(f.hideZero && isZeroRow(r))
     && (f.side === "all" || r.side === f.side)
     && (f.minValue == null || Math.abs(r.value) >= f.minValue)
+    && (f.maxValue == null || Math.abs(r.value) <= f.maxValue)
     && (f.bearer === "all" || r.bearerKey === f.bearer)
-    && (!q || r.code.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)));
+    && (!q || searchMatch(q, r.code, r.name)));
 }
 /** bearer choices present in the rows */
 export function bearerChoices(rows: VRow[]): { key: string; label: string }[] {
