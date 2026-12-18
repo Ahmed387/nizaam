@@ -24,6 +24,7 @@ import { UnlinkedDocsCard } from "@/components/inventory/UnlinkedDocsCard";
 import { fetchUnlinkedDocs, type UnlinkedDoc } from "@/lib/countUnlinkedDocs";
 import { CountLineTransferDialog } from "@/components/inventory/CountLineTransferDialog";
 import { lineTransferLabel } from "@/lib/countLineTransfer";
+import { ConfirmAfterMovesCard } from "@/components/inventory/ConfirmAfterMovesCard";
 
 export default function Review() {
   const { id: branchId, sessionId } = useParams<{ id: string; sessionId: string }>();
@@ -49,6 +50,8 @@ export default function Review() {
   const [branchName, setBranchName] = useState("");
   // 0405: «تحويل من فرع / لفرع» from the line (owner only)
   const [transferFor, setTransferFor] = useState<any | null>(null);
+  // 0411: items waiting for «تأكيد بعد الحركة» — sending for approval waits for them
+  const [confirmOpen, setConfirmOpen] = useState(0);
   useEffect(() => {
     if (!branchId) return;
     supabase.from("branches").select("name").eq("id", branchId).maybeSingle().then(({ data }) => setBranchName((data as any)?.name ?? ""));
@@ -163,8 +166,8 @@ export default function Review() {
           <Button variant="outline" onClick={backToCount} disabled={saving || loading || sess?.status !== "reviewing"} className="gap-2">
             <Undo2 className="w-4 h-4" /> أعده للعد
           </Button>
-          <Button onClick={send} disabled={saving || loading || sess?.status !== "reviewing" || unlinked.length > 0} className="gap-2"
-            title={unlinked.length ? "حدّد أولًا المستندات الصادرة بعد بداية الجرد" : undefined}>
+          <Button onClick={send} disabled={saving || loading || sess?.status !== "reviewing" || unlinked.length > 0 || confirmOpen > 0} className="gap-2"
+            title={unlinked.length ? "حدّد أولًا المستندات الصادرة بعد بداية الجرد" : confirmOpen ? "فيه أصناف في انتظار تأكيد العدّ" : undefined}>
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             إرسال للاعتماد
           </Button>
@@ -173,6 +176,12 @@ export default function Review() {
     >
       {branchId && sessionId && <CountCompareDialog open={compareOpen} onOpenChange={setCompareOpen} branchId={branchId} sessionId={sessionId} branchName={branchName} />}
       <UnlinkedDocsCard docs={unlinked} canEdit={canEdit} onDone={load} />
+      {sessionId && (
+        <ConfirmAfterMovesCard sessionId={sessionId} lines={items} isOwner={isOwner} canEdit={canEdit}
+          canRequest={isOwner || canInBranch("stock_count_confirm.request", branchId)}
+          canView={isOwner || canInBranch("stock_count_confirm.view", branchId)}
+          onChanged={(n) => { if (n !== confirmOpen) { setConfirmOpen(n); load(); } }} />
+      )}
       {un.total > 0 && (
         <div className="card-elevated mb-4 border-warning/40 bg-warning/5 p-4 space-y-2" data-testid="uncounted-card">
           <div className="flex flex-wrap items-center justify-between gap-2">

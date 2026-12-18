@@ -16,7 +16,7 @@ import { fetchUnlinkedDocs, type UnlinkedDoc } from "@/lib/countUnlinkedDocs";
 
 export default function Approval() {
   const { id: branchId, sessionId } = useParams<{ id: string; sessionId: string }>();
-  const { isOwner } = useAuth();
+  const { isOwner, canInBranch } = useAuth();
   const navigate = useNavigate();
   const [items, setItems] = useState<any[]>([]);
   const [sess, setSess] = useState<any>(null);
@@ -26,8 +26,8 @@ export default function Approval() {
   // 0404: the approval is refused while a document after the count start is not answered
   const [unlinked, setUnlinked] = useState<UnlinkedDoc[]>([]);
 
-  // 0267: approving is the company owner's (the server refuses anybody else)
-  const allowed = isOwner;
+  // 0267: approving is the company owner's; 0411: or whoever has «جرد المخزن ← يعتمد الجرد» in this branch (the server checks too)
+  const allowed = isOwner || canInBranch("stock_count_approve.update", branchId);
 
   const load = async () => {
     if (!sessionId) return;
@@ -87,7 +87,7 @@ export default function Approval() {
   if (!allowed) {
     return (
       <ConditionalLayout title="اعتماد الجرد">
-        <div className="card-elevated p-8 text-center text-muted-foreground">اعتماد الجرد لصاحب الشركة فقط.</div>
+        <div className="card-elevated p-8 text-center text-muted-foreground">اعتماد الجرد لصاحب الشركة أو لمن معه صلاحية «جرد المخزن ← يعتمد الجرد» في هذا الفرع.</div>
       </ConditionalLayout>
     );
   }
