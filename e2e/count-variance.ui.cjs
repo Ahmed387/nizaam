@@ -40,7 +40,17 @@ function makeDb() {
     inventory_item_doc_links: [{ session_id: S1, item_id: "i1", kind: "purchase", doc_number: "PO25287", effect: 1, created_at: "2026-12-17T09:00:00Z" }],
   };
 }
+// «تسوية جماعية» (0412): 902 counted 8 then sold 1 after its count; 901 recorded at 10:00, one sold BEFORE it was counted
+const SETTLE = { status: "reviewing", snapshot_at: "2026-12-16T16:10:52Z", blocked: [], items: [
+  { item_id: "i1", product_id: "p1", product_code: "902", product_name: "غسالة 8 كيلو", unit: null, system: 5, actual: 8, counted_at: "2026-12-16T16:10:52Z", recorded: false,
+    before: [], before_sum: 0, after: [{ kind: "sale", doc_number: "IN49000", doc_at: "2026-12-18T12:00:00Z", effect: -1 }], after_sum: -1, current: 4, delta: 3, unit_cost: 11500, now_cost: 11500 },
+  { item_id: "i0", product_id: "p0", product_code: "901", product_name: "شاشة 43 بوصة", unit: null, system: 5, actual: 3, counted_at: "2026-12-17T10:00:00Z", recorded: true,
+    before: [{ kind: "sale", doc_number: "IN48900", doc_at: "2026-12-17T09:00:00Z", effect: -1 }], before_sum: -1, after: [], after_sum: 0, current: 4, delta: -1, unit_cost: 9800, now_cost: 9800 },
+  { item_id: "i4", product_id: "p4", product_code: "905", product_name: "سخان غاز 10 لتر", unit: null, system: 5, actual: 6, counted_at: "2026-12-16T16:10:52Z", recorded: false,
+    before: [], before_sum: 0, after: [], after_sum: 0, current: 5, delta: 1, unit_cost: 3900, now_cost: 3900 },
+] };
 const RPC = {
+  count_settle_preview: SETTLE,
   count_bearers_of: [{ code: "901", bearer: "employee", employee: "محمد علي", mode: "advance" }, { code: null, bearer: "year", employee: null, mode: null }],
   count_compare_moves: [{ branch_id: B1, branch_name: "معرض سكة تلة", last_count_at: "2026-11-30", day: "2026-12-03", kind: "sale", doc: "IN48012", qty: -1 },
     { branch_id: B1, branch_name: "معرض سكة تلة", last_count_at: "2026-11-30", day: "2026-12-09", kind: "purchase", doc: "PO25210", qty: 2 }],
@@ -152,7 +162,28 @@ const shot1280 = (page, loc, name) => loc.screenshot({ path: `${OUT}/${name}.png
   if (await confirm.count()) { await confirm.click(); await settle(page); }
   const call = db.calls.find((c) => c.rpc === "count_set_value");
   check("الحفظ بيبعت count_set_value بالقيمة والسبب واتجاه الفرق", !!call && call.body.p_code === "902" && call.body.p_approved === 30000 && call.body.p_gap_to === "prior" && call.body.p_reason === "تجربة", JSON.stringify(call?.body));
-  check("مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" | "));
+  // «تسوية جماعية»
+  await page.goto(`${BASE}/branch/${B1}/inventory-count/${S1}/variance`).catch(() => {}); await settle(page);
+  await page.evaluate(() => { window.__E2E_REVIEW__ = true; });
+  await page.getByTestId("settle-all-btn").click(); await settle(page);
+  const sm = (await page.getByTestId("settle-moved").innerText()).replace(/\s+/g, " ");
+  check("«اتحرك بعد الجرد: 2 صنف» — 902 و901 بس", /اتحرك بعد الجرد: 2 صنف/.test(sm) && await page.getByTestId("settle-row-902").count() === 1
+    && await page.getByTestId("settle-row-901").count() === 1 && await page.getByTestId("settle-row-905").count() === 0, sm.slice(0, 200));
+  const r902 = (await page.getByTestId("settle-row-902").innerText()).replace(/\s+/g, " ");
+  check("902: كانت 8، بيع IN49000 (-1)، الحالية 4، بعد التسوية 7", /8/.test(r902) && /بيع IN49000 -1/.test(r902) && /\b4\b/.test(r902) && /\b7\b/.test(r902), r902);
+  const r901 = (await page.getByTestId("settle-row-901").innerText()).replace(/\s+/g, " ");
+  check("901: البيعة قبل عدّه متعلّمة «قبل العدّ»", /قبل العدّ: بيع IN48900 -1/.test(r901), r901);
+  await page.getByTestId("settle-dialog").screenshot({ path: `${OUT}/count-settle-1280.png` }).catch(() => {});
+  await page.getByTestId("settle-ok").click(); await page.waitForTimeout(800);
+  const rv = (await page.getByTestId("review-page").innerText().catch(() => "")).replace(/\s+/g, " ");
+  check("«راجع قبل التنفيذ»: يزيد / يقل / تكلفة البضاعة / ربح السنة / على الموظف", /أصناف تزيد/.test(rv) && /أصناف تقل/.test(rv) && /تكلفة البضاعة المتاحة/.test(rv)
+    && /أرباح السنة الحالية/.test(rv) && /على محمد علي/.test(rv) && /902 — غسالة 8 كيلو/.test(rv), rv.slice(0, 400));
+  await page.getByTestId("review-page").screenshot({ path: `${OUT}/count-settle-review-1280.png` }).catch(() => {});
+  await page.getByTestId("review-confirm").click(); await settle(page);
+  const ap = db.calls.filter((c) => c.rpc === "approve_inventory_session");
+  check("«تأكيد وتنفيذ» = اعتماد الجرد مرة واحدة", ap.length === 1 && ap[0].body.p_session_id === S1, JSON.stringify(ap.map((a) => a.body)));
+  const errs2 = db.calls.filter((c) => c.pageerror);
+  check("مفيش أخطاء في الصفحة", errs2.length === 0, errs2.map((e) => e.pageerror).join(" | "));
   check("مفيش كتابة على جداول الجرد", !db.calls.some((c) => c.method && /inventory|count_/.test(c.table)), JSON.stringify(db.calls.filter((c) => c.method)));
   await ctx.close();
   console.log(results.join("\n"));

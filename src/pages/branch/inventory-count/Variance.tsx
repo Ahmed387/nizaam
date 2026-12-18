@@ -11,6 +11,7 @@ import { StatCard } from "@/components/StatCard";
 import { Button } from "@/components/ui/button";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { HideZeroToggle } from "@/components/HideZeroToggle";
+import { SettleAllDialog } from "@/components/inventory/SettleAllDialog";
 import { useHideZero } from "@/lib/hideZero";
 import { hasAny } from "@/lib/listFilter";
 import { fetchAllRows } from "@/lib/fetchAll";
@@ -56,7 +57,9 @@ export default function Variance() {
   };
   const [open, setOpen] = useState<string | null>(null);
   const [docs, setDocs] = useState<Record<string, DocMove[] | "loading">>({});
-  const { isOwner } = useAuth();
+  const { isOwner, canInBranch } = useAuth();
+  // «تسوية جماعية» (0412): the approval from this report, for whoever may approve
+  const [settling, setSettling] = useState(false);
   const [valueRow, setValueRow] = useState<VRow | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [editRow, setEditRow] = useState<VRow | null>(null);
@@ -109,6 +112,12 @@ export default function Variance() {
   const tShown = useMemo(() => totals(shown), [shown]);
   const bearers = useMemo(() => bearerChoices(rows), [rows]);
   const branchName = sess?.branches?.name ?? "";
+  const canSettle = !!sess && ["reviewing", "pending_approval"].includes(sess.status)
+    && (isOwner || canInBranch("stock_count_approve.update", branchId));
+  const bearerOfCode = useMemo(() => {
+    const m = new Map(rows.map((r) => [r.code, { key: r.bearerKey, label: r.bearerLabel }]));
+    return (code: string) => m.get(code) ?? { key: "", label: "" };
+  }, [rows]);
   const title = `تقرير فروقات الجرد — ${branchName}`;
   /** «القيمة المعتمدة» is the owner's, while the count is not approved yet (0407) */
   const canSetValue = isOwner && !!sess && !["closed", "cancelled"].includes(sess.status);
@@ -153,6 +162,8 @@ export default function Variance() {
       subtitle={`${branchName} — جرد بتاريخ ${formatDateTime(sess.created_at)} — ${INV_STATUS_LABELS[sess.status] ?? sess.status}`}
       actions={
         <div className="flex gap-2 flex-wrap">
+          {canSettle && (
+            <Button className="gap-2" onClick={() => setSettling(true)} data-testid="settle-all-btn"><Scale className="w-4 h-4" /> تسوية جماعية</Button>)}
           <Button variant="outline" className="gap-2" onClick={exportExcel} disabled={!shown.length}><FileSpreadsheet className="w-4 h-4" /> Excel</Button>
           <Button variant="outline" className="gap-2" onClick={exportPdf} disabled={!shown.length}><FileText className="w-4 h-4" /> PDF</Button>
         </div>
@@ -315,6 +326,9 @@ export default function Variance() {
         <ApprovedValueDialog row={valueRow} sessionId={sessionId} branchId={branchId} onClose={() => setValueRow(null)}
           onSaved={() => { setValueRow(null); setReloadKey((k) => k + 1); }} />
       )}
+      {sessionId && canSettle && (
+        <SettleAllDialog sessionId={sessionId} open={settling} onOpenChange={setSettling} bearerOf={bearerOfCode}
+          stockValue={totals(rows).nowValue} onDone={() => setReloadKey((k) => k + 1)} />)}
     </ConditionalLayout>
   );
 }
