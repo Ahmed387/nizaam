@@ -21,7 +21,7 @@ export const CARD_TABS: { id: CardTab; label: string; help: string }[] = [
 const LAYOUT: { id: string; label: string; tab: CardTab; keys: string[] }[] = [
   { id: "b_home", label: "الرئيسية", tab: "branch", keys: ["dashboard"] },
   { id: "b_docs", label: "الفواتير والمستندات", tab: "branch", keys: ["invoices", "sales", "shipments", "preorders", "returns", "doc_class", "attachments"] },
-  { id: "b_stock", label: "المخزون", tab: "branch", keys: ["inventory", "stock_count", "transfers"] },
+  { id: "b_stock", label: "المخزون", tab: "branch", keys: ["inventory", "stock_count", "stock_count_confirm", "stock_count_approve", "transfers"] },
   { id: "b_treasury", label: "الخزينة", tab: "branch", keys: ["treasury", "treasury_balances", "receipt_vouchers", "payment_vouchers", "vessel_transfers", "vessel_counts", "money_transfers"] },
   { id: "b_contacts", label: "العملاء والموردين", tab: "branch", keys: ["customers"] },
   { id: "b_staff", label: "الموظفين", tab: "branch", keys: ["employees", "advances", "salaries", "attendance"] },

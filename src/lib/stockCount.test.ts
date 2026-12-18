@@ -22,11 +22,17 @@ describe("stock count buttons follow the owner's flow (0267)", () => {
     expect(countActions("pending_approval", owner)).toEqual(["approve", "cancel_open"]);
     expect(countActions("closed", owner)).toEqual(["cancel_approved"]);
   });
+  it("0411: «يعتمد الجرد» approves, «يعدّ أصناف التأكيد» confirms while the count is under review", () => {
+    expect(countActions("pending_approval", { ...manager, canApprove: true })).toEqual(["approve", "cancel_open"]);
+    expect(countActions("reviewing", { ...warehouse, canConfirm: true })).toEqual(["confirm"]);
+    expect(countActions("pending_approval", { ...warehouse, canConfirm: true })).toEqual(["confirm"]);
+    expect(countActions("counting", { ...warehouse, canConfirm: true })).toEqual(["count"]);
+  });
   it("a cashier gets nothing", () => {
     for (const s of ["counting", "reviewing", "pending_approval", "closed"]) expect(countActions(s, cashier)).toEqual([]);
   });
   it("says what the count waits for", () => {
     expect(countWaitingFor("reviewing")).toContain("مراجعة المدير");
-    expect(countWaitingFor("pending_approval")).toContain("صاحب الشركة");
+    expect(countWaitingFor("pending_approval")).toContain("الاعتماد");
   });
 });

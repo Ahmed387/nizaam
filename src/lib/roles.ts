@@ -41,6 +41,9 @@ type PermGroup = {
 /** 0285: the three switches of a transfer between branches. */
 export const TRANSFER_LABELS = { view: "يُبلَّغ ويشوف", create: "يبعت (ويعدّل / يلغي قبل الاستلام)", update: "يستلم / يرفض", request: "يطلب من فرع تاني" } as const;
 
+/** 0411: the three switches of «تأكيد بعد الحركة» */
+export const COUNT_CONFIRM_LABELS = { request: "يطلب تأكيد ويختار الأصناف", create: "يعدّ أصناف التأكيد (من غير ما يشوف أرقام)", view: "يشوف المتوقع والنتيجة" } as const;
+
 /** Branch/operations permission catalog. */
 export const BRANCH_PERMISSION_GROUPS: PermGroup[] = [
   { key: "dashboard", label: "الرئيسية", actions: ["view"] },
@@ -53,6 +56,9 @@ export const BRANCH_PERMISSION_GROUPS: PermGroup[] = [
   // 0267 (owner 2026-11-18): «يضيف» = يفتح جرد ويعدّ ويسلّمه، «يعدل» = يراجع الفروق ويكتب أسبابها / يرجّعه / يلغيه قبل الاعتماد.
   // الاعتماد وإلغاء الجرد المعتمد لصاحب الشركة بس.
   { key: "stock_count", label: "جرد المخزن", actions: ["create", "update"] },
+  // 0411 (owner 2026-12-18 «في الإعدادات نحدد مين اللى يعمل اية فى جرد ومين يعتمد»): «تأكيد بعد الحركة» and the approval
+  { key: "stock_count_confirm", label: "جرد المخزن ← تأكيد العدّ بعد الحركة", actions: ["request", "create", "view"], labels: COUNT_CONFIRM_LABELS },
+  { key: "stock_count_approve", label: "جرد المخزن ← اعتماد الجرد", actions: ["update"], labels: { update: "يعتمد الجرد" } },
   // 0285 (owner 2026-11-25): who sends / who receives, goods and money, per person per branch — set by the owner
   // 0321 (owner 2026-12-04): «يطلب من فرع تاني» — asks another branch for goods / money (moves nothing)
   { key: "transfers", label: "تحويل البضاعة بين الفروع", actions: ["view", "create", "update", "request"], labels: TRANSFER_LABELS },
@@ -187,7 +193,9 @@ export const PERM_HELP: Record<string, string> = {
   preorders: "طلبات الحجز (ما العميل يدفع فيها عربون على صنف غير موجود الآن).",
   shipments: "فواتير الشراء من الموردين ودخول البضاعة للمخزن وتكاليف فاتورة الشراء.",
   inventory: "أصناف المخزن وكمياتها وأسعارها. «تعديل» يسمح بتغيير بيانات الصنف وسعره.",
-  stock_count: "جرد الفرع: «يضيف» = يفتح جرد ويدخّل الكميات التي على الرف ويسلّمه. «يعدل» = يراجع الفروق ويكتب أسبابها ويبعته لصاحب الشركة، أو يرجّعه للعد، أو يلغيه قبل الاعتماد. الاعتماد لصاحب الشركة فقط.",
+  stock_count: "جرد الفرع: «يضيف» = يفتح جرد ويدخّل الكميات التي على الرف ويسلّمه. «يعدل» = يراجع الفروق ويكتب أسبابها ويبعته للاعتماد، أو يرجّعه للعد، أو يلغيه قبل الاعتماد.",
+  stock_count_confirm: "تأكيد بعد الحركة: صنف اتعدّ ثم اتباع أو اتشرى أو اتحوّل منه بعد عدّه يُعدّ مرة أخرى قبل الاعتماد. «يطلب تأكيد» = يختار الأصناف من «مراجعة الفروقات». «يعدّ أصناف التأكيد» = يعدّها وهو لا يرى أي رقم. «يشوف المتوقع والنتيجة» = يرى العدّ الأول والحركات والمتوقع والنتيجة.",
+  stock_count_approve: "اعتماد الجرد: تُضبط الكميات ويُسجَّل فرق الجرد في الحسابات. صاحب الشركة يعتمد دائمًا؛ افتحها لمن تريد في فرع معين.",
   transfers: "تحويل بضاعة من فرع إلى فرع. «يُبلَّغ ويرى» = يصله إشعار بكل تحويل من فرعه أو إليه (من أرسل ومن استلم وما التفاصيل بالتحديد). «يرسل» = ينشئ التحويل ويعدّل الكمية أو يلغيه ما دام لم يُستلم. «يستلم / يرفض» = يؤكد ما وصل فعلاً أو يرفضه. التحويل الذي تفوق قيمته الحد الذي حدده صاحب الشركة ينتظر موافقته. «يطلب من فرع تاني» = يطلب بضاعة من فرع آخر (يرى كمياته)، والفرع الآخر يرسل ما يريده أو يرفض.",
   money_transfers: "تحويل أموال من خزينة فرع لفرع آخر. «يُبلَّغ ويشوف» = يصله إشعار بكل تحويل. «يبعت» = يحوّل ويعدّل المبلغ والعمولة أو يلغي ما دام لم يتم استلامه. «يستلم / يرفض» = يأكد المبلغ الذي وصل وعلى أنهي وعاء، أو يرفضه. التحويل الذي فوق الحد الذي حدده صاحب الشركة ينتظر موافقته. «يطلب من فرع تاني» = يطلب مبلغًا من فرع آخر، والفرع الآخر يحوّل ما يريده أو يرفض.",
   customers: "ملف العملاء وأرصدتهم وكشوف حسابهم.",
@@ -335,7 +343,8 @@ export const MANAGED_ROLES: AppRole[] = [
 /** Sensible defaults applied the first time the panel is opened for a tenant. */
 export const DEFAULT_ROLE_PERMISSIONS: Record<string, Record<string, boolean>> = {
   // 0385 (owner 2026-12-13): «صرف المرتبات» is off until the owner switches it on for the person
-  branch_manager: Object.fromEntries(BRANCH_PERMISSION_GROUPS.flatMap(g => g.actions.map(a => [`${g.key}.${a}`, `${g.key}.${a}` !== "salaries.create"]))),
+  // 0411: «يعتمد الجرد» is off by default too (the owner opens it per person / branch)
+  branch_manager: Object.fromEntries(BRANCH_PERMISSION_GROUPS.flatMap(g => g.actions.map(a => [`${g.key}.${a}`, !["salaries.create", "stock_count_approve.update"].includes(`${g.key}.${a}`)]))),
   accountant: {
     "dashboard.view": true, "sales.view": true, "invoices.view": true, "invoices.update": true,
     "preorders.view": true, "shipments.view": true, "inventory.view": true,
@@ -359,7 +368,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, Record<string, boolean>> =
   },
   warehouse: {
     "dashboard.view": true, "inventory.view": true, "inventory.create": true, "inventory.update": true,
-    "stock_count.create": true,
+    "stock_count.create": true, "stock_count_confirm.create": true,
     "transfers.view": true, "transfers.create": true, "transfers.update": true, "transfers.request": true,
     "shipments.view": true, "shipments.create": true, "shipments.update": true,
     "customers.view": true, "customers.create": true, "customers.update": true,

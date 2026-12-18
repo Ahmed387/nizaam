@@ -35,6 +35,7 @@ import { TemplatesPermissions } from "@/components/permissions/TemplatesPermissi
 import { EmployeesPermissions } from "@/components/permissions/EmployeesPermissions";
 import { OrphanedBatchesCheck } from "@/components/OrphanedBatchesCheck";
 import { NegativeStockSetting } from "@/components/settings/NegativeStockSetting";
+import { StockCountSettingsCard } from "@/components/settings/StockCountSettingsCard";
 import { VesselCountSetting } from "@/components/settings/VesselCountSetting";
 import { CompanyDevices } from "@/components/settings/CompanyDevices";
 
@@ -579,6 +580,7 @@ export default function Settings() {
             <div className="pt-4 border-t">
               <NegativeStockSetting />
             </div>
+            <StockCountSettingsCard />
             <div className="pt-4 border-t">
               <OrphanedBatchesCheck />
             </div>

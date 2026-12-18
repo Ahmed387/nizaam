@@ -220,6 +220,7 @@ const InvCountApproval = lazy(() => import("./pages/branch/inventory-count/Appro
 const InvCountReport = lazy(() => import("./pages/branch/inventory-count/Report"));
 const InvCountVariance = lazy(() => import("./pages/branch/inventory-count/Variance"));
 const InvCountSnapshot = lazy(() => import("./pages/branch/inventory-count/Snapshot"));
+const InvCountConfirm = lazy(() => import("./pages/branch/inventory-count/Confirm"));
 
 const SuperDashboard = lazy(() => import("./pages/super/Dashboard"));
 const SuperTenants = lazy(() => import("./pages/super/Tenants"));
@@ -498,6 +499,7 @@ const App = () => (
             <Route path="/branch/:id/inventory-count/:sessionId/report" element={<ProtectedRoute perm="inventory.view"><InvCountReport /></ProtectedRoute>} />
             <Route path="/branch/:id/inventory-count/:sessionId/variance" element={<ProtectedRoute perm="inventory.view"><InvCountVariance /></ProtectedRoute>} />
             <Route path="/branch/:id/inventory-count/:sessionId/snapshot" element={<ProtectedRoute perm="inventory.view"><InvCountSnapshot /></ProtectedRoute>} />
+            <Route path="/branch/:id/inventory-count/:sessionId/confirm" element={<ProtectedRoute perm="inventory.view"><InvCountConfirm /></ProtectedRoute>} />
 
 
             <Route path="*" element={<NotFound />} />

@@ -38,7 +38,8 @@ export default function Sessions({ embedded }: { embedded?: boolean } = {}) {
   const [loading, setLoading] = useState(true);
 
   // 0267: buttons follow the switches «جرد المخزن» of THIS branch; approving is the owner's
-  const rights = { canCount: canInBranch("stock_count.create", branchId), canReview: canInBranch("stock_count.update", branchId), isOwner };
+  const rights = { canCount: canInBranch("stock_count.create", branchId), canReview: canInBranch("stock_count.update", branchId), isOwner,
+    canApprove: canInBranch("stock_count_approve.update", branchId), canConfirm: isOwner || canInBranch("stock_count_confirm.create", branchId) };
 
   const load = async () => {
     if (!branchId) return;
@@ -110,6 +111,11 @@ export default function Sessions({ embedded }: { embedded?: boolean } = {}) {
     if (acts.includes("count")) return <Button size="sm" onClick={() => navigate(`/branch/${branchId}/inventory-count/${r.id}/count`)}>إدخال العد</Button>;
     return null;
   };
+  // 0411: «تأكيد العدّ» — the items asked to be counted again, names only
+  const confirmBtn = (r: any) => countActions(r.status, rights).includes("confirm")
+    ? <Button size="sm" variant="outline" className="gap-1" onClick={() => navigate(`/branch/${branchId}/inventory-count/${r.id}/confirm`)} data-testid={`count-confirm-${r.id}`}>
+        <ClipboardCheck className="w-4 h-4" /> تأكيد العدّ</Button>
+    : null;
 
   return (
     <ConditionalLayout
@@ -171,6 +177,7 @@ export default function Sessions({ embedded }: { embedded?: boolean } = {}) {
             render: (r: any) => (
               <div className="flex gap-2 justify-end flex-wrap items-center">
                 {actionFor(r)}
+                {confirmBtn(r)}
                 <AttachmentsDialogButton recordType="inventory_adjustment" recordId={r.id} count={attCounts[r.id] ?? 0} canEdit={rights.canCount || rights.canReview || isOwner} />
                 {countActions(r.status, rights).includes("cancel_open") && (
                   <Button size="sm" variant="outline" onClick={() => cancelSession(r.id)} className="gap-1 text-red-600 border-red-300 hover:bg-red-50 hover:text-red-700">
@@ -203,7 +210,7 @@ export default function Sessions({ embedded }: { embedded?: boolean } = {}) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-6 text-sm text-muted-foreground">
         <div className="card-elevated p-4 flex gap-3 items-start"><ClipboardList className="w-5 h-5 text-blue-500" /><div><div className="font-semibold text-foreground">١ — أمين المخزن أو المدير</div>يفتح الجرد ويدخّل الكميات التي على الرف (من غير ما يرى كميات النظام) ويسلّمه.</div></div>
         <div className="card-elevated p-4 flex gap-3 items-start"><ClipboardCheck className="w-5 h-5 text-amber-500" /><div><div className="font-semibold text-foreground">٢ — المدير</div>يراجع الفروق ويكتب سبب كل فرق ويبعته للاعتماد (أو يرجّعه للعد).</div></div>
-        <div className="card-elevated p-4 flex gap-3 items-start"><ShieldCheck className="w-5 h-5 text-emerald-500" /><div><div className="font-semibold text-foreground">٣ — صاحب الشركة</div>يعتمد، فالكميات تُضبط وفرق الجرد يُسجَّل في الحسابات بمتوسط التكلفة.</div></div>
+        <div className="card-elevated p-4 flex gap-3 items-start"><ShieldCheck className="w-5 h-5 text-emerald-500" /><div><div className="font-semibold text-foreground">٣ — صاحب الشركة</div>(أو من له صلاحية «يعتمد الجرد») يعتمد، فالكميات تُضبط وفرق الجرد يُسجَّل في الحسابات بمتوسط التكلفة.</div></div>
       </div>
     </ConditionalLayout>
   );
