@@ -75,6 +75,7 @@ function makeDb(me) {
       { id: SK, name: "معرض سكة تلة", code: "FR-003", tenant_id: T, is_active: true, is_system: false, platform_paused: false },
       { id: AB, name: "معرض عبدالمنعم الغربى مجمع المحاكم", code: "FR-004", tenant_id: T, is_active: true, is_system: false, platform_paused: false }],
     tenants: [{ id: T, name: "A & N", slug: "an", is_suspended: false, owner_user_id: OWNER, setup_completed: true }],
+    equity_partners: [{ id: "par-1", name: "م/محمد ناصر", is_active: true, archived_at: null, tenant_id: T }],
     employees: [{ id: "emp-sk-1", name: "أمين مخزن سكة", branch_id: SK, is_active: true, tenant_id: T }], role_permissions: [], user_permissions: [], permission_templates: [], settings: [],
     inventory_sessions: [{ id: S_SH, branch_id: SH, tenant_id: T, status: "reviewing", created_at: "2026-12-10T14:31:00Z", created_by: OWNER, notes: null }],
     inventory_session_items: items, inventory_item_doc_links: [],
@@ -307,6 +308,15 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
         check("بلا موظف: رسالة «اختر الموظف» في أسفل النافذة", (await dlg.getByTestId("shell-problem").innerText()).includes("اختر الموظف الذي يتحمل العجز"));
         await dlg.getByRole("button", { name: "تأكيد التسوية" }).click(); await page.waitForTimeout(500);
         check("بلا موظف: الضغط لا يرسل شيئًا والنافذة تبقى", !db.calls.slice(n0).some((c) => c.rpc === "count_set_bearer" || c.rpc === "count_compare_act") && await dlg.isVisible());
+        // 0407: a partner may bear the shortage
+        await dlg.getByTestId("cc-item-bearer-opt-partner").click(); await page.waitForTimeout(200);
+        check("شريك: رسالة «اختر الشريك»", (await dlg.getByTestId("shell-problem").innerText()).includes("اختر الشريك الذي يتحمل العجز"));
+        await dlg.getByTestId("cc-item-bearer-partner").click(); await page.waitForTimeout(300);
+        await page.getByRole("option", { name: "م/محمد ناصر" }).click(); await page.waitForTimeout(200);
+        check("شريك: الطريقة سلفة من أرباحه والرسالة اختفت", (await dlg.getByTestId("cc-item-bearer-partner-box").innerText()).includes("سلفة من أرباحه")
+          && (await dlg.getByTestId("shell-problem").count()) === 0);
+        await shot(page, `${tag}-7a-item-partner`, dlg);
+        await dlg.getByTestId("cc-item-bearer-opt-employee").click(); await page.waitForTimeout(200);
         await dlg.getByTestId("cc-item-bearer-employee").click(); await page.waitForTimeout(300);
         await page.getByRole("option", { name: "أمين مخزن سكة" }).click(); await page.waitForTimeout(200);
         await dlg.getByTestId("cc-item-bearer-mode").click(); await page.waitForTimeout(300);

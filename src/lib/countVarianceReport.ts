@@ -14,13 +14,19 @@ export interface VProduct { id: string; sku: string | null; quantity: number | s
 export interface VMove { id: string; from_code: string; to_code: string; from_name: string; to_name: string; qty: number; status: string; in_value: number | null; out_value: number | null; created_at: string; reason: string | null }
 export interface VAction { id: string; kind: string; code: string; from_branch: string | null; to_branch: string | null; from_session: string | null; to_session: string | null; session_id: string | null; qty: number; status: string; reason: string | null; created_at: string }
 export interface VLink { item_id: string; kind: DocKind; doc_number: string | null; effect: number | string; created_at: string }
-export interface VBearer { code: string | null; bearer: "year" | "prior" | "employee"; employee: string | null; mode: "advance" | "penalty" | null }
+export interface VBearer {
+  code: string | null; bearer: "year" | "prior" | "employee" | "partner"; employee: string | null; partner?: string | null; mode: "advance" | "penalty" | null;
+}
+/** «القيمة المعتمدة» (0407, owner only): what a bearer other than this year is charged; the gap goes where gap_to says */
+export interface VOverride { code: string; real_value: number | string; approved: number | string; reason: string; gap_to: "year" | "prior" }
+export const GAP_LABEL: Record<VOverride["gap_to"], string> = { year: "السنة الحالية", prior: "أرباح السنوات السابقة" };
 
 export type Side = "short" | "over" | "match" | "uncounted";
 export interface VRow {
   id: string; code: string; name: string; system: number; actual: number | null; diff: number; side: Side;
   unitCost: number; value: number; nowQty: number | null; nowCost: number | null; nowValue: number | null;
   actions: string[]; bearerKey: string; bearerLabel: string;
+  /** null = the real value stands */ approved: number | null; approvedReason: string | null; gapTo: VOverride["gap_to"] | null;
   moves: VMove[]; transfers: VAction[]; links: VLink[];
 }
 
@@ -33,7 +39,7 @@ export function pieceCost(l: VLine, p?: VProduct | null): number {
 }
 
 export const BEARER_LABEL: Record<string, string> = {
-  year: "الشركة (السنة الحالية)", prior: "أرباح السنوات السابقة", employee: "موظف",
+  year: "الشركة (السنة الحالية)", prior: "أرباح السنوات السابقة", employee: "موظف", partner: "شريك",
 };
 export function bearerOf(code: string, bearers: VBearer[]): { key: string; label: string } {
   const b = bearers.find((x) => x.code === code) ?? bearers.find((x) => x.code == null);
@@ -41,6 +47,10 @@ export function bearerOf(code: string, bearers: VBearer[]): { key: string; label
   if (b.bearer === "employee") {
     const how = b.mode === "advance" ? "سلفة" : b.mode === "penalty" ? "جزاء" : "";
     return { key: `employee:${b.employee ?? ""}`, label: `${b.employee ?? "موظف"}${how ? ` (${how})` : ""}` };
+  }
+  if (b.bearer === "partner") {
+    const how = b.mode === "advance" ? "سلفة من أرباحه" : b.mode === "penalty" ? "خصم من أرباحه" : "";
+    return { key: `partner:${b.partner ?? ""}`, label: `${b.partner ?? "شريك"}${how ? ` (${how})` : ""}` };
   }
   return { key: b.bearer, label: BEARER_LABEL[b.bearer] ?? b.bearer };
 }
@@ -54,9 +64,10 @@ export const SIDE_LABEL: Record<Side, string> = { short: "عجز", over: "زيا
 
 export function buildRows(input: {
   sessionId: string; lines: VLine[]; products: VProduct[]; moves: VMove[]; actions: VAction[]; links: VLink[]; bearers: VBearer[];
-  branchName?: (id: string | null) => string;
+  overrides?: VOverride[]; branchName?: (id: string | null) => string;
 }): VRow[] {
   const prod = new Map(input.products.map((p) => [p.id, p]));
+  const ovr = new Map((input.overrides ?? []).map((o) => [o.code, o]));
   const bName = input.branchName ?? (() => "فرع آخر");
   return input.lines.map((l) => {
     const code = lineCode(l);
@@ -75,11 +86,13 @@ export function buildRows(input: {
     for (const t of transfers) actions.push(t.from_session === input.sessionId ? `تحويل ${t.qty} إلى ${bName(t.to_branch)}` : `تحويل ${t.qty} من ${bName(t.from_branch)}`);
     for (const k of links) actions.push(`${DOC_KIND_LABEL[k.kind] ?? k.kind}${k.doc_number ? ` ${k.doc_number}` : ""}`);
     const b = bearerOf(code, input.bearers);
+    const o = side === "short" || side === "over" ? ovr.get(code) : undefined;
     return {
       id: l.id, code, name: l.product_name, system: n(l.system_quantity), actual: l.actual_quantity == null ? null : n(l.actual_quantity),
       diff, side, unitCost, value: side === "uncounted" ? 0 : diff * unitCost,
       nowQty, nowCost, nowValue: nowQty == null || nowCost == null ? null : nowQty * nowCost,
-      actions, bearerKey: diff === 0 || side === "uncounted" ? "" : b.key, bearerLabel: diff === 0 || side === "uncounted" ? "" : b.label, moves, transfers, links,
+      actions, bearerKey: diff === 0 || side === "uncounted" ? "" : b.key, bearerLabel: diff === 0 || side === "uncounted" ? "" : b.label,
+      approved: o ? n(o.approved) : null, approvedReason: o?.reason ?? null, gapTo: o?.gap_to ?? null, moves, transfers, links,
     };
   });
 }
@@ -123,8 +136,25 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 export function excelRows(rows: VRow[]): Record<string, string | number>[] {
   return rows.map((r) => ({
     "الكود": r.code, "الصنف": r.name, "النظام": r.system, "الفعلي": r.actual ?? "—", "الفرق": r.diff,
-    "تكلفة القطعة": r2(r.unitCost), "قيمة الفرق": r2(r.value),
+    "تكلفة القطعة": r2(r.unitCost), "قيمة الفرق": r2(r.value), "القيمة المعتمدة": r.approved == null ? "—" : r2(r.approved),
     "المتاح حاليًا": r.nowQty ?? "—", "تكلفة المتاح": r.nowValue == null ? "—" : r2(r.nowValue),
     "الإجراء": r.actions.join(" — "), "من يتحمل الفرق": r.bearerLabel, "الحالة": SIDE_LABEL[r.side],
   }));
+}
+
+/** what the approved value does — for the window and its review page. `real` is the value of the difference (positive). */
+export function approvedEffect(real: number, approved: number, gapTo: VOverride["gap_to"], bearerKey: string): {
+  gap: number; charged: number; gapLabel: string; noEffect: boolean;
+} {
+  const charged = Math.min(Math.max(approved, 0), real);
+  return { gap: r2(real - charged), charged: r2(charged), gapLabel: GAP_LABEL[gapTo], noEffect: bearerKey === "year" || bearerKey === "" };
+}
+/** the approved value typed: a number from 0 to the real value — or the problem in words */
+export function approvedProblem(text: string, real: number): string | null {
+  const t = text.replace(/,/g, "").trim();
+  if (!t) return "اكتب القيمة المعتمدة";
+  const v = Number(t);
+  if (!Number.isFinite(v) || v < 0) return "القيمة المعتمدة رقم من 0 فأكثر";
+  if (r2(v) > r2(real)) return "القيمة المعتمدة لا تزيد عن القيمة الحقيقية";
+  return null;
 }

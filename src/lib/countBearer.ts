@@ -1,6 +1,8 @@
 /**
  * «الفرق على مين؟» (migration 0379, owner «نفذ» 2026-12-12): who bears a count difference — this year's profit, prior
  * years' profit, or an employee (shortage only) as an advance with monthly instalments or a one-time penalty.
+ * 0407 (phase 4, answer س5): a PARTNER may bear a shortage like an employee — «سلفة تُخصم من أرباحه» (a partner advance the next
+ * profit distribution pays back) or «خصم مرة واحدة من أرباحه» (taken from his profit now).
  * Per branch in the bulk settlement, per item when an item is settled alone. Applied on the server when the count is
  * approved; this file only shapes the choice and its words.
  */
@@ -8,20 +10,30 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { rpcErrorText } from "@/lib/rpcError";
 
-export type Bearer = "year" | "prior" | "employee";
+export type Bearer = "year" | "prior" | "employee" | "partner";
 export type BearerMode = "advance" | "penalty";
-export type BearerChoice = { bearer: Bearer; employeeId?: string; employeeName?: string; mode?: BearerMode; monthly?: number };
+export type BearerChoice = {
+  bearer: Bearer; employeeId?: string; employeeName?: string; partnerId?: string; partnerName?: string; mode?: BearerMode; monthly?: number;
+};
 export const DEFAULT_BEARER: BearerChoice = { bearer: "year" };
 
-export const BEARER_LABEL: Record<Bearer, string> = { year: "أرباح وخسائر السنة", prior: "أرباح السنوات السابقة", employee: "يتحمله موظف" };
+export const BEARER_LABEL: Record<Bearer, string> = {
+  year: "أرباح وخسائر السنة", prior: "أرباح السنوات السابقة", employee: "يتحمله موظف", partner: "يتحمله شريك",
+};
 export const BEARER_HINT: Record<Bearer, string> = {
   year: "العجز يقلل ربح السنة والزيادة تزوده",
   prior: "فرق قديم من قبل النظام — لا يلمس ربح السنة",
   employee: "العجز على موظف يتخصم من مرتبه — الزيادة تبقى في ربح السنة",
+  partner: "العجز على شريك يتخصم من أرباحه — الزيادة تبقى في ربح السنة",
 };
 
 /** what is still missing in the choice, in words — or null */
 export function bearerProblem(c: BearerChoice): string | null {
+  if (c.bearer === "partner") {
+    if (!c.partnerId) return "اختر الشريك الذي يتحمل العجز";
+    if (!c.mode) return "اختر: سلفة تُخصم من أرباحه أو خصم مرة واحدة";
+    return null;
+  }
   if (c.bearer !== "employee") return null;
   if (!c.employeeId) return "اختر الموظف الذي يتحمل العجز";
   if (!c.mode) return "اختر: سلفة بأقساط أو جزاء مرة واحدة";
@@ -31,6 +43,10 @@ export function bearerProblem(c: BearerChoice): string | null {
 
 /** one line for the review page / the effect box */
 export function bearerText(c: BearerChoice, shortage = 0): string {
+  if (c.bearer === "partner") {
+    const who = c.partnerName || "الشريك";
+    return c.mode === "penalty" ? `${who} — خصم مرة واحدة من أرباحه` : `${who} — سلفة تُخصم من أرباحه في التوزيع القادم`;
+  }
   if (c.bearer !== "employee") return BEARER_LABEL[c.bearer];
   const who = c.employeeName || "الموظف";
   if (c.mode === "penalty") return `${who} — جزاء مرة واحدة من مرتب الشهر`;
@@ -39,13 +55,15 @@ export function bearerText(c: BearerChoice, shortage = 0): string {
   return `${who} — سلفة بقسط ${monthly.toLocaleString("en-US")} شهريًا${months ? ` (${months} ${months === 1 ? "شهر" : months === 2 ? "شهرين" : "أشهر"})` : ""}`;
 }
 
-/** a surplus is never an employee's: an item / branch with no shortage keeps only the year / prior choices */
-export const bearersFor = (hasShortage: boolean): Bearer[] => (hasShortage ? ["year", "prior", "employee"] : ["year", "prior"]);
+/** a surplus is never an employee's / partner's: an item / branch with no shortage keeps only the year / prior choices */
+export const bearersFor = (hasShortage: boolean): Bearer[] => (hasShortage ? ["year", "prior", "employee", "partner"] : ["year", "prior"]);
 
 export async function saveBearer(session: string, code: string | null, c: BearerChoice): Promise<void> {
   const { error } = await (supabase.rpc as any)("count_set_bearer", {
     p_session: session, p_code: code, p_bearer: c.bearer, p_employee: c.bearer === "employee" ? c.employeeId ?? null : null,
-    p_mode: c.bearer === "employee" ? c.mode ?? null : null, p_monthly: c.bearer === "employee" && c.mode === "advance" ? Number(c.monthly) || null : null,
+    p_mode: c.bearer === "employee" || c.bearer === "partner" ? c.mode ?? null : null,
+    p_monthly: c.bearer === "employee" && c.mode === "advance" ? Number(c.monthly) || null : null,
+    ...(c.bearer === "partner" ? { p_partner: c.partnerId ?? null } : {}),   // only then: the call still fits a server before 0407
   });
   if (error) throw new Error(rpcErrorText(error));
 }

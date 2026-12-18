@@ -10,8 +10,9 @@ const BEFORE: Record<string, string> = {
   ReturnEditDialog: "تاريخ / ملاحظات المرتجع — ينتقل إلى شاشة «تعديل المرتجع»",
 };
 // windows that answer a request, change many selected documents at once (no create window), or belong to screens the
-// owner keeps apart (historical archive)
-const NOT_AN_EDIT = /^(Decide\w+|BulkEditDialog|HistoricalInvoiceEditDialog)$/;
+// owner keeps apart (historical archive). CountEditDialog: an approved stocktake has no create window — the owner approved
+// this separate «تعديل بعد الاعتماد» window in the phase 5 spec (2026-12-17).
+const NOT_AN_EDIT = /^(Decide\w+|BulkEditDialog|HistoricalInvoiceEditDialog|CountEditDialog)$/;
 const WINDOW = /(Dialog|Sheet|Modal|Window|Drawer)$/;
 
 function walk(dir: string, out: string[] = []): string[] {

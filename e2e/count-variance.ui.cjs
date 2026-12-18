@@ -36,6 +36,7 @@ function makeDb() {
     products: items.map((it, i) => ({ id: it.product_id, sku: it.product_code, branch_id: B1, quantity: 5 + (DIFFS[i] ?? 0), avg_cost: COST[i] ?? 2500, cost_price: 0 })),
     count_item_moves: [{ id: "m1", session_id: S1, from_code: "907", to_code: "908", from_name: "", to_name: "", qty: 2, status: "active", in_value: 1300, out_value: 1300, created_at: "2026-12-17T10:00:00Z", reason: "اتسجلت على كود غلط" }],
     count_compare_actions: [{ id: "a1", kind: "transfer", code: "902", from_branch: "b2", to_branch: B1, from_session: "s2", to_session: S1, session_id: null, qty: 1, status: "done", reason: "أخذها الفرع ولم تُسجّل", created_at: "2026-12-17T11:00:00Z" }],
+    count_value_overrides: [{ session_id: S1, code: "901", real_value: 19600, approved: 15000, reason: "قطعة مكسورة", gap_to: "prior" }],
     inventory_item_doc_links: [{ session_id: S1, item_id: "i1", kind: "purchase", doc_number: "PO25287", effect: 1, created_at: "2026-12-17T09:00:00Z" }],
   };
 }
@@ -126,6 +127,22 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   const hscroll = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
   check("الصفحة من غير اسكرول جانبي", !hscroll);
   const errs = db.calls.filter((c) => c.pageerror);
+  // 0407 — «القيمة المعتمدة» (owner, open count)
+  const c901 = await page.getByTestId("av-open-901").innerText();
+  check("901: القيمة المعتمدة 15,000 والفرق على السنوات السابقة", c901.includes("15,000") && c901.includes("السنوات السابقة"), c901.replace(/\s+/g, " "));
+  await page.getByTestId("av-open-902").click(); await settle(page);
+  check("نافذة القيمة المعتمدة فيها القيمة الحقيقية", (await page.getByTestId("av-real").innerText()).includes("34,500"));
+  await page.getByTestId("av-value").fill("40000"); await page.getByTestId("av-reason").fill("تجربة"); await page.waitForTimeout(200);
+  check("أكبر من الحقيقية = ممنوع", (await page.getByTestId("approved-value").innerText()).includes("لا تزيد عن القيمة الحقيقية"));
+  await page.getByTestId("av-value").fill("30000"); await page.getByTestId("av-gap-prior").click(); await page.waitForTimeout(200);
+  const eff = await page.getByTestId("av-effect").innerText();
+  check("ما سيحدث: 34,500 ← 30,000 والفرق 4,500 على أرباح السنوات السابقة", eff.includes("30,000") && eff.includes("4,500") && eff.includes("أرباح السنوات السابقة"), eff.replace(/\s+/g, " "));
+  await page.screenshot({ path: `${OUT}/count-approved-value-1280.png` });
+  await page.getByTestId("av-save").click(); await settle(page); await page.screenshot({ path: `${OUT}/count-approved-review-1280.png` });
+  const confirm = page.getByRole("button", { name: "تأكيد وحفظ" });   // «راجع قبل التنفيذ» shows only when the company switched it on
+  if (await confirm.count()) { await confirm.click(); await settle(page); }
+  const call = db.calls.find((c) => c.rpc === "count_set_value");
+  check("الحفظ بيبعت count_set_value بالقيمة والسبب واتجاه الفرق", !!call && call.body.p_code === "902" && call.body.p_approved === 30000 && call.body.p_gap_to === "prior" && call.body.p_reason === "تجربة", JSON.stringify(call?.body));
   check("مفيش أخطاء في الصفحة", errs.length === 0, errs.map((e) => e.pageerror).join(" | "));
   check("مفيش كتابة على جداول الجرد", !db.calls.some((c) => c.method && /inventory|count_/.test(c.table)), JSON.stringify(db.calls.filter((c) => c.method)));
   await ctx.close();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyFilter, bearerChoices, bearerOf, buildRows, EMPTY_FILTER, excelRows, pieceCost, sortRows, totals, type VLine } from "./countVarianceReport";
+import { applyFilter, approvedEffect, approvedProblem, bearerChoices, bearerOf, buildRows, EMPTY_FILTER, excelRows, pieceCost, sortRows, totals, type VLine } from "./countVarianceReport";
 
 const S = "s1";
 const line = (o: Partial<VLine>): VLine => ({
@@ -55,5 +55,25 @@ describe("countVarianceReport", () => {
 
   it("no bearer chosen means the company carries it", () => {
     expect(bearerOf("1", []).label).toBe("الشركة (السنة الحالية)");
+  });
+
+  it("a partner bears it, and the approved value shows on the row (0407)", () => {
+    expect(bearerOf("1", [{ code: "1", bearer: "partner", employee: null, partner: "م/محمد", mode: "advance" }]))
+      .toEqual({ key: "partner:م/محمد", label: "م/محمد (سلفة من أرباحه)" });
+    const rows = buildRows({ sessionId: S, lines: [line({ id: "a", product_code: "1", difference: -2, actual_quantity: 3 }), line({ id: "b", product_code: "2" })],
+      products: [], moves: [], actions: [], links: [], bearers: [],
+      overrides: [{ code: "1", real_value: 200, approved: 50, reason: "x", gap_to: "prior" }, { code: "2", real_value: 0, approved: 0, reason: "x", gap_to: "year" }] });
+    expect(rows[0]).toMatchObject({ approved: 50, gapTo: "prior", approvedReason: "x" });
+    expect(rows[1].approved).toBeNull();                       // a matched item has no approved value
+    expect(excelRows(rows)[0]["القيمة المعتمدة"]).toBe(50);
+  });
+
+  it("the approved value: 0 to the real value; the gap goes where the owner said", () => {
+    expect(approvedProblem("", 100)).toBe("اكتب القيمة المعتمدة");
+    expect(approvedProblem("-1", 100)).toBe("القيمة المعتمدة رقم من 0 فأكثر");
+    expect(approvedProblem("100.01", 100)).toBe("القيمة المعتمدة لا تزيد عن القيمة الحقيقية");
+    expect(approvedProblem("1,00", 100)).toBeNull();
+    expect(approvedEffect(1142.5, 500, "prior", "partner:م")).toEqual({ gap: 642.5, charged: 500, gapLabel: "أرباح السنوات السابقة", noEffect: false });
+    expect(approvedEffect(100, 40, "year", "year").noEffect).toBe(true);
   });
 });
