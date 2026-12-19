@@ -108,7 +108,8 @@ export function FormShell({
       const spec = typeof review === "function" ? review() : {
         title: typeof title === "string" ? title : typeof subtitle === "string" ? subtitle : "تأكيد",
         rows: [...(typeof subtitle === "string" && typeof title === "string" ? [{ label: "التفاصيل", value: subtitle }] : []),
-          ...chips.map((c) => ({ label: c.label, value: c.value })), ...review.rows],
+          // a chip's number is a count (money chips come already formatted), so it must not reach the page as a number → «ج.م»
+          ...chips.map((c) => ({ label: c.label, value: typeof c.value === "number" ? String(c.value) : c.value })), ...review.rows],
         amount: review.amount, effects: review.effects,
         note: typeof description === "string" ? description : undefined,
         confirmLabel: typeof primaryLabel === "string" ? primaryLabel : undefined,
