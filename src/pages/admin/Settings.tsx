@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useFormGuard } from "@/hooks/useUnsavedChanges";
 import { VesselAccessEditor } from "@/components/settings/VesselAccessEditor";
 import { TransferApprovalLimits } from "@/components/settings/TransferApprovalLimits";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { AdminLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
@@ -39,10 +39,6 @@ import { StockCountSettingsCard } from "@/components/settings/StockCountSettings
 import { VesselCountSetting } from "@/components/settings/VesselCountSetting";
 import { CompanyDevices } from "@/components/settings/CompanyDevices";
 
-import { BranchSchedulesTab } from "@/components/BranchSchedulesTab";
-import { ShiftSchedulesTab } from "@/components/ShiftSchedulesTab";
-import { RequestExpirySettings } from "@/components/settings/RequestExpirySettings";
-import { TransferGraceSetting } from "@/components/settings/TransferGraceSetting";
 import { CommonReasonsSettings } from "@/components/settings/CommonReasonsSettings";
 import { invalidateReceiptSettings } from "@/components/ThermalReceiptPrint";
 import { InvoiceLayoutSettings } from "@/components/settings/InvoiceLayoutSettings";
@@ -250,6 +246,9 @@ export default function Settings() {
     return <AdminLayout><div className="flex justify-center p-12"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div></AdminLayout>;
   }
 
+  // «الفروع والورديات» moved to «سجل الورديات» ⋮ (owner 2026-12-19): old links open it there
+  if (["branch-hours", "shift-schedules", "request-expiry"].includes(settingsTab)) return <Navigate to={`/admin/shifts?hours=${settingsTab}`} replace />;
+
   return (
     <AdminLayout>
       <PageHeader title="الإعدادات" subtitle="إعدادات النظام العامة" />
@@ -270,9 +269,6 @@ export default function Settings() {
           { v: "payments", icon: Wallet, label: "طرق الدفع والعمولات", group: "money" },
           { v: "voucher-cats", icon: BookOpen, label: "تصنيفات السندات", group: "money" },
           { v: "alerts", icon: BellRing, label: "تنبيهات الخزينة", group: "money" },
-          ...(isOwner || canManageAdminTools ? [{ v: "branch-hours", icon: BellRing, label: "مواعيد الفروع والإجازات", group: "branches" }] : []),
-          ...(isOwner || canManageAdminTools ? [{ v: "shift-schedules", icon: Clock, label: "مواعيد الورديات", group: "branches" }] : []),
-          ...(isOwner || canManageAdminTools ? [{ v: "request-expiry", icon: Clock, label: "مدة الطلبات", group: "branches" }] : []),
           ...(canManageAdminTools ? [{ v: "user-permissions", icon: Users2, label: "الموظفين", group: "people" }] : []),
           ...(canManageAdminTools ? [{ v: "permissions", icon: Users2, label: "القوالب (الأدوار)", group: "people" }] : []),
           ...(isOwner ? [{ v: "personal-access", icon: Wallet, label: "الوصول للمصاريف الشخصية", group: "people" }] : []),
@@ -285,7 +281,6 @@ export default function Settings() {
           { g: "company", label: "الشركة والفواتير", icon: Building2 },
           { g: "sales", label: "البيع والمخزون", icon: Boxes },
           { g: "money", label: "الأموال والخزائن", icon: Wallet },
-          { g: "branches", label: "الفروع والورديات", icon: Clock },
           { g: "people", label: "المستخدمين والصلاحيات", icon: Users2 },
           { g: "security", label: "الأمان والنسخ الاحتياطي", icon: ShieldCheck },
         ].filter((x) => items.some((i) => i.group === x.g));
@@ -338,21 +333,8 @@ export default function Settings() {
           </TabsContent>
         )}
 
-        <TabsContent value="shift-schedules" className="mt-4">
-          <ShiftSchedulesTab />
-        </TabsContent>
-
         <TabsContent value="common-reasons" className="mt-4">
           <CommonReasonsSettings />
-        </TabsContent>
-
-        <TabsContent value="request-expiry" className="mt-4 space-y-4">
-          <RequestExpirySettings />
-          <TransferGraceSetting />
-        </TabsContent>
-
-        <TabsContent value="branch-hours" className="mt-4">
-          <BranchSchedulesTab />
         </TabsContent>
 
         <TabsContent value="permissions" className="mt-4">

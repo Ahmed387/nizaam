@@ -16,9 +16,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatEGP, formatDateTime } from "@/lib/format";
 import { Loader2, RefreshCw, AlarmClock, TrendingDown, Layers, ChevronDown, HandCoins, DoorClosed, Settings2, MonitorSmartphone } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { CalendarClock } from "lucide-react";
 import { ShiftDiffPanel } from "@/components/shifts/ShiftDiffPanel";
 import { ShiftClosingDiffPanel } from "@/components/shifts/ShiftClosingDiffPanel";
 import { ShiftSettingsDialog } from "@/components/shifts/ShiftSettingsDialog";
+import { BranchHoursDialog, BRANCH_HOURS_TABS, type BranchHoursTab } from "@/components/shifts/BranchHoursDialog";
 import { ShiftDevicesDialog } from "@/components/shifts/ShiftDevicesDialog";
 import { ActionsMenu } from "@/components/table/ActionsMenu";
 import { SHIFT_DIFFS_OR, shiftDiffKinds } from "@/lib/shiftClosingDiff";
@@ -73,6 +75,10 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
   const [hoShift, setHoShift] = useState<Row | null>(null);
   // 0369: «إعدادات الورديات» and «الجهاز والموقع»
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // «الفروع والورديات» (was a group of «الإعدادات», owner 2026-12-19): ?hours=<tab> opens it (old settings links land here)
+  const [hoursParams, setHoursParams] = useSearchParams();
+  const hoursTab = (BRANCH_HOURS_TABS as string[]).includes(hoursParams.get("hours") ?? "") ? (hoursParams.get("hours") as BranchHoursTab) : null;
+  const setHoursTab = (t: BranchHoursTab | null) => { const n = new URLSearchParams(hoursParams); if (t) n.set("hours", t); else n.delete("hours"); setHoursParams(n, { replace: true }); };
   const [devShift, setDevShift] = useState<Row | null>(null);
   const [hoAmount, setHoAmount] = useState<number>(0);
   const [hoNotes, setHoNotes] = useState("");
@@ -216,6 +222,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
       actions={
         <ActionsMenu testId="shifts-actions">
           {(isOwner || isAdmin) && <Button variant="outline" onClick={() => setSettingsOpen(true)} data-testid="open-shift-settings"><Settings2 className="w-4 h-4 me-1" />إعدادات الورديات</Button>}
+          {(isOwner || isAdmin) && <Button variant="outline" onClick={() => setHoursTab("branch-hours")} data-testid="open-branch-hours"><CalendarClock className="w-4 h-4 me-1" />الفروع والورديات</Button>}
           <Button variant="outline" onClick={load}><RefreshCw className="w-4 h-4 me-1" />تحديث</Button>
         </ActionsMenu>
       }>
@@ -538,6 +545,7 @@ export default function ShiftsHistory({ embedded = false }: { embedded?: boolean
       )}
 
       {(isOwner || isAdmin) && <ShiftSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />}
+      {(isOwner || isAdmin) && <BranchHoursDialog open={!!hoursTab} onOpenChange={(o) => { if (!o) setHoursTab(null); }} tab={hoursTab ?? "branch-hours"} onTab={setHoursTab} />}
       <ShiftDevicesDialog shiftId={devShift?.id ?? null} title={devShift ? `${devShift.cashier_name ?? ""} — ${shortDateTime(devShift.opened_at)}` : undefined} onClose={() => setDevShift(null)} />
       <Dialog open={!!hoShift} onOpenChange={(o) => !hoBusy && !o && setHoShift(null)}>
         <DialogContent className="max-w-md">
