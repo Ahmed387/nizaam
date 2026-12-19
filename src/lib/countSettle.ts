@@ -19,15 +19,6 @@ export interface SettleItem {
   outcomes?: Record<NegativeMode, number> | null;
 }
 export type NegativeMode = "real" | "keep" | "zero";
-export const NEGATIVE_MODES: NegativeMode[] = ["real", "keep", "zero"];
-export const NEGATIVE_LABEL: Record<NegativeMode, string> = {
-  real: "من رقمه الحقيقي", keep: "يبقى بالسالب", zero: "يُصفَّر",
-};
-export const NEGATIVE_HINT: Record<NegativeMode, string> = {
-  real: "يُحسب من رصيده الحقيقي وقت فتح الجرد (بالسالب) + ما حصل بعده",
-  keep: "يبقى السالب كبيع ينتظر فاتورة شرائه، ويُضاف ما اتعدّ",
-  zero: "يصير رصيده صفرًا (الحساب القديم)",
-};
 export interface SettlePreview { status: string; snapshot_at: string; blocked: string[]; items: SettleItem[] }
 
 const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
@@ -56,15 +47,8 @@ export async function settleAll(session: string) {
 /** 0414: lines below zero at the opening — counted ones first */
 export const negativeItems = (items: SettleItem[]) =>
   items.filter((i) => (i.open_negative ?? 0) < 0).sort((a, b) => Number(!!a.not_counted) - Number(!!b.not_counted));
-/** counted lines below zero at the opening with no choice yet (the approval refuses them) */
-export const negativesMissing = (items: SettleItem[]) => negativeItems(items).filter((i) => !i.not_counted && !i.negative_mode);
 /** the stock the count found below zero at the opening: what the system had (0) + the hidden part */
 export const openReal = (i: SettleItem) => i.system + (i.open_negative ?? 0);
-
-export async function setNegativeMode(session: string, items: string[], mode: NegativeMode | null): Promise<void> {
-  const { error } = await (supabase.rpc as any)("count_set_negative_mode", { p_session: session, p_items: items, p_mode: mode });
-  if (error) throw error;
-}
 
 /** «راجع قبل التنفيذ»: the approval run on the server and rolled back — exactly what it would write (0414) */
 export interface DryLine { code: string; account: string; debit: number; credit: number; description: string | null }

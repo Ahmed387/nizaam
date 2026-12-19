@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bearerLines, drySummary, moveText, movedItems, negativeItems, negativesMissing, openReal, settleTotals, type DryRun, type SettleItem } from "./countSettle";
+import { bearerLines, drySummary, moveText, movedItems, negativeItems, openReal, settleTotals, type DryRun, type SettleItem } from "./countSettle";
 
 const item = (p: Partial<SettleItem>): SettleItem => ({
   item_id: "i", product_id: "p", product_code: "1", product_name: "صنف", unit: null, system: 5, actual: 5, counted_at: "2026-12-14T13:58:00Z",
@@ -34,7 +34,7 @@ describe("تسوية جماعية (0412)", () => {
 });
 
 describe("الأصناف اللي كانت بالسالب و«راجع قبل التنفيذ» (0414)", () => {
-  it("negative items: counted first, the missing choices, the real opening figure", () => {
+  it("negative items: counted first, the real opening figure", () => {
     const items = [
       item({ item_id: "a", product_code: "142", system: 0, actual: 0, not_counted: true, open_negative: -2, current: -1 }),
       item({ item_id: "b", product_code: "1239", system: 0, actual: 2, open_negative: -11, current: -8, outcomes: { real: 5, keep: -6, zero: 0 } }),
@@ -42,7 +42,6 @@ describe("الأصناف اللي كانت بالسالب و«راجع قبل ا
       item({ item_id: "d", product_code: "5" }),
     ];
     expect(negativeItems(items).map((i) => i.item_id)).toEqual(["b", "c", "a"]);
-    expect(negativesMissing(items).map((i) => i.item_id)).toEqual(["b"]);
     expect(openReal(items[1])).toBe(-11);
   });
 

@@ -50,12 +50,11 @@ const SETTLE = { status: "reviewing", snapshot_at: "2026-12-16T16:10:52Z", block
     before: [{ kind: "sale", doc_number: "IN48900", doc_at: "2026-12-17T09:00:00Z", effect: -1 }], before_sum: -1, after: [], after_sum: 0, current: 4, delta: -1, unit_cost: 9800, now_cost: 9800 },
   { item_id: "i4", product_id: "p4", product_code: "905", product_name: "سخان غاز 10 لتر", unit: null, system: 5, actual: 6, counted_at: "2026-12-16T16:10:52Z", recorded: false,
     before: [], before_sum: 0, after: [], after_sum: 0, current: 5, delta: 1, unit_cost: 3900, now_cost: 3900 },
-  // 0414: −11 at the opening (written 0), counted 2 → the owner chooses
+  // 0414/0421: −11 at the opening (written 0), counted 2 → the count rule: counted + what came after = 5
   { item_id: "i9", product_id: "p9", product_code: "1239", product_name: "سخان أوليمبك 6 لتر", unit: null, system: 0, actual: 2, counted_at: "2026-12-16T16:10:52Z", recorded: true,
-    before: [], before_sum: 0, after: [], after_sum: 0, current: -8, delta: 0, unit_cost: 3000, now_cost: 3000,
+    before: [], before_sum: 0, after: [], after_sum: 0, current: -8, delta: 13, unit_cost: 3000, now_cost: 3000,
     not_counted: false, open_negative: -11, negative_mode: null, outcomes: { real: 5, keep: -6, zero: 0 } },
 ], };
-SETTLE.blocked = ["حدد ما يحدث لـ1 صنف كان رصيده بالسالب وقت فتح الجرد (1239)"];
 const DRY = { number: "JRD-20261219030000", bearers: [{ bearer: "employee", code: "901", mode: "advance", employee: "محمد علي", partner: null,
     applied: { advance_id: "a1", amount: 9800, monthly: 1000, doc: "SJ-(يُرقَّم عند التنفيذ)", items: [{ code: "901" }] } }],
   items: [
@@ -74,13 +73,6 @@ const DRY = { number: "JRD-20261219030000", bearers: [{ bearer: "employee", code
 const BEARERS = [{ code: "901", bearer: "employee", employee_id: "emp-x", employee: "محمد علي", mode: "advance", monthly: 1000 }, { code: null, bearer: "year", employee: null, mode: null }];
 const RPC = {
   count_settle_preview: () => SETTLE,
-  count_set_negative_mode: (b) => {
-    for (const i of SETTLE.items) if ((b.p_items || []).includes(i.item_id)) {
-      i.negative_mode = b.p_mode; i.delta = i.outcomes[b.p_mode] - i.current;
-    }
-    SETTLE.blocked = SETTLE.items.some((i) => i.open_negative < 0 && !i.not_counted && !i.negative_mode) ? SETTLE.blocked : [];
-    return 1;
-  },
   count_settle_dry_run: () => DRY,
   count_bearers_of: () => BEARERS,
   count_set_bearer: (b) => {
@@ -219,14 +211,11 @@ const shot1280 = (page, loc, name) => loc.screenshot({ path: `${OUT}/${name}.png
   const r901 = (await page.getByTestId("settle-row-901").innerText()).replace(/\s+/g, " ");
   check("901: البيعة قبل عدّه متعلّمة «قبل العدّ»", /قبل العدّ: بيع IN48900 -1/.test(r901), r901);
   const ng = (await page.getByTestId("neg-row-1239").innerText().catch(() => "")).replace(/\s+/g, " ");
-  check("كانت بالسالب: 1239 وقت الفتح −11، اتعدّ 2، الاختيارات 5 / −6 / 0", /-11/.test(ng) && /من رقمه الحقيقي ← 5/.test(ng) && /يبقى بالسالب ← -6/.test(ng) && /يُصفَّر ← 0/.test(ng), ng);
+  check("كانت بالسالب: 1239 وقت الفتح −11، اتعدّ 2، بعد التسوية 5 (+13) من غير اختيار", /-11/.test(ng) && /\b5\b/.test(ng) && /\+13/.test(ng), ng);
   const dlg0 = (await page.getByTestId("settle-dialog").innerText()).replace(/\s+/g, " ");
-  check("من غير اختيار: التسوية واقفة «حدد ما يحدث لـ1 صنف»", /حدد ما يحدث لـ1 صنف/.test(dlg0) && !db.calls.some((c) => c.rpc === "count_settle_dry_run"), dlg0.slice(0, 200));
-  await page.getByTestId("neg-1239-real").click(); await settle(page);
-  const sn = db.calls.filter((c) => c.rpc === "count_set_negative_mode");
-  check("اختيار «من رقمه الحقيقي» يتحفظ للصنف ده بس", sn.length === 1 && sn[0].body.p_mode === "real" && JSON.stringify(sn[0].body.p_items) === '["i9"]', JSON.stringify(sn.map((x) => x.body)));
-  const ng2 = (await page.getByTestId("neg-row-1239").innerText().catch(() => "")).replace(/\s+/g, " ");
-  check("بعد الاختيار: 1239 بعد التسوية 5 (+13) ومراجعة الاعتماد اتجهزت", /\b5\b/.test(ng2) && /\+13/.test(ng2) && db.calls.some((c) => c.rpc === "count_settle_dry_run"), ng2);
+  check("مفيش أزرار اختيار ولا «للكل»، والقاعدة مكتوبة", await page.getByTestId("neg-1239-real").count() === 0 && await page.getByTestId("neg-all-zero").count() === 0
+    && /المعدود \+ ما حصل بعد فتح الجرد/.test(dlg0) && !/حدد ما يحدث/.test(dlg0), dlg0.slice(0, 300));
+  check("التسوية مش واقفة: «راجع قبل التنفيذ» اتجهزت", db.calls.some((c) => c.rpc === "count_settle_dry_run"));
   // «على مَن يقع الفرق؟» (owner 2026-12-19): the branch's choice and one item's own choice, saved on the count at once
   check("«على مَن يقع الفرق؟» في التسوية الجماعية", await page.getByTestId("settle-bearer").isVisible() && await page.getByTestId("settle-bearer-branch-opt-employee").isVisible());
   await page.getByTestId("settle-bearer-branch-opt-employee").click(); await page.waitForTimeout(300);

@@ -20,8 +20,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { BearerPicker } from "@/components/inventory/BearerPicker";
 import { BEARER_LABEL, DEFAULT_BEARER, bearerProblem, bearerText, saveBearer, useBearerAvailable, type BearerChoice } from "@/lib/countBearer";
 import {
-  bearerLines, drySummary, fetchDryRun, fetchSettlePreview, MOVE_WORD, movedItems, moveText, NEGATIVE_HINT, NEGATIVE_LABEL, NEGATIVE_MODES,
-  negativeItems, negativesMissing, openReal, setNegativeMode, settleAll, type BearerOfCode, type DryRun, type NegativeMode, type SettleItem,
+  bearerLines, drySummary, fetchDryRun, fetchSettlePreview, MOVE_WORD, movedItems, moveText,
+  negativeItems, openReal, settleAll, type BearerOfCode, type DryRun, type SettleItem,
   type SettleMove, type SettlePreview,
 } from "@/lib/countSettle";
 
@@ -138,7 +138,6 @@ export function SettleAllDialog({ sessionId, branchId, isOwner = false, open, on
 
   const moved = useMemo(() => (p ? movedItems(p.items) : []), [p]);
   const negatives = useMemo(() => (p ? negativeItems(p.items) : []), [p]);
-  const missing = useMemo(() => (p ? negativesMissing(p.items) : []), [p]);
   const s = useMemo(() => (dry ? drySummary(dry) : null), [dry]);
   const otherBlocks = (p?.blocked ?? []).filter((b) => !b.includes("بالسالب وقت فتح الجرد"));
   const diffItems = useMemo(() => (p ? p.items.filter((i) => i.delta !== 0) : []), [p]);
@@ -147,17 +146,8 @@ export function SettleAllDialog({ sessionId, branchId, isOwner = false, open, on
   const problem = loading || !p ? "جارٍ تجهيز التسوية…"
     : otherBlocks.length ? otherBlocks[0]
     : branchIssue ? `على مَن يقع الفرق: ${branchIssue}`
-    : missing.length ? `حدد ما يحدث لـ${missing.length} صنف كان رصيده بالسالب وقت فتح الجرد`
     : dryErr ? dryErr
     : !dry ? "جارٍ تجهيز «راجع قبل التنفيذ»…" : null;
-
-  const choose = async (ids: string[], mode: NegativeMode) => {
-    if (!ids.length) return;
-    setSaving(true);
-    try { await setNegativeMode(sessionId, ids, mode); setReload((k) => k + 1); }
-    catch (e) { toast.error(rpcErrorText(e)); }
-    finally { setSaving(false); }
-  };
 
   const review = (): ReviewSpec | null => {
     if (!dry || !s) return null;
@@ -168,7 +158,7 @@ export function SettleAllDialog({ sessionId, branchId, isOwner = false, open, on
         { label: "أصناف تزيد", value: `${s.up} صنف — ${s.upQty} قطعة — ${money(s.upValue)}` },
         { label: "أصناف تقل", value: `${s.down} صنف — ${s.downQty} قطعة — ${money(s.downValue)}` },
         { label: "أصناف اتحركت بعد الجرد", value: moved.length ? `${moved.length} صنف — محسوبة على كميتها الحالية` : "لا يوجد" },
-        negatives.length ? { label: "أصناف كانت بالسالب وقت فتح الجرد", value: `${negatives.length} صنف — حسب اختيارك لكل صنف` } : null,
+        negatives.length ? { label: "أصناف كانت بالسالب وقت فتح الجرد", value: `${negatives.length} صنف — المعدود + ما حصل بعد فتح الجرد` } : null,
         canBearer ? { label: "على مَن يقع الفرق", value: bearerText(savedBranch, s.downValue, s.upValue) } : null,
         canBearer && (saved ?? []).some((x) => x.code != null) ? { label: "أصناف لها اختيار خاص", value: `${(saved ?? []).filter((x) => x.code != null).length} صنف` } : null,
         { label: "الجرد", value: "يُقفل ويصبح «معتمد»" },
@@ -197,7 +187,7 @@ export function SettleAllDialog({ sessionId, branchId, isOwner = false, open, on
   return (
     <FormShell open={open} onOpenChange={onOpenChange} xwide testId="settle-dialog" busy={busy || saving} tone="warning"
       icon={<Scale className="h-5 w-5" />} title="تسوية جماعية" subtitle="تطبيق كل فروقات الجرد واعتماده"
-      description="الكمية بعد التسوية = ما اتعدّ وقت جرد الصنف + ما حصل عليه بعد ذلك. الأصناف التي كانت بالسالب وقت فتح الجرد تختار أنت ما يحدث لها، والأصناف التي حصلت عليها عمليات بعد الجرد تظهر هنا لتراجعها."
+      description="الكمية بعد التسوية = ما اتعدّ وقت جرد الصنف + ما حصل عليه بعد ذلك. وينطبق ذلك على الأصناف التي كانت بالسالب وقت فتح الجرد، والأصناف التي حصلت عليها عمليات بعد الجرد تظهر هنا لتراجعها."
       primaryLabel="التالي: راجع قبل التنفيذ" primaryTestId="settle-ok" onPrimary={run} problem={problem} review={review}>
       {otherBlocks.length > 0 && (
         <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm space-y-1" data-testid="settle-blocked">
@@ -266,17 +256,9 @@ export function SettleAllDialog({ sessionId, branchId, isOwner = false, open, on
         <div className="space-y-2" data-testid="settle-negatives">
           <div className="flex flex-wrap items-center gap-2 font-bold">
             <TriangleAlert className="h-4 w-4 text-warning" /> كانت بالسالب وقت فتح الجرد: {negatives.length} صنف
-            {missing.length > 0 && <span className="text-xs font-normal text-destructive">— باقي {missing.length} صنف معدود بدون اختيار</span>}
           </div>
           <div className="text-xs text-muted-foreground">
-            بيعت قبل تسجيل فاتورة شرائها، فدخلت الجرد بصفر. اختر لكل صنف: {NEGATIVE_MODES.map((m) => `«${NEGATIVE_LABEL[m]}» ${NEGATIVE_HINT[m]}`).join("، ")}.
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-muted-foreground">للكل:</span>
-            {NEGATIVE_MODES.map((m) => (
-              <button key={m} type="button" disabled={saving} data-testid={`neg-all-${m}`}
-                className="rounded-md border px-2 py-1 hover:bg-muted disabled:opacity-50"
-                onClick={() => choose(negatives.map((i) => i.item_id), m)}>{NEGATIVE_LABEL[m]}</button>))}
+            بيعت قبل تسجيل فاتورة شرائها، فدخلت الجرد بصفر. تُحسب على قاعدة الجرد: المعدود + ما حصل بعد فتح الجرد، ولا تُخصم البيعات القديمة مرة أخرى.
           </div>
           <div className="overflow-x-auto rounded-lg border" data-wide>
             <table className="w-full min-w-[860px] text-sm">
@@ -284,7 +266,7 @@ export function SettleAllDialog({ sessionId, branchId, isOwner = false, open, on
                 <tr>
                   <th className="p-2 text-right">الكود</th><th className="p-2 text-right">الصنف</th>
                   <th className="p-2 text-center">وقت فتح الجرد</th><th className="p-2 text-center">اتعدّ</th>
-                  <th className="p-2 text-center">الحالية</th><th className="p-2 text-right">ما يحدث له</th><th className="p-2 text-center">بعد التسوية</th>
+                  <th className="p-2 text-center">الحالية</th><th className="p-2 text-center">بعد التسوية</th>
                 </tr>
               </thead>
               <tbody>
@@ -295,19 +277,6 @@ export function SettleAllDialog({ sessionId, branchId, isOwner = false, open, on
                     <td className="p-2 text-center">{signed(openReal(i))}</td>
                     <td className="p-2 text-center">{i.not_counted ? <span className="text-xs text-muted-foreground">لم يُعدّ</span> : <b className="tabular-nums">{i.actual}</b>}</td>
                     <td className="p-2 text-center">{signed(i.current)}</td>
-                    <td className="p-2 w-[200px]">
-                      <div className="flex flex-col items-stretch gap-1">
-                        {NEGATIVE_MODES.map((m) => {
-                          const on = i.negative_mode === m;
-                          return (
-                            <button key={m} type="button" disabled={saving} title={NEGATIVE_HINT[m]} data-testid={`neg-${i.product_code}-${m}`}
-                              className={`whitespace-nowrap rounded-md border px-2 py-0.5 text-right text-xs disabled:opacity-50 ${on ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}
-                              onClick={() => choose([i.item_id], m)}>
-                              {NEGATIVE_LABEL[m]} ← <span dir="ltr" className="tabular-nums">{i.outcomes?.[m] ?? "—"}</span>
-                            </button>);
-                        })}
-                      </div>
-                    </td>
                     <td className="p-2 text-center"><b className="tabular-nums" dir="ltr">{i.current + i.delta}</b>
                       {i.delta !== 0 && <span className="ms-1 text-[11px]">({signed(i.delta)})</span>}</td>
                   </tr>))}
