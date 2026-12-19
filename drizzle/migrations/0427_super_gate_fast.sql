@@ -14,7 +14,7 @@
 --     Today's 35,000 عبدالمنعم → شلبى (not received yet) raised it. G1 now compares 1910 with the money still on its way
 --     (transfers not received / rejected / cancelled) and says how much is on its way; anything else is still an error.
 -- Both checks are patched in place from `pg_get_functiondef` (raises if the text is not found).
--- STATUS: NOT APPLIED yet — waiting for the owner's «طبّق».
+-- APPLIED 2026-12-19 after the owner's «طبّق»: 72 gates on the new form, T4 and G1 false alarms gone (checks D1:2 L3:2 S1:45 S2:5 S3:1506), شلبى till as branch manager 0.074 s for 7,489 rows, super admin still reads 15,187.
 
 DO $g$
 DECLARE t text;
