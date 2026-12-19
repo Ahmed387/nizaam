@@ -14,9 +14,13 @@ describe("«على مَن يقع الفرق؟»", () => {
     expect(bearerText({ bearer: "employee", employeeName: "أمين المخزن", mode: "advance", monthly: 1000 }, 4500)).toBe("أمين المخزن — سلفة بقسط 1,000 شهريًا (5 أشهر)");
     expect(bearerText({ bearer: "employee", employeeName: "أمين المخزن", mode: "penalty" })).toBe("أمين المخزن — جزاء مرة واحدة من مرتب الشهر");
   });
-  it("a surplus is never an employee's or a partner's", () => {
-    expect(bearersFor(false)).toEqual(["year", "prior"]);
+  it("a surplus may go to an employee or a partner too (0415)", () => {
+    expect(bearersFor(false)).toEqual(["year", "prior", "employee", "partner"]);
     expect(bearersFor(true)).toEqual(["year", "prior", "employee", "partner"]);
+    expect(bearerText({ bearer: "employee", employeeName: "أمين المخزن", mode: "penalty" }, 0, 10200)).toBe("أمين المخزن — الزيادة مكافأة تُصرف مع مرتب الشهر");
+    expect(bearerText({ bearer: "partner", partnerName: "م/محمد", mode: "penalty" }, 0, 1990)).toBe("م/محمد — الزيادة تُضاف إلى أرباحه");
+    expect(bearerText({ bearer: "employee", employeeName: "أمين المخزن", mode: "penalty" }, 500, 1000)).toBe("أمين المخزن — جزاء مرة واحدة من مرتب الشهر، والزيادة مكافأة مع مرتبه");
+    expect(bearerText({ bearer: "year" }, 0, 1000)).toBe("أرباح وخسائر السنة");
   });
   it("a partner choice needs the partner and the way (0407)", () => {
     expect(bearerProblem({ bearer: "partner" })).toBe("اختر الشريك الذي يتحمل العجز");

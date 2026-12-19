@@ -3,6 +3,8 @@
  * years' profit, or an employee (shortage only) as an advance with monthly instalments or a one-time penalty.
  * 0407 (phase 4, answer س5): a PARTNER may bear a shortage like an employee — «سلفة تُخصم من أرباحه» (a partner advance the next
  * profit distribution pays back) or «خصم مرة واحدة من أرباحه» (taken from his profit now).
+ * 0415 (owner 2026-12-19 س3): a SURPLUS follows the same choice — on an employee it is «مكافأة» paid with his salary, on a
+ * partner it is added to his profit. The shortage keeps its advance / penalty.
  * Per branch in the bulk settlement, per item when an item is settled alone. Applied on the server when the count is
  * approved; this file only shapes the choice and its words.
  */
@@ -23,8 +25,8 @@ export const BEARER_LABEL: Record<Bearer, string> = {
 export const BEARER_HINT: Record<Bearer, string> = {
   year: "العجز يقلل ربح السنة والزيادة تزوده",
   prior: "فرق قديم من قبل النظام — لا يلمس ربح السنة",
-  employee: "العجز على موظف يتخصم من مرتبه — الزيادة تبقى في ربح السنة",
-  partner: "العجز على شريك يتخصم من أرباحه — الزيادة تبقى في ربح السنة",
+  employee: "العجز يُخصم من مرتبه، والزيادة مكافأة تُصرف مع مرتبه",
+  partner: "العجز يُخصم من أرباحه، والزيادة تُضاف إلى أرباحه",
 };
 
 /** what is still missing in the choice, in words — or null */
@@ -41,13 +43,12 @@ export function bearerProblem(c: BearerChoice): string | null {
   return null;
 }
 
-/** one line for the review page / the effect box */
-export function bearerText(c: BearerChoice, shortage = 0): string {
+/** what happens to the shortage, in words */
+function shortageText(c: BearerChoice, shortage: number): string {
   if (c.bearer === "partner") {
     const who = c.partnerName || "الشريك";
     return c.mode === "penalty" ? `${who} — خصم مرة واحدة من أرباحه` : `${who} — سلفة تُخصم من أرباحه في التوزيع القادم`;
   }
-  if (c.bearer !== "employee") return BEARER_LABEL[c.bearer];
   const who = c.employeeName || "الموظف";
   if (c.mode === "penalty") return `${who} — جزاء مرة واحدة من مرتب الشهر`;
   const monthly = Number(c.monthly) || 0;
@@ -55,8 +56,23 @@ export function bearerText(c: BearerChoice, shortage = 0): string {
   return `${who} — سلفة بقسط ${monthly.toLocaleString("en-US")} شهريًا${months ? ` (${months} ${months === 1 ? "شهر" : months === 2 ? "شهرين" : "أشهر"})` : ""}`;
 }
 
-/** a surplus is never an employee's / partner's: an item / branch with no shortage keeps only the year / prior choices */
-export const bearersFor = (hasShortage: boolean): Bearer[] => (hasShortage ? ["year", "prior", "employee", "partner"] : ["year", "prior"]);
+/** what happens to the surplus, in words (0415) */
+export function surplusText(c: BearerChoice): string {
+  if (c.bearer === "partner") return `${c.partnerName || "الشريك"} — الزيادة تُضاف إلى أرباحه`;
+  if (c.bearer === "employee") return `${c.employeeName || "الموظف"} — الزيادة مكافأة تُصرف مع مرتب الشهر`;
+  return BEARER_LABEL[c.bearer];
+}
+
+/** one line for the review page / the effect box; `surplus` > 0 adds what happens to the surplus */
+export function bearerText(c: BearerChoice, shortage = 0, surplus = 0): string {
+  if (c.bearer !== "employee" && c.bearer !== "partner") return BEARER_LABEL[c.bearer];
+  if (shortage <= 0 && surplus > 0) return surplusText(c);
+  const s = shortageText(c, shortage);
+  return surplus > 0 ? `${s}، والزيادة ${c.bearer === "partner" ? "تُضاف إلى أرباحه" : "مكافأة مع مرتبه"}` : s;
+}
+
+/** every choice for a shortage AND a surplus (0415: the surplus may go to an employee / a partner too) */
+export const bearersFor = (_hasShortage?: boolean): Bearer[] => ["year", "prior", "employee", "partner"];
 
 export async function saveBearer(session: string, code: string | null, c: BearerChoice): Promise<void> {
   const { error } = await (supabase.rpc as any)("count_set_bearer", {

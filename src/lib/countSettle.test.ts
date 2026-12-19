@@ -76,5 +76,39 @@ describe("الأصناف اللي كانت بالسالب و«راجع قبل ا
     expect(s.people).toBe(120);
     expect(s.belowZero.map((i) => i.code)).toEqual(["3"]);
     expect(bearerLines(dry, (x) => String(x))).toEqual(["سلفة بأقساط على محمد — 120 — قسط 40 — 1 صنف — سند SJ-(يُرقَّم عند التنفيذ)"]);
+    expect(s.toPeople).toBe(0);
+  });
+
+  it("a surplus on an employee is a bonus, on a partner it is added to his profit — counted once (0415)", () => {
+    const doc = "SJ-(يُرقَّم عند التنفيذ)";
+    const dry: DryRun = {
+      number: "JRD-2", items: [{ code: "343", name: "ديب فريزر", before: 0, after: 1, diff: 1, unit_cost: 10200, value: 10200 },
+        { code: "1795", name: "مروحة", before: 0, after: 1, diff: 1, unit_cost: 1990, value: 1990 },
+        { code: "1796", name: "مروحة 2", before: 0, after: 1, diff: 1, unit_cost: 10, value: 10 }],
+      entries: [
+        { number: "JRD-2", date: "2026-12-19", description: "فروقات", lines: [
+          { code: "1300", account: "مخزون", debit: 12200, credit: 0, description: null },
+          { code: "4300", account: "زيادة", debit: 0, credit: 12200, description: null } ] },
+        { number: "JRD-2b", date: "2026-12-19", description: "من يتحملها", lines: [
+          { code: "4300", account: "زيادة", debit: 2000, credit: 0, description: null },
+          { code: "3850", account: "جاري الشركاء", debit: 0, credit: 2000, description: null } ] },
+      ],
+      bearers: [
+        { bearer: "employee", code: "343", mode: "penalty", employee: "محمود", partner: null,
+          applied: { bonus_id: "b", bonus_amount: 10200, bonus_doc: doc, bonus_items: [{}] } },
+        { bearer: "partner", code: "1795", mode: "penalty", employee: null, partner: "م/محمد",
+          applied: { credit_tx_id: "c", credit_amount: 2000, credit_doc: doc, credit_items: [{}, {}] } },
+        { bearer: "partner", code: "1796", mode: "penalty", employee: null, partner: "م/محمد",
+          applied: { credit_tx_id: "c", credit_amount: 2000, credit_doc: doc, credit_items: [{}, {}] } },
+      ],
+    };
+    const s = drySummary(dry);
+    expect(s.yearProfit).toBe(10200);   // 12,200 − 2,000 to the partner; the bonus is paid later with the salary
+    expect(s.people).toBe(0);
+    expect(s.toPeople).toBe(12200);
+    expect(bearerLines(dry, (x) => String(x))).toEqual([
+      `مكافأة زيادة جرد لـمحمود تُصرف مع مرتب الشهر — 10200 — 1 صنف — سند ${doc}`,
+      `زيادة جرد تُضاف إلى أرباح الشريك م/محمد — 2000 — 2 صنف — سند ${doc}`,
+    ]);
   });
 });

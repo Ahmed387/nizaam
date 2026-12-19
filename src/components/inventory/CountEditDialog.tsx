@@ -183,7 +183,7 @@ export function CountEditDialog({ line, sessionId, branchId, countDay, others = 
         {s.kind === "bearer" && (
           <ShellField label="من يتحمل الفرق" required>
             <BearerPicker value={s.bearer} onChange={(b) => set({ bearer: b })} branchId={branchId} shortage={line.diff < 0 ? line.real : 0}
-              hasShortage={line.diff < 0} testId="ce-bearer" compact />
+              hasShortage={line.diff < 0} surplus={line.diff > 0 ? line.real : 0} testId="ce-bearer" compact />
           </ShellField>
         )}
 
@@ -334,7 +334,8 @@ export function effectLines(r: EditResult | null): { label: string; before: stri
   if (r.kind === "bearer") out.push({ label: "من يتحمل الفرق", before: b.who || bearerWord(b.bearer), after: a.who || bearerWord(a.bearer), warn: true });
   if (r.kind === "value") out.push({ label: "القيمة المعتمدة", before: b.approved == null ? "الحقيقية" : formatEGP(Number(b.approved)), after: a.approved == null ? "الحقيقية" : formatEGP(Number(a.approved)), warn: true });
   for (const x of r.bearers?.records ?? []) {
-    out.push({ label: `${x.doc} — ${x.who}${x.new ? " (سند جديد)" : x.cancelled ? " (يُلغى)" : " (نفس السند)"}`, before: formatEGP(x.from), after: formatEGP(x.to), warn: true });
+    const what = x.mode === "bonus" ? " — مكافأة الزيادة" : x.mode === "credit" ? " — الزيادة على أرباحه" : "";
+    out.push({ label: `${x.doc} — ${x.who}${what}${x.new ? " (سند جديد)" : x.cancelled ? " (يُلغى)" : " (نفس السند)"}`, before: formatEGP(x.from), after: formatEGP(x.to), warn: true });
   }
   for (const l of r.bearers?.lines ?? []) {
     out.push({ label: `قيد الفرق — ${l.name}`, before: "0", after: l.debit ? `مدين ${formatEGP(l.debit)}` : `دائن ${formatEGP(l.credit)}` });

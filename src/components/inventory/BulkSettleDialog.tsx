@@ -154,7 +154,7 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
       review={() => ({
         title: "تسوية جماعية",
         rows: [...chosen.map((b) => ({ label: nameOf(b.branch), value: `عجز ${b.shortages.length} صنف (−${formatEGP(b.shortValue)}) — زيادة ${b.surpluses.length} صنف (+${formatEGP(b.overValue)})` })),
-          ...(canBearer ? chosen.map((b) => ({ label: `${short(b.branch)} — يقع الفرق على`, value: bearerText(bearerOf(b.branch), b.shortValue) })) : []),
+          ...(canBearer ? chosen.map((b) => ({ label: `${short(b.branch)} — يقع الفرق على`, value: bearerText(bearerOf(b.branch), b.shortValue, b.overValue) })) : []),
           { label: "الطريقة", value: !isOwner ? "تُرسل لصاحب الشركة للموافقة" : mode === "approve" ? "سجّل واعتمد الجرد الآن" : "سجّل القرار فقط" },
           { label: "السبب", value: reason.trim() }],
         amount: `${tot.o - tot.s < 0 ? "−" : "+"}${formatEGP(Math.abs(tot.o - tot.s))}`, amountLabel: "الصافي على الربح",
@@ -238,7 +238,7 @@ export function BulkSettleDialog({ rows, branches, productOf, countDayOf, isOwne
                   <span className="text-xs text-muted-foreground">عجز <span className="text-destructive">{money(b.shortValue)}</span> · زيادة <span className="text-success">{money(b.overValue)}</span></span>
                 </div>
                 <BearerPicker value={bearerOf(b.branch)} onChange={(v) => setBearer((m) => ({ ...m, [b.branch]: v }))} branchId={b.branch}
-                  shortage={b.shortValue} hasShortage={b.shortages.length > 0} testId={`cc-bearer-${b.branch}`} />
+                  shortage={b.shortValue} hasShortage={b.shortages.length > 0} surplus={b.overValue} testId={`cc-bearer-${b.branch}`} />
               </div>
             ))}
           </section>
