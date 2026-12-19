@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moveText, movedItems, settleTotals, type SettleItem } from "./countSettle";
+import { bearerLines, drySummary, moveText, movedItems, negativeItems, negativesMissing, openReal, settleTotals, type DryRun, type SettleItem } from "./countSettle";
 
 const item = (p: Partial<SettleItem>): SettleItem => ({
   item_id: "i", product_id: "p", product_code: "1", product_name: "صنف", unit: null, system: 5, actual: 5, counted_at: "2026-12-14T13:58:00Z",
@@ -30,5 +30,51 @@ describe("تسوية جماعية (0412)", () => {
     expect(t.prior).toBe(150);
     expect(t.people).toEqual([{ label: "محمد (سلفة)", value: -300 }]);
     expect([t.moved, t.beforeOnly]).toEqual([1, 1]);
+  });
+});
+
+describe("الأصناف اللي كانت بالسالب و«راجع قبل التنفيذ» (0414)", () => {
+  it("negative items: counted first, the missing choices, the real opening figure", () => {
+    const items = [
+      item({ item_id: "a", product_code: "142", system: 0, actual: 0, not_counted: true, open_negative: -2, current: -1 }),
+      item({ item_id: "b", product_code: "1239", system: 0, actual: 2, open_negative: -11, current: -8, outcomes: { real: 5, keep: -6, zero: 0 } }),
+      item({ item_id: "c", product_code: "13", system: 0, actual: 1, open_negative: -1, negative_mode: "real" }),
+      item({ item_id: "d", product_code: "5" }),
+    ];
+    expect(negativeItems(items).map((i) => i.item_id)).toEqual(["b", "c", "a"]);
+    expect(negativesMissing(items).map((i) => i.item_id)).toEqual(["b"]);
+    expect(openReal(items[1])).toBe(-11);
+  });
+
+  it("dry run summary reads the entries: year profit, past years, people, items below zero", () => {
+    const dry: DryRun = {
+      number: "JRD-1",
+      items: [
+        { code: "1", name: "a", before: 5, after: 3, diff: -2, unit_cost: 100, value: -200 },
+        { code: "2", name: "b", before: -8, after: 5, diff: 13, unit_cost: 10, value: 130 },
+        { code: "3", name: "c", before: -1, after: -1, diff: 1, unit_cost: 50, value: 50 },
+      ],
+      entries: [
+        { number: "JRD-1", date: "2026-12-19", description: "فروقات", lines: [
+          { code: "5600", account: "عجز", debit: 200, credit: 0, description: null },
+          { code: "1300", account: "مخزون", debit: 0, credit: 200, description: null },
+          { code: "1300", account: "مخزون", debit: 180, credit: 0, description: null },
+          { code: "4300", account: "زيادة", debit: 0, credit: 180, description: null } ] },
+        { number: "JRD-1b", date: "2026-12-19", description: "من يتحملها", lines: [
+          { code: "1450", account: "سلف", debit: 120, credit: 0, description: null },
+          { code: "5600", account: "عجز", debit: 0, credit: 120, description: null },
+          { code: "3800", account: "محتجزة", debit: 0, credit: 30, description: null },
+          { code: "4300", account: "زيادة", debit: 30, credit: 0, description: null } ] },
+      ],
+      bearers: [{ bearer: "employee", code: "1", mode: "advance", employee: "محمد", partner: null,
+        applied: { advance_id: "x", amount: 120, monthly: 40, doc: "SJ-(يُرقَّم عند التنفيذ)", items: [{}] } }],
+    };
+    const s = drySummary(dry);
+    expect([s.up, s.upQty, s.upValue, s.down, s.downQty, s.downValue, s.net]).toEqual([2, 14, 180, 1, 2, 200, -20]);
+    expect(s.yearProfit).toBe(70);   // (180 − 30) − (200 − 120)
+    expect(s.prior).toBe(30);
+    expect(s.people).toBe(120);
+    expect(s.belowZero.map((i) => i.code)).toEqual(["3"]);
+    expect(bearerLines(dry, (x) => String(x))).toEqual(["سلفة بأقساط على محمد — 120 — قسط 40 — 1 صنف — سند SJ-(يُرقَّم عند التنفيذ)"]);
   });
 });

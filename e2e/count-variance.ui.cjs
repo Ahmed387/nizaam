@@ -48,9 +48,37 @@ const SETTLE = { status: "reviewing", snapshot_at: "2026-12-16T16:10:52Z", block
     before: [{ kind: "sale", doc_number: "IN48900", doc_at: "2026-12-17T09:00:00Z", effect: -1 }], before_sum: -1, after: [], after_sum: 0, current: 4, delta: -1, unit_cost: 9800, now_cost: 9800 },
   { item_id: "i4", product_id: "p4", product_code: "905", product_name: "سخان غاز 10 لتر", unit: null, system: 5, actual: 6, counted_at: "2026-12-16T16:10:52Z", recorded: false,
     before: [], before_sum: 0, after: [], after_sum: 0, current: 5, delta: 1, unit_cost: 3900, now_cost: 3900 },
-] };
+  // 0414: −11 at the opening (written 0), counted 2 → the owner chooses
+  { item_id: "i9", product_id: "p9", product_code: "1239", product_name: "سخان أوليمبك 6 لتر", unit: null, system: 0, actual: 2, counted_at: "2026-12-16T16:10:52Z", recorded: true,
+    before: [], before_sum: 0, after: [], after_sum: 0, current: -8, delta: 0, unit_cost: 3000, now_cost: 3000,
+    not_counted: false, open_negative: -11, negative_mode: null, outcomes: { real: 5, keep: -6, zero: 0 } },
+], };
+SETTLE.blocked = ["حدد ما يحدث لـ1 صنف كان رصيده بالسالب وقت فتح الجرد (1239)"];
+const DRY = { number: "JRD-20261219030000", bearers: [{ bearer: "employee", code: "901", mode: "advance", employee: "محمد علي", partner: null,
+    applied: { advance_id: "a1", amount: 9800, monthly: 1000, doc: "SJ-(يُرقَّم عند التنفيذ)", items: [{ code: "901" }] } }],
+  items: [
+    { code: "902", name: "غسالة 8 كيلو", before: 4, after: 7, diff: 3, unit_cost: 11500, value: 34500 },
+    { code: "901", name: "شاشة 43 بوصة", before: 4, after: 3, diff: -1, unit_cost: 9800, value: -9800 },
+    { code: "905", name: "سخان غاز 10 لتر", before: 5, after: 6, diff: 1, unit_cost: 3900, value: 3900 },
+    { code: "1239", name: "سخان أوليمبك 6 لتر", before: -8, after: 5, diff: 13, unit_cost: 3000, value: 39000 }],
+  entries: [{ number: "JRD-20261219030000", date: "2026-12-19", description: "فروقات جرد مخزون — JRD-20261219030000", lines: [
+      { code: "5600", account: "عجز الجرد", debit: 9800, credit: 0, description: "عجز جرد" },
+      { code: "1300", account: "المخزون", debit: 0, credit: 9800, description: "تخفيض المخزون — عجز جرد" },
+      { code: "1300", account: "المخزون", debit: 77400, credit: 0, description: "زيادة المخزون — فروقات جرد" },
+      { code: "4300", account: "إيراد فروقات الجرد", debit: 0, credit: 77400, description: "إيراد فروقات جرد" }] },
+    { number: "JE-1", date: "2026-12-19", description: "فروقات جرد — من يتحملها — JRD-20261219030000", lines: [
+      { code: "1450", account: "سلف الموظفين", debit: 9800, credit: 0, description: "عجز جرد على موظف — سلفة بأقساط" },
+      { code: "5600", account: "عجز الجرد", debit: 0, credit: 9800, description: "العجز يتحمله الموظف" }] }] };
 const RPC = {
-  count_settle_preview: SETTLE,
+  count_settle_preview: () => SETTLE,
+  count_set_negative_mode: (b) => {
+    for (const i of SETTLE.items) if ((b.p_items || []).includes(i.item_id)) {
+      i.negative_mode = b.p_mode; i.delta = i.outcomes[b.p_mode] - i.current;
+    }
+    SETTLE.blocked = SETTLE.items.some((i) => i.open_negative < 0 && !i.not_counted && !i.negative_mode) ? SETTLE.blocked : [];
+    return 1;
+  },
+  count_settle_dry_run: () => DRY,
   count_bearers_of: [{ code: "901", bearer: "employee", employee: "محمد علي", mode: "advance" }, { code: null, bearer: "year", employee: null, mode: null }],
   count_compare_moves: [{ branch_id: B1, branch_name: "معرض سكة تلة", last_count_at: "2026-11-30", day: "2026-12-03", kind: "sale", doc: "IN48012", qty: -1 },
     { branch_id: B1, branch_name: "معرض سكة تلة", last_count_at: "2026-11-30", day: "2026-12-09", kind: "purchase", doc: "PO25210", qty: 2 }],
@@ -87,6 +115,7 @@ async function open(browser, db, me) {
     if (path.startsWith("/rest/v1/rpc/")) {
       const name = path.split("/").pop(); let body = {}; try { body = req.postDataJSON() || {}; } catch {}
       db.calls.push({ rpc: name, body });
+      if (typeof RPC[name] === "function") return json(RPC[name](body));
       if (RPC[name]) return json(RPC[name]);
       return json(null);
     }
@@ -179,12 +208,26 @@ const shot1280 = (page, loc, name) => loc.screenshot({ path: `${OUT}/${name}.png
   check("902: كانت 8، بيع IN49000 (-1)، الحالية 4، بعد التسوية 7", /8/.test(r902) && /بيع IN49000 -1/.test(r902) && /\b4\b/.test(r902) && /\b7\b/.test(r902), r902);
   const r901 = (await page.getByTestId("settle-row-901").innerText()).replace(/\s+/g, " ");
   check("901: البيعة قبل عدّه متعلّمة «قبل العدّ»", /قبل العدّ: بيع IN48900 -1/.test(r901), r901);
+  const ng = (await page.getByTestId("neg-row-1239").innerText().catch(() => "")).replace(/\s+/g, " ");
+  check("كانت بالسالب: 1239 وقت الفتح −11، اتعدّ 2، الاختيارات 5 / −6 / 0", /-11/.test(ng) && /من رقمه الحقيقي ← 5/.test(ng) && /يبقى بالسالب ← -6/.test(ng) && /يُصفَّر ← 0/.test(ng), ng);
+  const dlg0 = (await page.getByTestId("settle-dialog").innerText()).replace(/\s+/g, " ");
+  check("من غير اختيار: التسوية واقفة «حدد ما يحدث لـ1 صنف»", /حدد ما يحدث لـ1 صنف/.test(dlg0) && !db.calls.some((c) => c.rpc === "count_settle_dry_run"), dlg0.slice(0, 200));
+  await page.getByTestId("neg-1239-real").click(); await settle(page);
+  const sn = db.calls.filter((c) => c.rpc === "count_set_negative_mode");
+  check("اختيار «من رقمه الحقيقي» يتحفظ للصنف ده بس", sn.length === 1 && sn[0].body.p_mode === "real" && JSON.stringify(sn[0].body.p_items) === '["i9"]', JSON.stringify(sn.map((x) => x.body)));
+  const ng2 = (await page.getByTestId("neg-row-1239").innerText().catch(() => "")).replace(/\s+/g, " ");
+  check("بعد الاختيار: 1239 بعد التسوية 5 (+13) ومراجعة الاعتماد اتجهزت", /\b5\b/.test(ng2) && /\+13/.test(ng2) && db.calls.some((c) => c.rpc === "count_settle_dry_run"), ng2);
   await page.getByTestId("settle-dialog").screenshot({ path: `${OUT}/count-settle-1280.png` }).catch(() => {});
   await page.getByTestId("settle-ok").click(); await page.waitForTimeout(800);
   const rv = (await page.getByTestId("review-page").innerText().catch(() => "")).replace(/\s+/g, " ");
   check("«راجع قبل التنفيذ»: يزيد / يقل / تكلفة البضاعة / ربح السنة / على الموظف", /أصناف تزيد/.test(rv) && /أصناف تقل/.test(rv) && /تكلفة البضاعة المتاحة/.test(rv)
     && /أرباح السنة الحالية/.test(rv) && /على محمد علي/.test(rv) && /902 — غسالة 8 كيلو/.test(rv), rv.slice(0, 400));
+  check("«راجع قبل التنفيذ» فيها المستند والقيود بحساباتها (مدين / دائن)", /المستندات والقيود التي ستُسجَّل/.test(rv) && /عجز الجرد/.test(rv) && /إيراد فروقات الجرد/.test(rv)
+    && /سلف الموظفين/.test(rv) && /مدين/.test(rv) && /دائن/.test(rv), rv.slice(0, 300));
+  check("«راجع قبل التنفيذ» فيها السلفة وأين سيظهر كل شيء", /سلفة بأقساط على محمد علي/.test(rv) && /أين سيظهر ذلك/.test(rv) && /دفتر اليومية/.test(rv) && /1239 — سخان أوليمبك/.test(rv), rv.slice(-400));
   await page.getByTestId("review-page").screenshot({ path: `${OUT}/count-settle-review-1280.png` }).catch(() => {});
+  await page.getByTestId("review-docs").scrollIntoViewIfNeeded().catch(() => {});
+  await page.getByTestId("review-page").screenshot({ path: `${OUT}/count-settle-review-items-1280.png` }).catch(() => {});
   await page.getByTestId("review-confirm").click(); await settle(page);
   const ap = db.calls.filter((c) => c.rpc === "approve_inventory_session");
   check("«تأكيد وتنفيذ» = اعتماد الجرد مرة واحدة", ap.length === 1 && ap[0].body.p_session_id === S1, JSON.stringify(ap.map((a) => a.body)));
