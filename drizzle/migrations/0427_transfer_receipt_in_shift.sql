@@ -1,3 +1,4 @@
+-- APPLIED 2026-12-19 to production after the owner's «طبّق» (live check: received today → written at the moment accepted; received a day late → stamped to the open shift; T4 skips cancelled).
 -- 0427 (owner 2026-12-19 «افحص سجل الورديات والخزنة … فحص شامل ودقيق جداً»): what the shifts / till audit found against the
 -- agreed shift rules (0368: «the shift's cashier → in the drawer»; 0358: the drawer counts a till row by the moment it was written).
 --   1. Accepting a money transfer from another branch («استلام» in تحويل الفلوس بين الفروع) wrote the receiving till row with the
