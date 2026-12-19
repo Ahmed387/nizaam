@@ -5,14 +5,20 @@
  * it will be. «راجع قبل التنفيذ» shows exactly what the approval writes (0414 «تمام ونفذ»): the server runs the approval
  * and rolls it back (`count_settle_dry_run`) — every item before → after, the stock document, every journal entry with its
  * accounts, the advances / penalties / partner rows of «من يتحمل الفرق», and where each of them shows in the system.
+ * «على مَن يقع الفرق؟» (owner 2026-12-19 «فين تحديد على من تكون العجز او الزيادة اللى اتفقنا عليها»): the owner picks it here
+ * for the whole branch, and may give one item its own choice; each choice is saved on the count at once (`count_set_bearer`)
+ * so «راجع قبل التنفيذ» already shows the advances / penalties / bonuses / partner rows it makes.
  */
-import { useEffect, useMemo, useState } from "react";
-import { History, Scale, TriangleAlert } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { History, Scale, TriangleAlert, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { FormShell, EffectBox, EffectLine } from "@/components/forms/FormShell";
 import { formatDateTime, formatEGP } from "@/lib/format";
 import { rpcErrorText } from "@/lib/rpcError";
 import type { ReviewSpec } from "@/lib/review";
+import { supabase } from "@/integrations/supabase/client";
+import { BearerPicker } from "@/components/inventory/BearerPicker";
+import { BEARER_LABEL, DEFAULT_BEARER, bearerProblem, bearerText, saveBearer, useBearerAvailable, type BearerChoice } from "@/lib/countBearer";
 import {
   bearerLines, drySummary, fetchDryRun, fetchSettlePreview, MOVE_WORD, movedItems, moveText, NEGATIVE_HINT, NEGATIVE_LABEL, NEGATIVE_MODES,
   negativeItems, negativesMissing, openReal, setNegativeMode, settleAll, type BearerOfCode, type DryRun, type NegativeMode, type SettleItem,
@@ -35,8 +41,18 @@ const movesTitle = (i: SettleItem) => [
 ].join("\n");
 const money = (x: number) => formatEGP(x);
 
-export function SettleAllDialog({ sessionId, open, onOpenChange, bearerOf, stockValue, onDone }: {
-  sessionId: string; open: boolean; onOpenChange: (v: boolean) => void; bearerOf: BearerOfCode;
+/** a row of «من يتحمل الفرق» saved on the count (`count_bearers_of`); code null = the whole branch */
+type SavedBearer = { code: string | null; bearer: BearerChoice["bearer"]; employee_id: string | null; employee: string | null;
+  partner_id?: string | null; partner?: string | null; mode: BearerChoice["mode"] | null; monthly: number | null };
+const toChoice = (b?: SavedBearer): BearerChoice => (!b ? DEFAULT_BEARER : {
+  bearer: b.bearer, employeeId: b.employee_id ?? undefined, employeeName: b.employee ?? undefined, partnerId: b.partner_id ?? undefined,
+  partnerName: b.partner ?? undefined, mode: b.mode ?? undefined, monthly: b.monthly ?? undefined,
+});
+const sameChoice = (a: BearerChoice, b: BearerChoice) => a.bearer === b.bearer && (a.employeeId ?? null) === (b.employeeId ?? null)
+  && (a.partnerId ?? null) === (b.partnerId ?? null) && (a.mode ?? null) === (b.mode ?? null) && (Number(a.monthly) || 0) === (Number(b.monthly) || 0);
+
+export function SettleAllDialog({ sessionId, branchId, isOwner = false, open, onOpenChange, bearerOf: reportBearerOf, stockValue, onDone }: {
+  sessionId: string; branchId?: string; isOwner?: boolean; open: boolean; onOpenChange: (v: boolean) => void; bearerOf: BearerOfCode;
   /** «تكلفة البضاعة المتاحة حاليًا» of the report (the count's items in the branch) */
   stockValue: number; onDone: () => void;
 }) {
@@ -47,6 +63,13 @@ export function SettleAllDialog({ sessionId, open, onOpenChange, bearerOf, stock
   const [dry, setDry] = useState<DryRun | null>(null);
   const [dryErr, setDryErr] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  // «على مَن يقع الفرق؟» — the owner's (count_set_bearer is the owner's on the server too)
+  const canBearer = useBearerAvailable(isOwner && !!branchId && open);
+  const [saved, setSaved] = useState<SavedBearer[] | null>(null);
+  const [branchChoice, setBranchChoice] = useState<BearerChoice>(DEFAULT_BEARER);
+  const [itemsOpen, setItemsOpen] = useState(false);
+  const [itemEdit, setItemEdit] = useState<{ code: string; choice: BearerChoice } | null>(null);
+  const saveTimer = useRef<number | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -54,7 +77,55 @@ export function SettleAllDialog({ sessionId, open, onOpenChange, bearerOf, stock
     fetchSettlePreview(sessionId).then(setP).catch((e) => { toast.error(rpcErrorText(e)); onOpenChange(false); }).finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, sessionId, reload]);
-  useEffect(() => { if (!open) { setP(null); setDry(null); setDryErr(null); } }, [open]);
+  useEffect(() => { if (!open) { setP(null); setDry(null); setDryErr(null); setSaved(null); setItemEdit(null); setItemsOpen(false); } }, [open]);
+  useEffect(() => {
+    if (!open || !canBearer) return;
+    let live = true;
+    Promise.resolve((supabase.rpc as any)("count_bearers_of", { p_session: sessionId })).then(({ data, error }: any) => {
+      if (!live || error) return;
+      const rows = (data ?? []) as SavedBearer[];
+      setSaved(rows);
+      setBranchChoice((c) => (rows.length || c === DEFAULT_BEARER ? toChoice(rows.find((r) => r.code == null)) : c));
+    });
+    return () => { live = false; };
+  }, [open, canBearer, sessionId, reload]);
+
+  /** the branch's choice is saved by itself once it is complete (a short pause for the instalment being typed) */
+  const savedBranch = useMemo(() => toChoice(saved?.find((r) => r.code == null)), [saved]);
+  const branchIssue = canBearer ? bearerProblem(branchChoice) : null;
+  useEffect(() => {
+    if (!canBearer || !saved || branchIssue || sameChoice(branchChoice, savedBranch)) return;
+    if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(async () => {
+      setSaving(true);
+      try { await saveBearer(sessionId, null, branchChoice); setReload((k) => k + 1); }
+      catch (e) { toast.error(rpcErrorText(e)); }
+      finally { setSaving(false); }
+    }, 700);
+    return () => { if (saveTimer.current) window.clearTimeout(saveTimer.current); };
+  }, [canBearer, saved, branchChoice, savedBranch, branchIssue, sessionId]);
+
+  /** the label of what an item's difference goes to: its own choice, else the branch's */
+  const bearerOf: BearerOfCode = useMemo(() => {
+    if (!saved) return reportBearerOf;
+    return (code: string) => {
+      const b = saved.find((x) => x.code === code) ?? saved.find((x) => x.code == null);
+      if (!b || b.bearer === "year") return { key: "year", label: BEARER_LABEL.year };
+      if (b.bearer === "prior") return { key: "prior", label: BEARER_LABEL.prior };
+      // the words follow the item's own direction: a shortage → advance / penalty, a surplus → bonus / added to his profit
+      const it = p?.items.find((i) => i.product_code === code);
+      const v = it ? it.delta * it.unit_cost : -1;
+      return { key: `${b.bearer}:${b.employee_id ?? b.partner_id ?? ""}`, label: bearerText(toChoice(b), v < 0 ? -v : 0, v > 0 ? v : 0) };
+    };
+  }, [saved, reportBearerOf, p]);
+  const ownChoice = (code: string) => saved?.find((x) => x.code === code);
+  const saveItem = async () => {
+    if (!itemEdit || bearerProblem(itemEdit.choice)) return;
+    setSaving(true);
+    try { await saveBearer(sessionId, itemEdit.code, itemEdit.choice); setItemEdit(null); setReload((k) => k + 1); }
+    catch (e) { toast.error(rpcErrorText(e)); }
+    finally { setSaving(false); }
+  };
 
   // «راجع قبل التنفيذ» needs the dry run: asked again whenever the preview changes and nothing blocks the approval
   useEffect(() => {
@@ -70,8 +141,12 @@ export function SettleAllDialog({ sessionId, open, onOpenChange, bearerOf, stock
   const missing = useMemo(() => (p ? negativesMissing(p.items) : []), [p]);
   const s = useMemo(() => (dry ? drySummary(dry) : null), [dry]);
   const otherBlocks = (p?.blocked ?? []).filter((b) => !b.includes("بالسالب وقت فتح الجرد"));
+  const diffItems = useMemo(() => (p ? p.items.filter((i) => i.delta !== 0) : []), [p]);
+  const branchShort = diffItems.reduce((x, i) => x + (i.delta < 0 ? -i.delta * i.unit_cost : 0), 0);
+  const branchSurplus = diffItems.reduce((x, i) => x + (i.delta > 0 ? i.delta * i.unit_cost : 0), 0);
   const problem = loading || !p ? "جارٍ تجهيز التسوية…"
     : otherBlocks.length ? otherBlocks[0]
+    : branchIssue ? `على مَن يقع الفرق: ${branchIssue}`
     : missing.length ? `حدد ما يحدث لـ${missing.length} صنف كان رصيده بالسالب وقت فتح الجرد`
     : dryErr ? dryErr
     : !dry ? "جارٍ تجهيز «راجع قبل التنفيذ»…" : null;
@@ -94,6 +169,8 @@ export function SettleAllDialog({ sessionId, open, onOpenChange, bearerOf, stock
         { label: "أصناف تقل", value: `${s.down} صنف — ${s.downQty} قطعة — ${money(s.downValue)}` },
         { label: "أصناف اتحركت بعد الجرد", value: moved.length ? `${moved.length} صنف — محسوبة على كميتها الحالية` : "لا يوجد" },
         negatives.length ? { label: "أصناف كانت بالسالب وقت فتح الجرد", value: `${negatives.length} صنف — حسب اختيارك لكل صنف` } : null,
+        canBearer ? { label: "على مَن يقع الفرق", value: bearerText(savedBranch, s.downValue, s.upValue) } : null,
+        canBearer && (saved ?? []).some((x) => x.code != null) ? { label: "أصناف لها اختيار خاص", value: `${(saved ?? []).filter((x) => x.code != null).length} صنف` } : null,
         { label: "الجرد", value: "يُقفل ويصبح «معتمد»" },
       ],
       amountLabel: "صافي الفرق", amount: money(s.net),
@@ -106,6 +183,7 @@ export function SettleAllDialog({ sessionId, open, onOpenChange, bearerOf, stock
       ],
       effectsNode: <DryDetails dry={dry} bearers={bl} bearerOf={bearerOf} />,
       confirmLabel: "تأكيد وتنفيذ",
+      wide: true,
     };
   };
 
@@ -131,6 +209,59 @@ export function SettleAllDialog({ sessionId, open, onOpenChange, bearerOf, stock
           <EffectLine label="أصناف تقل" before={`${s.down} صنف — ${money(s.downValue)}`} />
           <EffectLine label="تكلفة البضاعة المتاحة" before={money(stockValue)} after={money(stockValue + s.net)} warn={s.net < 0} />
         </EffectBox>)}
+      {p && canBearer && branchId && (
+        <div className="space-y-2" data-testid="settle-bearer">
+          <div className="flex items-center gap-2 font-bold"><UserRound className="h-4 w-4 text-primary" /> على مَن يقع الفرق؟</div>
+          <div className="text-xs text-muted-foreground">لكل الفرع: أين يُسجَّل العجز والزيادة عند الاعتماد. يُحفظ الاختيار وحده، ويظهر أثره في «راجع قبل التنفيذ».</div>
+          <BearerPicker value={branchChoice} onChange={setBranchChoice} branchId={branchId} shortage={Math.round(branchShort * 100) / 100}
+            hasShortage={branchShort > 0} surplus={Math.round(branchSurplus * 100) / 100} testId="settle-bearer-branch" />
+          <button type="button" className="text-xs text-primary underline-offset-2 hover:underline" data-testid="settle-bearer-items-toggle"
+            onClick={() => setItemsOpen((v) => !v)}>
+            {itemsOpen ? "إخفاء الأصناف" : "صنف له اختيار مختلف عن الفرع؟"}
+            {(saved ?? []).some((x) => x.code != null) && ` (${(saved ?? []).filter((x) => x.code != null).length} صنف له اختيار خاص)`}
+          </button>
+          {itemsOpen && (
+            <div className="overflow-x-auto rounded-lg border" data-wide>
+              <table className="w-full min-w-[860px] text-sm" data-testid="settle-bearer-items">
+                <thead className="bg-muted/50 text-xs">
+                  <tr><th className="p-2 text-right">الكود</th><th className="p-2 text-right">الصنف</th><th className="p-2 text-center">الفرق</th>
+                    <th className="p-2 text-center">القيمة</th><th className="p-2 text-right">على مَن يقع</th><th className="p-2 text-center w-[110px]"></th></tr>
+                </thead>
+                <tbody>
+                  {diffItems.map((i) => {
+                    const code = i.product_code ?? "", own = ownChoice(code), editing = itemEdit?.code === code;
+                    const value = Math.round(i.delta * i.unit_cost * 100) / 100;
+                    return [
+                      <tr key={i.item_id} className="border-t" data-testid={`bearer-item-${code}`}>
+                        <td className="p-2 tabular-nums">{code}</td>
+                        <td className="p-2">{i.product_name}</td>
+                        <td className="p-2 text-center">{signed(i.delta)}</td>
+                        <td className={`p-2 text-center tabular-nums ${value < 0 ? "text-destructive" : "text-success"}`}><span dir="ltr">{money(value)}</span></td>
+                        <td className="p-2 text-xs">{bearerOf(code).label}{own ? <span className="ms-1 text-primary">(خاص بالصنف)</span> : <span className="ms-1 text-muted-foreground">(زي الفرع)</span>}</td>
+                        <td className="p-2 text-center">
+                          <button type="button" disabled={saving} className="rounded-md border px-2 py-0.5 text-xs hover:bg-muted disabled:opacity-50"
+                            data-testid={`bearer-item-${code}-edit`}
+                            onClick={() => setItemEdit(editing ? null : { code, choice: own ? toChoice(own) : branchChoice })}>{editing ? "إغلاق" : "غيّر"}</button>
+                        </td>
+                      </tr>,
+                      editing && itemEdit ? (
+                        <tr key={`${i.item_id}-edit`} className="bg-muted/20">
+                          <td colSpan={6} className="p-3 space-y-2">
+                            <BearerPicker value={itemEdit.choice} onChange={(c) => setItemEdit({ code, choice: c })} branchId={branchId} compact
+                              shortage={i.delta < 0 ? -value : 0} hasShortage={i.delta < 0} surplus={i.delta > 0 ? value : 0} testId={`bearer-item-${code}-picker`} />
+                            <div className="flex items-center gap-2">
+                              <button type="button" disabled={saving || !!bearerProblem(itemEdit.choice)} data-testid={`bearer-item-${code}-save`}
+                                className="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground disabled:opacity-50" onClick={saveItem}>احفظ لهذا الصنف</button>
+                              {bearerProblem(itemEdit.choice) && <span className="text-xs text-destructive">{bearerProblem(itemEdit.choice)}</span>}
+                            </div>
+                          </td>
+                        </tr>) : null,
+                    ];
+                  })}
+                </tbody>
+              </table>
+            </div>)}
+        </div>)}
       {p && negatives.length > 0 && (
         <div className="space-y-2" data-testid="settle-negatives">
           <div className="flex flex-wrap items-center gap-2 font-bold">
@@ -239,7 +370,7 @@ function DryDetails({ dry, bearers, bearerOf }: { dry: DryRun; bearers: string[]
                   <td className="p-1.5"><bdi className="font-medium">{i.code} — {i.name}</bdi></td>
                   <td className="p-1.5 text-center"><span dir="ltr" className="tabular-nums">{i.before} → <b>{i.after}</b></span></td>
                   <td className="p-1.5 text-center">{signed(i.diff)} × {money(i.unit_cost)}</td>
-                  <td className={`p-1.5 text-center tabular-nums ${i.value < 0 ? "text-destructive" : "text-success"}`}>{money(i.value)}</td>
+                  <td className={`p-1.5 text-center tabular-nums ${i.value < 0 ? "text-destructive" : "text-success"}`}><span dir="ltr">{money(i.value)}</span></td>
                   <td className="p-1.5">{bearerOf(i.code).label || "أرباح السنة الحالية"}</td>
                 </tr>))}
             </tbody>

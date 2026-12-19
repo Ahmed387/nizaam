@@ -89,7 +89,7 @@ export function ReviewHost() {
     <div dir="rtl" className="fixed inset-0 z-[210] flex items-start justify-center bg-background/70 backdrop-blur-sm px-3 pt-6 sm:pt-10 overflow-y-auto pointer-events-auto"
       style={{ pointerEvents: "auto" }} data-review-host="">
       <div role="dialog" aria-modal="true" aria-label={`راجع قبل التنفيذ — ${p.title}`} data-testid="review-page"
-        className="w-[min(96vw,34rem)] mb-6 rounded-2xl border bg-card shadow-2xl overflow-hidden text-right animate-in fade-in-0 slide-in-from-top-6 duration-200"
+        className={`${p.wide ? "w-[min(96vw,76rem)]" : "w-[min(96vw,34rem)]"} mb-6 rounded-2xl border bg-card shadow-2xl overflow-hidden text-right animate-in fade-in-0 slide-in-from-top-6 duration-200`}
         style={{ pointerEvents: "auto" }}>
         <div className="flex items-center gap-3 px-5 py-4 border-b bg-warning/10">
           <div className="shrink-0 w-11 h-11 rounded-full bg-card text-warning flex items-center justify-center"><ClipboardCheck className="w-5 h-5" /></div>
@@ -98,14 +98,14 @@ export function ReviewHost() {
             <div className="text-xs text-muted-foreground mt-0.5">لن يُحفظ شيء قبل الضغط على «{p.confirmLabel ?? "تأكيد وتنفيذ"}»</div>
           </div>
         </div>
-        <div className="px-5 py-4 space-y-4 max-h-[70vh] overflow-y-auto">
+        <div className={`px-5 py-4 space-y-4 ${p.wide ? "max-h-[78vh]" : "max-h-[70vh]"} overflow-y-auto`}>
           {rows.length > 0 && (
             <div>
               <div className="text-xs text-muted-foreground mb-1.5">البيانات</div>
               <dl className="divide-y divide-border/60 text-sm" data-testid="review-rows">
                 {rows.map((r, i) => (
                   <div key={i} className="flex items-start gap-3 py-1.5" data-testid={r.testId}>
-                    <dt className="w-2/5 shrink-0 text-muted-foreground">{r.label}</dt>
+                    <dt className={`${p.wide ? "w-1/4" : "w-2/5"} shrink-0 text-muted-foreground`}>{r.label}</dt>
                     <dd className="flex-1 min-w-0 break-words font-medium">{valueText(r.value)}</dd>
                   </div>
                 ))}
