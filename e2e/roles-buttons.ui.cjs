@@ -282,7 +282,7 @@ async function countChecks(page, label, sc) {
   await look("«إدخال العد»", sc.count, page.getByRole("button", { name: "إدخال العد", exact: true }));
   await look("«مراجعة»", sc.review, page.getByRole("button", { name: "مراجعة", exact: true }));
   await look("«اعتماد»", sc.approve, page.getByRole("button", { name: "اعتماد", exact: true }));
-  await look("«إلغاء» جرد مفتوح", sc.cancelOpen, page.getByRole("button", { name: "إلغاء", exact: true }));
+  await look("«إلغاء الجرد» جرد مفتوح", sc.cancelOpen, page.getByRole("button", { name: "إلغاء الجرد", exact: true }));
 }
 
 (async () => {
@@ -399,8 +399,8 @@ async function countChecks(page, label, sc) {
     db.pre_orders = []; db.stock_transfers = []; db.employees = [];
     const { page, ctx } = await open(browser, db, OWNER);
     await countChecks(page, "صاحب الشركة", { newCount: true, count: true, review: true, approve: true, cancelOpen: true });
-    const v = await vis(page.getByRole("button", { name: /إلغاء الجرد المعتمد/ }));
-    check("صاحب الشركة: الجرد — «إلغاء الجرد المعتمد» ظاهر", v, `ظاهر=${v}`);
+    const v = await vis(page.getByRole("button", { name: /مسح الجرد/ }));
+    check("صاحب الشركة: الجرد — «مسح الجرد» ظاهر", v, `ظاهر=${v}`);
     const errs = db.calls.filter((c) => c.pageerror);
     check("صاحب الشركة: مفيش أخطاء في صفحة الجرد", errs.length === 0, errs.map((e) => e.pageerror).join(" | ").slice(0, 200));
     // «دمج صنف آخر» (0298): only the owner has it; preview first, then the same call with p_apply

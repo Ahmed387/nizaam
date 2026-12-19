@@ -6,7 +6,7 @@
 export type CountStatus = "counting" | "reviewing" | "pending_approval" | "closed" | "cancelled" | string;
 /** 0411: `canApprove` = «جرد المخزن ← يعتمد الجرد» (owner always), `canConfirm` = «يعدّ أصناف التأكيد» */
 export interface CountRights { canCount: boolean; canReview: boolean; isOwner: boolean; canApprove?: boolean; canConfirm?: boolean }
-export type CountAction = "count" | "review" | "approve" | "cancel_open" | "cancel_approved" | "confirm";
+export type CountAction = "count" | "review" | "approve" | "cancel_open" | "delete" | "confirm";
 
 export const COUNT_OPEN: CountStatus[] = ["counting", "reviewing", "pending_approval"];
 
@@ -17,7 +17,7 @@ export function countActions(status: CountStatus, r: CountRights): CountAction[]
   if (status === "reviewing" && (r.canReview || r.isOwner)) out.push("review");
   if (status === "pending_approval" && (r.isOwner || r.canApprove)) out.push("approve");
   if (COUNT_OPEN.includes(status) && (r.canReview || r.isOwner)) out.push("cancel_open");
-  if (status === "closed" && r.isOwner) out.push("cancel_approved");
+  if (status === "closed" && r.isOwner) out.push("delete");
   if ((status === "reviewing" || status === "pending_approval") && r.canConfirm) out.push("confirm");
   return out;
 }
