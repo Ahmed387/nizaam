@@ -66,6 +66,7 @@ import SubscriptionBanner from "@/components/SubscriptionBanner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { PermCustomizeProvider } from "@/contexts/PermCustomize";
+import { ViewAsBar } from "@/components/viewAs/ViewAsBar";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { usePresenceHeartbeat } from "@/hooks/usePresenceHeartbeat";
@@ -291,6 +292,7 @@ const App = () => (
         <EnterNavigator />
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <AuthProvider>
+          <ViewAsBar />
           <PresenceTracker />
           <PageWarmup />
           <PaidCelebration />

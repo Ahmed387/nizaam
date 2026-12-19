@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Session, User } from "@supabase/supabase-js";
 import { AppRole, fetchUserContext, DEFAULT_ROLE_PERMISSIONS, checkPermission, branchKey, BranchRule } from "@/lib/roles";
 import { CompanyRole, RoleSetting, roleName, tplRole, withCompanyRole } from "@/lib/companyRoles";
+import { setViewAsGuard } from "@/lib/viewAs";
 
 interface Tenant {
   id: string;
@@ -54,6 +55,46 @@ interface AuthCtx {
   roleSettings: RoleSetting[];
   /** A role's name in this company (renamed ready role, or the usual label). */
   roleLabel: (role: string) => string;
+  /**
+   * «اكشف حساب» (owner 2026-12-19, migration 0423): the owner / an admin sees the whole app with this employee's roles,
+   * branches and permissions; the server runs every request of his read only. null = his own account.
+   */
+  viewAs: { id: string; name: string; expiresAt: string | null } | null;
+  /** starts «اكشف حساب» for an employee (server checks who may), then opens the app as him */
+  startViewAs: (userId: string) => Promise<void>;
+  /** ends it and goes back to that employee's permissions */
+  stopViewAs: (then?: string) => Promise<void>;
+}
+
+/** Everything the app needs to act as one person (same reads as his own login). */
+type PersonCtx = {
+  id: string; name: string; expiresAt: string | null;
+  profile: AuthCtx["profile"]; roles: AppRole[]; branches: AuthCtx["branches"];
+  userPerms: Record<string, boolean>; companyRole: CompanyRole | null; branchTemplates: CompanyRole[];
+};
+
+async function readPersonCtx(uid: string): Promise<Omit<PersonCtx, "name" | "expiresAt">> {
+  const [ctx, { data: overrides }, cr] = await Promise.all([
+    fetchUserContext(uid),
+    supabase.from("user_permissions" as any).select("permission_key, allowed, branch_id").eq("user_id", uid),
+    supabase.from("user_company_roles" as any).select("template_id, permission_templates(id, name, base_role, perms)").eq("user_id", uid).maybeSingle(),
+  ]);
+  const tpl = (cr as any)?.data?.permission_templates;
+  const tplIds = Array.from(new Set((ctx.branches as any[]).map((b) => b?.branch_template).filter(Boolean)));
+  let branchTemplates: CompanyRole[] = [];
+  if (tplIds.length) {
+    const { data: bt } = await supabase.from("permission_templates" as any).select("id, name, base_role, perms").in("id", tplIds);
+    branchTemplates = ((bt ?? []) as any[]).map((t) => ({ id: t.id, name: t.name, base_role: t.base_role, perms: t.perms ?? {} }));
+  }
+  return {
+    id: uid,
+    profile: ctx.profile as any,
+    roles: ctx.roles,
+    branches: (ctx.branches as any[]).filter((b) => !b?.is_system) as any,
+    userPerms: Object.fromEntries(((overrides ?? []) as any[]).map((r: any) => [r.branch_id ? branchKey(r.permission_key, r.branch_id) : r.permission_key, !!r.allowed])),
+    companyRole: tpl ? { id: tpl.id, name: tpl.name, base_role: tpl.base_role, perms: tpl.perms ?? {} } : null,
+    branchTemplates,
+  };
 }
 
 const Ctx = createContext<AuthCtx | undefined>(undefined);
@@ -77,6 +118,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // company roles chosen as the template of one of his branches (migration 0122)
   const [branchTemplates, setBranchTemplates] = useState<CompanyRole[]>([]);
   const currentUserIdRef = useRef<string | null>(null);
+  // «اكشف حساب»: the employee the owner is looking through (read from the server, so every tab / reload follows)
+  const [viewAs, setViewAs] = useState<PersonCtx | null>(null);
+  // the app waits for that answer, so it never opens a page as the owner first
+  const [vaChecked, setVaChecked] = useState<string | null>(null);
 
   const loadPerms = async (tid: string | null) => {
     if (!tid) { setPermsByRole({}); return; }
@@ -266,12 +311,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { supabase.removeChannel(channel); };
   }, [tenantId]);
 
+  // «اكشف حساب» running for this login? (owner / admin only — the server keeps the row, 3 hours)
+  const realAdmin = roles.includes("admin") || roles.includes("owner") || roles.includes("super_admin") || (!!user?.id && user.id === tenant?.owner_user_id);
+  useEffect(() => {
+    if (!ctxReady || !user?.id || !realAdmin) { setViewAs(null); return; }
+    let alive = true;
+    const done = () => { if (alive) setVaChecked(user.id); };
+    (supabase.rpc as any)("my_view_as").then(async ({ data, error }: any) => {
+      if (!alive) return;
+      if (error || !data?.target) { setViewAs(null); done(); return; }
+      try {
+        const p = await readPersonCtx(data.target);
+        if (alive) setViewAs({ ...p, name: data.name || p.profile?.name || "الموظف", expiresAt: data.expires_at ?? null });
+      } catch { if (alive) setViewAs(null); }
+      done();
+    }, done);
+    return () => { alive = false; };
+  }, [ctxReady, user?.id, realAdmin]);
+  useEffect(() => { setViewAsGuard(viewAs ? viewAs.name : null); }, [viewAs]);
+
   // ===== Hybrid branch access (manage | read) =====
+  // whose eyes the app uses: his own, or the employee of «اكشف حساب» (session, company and data stay his)
+  const sRoles: AppRole[] = viewAs ? viewAs.roles : roles;
+  const sBranches = viewAs ? viewAs.branches : branches;
+  const sUserPerms = viewAs ? viewAs.userPerms : userPerms;
+  const sCompanyRole = viewAs ? viewAs.companyRole : companyRole;
+  const sBranchTemplates = viewAs ? viewAs.branchTemplates : branchTemplates;
+  const sId = viewAs ? viewAs.id : user?.id ?? null;
   const isFullAccess =
-    roles.includes("admin") ||
-    roles.includes("super_admin") ||
-    roles.includes("owner") ||
-    (!!user?.id && !!tenant?.owner_user_id && user.id === tenant.owner_user_id);
+    sRoles.includes("admin") ||
+    sRoles.includes("super_admin") ||
+    sRoles.includes("owner") ||
+    (!!sId && !!tenant?.owner_user_id && sId === tenant.owner_user_id);
 
   /** Branch currently open in the URL (/branch/:id/...), if any. */
   const activeBranchId = (): string | null => {
@@ -282,7 +353,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const branchLevel = (branchId?: string | null): "manage" | "read" => {
     if (isFullAccess || !branchId) return "manage";
-    const b = branches.find((x) => x.id === branchId) as any;
+    const b = sBranches.find((x) => x.id === branchId) as any;
     return b?.access_level === "read" ? "read" : "manage";
   };
 
@@ -291,7 +362,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   /** How he works in this branch (migration 0122): read / full / its template — same as perm_resolve. */
   const ruleFor = (branchId?: string | null): BranchRule | null => {
     if (isFullAccess || !branchId) return null;
-    const b = branches.find((x) => x.id === branchId);
+    const b = sBranches.find((x) => x.id === branchId);
     if (!b) return null;
     return { read: b.access_level === "read", full: !!b.full_access, role: b.branch_template ? tplRole(b.branch_template) : b.branch_role ?? null };
   };
@@ -316,43 +387,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // a person on a company role is resolved as «tpl:<id>» (its differences over his ready role) — same order as perm_resolve
-  const eff0 = withCompanyRole(roles, permsByRole, companyRole);
+  const eff0 = withCompanyRole(sRoles, permsByRole, sCompanyRole);
   // the company roles of his branches as pseudo roles «tpl:<id>» (their ready role's map + their differences)
-  const eff = branchTemplates.length
-    ? { roles: eff0.roles, permsByRole: branchTemplates.reduce((m, t) => ({ ...m, [tplRole(t.id)]: { ...(m[t.base_role] ?? {}), ...t.perms } }), eff0.permsByRole) }
+  const eff = sBranchTemplates.length
+    ? { roles: eff0.roles, permsByRole: sBranchTemplates.reduce((m, t) => ({ ...m, [tplRole(t.id)]: { ...(m[t.base_role] ?? {}), ...t.perms } }), eff0.permsByRole) }
     : eff0;
-  const isFullOwner = roles.includes("owner") || roles.includes("super_admin") || (!!user?.id && !!tenant?.owner_user_id && user.id === tenant.owner_user_id);
+  const isFullOwner = sRoles.includes("owner") || sRoles.includes("super_admin") || (!!sId && !!tenant?.owner_user_id && sId === tenant.owner_user_id);
 
   // stable while the roles don't change, so effects that depend on it don't re-run on every auth render
-  const hasRole = useCallback((r: AppRole) => roles.includes(r), [roles]);
+  const hasRole = useCallback((r: AppRole) => sRoles.includes(r), [sRoles]);
 
   const value: AuthCtx = {
     user,
     session,
-    profile,
+    profile: viewAs ? viewAs.profile : profile,
     tenantId,
     tenant,
-    roles,
-    branches,
+    roles: sRoles,
+    branches: sBranches,
     loading,
-    ctxReady,
+    ctxReady: ctxReady && (!realAdmin || vaChecked === user?.id),
     branchScope:
-      roles.includes("admin") || roles.includes("super_admin") || roles.includes("owner") || roles.includes("viewer") || roles.includes("partner") || (!!user?.id && user.id === tenant?.owner_user_id)
+      sRoles.includes("admin") || sRoles.includes("super_admin") || sRoles.includes("owner") || sRoles.includes("viewer") || sRoles.includes("partner") || (!!sId && sId === tenant?.owner_user_id)
         ? null
-        : branches.map((b) => b.id),
-    isAdmin: roles.includes("admin") || roles.includes("super_admin") || roles.includes("owner"),
-    isSuperAdmin: roles.includes("super_admin"),
+        : sBranches.map((b) => b.id),
+    isAdmin: sRoles.includes("admin") || sRoles.includes("super_admin") || sRoles.includes("owner"),
+    isSuperAdmin: sRoles.includes("super_admin"),
     // الشريك = رؤية مركزية لكل الفروع بصلاحية قراءة فقط (نفس حدود المراقب).
-    isViewer: roles.includes("viewer") || roles.includes("partner"),
-    isOwner: roles.includes("owner") || (!!user?.id && !!tenant?.owner_user_id && user.id === tenant.owner_user_id),
+    isViewer: sRoles.includes("viewer") || sRoles.includes("partner"),
+    isOwner: sRoles.includes("owner") || (!!sId && !!tenant?.owner_user_id && sId === tenant.owner_user_id),
     hasRole,
     can: (key) => {
-      if (roles.includes("super_admin")) return true;
+      if (sRoles.includes("super_admin")) return true;
       // outside the company's plan: closed for everybody, the owner too (0239); after the grace days: read only
       if (!planAllows(planDisabled, key) || (planRO && isWriteKey(key))) return false;
       // the company owner is never restricted (migration 0114)
       if (isFullOwner) return true;
-      if (!checkPermission(eff.roles as AppRole[], eff.permsByRole, key, userPerms, activeBranchId(), ruleFor(activeBranchId()))) return false;
+      if (!checkPermission(eff.roles as AppRole[], eff.permsByRole, key, sUserPerms, activeBranchId(), ruleFor(activeBranchId()))) return false;
       // Hard cap: inside a branch marked "read", every write permission is dropped
       // regardless of role matrix or per-user overrides.
       return !isWriteKey(key) || !readOnlyBranch(activeBranchId());
@@ -360,10 +431,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     branchAccess: (branchId) => (isFullAccess ? "manage" : branchLevel(branchId)),
     isBranchReadOnly: (branchId) => readOnlyBranch(branchId),
     canInBranch: (key, branchId) => {
-      if (roles.includes("super_admin")) return true;
+      if (sRoles.includes("super_admin")) return true;
       if (!planAllows(planDisabled, key) || (planRO && isWriteKey(key))) return false;
       if (isFullOwner) return true;
-      if (!checkPermission(eff.roles as AppRole[], eff.permsByRole, key, userPerms, branchId, ruleFor(branchId))) return false;
+      if (!checkPermission(eff.roles as AppRole[], eff.permsByRole, key, sUserPerms, branchId, ruleFor(branchId))) return false;
       return !isWriteKey(key) || !readOnlyBranch(branchId);
     },
     planState,
@@ -373,9 +444,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refresh: async () => {
       if (user) await loadCtx(user.id);
     },
-    companyRole,
+    companyRole: sCompanyRole,
     roleSettings,
     roleLabel: (r) => roleName(r, roleSettings),
+    viewAs: viewAs ? { id: viewAs.id, name: viewAs.name, expiresAt: viewAs.expiresAt } : null,
+    startViewAs: async (userId) => {
+      const { error } = await (supabase.rpc as any)("view_as_start", { p_target: userId });
+      if (error) throw error;
+      try { sessionStorage.removeItem("perm_customize"); } catch { /* private mode */ }
+      // a fresh start as him: menus, routes and every cached screen follow his permissions
+      window.location.assign("/");
+    },
+    stopViewAs: async (then) => {
+      const back = then ?? (viewAs ? `/admin/settings?tab=user-permissions&user=${viewAs.id}` : "/");
+      await (supabase.rpc as any)("view_as_stop").catch(() => undefined);
+      setViewAsGuard(null);
+      window.location.assign(back);
+    },
   };
 
   return (
