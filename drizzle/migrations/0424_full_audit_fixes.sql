@@ -15,9 +15,8 @@
 --      logged and skipped instead of stopping the others.
 --   5. super_support_gate (0403 rule: the platform owner sees no company documents outside «وضع الدعم»; a company table with
 --      tenant_id gets the gate) on the company document / money / staff tables that were left without it.
--- STATUS: NOT APPLIED yet. Tested 2026-12-19 on the live database inside a transaction that was rolled back (no exposed
--- function outside the allow-list, no anon EXECUTE on the trigger functions / RPCs, gates 49 → 72, the tick ran, a cashier
--- still reads the 7 names / 11 roles of his own company). Waiting for the owner's «طبّق».
+-- APPLIED 2026-12-19 after the owner's «طبّق» (tested first in a rolled-back transaction). After: no exposed function outside
+-- the allow-list, gates 49 → 72, the two USING (true) policies gone.
 
 -- 1 ----------------------------------------------------------------------------------------------------------------------
 INSERT INTO public.security_rpc_allowlist (function_name, added_in, note) VALUES
