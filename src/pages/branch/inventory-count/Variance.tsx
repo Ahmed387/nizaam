@@ -327,7 +327,7 @@ export default function Variance() {
           onSaved={() => { setValueRow(null); setReloadKey((k) => k + 1); }} />
       )}
       {sessionId && canSettle && (
-        <SettleAllDialog sessionId={sessionId} open={settling} onOpenChange={setSettling} bearerOf={bearerOfCode}
+        <SettleAllDialog sessionId={sessionId} branchId={branchId} isOwner={isOwner} open={settling} onOpenChange={setSettling} bearerOf={bearerOfCode}
           stockValue={totals(rows).nowValue} onDone={() => setReloadKey((k) => k + 1)} />)}
     </ConditionalLayout>
   );

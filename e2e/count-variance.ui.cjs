@@ -33,6 +33,8 @@ function makeDb() {
     tenants: [{ id: T, name: "A & N", slug: "an", is_suspended: false, owner_user_id: OWNER, setup_completed: true }],
     inventory_sessions: [{ id: S1, tenant_id: T, branch_id: B1, status: "reviewing", created_at: "2026-12-16T16:10:52Z", branches: { name: "معرض سكة تلة" } }],
     inventory_session_items: items,
+    employees: [{ id: "emp-1", name: "أمين مخزن سكة", branch_id: B1, is_active: true }],
+    equity_partners: [{ id: "par-1", name: "م/محمد ناصر", is_active: true, archived_at: null, tenant_id: T }],
     products: items.map((it, i) => ({ id: it.product_id, sku: it.product_code, branch_id: B1, quantity: 5 + (DIFFS[i] ?? 0), avg_cost: COST[i] ?? 2500, cost_price: 0 })),
     count_item_moves: [{ id: "m1", session_id: S1, from_code: "907", to_code: "908", from_name: "", to_name: "", qty: 2, status: "active", in_value: 1300, out_value: 1300, created_at: "2026-12-17T10:00:00Z", reason: "اتسجلت على كود غلط" }],
     count_compare_actions: [{ id: "a1", kind: "transfer", code: "902", from_branch: "b2", to_branch: B1, from_session: "s2", to_session: S1, session_id: null, qty: 1, status: "done", reason: "أخذها الفرع ولم تُسجّل", created_at: "2026-12-17T11:00:00Z" }],
@@ -69,6 +71,7 @@ const DRY = { number: "JRD-20261219030000", bearers: [{ bearer: "employee", code
     { number: "JE-1", date: "2026-12-19", description: "فروقات جرد — من يتحملها — JRD-20261219030000", lines: [
       { code: "1450", account: "سلف الموظفين", debit: 9800, credit: 0, description: "عجز جرد على موظف — سلفة بأقساط" },
       { code: "5600", account: "عجز الجرد", debit: 0, credit: 9800, description: "العجز يتحمله الموظف" }] }] };
+const BEARERS = [{ code: "901", bearer: "employee", employee_id: "emp-x", employee: "محمد علي", mode: "advance", monthly: 1000 }, { code: null, bearer: "year", employee: null, mode: null }];
 const RPC = {
   count_settle_preview: () => SETTLE,
   count_set_negative_mode: (b) => {
@@ -79,7 +82,14 @@ const RPC = {
     return 1;
   },
   count_settle_dry_run: () => DRY,
-  count_bearers_of: [{ code: "901", bearer: "employee", employee: "محمد علي", mode: "advance" }, { code: null, bearer: "year", employee: null, mode: null }],
+  count_bearers_of: () => BEARERS,
+  count_set_bearer: (b) => {
+    const row = { code: b.p_code, bearer: b.p_bearer, employee_id: b.p_employee ?? null, employee: b.p_employee ? "أمين مخزن سكة" : null,
+      partner_id: b.p_partner ?? null, partner: b.p_partner ? "م/محمد ناصر" : null, mode: b.p_mode ?? null, monthly: b.p_monthly ?? null };
+    const k = BEARERS.findIndex((x) => x.code === b.p_code);
+    if (k >= 0) BEARERS[k] = row; else BEARERS.push(row);
+    return null;
+  },
   count_compare_moves: [{ branch_id: B1, branch_name: "معرض سكة تلة", last_count_at: "2026-11-30", day: "2026-12-03", kind: "sale", doc: "IN48012", qty: -1 },
     { branch_id: B1, branch_name: "معرض سكة تلة", last_count_at: "2026-11-30", day: "2026-12-09", kind: "purchase", doc: "PO25210", qty: 2 }],
 };
@@ -217,6 +227,29 @@ const shot1280 = (page, loc, name) => loc.screenshot({ path: `${OUT}/${name}.png
   check("اختيار «من رقمه الحقيقي» يتحفظ للصنف ده بس", sn.length === 1 && sn[0].body.p_mode === "real" && JSON.stringify(sn[0].body.p_items) === '["i9"]', JSON.stringify(sn.map((x) => x.body)));
   const ng2 = (await page.getByTestId("neg-row-1239").innerText().catch(() => "")).replace(/\s+/g, " ");
   check("بعد الاختيار: 1239 بعد التسوية 5 (+13) ومراجعة الاعتماد اتجهزت", /\b5\b/.test(ng2) && /\+13/.test(ng2) && db.calls.some((c) => c.rpc === "count_settle_dry_run"), ng2);
+  // «على مَن يقع الفرق؟» (owner 2026-12-19): the branch's choice and one item's own choice, saved on the count at once
+  check("«على مَن يقع الفرق؟» في التسوية الجماعية", await page.getByTestId("settle-bearer").isVisible() && await page.getByTestId("settle-bearer-branch-opt-employee").isVisible());
+  await page.getByTestId("settle-bearer-branch-opt-employee").click(); await page.waitForTimeout(300);
+  const blk = (await page.getByTestId("settle-dialog").innerText()).replace(/\s+/g, " ");
+  check("موظف من غير اسم: التسوية واقفة «اختر الموظف»", /على مَن يقع الفرق: اختر الموظف/.test(blk), blk.slice(-300));
+  await page.getByTestId("settle-bearer-branch-employee").click(); await page.waitForTimeout(300);
+  await page.getByRole("option", { name: "أمين مخزن سكة" }).click(); await page.waitForTimeout(1500); await settle(page);
+  const sb1 = db.calls.filter((c) => c.rpc === "count_set_bearer").map((c) => c.body);
+  check("اختيار الفرع يتحفظ لوحده (موظف، سلفة)", sb1.some((x) => x.p_code === null && x.p_bearer === "employee" && x.p_employee === "emp-1" && x.p_mode === "advance" && x.p_monthly > 0), JSON.stringify(sb1));
+  await page.getByTestId("settle-bearer-items-toggle").click(); await page.waitForTimeout(300);
+  const r901b = (await page.getByTestId("bearer-item-901").innerText()).replace(/\s+/g, " ");
+  check("901 له اختيار خاص (محمد علي)", /محمد علي/.test(r901b) && /خاص بالصنف/.test(r901b), r901b);
+  await page.getByTestId("bearer-item-902-edit").click(); await page.waitForTimeout(300);
+  await page.getByTestId("bearer-item-902-picker-opt-partner").click(); await page.waitForTimeout(300);
+  check("زيادة 902 على شريك: من غير طريقة خصم", (await page.getByTestId("bearer-item-902-picker-partner-mode").count()) === 0);
+  await page.getByTestId("bearer-item-902-picker-partner").click(); await page.waitForTimeout(300);
+  await page.getByRole("option", { name: "م/محمد ناصر" }).click(); await page.waitForTimeout(300);
+  await page.getByTestId("settle-dialog").screenshot({ path: `${OUT}/count-settle-bearer-1280.png` }).catch(() => {});
+  await page.getByTestId("bearer-item-902-save").click(); await settle(page);
+  const sb2 = db.calls.filter((c) => c.rpc === "count_set_bearer").map((c) => c.body);
+  check("اختيار 902 يتحفظ للصنف (شريك)", sb2.some((x) => x.p_code === "902" && x.p_bearer === "partner" && x.p_partner === "par-1"), JSON.stringify(sb2));
+  const r902b = (await page.getByTestId("bearer-item-902").innerText()).replace(/\s+/g, " ");
+  check("902 بقى على الشريك", /م\/محمد ناصر/.test(r902b) && /تُضاف إلى أرباحه/.test(r902b), r902b);
   await page.getByTestId("settle-dialog").screenshot({ path: `${OUT}/count-settle-1280.png` }).catch(() => {});
   await page.getByTestId("settle-ok").click(); await page.waitForTimeout(800);
   const rv = (await page.getByTestId("review-page").innerText().catch(() => "")).replace(/\s+/g, " ");
@@ -225,6 +258,9 @@ const shot1280 = (page, loc, name) => loc.screenshot({ path: `${OUT}/${name}.png
   check("«راجع قبل التنفيذ» فيها المستند والقيود بحساباتها (مدين / دائن)", /المستندات والقيود التي ستُسجَّل/.test(rv) && /عجز الجرد/.test(rv) && /إيراد فروقات الجرد/.test(rv)
     && /سلف الموظفين/.test(rv) && /مدين/.test(rv) && /دائن/.test(rv), rv.slice(0, 300));
   check("«راجع قبل التنفيذ» فيها السلفة وأين سيظهر كل شيء", /سلفة بأقساط على محمد علي/.test(rv) && /أين سيظهر ذلك/.test(rv) && /دفتر اليومية/.test(rv) && /1239 — سخان أوليمبك/.test(rv), rv.slice(-400));
+  const rw = await page.getByTestId("review-page").evaluate((e) => e.getBoundingClientRect().width).catch(() => 0);
+  check("«راجع قبل التنفيذ» عريضة (> 1000 بكسل على 1440)", rw > 1000, String(rw));
+  check("«راجع قبل التنفيذ» فيها «على مَن يقع الفرق»", /على مَن يقع الفرق/.test(rv) && /أمين مخزن سكة/.test(rv), rv.slice(0, 500));
   await page.getByTestId("review-page").screenshot({ path: `${OUT}/count-settle-review-1280.png` }).catch(() => {});
   await page.getByTestId("review-docs").scrollIntoViewIfNeeded().catch(() => {});
   await page.getByTestId("review-page").screenshot({ path: `${OUT}/count-settle-review-items-1280.png` }).catch(() => {});
