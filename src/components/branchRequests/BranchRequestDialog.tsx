@@ -80,11 +80,11 @@ export function BranchRequestDialog({ open, onOpenChange, kind, toBranchId, onDo
       description="الطلب لا يحرّك بضاعة ولا أموالًا — الفرع الآخر يرسل ما يريده أو يرفض مع السبب."
       chips={[
         ...(fromName ? [{ label: "من فرع", value: fromName }] : []),
-        ...(isGoods && lines.length ? [{ label: "الأصناف", value: lines.length }] : []),
+        ...(isGoods && lines.length ? [{ label: "الأصناف", value: `${lines.length} صنف` }] : []),
       ]}
       primaryLabel="إرسال الطلب" onPrimary={submit} primaryTestId="br-submit" backLabel="إلغاء"
       problem={problem} showProblem={!!from || amount !== "" || lines.length > 0}
-      review={{ rows: [{ label: "من فرع", value: branches.find((b) => b.id === from)?.name ?? "" },
+      review={{ rows: [
         ...(kind === "goods" ? lines.map((l) => ({ label: `${l.name}${l.sku ? ` (${l.sku})` : ""}`, value: `${l.quantity} قطعة — عندهم ${l.have}` })) : []),
         { label: "السبب", value: reason.trim() }], amount: kind === "money" ? Number(amount) || 0 : undefined }}>
       <ShellField label="تطلب من فرع" htmlFor="br-from" required hint="الفرع الذي سيرسل لك">
