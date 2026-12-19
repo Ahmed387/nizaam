@@ -62,7 +62,7 @@ export default function FixedAssets() {
   const [open, setOpen] = useState(false);
   const [disposeOpen, setDisposeOpen] = useState<FixedAsset | null>(null);
   const [runOpen, setRunOpen] = useState(false);
-  const [runMonth, setRunMonth] = useState<string>(new Date().toISOString().slice(0, 7));
+  const [runMonth, setRunMonth] = useState<string>(cairoTodayDay().slice(0, 7));
   const [running, setRunning] = useState(false);
   const emptyForm = () => ({
     name: "",

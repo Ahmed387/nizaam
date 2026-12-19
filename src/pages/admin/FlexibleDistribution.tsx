@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { Calculator, PieChart, TrendingUp, Wallet, Loader2 } from "lucide-react";
 import { confirmAlert } from "@/components/ConfirmDialog";
 import { FinancialAmount } from "@/components/FinancialAmount";
-import { cairoTodayDay } from "@/lib/cairoDate";
+import { addDaysDay, cairoTodayDay, monthStartDay } from "@/lib/cairoDate";
 
 const fmt = (n: number) =>
   Number(n || 0).toLocaleString("en-EG", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
@@ -39,11 +39,7 @@ type Preview = {
 };
 
 const today = () => cairoTodayDay();
-const monthAgo = () => {
-  const d = new Date();
-  d.setMonth(d.getMonth() - 1);
-  return d.toISOString().slice(0, 10);
-};
+const monthAgo = () => addDaysDay(cairoTodayDay(), -30);
 
 /** `embedded`: step 2 of the partners page «توزيع الأرباح» tab (owner 2026-11-25) — no layout, no header. */
 export default function FlexibleDistribution({ embedded, onDone }: { embedded?: boolean; onDone?: () => void } = {}) {
@@ -233,10 +229,10 @@ export default function FlexibleDistribution({ embedded, onDone }: { embedded?: 
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
               {[
-                { label: "الشهر الحالي", from: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10), to: today() },
+                { label: "الشهر الحالي", from: monthStartDay(today()), to: today() },
                 { label: "آخر 30 يوم", from: monthAgo(), to: today() },
-                { label: "الربع الحالي", from: new Date(new Date().getFullYear(), Math.floor(new Date().getMonth() / 3) * 3, 1).toISOString().slice(0, 10), to: today() },
-                { label: "السنة الحالية", from: `${new Date().getFullYear()}-01-01`, to: today() },
+                { label: "الربع الحالي", from: monthStartDay(today(), -((Number(today().slice(5, 7)) - 1) % 3)), to: today() },
+                { label: "السنة الحالية", from: `${today().slice(0, 4)}-01-01`, to: today() },
               ].map((preset) => (
                 <Button
                   key={preset.label}

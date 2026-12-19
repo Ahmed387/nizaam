@@ -1,5 +1,5 @@
 import { FieldTitle } from "@/components/forms/Field";
-import { getCairoDayBounds, cairoTodayDay } from "@/lib/cairoDate";
+import { addDaysDay, getCairoDayBounds, cairoTodayDay } from "@/lib/cairoDate";
 import { PermTable } from "@/components/PermTable";
 import { VariantLine } from "@/components/VariantChips";
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -63,7 +63,7 @@ export default function ProfitabilityReport({ embedded }: { embedded?: boolean }
   const Wrapper: any = embedded ? Fragment : AdminLayout;
   const { tenantId, profile } = useAuth();
   const today = cairoTodayDay();
-  const monthAgo = new Date(Date.now() - 30 * 86400e3).toISOString().slice(0, 10);
+  const monthAgo = addDaysDay(today, -30);
   const [from, setFrom] = useState(monthAgo);
   const [to, setTo] = useState(today);
   const [branchId, setBranchId] = useState<string>("");

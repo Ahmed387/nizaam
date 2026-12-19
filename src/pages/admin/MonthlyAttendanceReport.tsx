@@ -6,6 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatHours } from "@/lib/attendanceHours";
+import { cairoMinuteOfDay } from "@/lib/attendanceSheet";
+import { cairoTodayDay } from "@/lib/cairoDate";
 import { isWorkDay } from "@/components/ShiftEditor";
 import { EmployeeLink } from "@/components/employees/EmployeeLink";
 
@@ -21,17 +23,17 @@ function daysInMonth(year: number, month0: number) {
 function lateMinutesOf(row: any, emp: any): number {
   if (row.status !== "late" || !row.check_in || !emp?.work_start) return 0;
   const [h, m] = String(emp.work_start).split(":").map(Number);
-  const expected = new Date(row.date);
-  expected.setHours(h || 0, m || 0, 0, 0);
+  const ci = new Date(row.check_in);
+  if (isNaN(ci.getTime())) return 0;
+  // the schedule is Cairo wall-clock, not the device's own time zone
   const grace = Number(emp.late_grace_minutes ?? 0);
-  const diff = Math.round((new Date(row.check_in).getTime() - expected.getTime()) / 60000) - grace;
-  return Math.max(0, diff);
+  return Math.max(0, cairoMinuteOfDay(ci) - ((h || 0) * 60 + (m || 0)) - grace);
 }
 
 export default function MonthlyAttendanceReport({ embedded = false }: { embedded?: boolean } = {}) {
   const { branches } = useAuth();
   // فلتر مستقل بالكامل عن شاشة الحضور اليومي
-  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [month, setMonth] = useState(cairoTodayDay().slice(0, 7));
   const [branchId, setBranchId] = useState<string>("all");
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
