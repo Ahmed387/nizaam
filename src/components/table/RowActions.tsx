@@ -4,7 +4,7 @@ import { autoPartId, usePermCustomize, useCurrentPermPage } from "@/contexts/Per
 import { partKey } from "@/lib/permissionCatalog";
 import { shownBackground } from "@/lib/opaqueBg";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { holderOf } from "@/components/table/holder";
 
 /**
@@ -224,29 +224,66 @@ export function RowActionsLayer({ table, uid, cols }: { table: HTMLTableElement;
   const page = useCurrentPermPage();
   const canRef = useRef<(k: string) => boolean>(() => true);
   canRef.current = (k: string) => custom.active || !auth?.can || auth.can(k);
-  useEffect(() => {
-    let timer: number | undefined;
-    const scan = () => {
-      const next: HTMLTableCellElement[] = [];
-      table.querySelectorAll(":scope > tbody > tr").forEach((tr) => {
+  // owner 2026-12-19 «اول ما تفتح الشاشة يكون كدا وبعدا ينضموا كله فى الزرار ⋮»: the cells are marked BEFORE the screen is
+  // painted (a layout effect on mount; afterwards the mutation callback, which runs before the next paint, marks new rows
+  // right away and draws their ⋮ in the same frame) — the row's own buttons never show first. Only the rows that changed are
+  // read again (owner 2026-12-19 «صفحة المخزون بتهنج»: reading every row's buttons on each change was heavy on long lists).
+  useLayoutEffect(() => {
+    const ours = (n: Node | null) => !!(n && (n.nodeType === 1 ? (n as HTMLElement) : n.parentElement)?.closest?.("[data-ra-holder]"));
+    // all the reading first (a button's name may need its laid-out text), then all the writing: marking a cell between two
+    // reads made the browser lay the page out again for every row
+    const markRows = (trs: Iterable<Element>) => {
+      const plan: { td: HTMLTableCellElement; its: Item[] }[] = [];
+      for (const tr of trs) {
+        if (!tr.isConnected) continue;
         cols.forEach((k) => {
           const td = tr.children[k - 1] as HTMLTableCellElement | undefined;
           if (!td || td.tagName !== "TD" || (td.colSpan || 1) !== 1) return;
-          // owner 2026-12-11 «⋮ في كل الجداول حتى لو فيها زرار واحد» (choice ب): every row's buttons become the ⋮ menu
-          const its = rowItems(td);
-          its.forEach((it) => { const k = rowActionKey(it, page); if (k && !canRef.current(k)) it.el.setAttribute("data-ra-off", ""); else it.el.removeAttribute("data-ra-off"); });
-          if (its.length >= 1) { next.push(td); td.setAttribute("data-ra", ""); } else td.removeAttribute("data-ra");
+          plan.push({ td, its: rowItems(td) });
         });
+      }
+      plan.forEach(({ td, its }) => {
+        // owner 2026-12-11 «⋮ في كل الجداول حتى لو فيها زرار واحد» (choice ب): every row's buttons become the ⋮ menu
+        its.forEach((it) => { const key = rowActionKey(it, page); if (key && !canRef.current(key)) it.el.setAttribute("data-ra-off", ""); else it.el.removeAttribute("data-ra-off"); });
+        if (its.length >= 1) { td.setAttribute("data-ra", ""); holderOf(td, "data-ra-holder"); } else td.removeAttribute("data-ra");
       });
-      next.forEach((td) => holderOf(td, "data-ra-holder"));
-      table.querySelectorAll(":scope > tbody > tr > td[data-ra]").forEach((td) => { if (!next.includes(td as HTMLTableCellElement)) td.removeAttribute("data-ra"); });
-      setCells((prev) => (prev.length === next.length && prev.every((c, i) => c === next[i]) ? prev : next));
     };
-    const later = () => { window.clearTimeout(timer); timer = window.setTimeout(scan, 60); };
-    scan();
-    const mo = new MutationObserver((m) => { if (m.some((r) => !(r.target as HTMLElement).closest?.("[data-ra-holder]"))) later(); });
+    const commit = (sync: boolean) => {
+      // a cell that is no longer in an actions column (columns moved) loses its mark
+      const keep = new Set(cols);
+      const next: HTMLTableCellElement[] = [];
+      table.querySelectorAll<HTMLTableCellElement>(":scope > tbody > tr > td[data-ra]").forEach((td) => {
+        if (keep.has(td.cellIndex + 1)) next.push(td); else td.removeAttribute("data-ra");
+      });
+      const put = () => setCells((prev) => (prev.length === next.length && prev.every((c, i) => c === next[i]) ? prev : next));
+      if (sync) { try { flushSync(put); } catch { put(); } } else put();
+    };
+    markRows(table.querySelectorAll(":scope > tbody > tr"));
+    commit(false);
+    const mo = new MutationObserver((records) => {
+      const rows = new Set<Element>();
+      let all = false, gone = false;
+      for (const r of records) {
+        if (ours(r.target)) continue;
+        const added = Array.from(r.addedNodes), removed = Array.from(r.removedNodes);
+        // our own ⋮ holder added to a cell is not a change of the row (a holder React dropped IS one: it is put back)
+        if (r.type === "childList" && !removed.length && added.every(ours)) continue;
+        const t = r.target as HTMLElement;
+        if (t === table || t.tagName === "TBODY") {
+          // rows (or a whole body) added / removed
+          if (removed.length) gone = true;
+          added.forEach((n) => { const el = n as HTMLElement; if (el.tagName === "TR") rows.add(el); else if (el.nodeType === 1) all = true; });
+          continue;
+        }
+        const tr = t.closest?.("tr");
+        if (tr && tr.parentElement?.parentElement === table && tr.parentElement.tagName === "TBODY") rows.add(tr);
+      }
+      if (!all && !rows.size && !gone) return;
+      if (all || rows.size) markRows(all ? table.querySelectorAll(":scope > tbody > tr") : rows);
+      commit(true);
+    });
     mo.observe(table, { childList: true, subtree: true });
-    return () => { mo.disconnect(); window.clearTimeout(timer); };
+    return () => mo.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table, colsSig, page, custom.active, auth?.can]);
   // owner 2026-11-29 «عمود الإجراءات مش واخد نفس لون الجدول»: each row (and the title row) carries the opaque colour it
@@ -261,24 +298,57 @@ export function RowActionsLayer({ table, uid, cols }: { table: HTMLTableElement;
       const c = shownBackground(plain);
       if (c && tr.style.getPropertyValue("--ra-bg") !== c) tr.style.setProperty("--ra-bg", c);
     };
-    const paint = () => {
-      table.querySelectorAll<HTMLTableRowElement>(":scope > thead > tr, :scope > tbody > tr").forEach(tint);
+    const allRows = () => Array.from(table.querySelectorAll<HTMLTableRowElement>(":scope > thead > tr, :scope > tbody > tr"));
+    // all colours read first, then written (a write between two reads made the browser work the styles out again per row)
+    const paintRows = (trs: HTMLTableRowElement[]) => {
+      const cs = trs.map((tr) => {
+        const cells = Array.from(tr.children) as HTMLElement[];
+        const plain = cells.slice(0, -1).find((c) => ((c as HTMLTableCellElement).colSpan || 1) === 1) ?? tr;
+        return tr.isConnected ? shownBackground(plain) : null;
+      });
+      trs.forEach((tr, i) => { const c = cs[i]; if (c && tr.style.getPropertyValue("--ra-bg") !== c) tr.style.setProperty("--ra-bg", c); });
     };
     let late: number | undefined;
-    // colours move with a short transition (rows, light / dark): paint now and once more when it has settled
-    const later = () => {
-      window.clearTimeout(timer); window.clearTimeout(late);
-      timer = window.setTimeout(paint, 60); late = window.setTimeout(paint, 450);
+    // owner 2026-12-19 «صفحة المخزون بتهنج»: a change repaints only the rows it touched (the whole table only when the table
+    // itself or the light / dark theme changed). Colours move with a short transition: paint now and once more when settled.
+    let dirty = new Set<HTMLTableRowElement>();
+    let every = false;
+    const flush = () => {
+      const trs = every ? allRows() : Array.from(dirty);
+      paintRows(trs);
     };
-    paint();
-    const mo = new MutationObserver(later);
+    const later = (trs: HTMLTableRowElement[] | null) => {
+      if (trs === null) every = true; else trs.forEach((tr) => dirty.add(tr));
+      window.clearTimeout(timer); window.clearTimeout(late);
+      timer = window.setTimeout(flush, 60);
+      late = window.setTimeout(() => { flush(); dirty = new Set(); every = false; }, 450);
+    };
+    paintRows(allRows());
+    const mo = new MutationObserver((records) => {
+      const trs: HTMLTableRowElement[] = [];
+      for (const r of records) {
+        const t = r.target as HTMLElement;
+        if (t === table || t.tagName === "THEAD" || t.tagName === "TBODY") {
+          if (t === table && r.type === "attributes") { later(null); return; }
+          r.addedNodes.forEach((n) => { if ((n as HTMLElement).tagName === "TR") trs.push(n as HTMLTableRowElement); else if (n.nodeType === 1) { later(null); } });
+          continue;
+        }
+        if ((t.closest?.("[data-ra-holder]"))) continue;
+        const tr = t.closest?.("tr") as HTMLTableRowElement | null;
+        if (tr && tr.closest("table") === table) trs.push(tr);
+      }
+      if (trs.length) later(trs);
+    });
     mo.observe(table, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-    const theme = new MutationObserver(later);
+    const theme = new MutationObserver(() => later(null));
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] });
-    // a row's own colour changed (hover / selection): repaint that row when its transition ends, and right away
+    // a row's own colour changed (hover / selection): repaint that row — only when the mouse enters or leaves a row, not on
+    // every element it crosses inside it
     const one = (e: Event) => {
       const tr = (e.target as HTMLElement | null)?.closest?.("tr") as HTMLTableRowElement | null;
       if (!tr || tr.closest("table") !== table) return;
+      const rel = (e as MouseEvent).relatedTarget as HTMLElement | null;
+      if (e.type !== "transitionend" && rel && tr.contains(rel)) return;
       tint(tr);
       // the hover colour of the cells is applied right after the event
       window.requestAnimationFrame(() => tint(tr));

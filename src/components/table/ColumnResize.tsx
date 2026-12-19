@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal, flushSync } from "react-dom";
 import { ChevronDown, ChevronUp, MoreHorizontal, Printer, Trash2 } from "lucide-react";
 import { avgLen, colKind, fixedWidth, isEssential, KIND_MIN, matchCol, pickFlex, pinOffsets, scaleWidths, shortView, TABLE_MODES, tableMinWidth, type ColKind } from "@/lib/tableLayout";
 import { DEFAULT_VIEW, DENSITIES, LINES, isDefaultView, parseView, viewCss, type TableView } from "@/lib/tableView";
@@ -175,7 +175,9 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
 
   // header cells: re-read whenever the header changes (columns shown / hidden, other data); kinds from the first rows
   const [kinds, setKinds] = useState<Record<string, { kind: ColKind; avg: number }>>({});
-  useEffect(() => {
+  // a layout effect (owner 2026-12-19): the header is read before the screen is painted, so the «إجراءات» column is known —
+  // and its ⋮ drawn — from the first frame
+  useLayoutEffect(() => {
     if (!table) { setHeads([]); return; }
     let timer: number | undefined;
     const scan = () => {
@@ -197,7 +199,7 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
   }, [table]);
 
   useEffect(() => { setWidths(load(key)); }, [key]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!table) return;
     table.setAttribute("data-cr", uid);
     return () => table.removeAttribute("data-cr");
@@ -218,7 +220,8 @@ export function ColumnResizeLayer({ table, storageId }: { table: HTMLTableElemen
     return () => table.removeEventListener("mouseover", onOver);
   }, [table]);
 
-  const kindOf = (label: string): ColKind => kinds[label]?.kind ?? "text";
+  // the «إجراءات» column is told by its title right away; the other kinds wait for the first rows to be read
+  const kindOf = (label: string): ColKind => kinds[label]?.kind ?? (colKind(label, []) === "actions" || heads.find((h) => h.label === label)?.el.hasAttribute("data-actions") ? "actions" : "text");
   const minOf = (label: string) => KIND_MIN[kindOf(label)];
   // columns the row tools read: the «الحالة» column, the first date column, the first column that can carry a running number
   const statusIdx = heads.find((h) => /^\s*(ال)?حالة\s*$/.test(h.label))?.idx;
@@ -782,11 +785,29 @@ export function GlobalColumnResize() {
         t.isConnected && t.querySelector(":scope > thead > tr > th") && !t.closest("[data-no-resize]")
         && (mine.current.has(t) || !t.hasAttribute("data-cr")));
       mine.current = new Set(next);
-      setTables((prev) => (prev.length === next.length && prev.every((t, i) => t === next[i]) ? prev : next));
+      return next;
     };
-    const later = () => { window.clearTimeout(timer); timer = window.setTimeout(scan, 400); };
+    const same = (prev: HTMLTableElement[], next: HTMLTableElement[]) => prev.length === next.length && prev.every((t, i) => t === next[i]);
+    const later = () => { window.clearTimeout(timer); timer = window.setTimeout(() => { const next = scan(); setTables((prev) => (same(prev, next) ? prev : next)); }, 400); };
+    // owner 2026-12-19 «اول ما تفتح الشاشة … وبعدا ينضموا كله فى الزرار ⋮»: a table that appeared is served right away, before
+    // the screen is painted (DataTable / PermTable mark their own tables in a layout effect, which has run by now), so its
+    // ⋮ column shows from the first frame; the late scan stays for anything that is marked later
+    const now = () => {
+      const next = scan();
+      setTables((prev) => {
+        if (same(prev, next)) return prev;
+        return next;
+      });
+    };
+    const quick = () => {
+      const before = mine.current;
+      const next = scan();
+      mine.current = before;
+      if (next.some((t) => !before.has(t))) { try { flushSync(now); } catch { now(); } }
+      later();
+    };
     later();
-    const mo = new MutationObserver(later);
+    const mo = new MutationObserver(quick);
     mo.observe(document.body, { childList: true, subtree: true });
     return () => { mo.disconnect(); window.clearTimeout(timer); };
   }, []);
