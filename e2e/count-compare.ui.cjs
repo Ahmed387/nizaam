@@ -252,7 +252,15 @@ const shot = (page, name, loc) => (loc ? loc.screenshot({ path: `${OUT}/${name}.
         console.log("BULK TEXT", (await dlg.innerText()).replace(/\s+/g, " ").slice(0, 900));
         // 0379 «الفرق على مين؟» per branch (owner): prior years for عبدالمنعم, an employee for سكة (advance 1,000 / month)
         check("«الفرق على مين؟» قسم لكل فرع مختار", await page.getByTestId("cc-bearer").isVisible() && await page.getByTestId(`cc-bearer-${SK}`).isVisible() && await page.getByTestId(`cc-bearer-${AB}`).isVisible());
-        check("فرع بلا عجز: لا اختيار «يتحمله موظف»", (await page.getByTestId(`cc-bearer-${AB}-opt-employee`).count()) === 0);
+        // 0415: a branch with a surplus only may give it to an employee (a bonus) / a partner (his profit) — no way of deducting
+        check("فرع فيه زيادة بس: «يتحمله موظف» و«يتحمله شريك» موجودين", await page.getByTestId(`cc-bearer-${AB}-opt-employee`).isVisible() && await page.getByTestId(`cc-bearer-${AB}-opt-partner`).isVisible());
+        await page.getByTestId(`cc-bearer-${AB}-opt-employee`).click(); await page.waitForTimeout(300);
+        check("زيادة على موظف: مكافأة مع المرتب ومن غير طريقة خصم", (await page.getByTestId(`cc-bearer-${AB}-surplus`).innerText()).includes("مكافأة")
+          && (await page.getByTestId(`cc-bearer-${AB}-mode`).count()) === 0 && (await page.getByTestId(`cc-bearer-${AB}-monthly`).count()) === 0);
+        await shot(page, `${tag}-bulk-5a-surplus-employee`, page.getByTestId(`cc-bearer-${AB}`));
+        await page.getByTestId(`cc-bearer-${AB}-opt-partner`).click(); await page.waitForTimeout(300);
+        check("زيادة على شريك: تُضاف إلى أرباحه", (await page.getByTestId(`cc-bearer-${AB}-partner-surplus`).innerText()).includes("تُضاف إلى أرباح")
+          && (await page.getByTestId(`cc-bearer-${AB}-partner-mode`).count()) === 0);
         await page.getByTestId(`cc-bearer-${AB}-opt-prior`).click();
         await page.getByTestId(`cc-bearer-${SK}-opt-employee`).click(); await page.waitForTimeout(300);
         check("«يتحمله موظف» بلا موظف: رسالة والزر مقفول", (await page.getByTestId("cc-bulk").innerText()).includes("اختر الموظف الذي يتحمل العجز") && await page.getByTestId("cc-bulk-provisional").isDisabled());

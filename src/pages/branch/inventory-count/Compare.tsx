@@ -316,7 +316,7 @@ export default function CountCompare() {
                 { label: "الصنف", value: `${act.row.name} (كود ${act.row.code})` },
                 { label: "الفرع", value: nameOf(act.branch) },
                 { label: "النوع", value: act.kind === "shortage" ? "عجز (خسارة في «فروقات الجرد»)" : "زيادة (مكسب في «فروقات الجرد»)" },
-                ...(canBearer ? [{ label: "يقع الفرق على", value: bearerText(itemBearer, act.kind === "shortage" ? act.qty * itemCost : 0) }] : []),
+                ...(canBearer ? [{ label: "يقع الفرق على", value: bearerText(itemBearer, act.kind === "shortage" ? act.qty * itemCost : 0, act.kind === "surplus" ? act.qty * itemCost : 0) }] : []),
                 { label: "الكمية", value: `${act.qty} ${act.row.unit}` },
                 { label: "السبب", value: reason.trim() },
               ],
@@ -343,7 +343,8 @@ export default function CountCompare() {
             {canBearer && act.kind !== "transfer" && (
               <ShellField label="على مَن يقع الفرق؟">
                 <BearerPicker value={itemBearer} onChange={setItemBearer} branchId={act.branch} testId="cc-item-bearer"
-                  shortage={act.kind === "shortage" ? Math.round(act.qty * itemCost * 100) / 100 : 0} hasShortage={act.kind === "shortage"} />
+                  shortage={act.kind === "shortage" ? Math.round(act.qty * itemCost * 100) / 100 : 0} hasShortage={act.kind === "shortage"}
+                  surplus={act.kind === "surplus" ? Math.round(act.qty * itemCost * 100) / 100 : 0} />
               </ShellField>
             )}
             <ShellField label="السبب" required>

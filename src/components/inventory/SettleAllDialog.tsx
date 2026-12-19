@@ -102,6 +102,7 @@ export function SettleAllDialog({ sessionId, open, onOpenChange, bearerOf, stock
         { label: "أرباح السنة الحالية (فروقات الجرد)", before: money(0), after: money(s.yearProfit), warn: s.yearProfit < 0 },
         ...(s.prior ? [{ label: "أرباح السنوات السابقة — لا تؤثر على ربح السنة", before: money(0), after: money(s.prior) }] : []),
         ...(s.people ? [{ label: "على الموظفين والشركاء — لا يؤثر على ربح السنة", before: money(0), after: money(s.people) }] : []),
+        ...(s.toPeople ? [{ label: "زيادة للموظفين (مكافأة مع المرتب) والشركاء (تُضاف لأرباحهم)", before: money(0), after: money(s.toPeople) }] : []),
       ],
       effectsNode: <DryDetails dry={dry} bearers={bl} bearerOf={bearerOf} />,
       confirmLabel: "تأكيد وتنفيذ",

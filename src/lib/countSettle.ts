@@ -92,15 +92,17 @@ export interface DrySummary {
   yearProfit: number;
   /** retained earnings 3800 (past years) */
   prior: number;
-  /** employee advances 1450, partner advances 1400, partners' current account 3850 */
+  /** employee advances 1450, partner advances 1400, partners' current account 3850 (the shortage they carry) */
   people: number;
+  /** 0415: the surplus that goes to them — employees' bonuses with the salary + what is added to partners' profit */
+  toPeople: number;
   belowZero: DryItem[];
 }
 const net = (entries: DryEntry[], code: string, side: "credit" | "debit") =>
   entries.flatMap((e) => e.lines).filter((l) => l.code === code).reduce((s, l) => s + (side === "credit" ? l.credit - l.debit : l.debit - l.credit), 0);
 const r2 = (x: number) => Math.round(x * 100) / 100;
 export function drySummary(d: DryRun): DrySummary {
-  const t: DrySummary = { up: 0, upQty: 0, upValue: 0, down: 0, downQty: 0, downValue: 0, net: 0, yearProfit: 0, prior: 0, people: 0, belowZero: [] };
+  const t: DrySummary = { up: 0, upQty: 0, upValue: 0, down: 0, downQty: 0, downValue: 0, net: 0, yearProfit: 0, prior: 0, people: 0, toPeople: 0, belowZero: [] };
   for (const i of d.items) {
     if (i.diff > 0) { t.up++; t.upQty += i.diff; t.upValue += i.value; }
     else if (i.diff < 0) { t.down++; t.downQty += -i.diff; t.downValue += -i.value; }
@@ -109,7 +111,13 @@ export function drySummary(d: DryRun): DrySummary {
   t.upValue = r2(t.upValue); t.downValue = r2(t.downValue); t.net = r2(t.upValue - t.downValue);
   t.yearProfit = r2(net(d.entries, "4300", "credit") - net(d.entries, "5600", "debit"));
   t.prior = r2(net(d.entries, "3800", "credit"));
-  t.people = r2(net(d.entries, "1450", "debit") + net(d.entries, "1400", "debit") - net(d.entries, "3850", "credit"));
+  // one record can sit on several rows of «من يتحمل الفرق» (each item of the same person): count it once
+  const once = (id: string, amount: string) => [...new Map(d.bearers.filter((r) => r.applied?.[id]).map((r) => [r.applied[id], Number(r.applied[amount] ?? 0)])).values()]
+    .reduce((x, v) => x + v, 0);
+  const credits = once("credit_tx_id", "credit_amount");
+  const bonuses = once("bonus_id", "bonus_amount");
+  t.people = r2(net(d.entries, "1450", "debit") + net(d.entries, "1400", "debit") - net(d.entries, "3850", "credit") + credits);
+  t.toPeople = r2(credits + bonuses);
   return t;
 }
 
@@ -126,6 +134,10 @@ export function bearerLines(d: DryRun, money: (x: number) => string): string[] {
     if (a.adjustment_id) out.push(`جزاء على ${who} يُخصم من مرتب الشهر — ${money(amount)}${tail}`);
     if (a.partner_advance_id) out.push(`سلفة على الشريك ${who} تُخصم من أرباحه — ${money(amount)}${tail}`);
     if (a.partner_tx_id) out.push(`خصم مرة واحدة من أرباح الشريك ${who} — ${money(amount)}${tail}`);
+    // 0415: the surplus of an employee / a partner
+    const sTail = (n: unknown, doc: unknown) => `${Array.isArray(n) && n.length ? ` — ${n.length} صنف` : ""}${doc ? ` — سند ${doc}` : ""}`;
+    if (a.bonus_id) out.push(`مكافأة زيادة جرد لـ${who} تُصرف مع مرتب الشهر — ${money(Number(a.bonus_amount ?? 0))}${sTail(a.bonus_items, a.bonus_doc)}`);
+    if (a.credit_tx_id) out.push(`زيادة جرد تُضاف إلى أرباح الشريك ${who} — ${money(Number(a.credit_amount ?? 0))}${sTail(a.credit_items, a.credit_doc)}`);
     if (b.bearer === "prior" && (a.prior_short || a.prior_surplus)) {
       if (Number(a.prior_short)) out.push(`عجز على أرباح السنوات السابقة — ${money(Number(a.prior_short))} (لا يؤثر على ربح السنة)`);
       if (Number(a.prior_surplus)) out.push(`زيادة لأرباح السنوات السابقة — ${money(Number(a.prior_surplus))} (لا تؤثر على ربح السنة)`);
