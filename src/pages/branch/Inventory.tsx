@@ -2,7 +2,7 @@ import { FieldTitle } from "@/components/forms/Field";
 import { fetchLastPurchaseCosts } from "@/lib/lastPurchaseCost";
 import { PermGate } from "@/components/ProtectedRoute";
 import { readAll } from "@/hooks/useWholeList";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { PermTable } from "@/components/PermTable";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { PermPart, usePartVisible } from "@/contexts/PermCustomize";
@@ -62,6 +62,7 @@ import { cn } from "@/lib/utils";
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { amountIn, anyAmountIn, dayIn, hasAny, productPrice, searchHas } from "@/lib/listFilter";
 import { useUserOptions } from "@/lib/docUsers";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 const cairoToday = () => new Intl.DateTimeFormat("en-CA", {
   timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit",
@@ -70,6 +71,7 @@ const cairoToday = () => new Intl.DateTimeFormat("en-CA", {
 export default function Inventory() {
   const { id: branchId } = useParams<{ id: string }>();
   const nav = useNavigate();
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const tabAsked = ["products", "price_list", "transfers", "adjustments", "count"].includes(tabParam ?? "") ? tabParam! : "products";
@@ -539,7 +541,7 @@ export default function Inventory() {
     setDeleteTarget(null); setEditAll(null); load();
   };
 
-  const filtered = rows.filter((p) => {
+  const filtered = useMemo(() => rows.filter((p) => {
     const isArchived = !!p.archived_at;
     if (showArchived ? !isArchived : isArchived) return false;
     if (search && !productSearchMatch(p as any, search)) return false;
@@ -551,7 +553,7 @@ export default function Inventory() {
     if (af.categoryId && p.category_id !== af.categoryId) return false;
     if (!amountIn(productPrice(p, af.payState), af.amountMin, af.amountMax)) return false;
     return true;
-  });
+  }), [rows, showArchived, search, hideZero, filter, af]);
 
   const archivedCount = rows.filter((p) => p.archived_at).length;
   const activeRows = rows.filter((p) => !p.archived_at);
@@ -670,6 +672,170 @@ export default function Inventory() {
     const body = data.map((r) => `<tr>${Object.entries(r).map(([k, v]) => `<td>${money.has(k) && v !== "" ? formatEGP(Number(v)) : esc(v)}</td>`).join("")}</tr>`).join("");
     printReport(`المخزون — ${data.length} صنف`, `<${"table"}><thead><tr>${head}</tr></thead><tbody>${body}</tbody></${"table"}>`, { landscape: true });
   };
+
+  // owner 2026-12-19 «صفحة المخزون وشاشة التعديل بيهنجوا»: the rows are drawn again only when the list or what a row shows
+  // changes — typing in a window of this page (edit / new product) no longer rebuilds every product row. The row buttons call
+  // the page's latest handlers through `act`. Only the list that fits the screen is built (table ≥1024 px, cards below).
+  const act = useRef({ openEditAll, openDelete, doRestore, load });
+  act.current = { openEditAll, openDelete, doRestore, load };
+  const desktopRows = useMemo(() => !isDesktop ? null : (
+filtered.map((r: any, i: number) => {
+                    const status =
+                      r.quantity === 0
+                        ? { cls: "bg-destructive/15 text-destructive", label: "🔴 نفد" }
+                        : r.quantity <= r.low_stock_alert
+                        ? { cls: "bg-warning/15 text-warning", label: "🟡 منخفض" }
+                        : { cls: "bg-success/15 text-success", label: "🟢 متوفر" };
+                    return (
+                      <tr
+                        key={r.id}
+                        className={`border-b border-border last:border-0 hover:bg-muted/40 ${i % 2 ? "bg-surface/20" : "bg-card"}`}
+                        onDoubleClick={() => nav(`/branch/${viewBranch ?? branchId}/inventory/${r.id}/movements`)}
+                      >
+                        <td className="px-2 py-3 align-middle text-center text-muted-foreground tabular-nums">{i + 1}</td>
+                        <td className="px-2 py-3 align-middle text-center" onDoubleClick={(e) => e.stopPropagation()}>
+                          <input type="checkbox" className="h-4 w-4 cursor-pointer" aria-label={`تحديد ${r.name}`} checked={picked.has(r.id)}
+                            onChange={() => setPicked((p) => { const n = new Set(p); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} />
+                        </td>
+                        <td className="px-4 py-3 align-middle">
+                          <div className="flex items-center gap-3 min-w-0">
+                            {r.image ? (
+                              <ClickableImagePreview src={r.image} alt={r.name} title={r.name} className="w-11 h-11 rounded object-cover shrink-0" />
+                            ) : (
+                              <div className="w-11 h-11 rounded bg-muted flex items-center justify-center text-xs text-muted-foreground shrink-0">—</div>
+                            )}
+                            <ProductCell
+                              className="min-w-0"
+                              name={r.name}
+                              attrs={r}
+                              sub={
+                                <span className="font-mono inline-flex items-center gap-1.5">
+                                  <span>{r.sku}</span>
+                                  {r.legacy_code && (
+                                    <span className="px-1 py-0.5 rounded bg-muted/60 text-[10px]" title="رمز الصنف في النظام القديم">قديم: {r.legacy_code}</span>
+                                  )}
+                                </span>
+                              }
+                            />
+                          </div>
+                        </td>
+                        <td className="px-2 py-3 align-middle text-center font-medium tabular-nums">
+                          <div className="font-bold">{r.quantity}</div>
+                          {packOf(r).size > 1 && <div className="text-[11px] text-muted-foreground whitespace-nowrap">{packText(r.quantity, packOf(r).size, packOf(r).name)}</div>}
+                          <span className={`inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] ${status.cls}`}>{status.label}</span>
+                        </td>
+                        <td className="px-2 py-3 align-middle text-center text-muted-foreground break-words" title={r.categories?.name ?? ""}>
+                          {r.categories?.name ?? "—"}
+                        </td>
+                        <td className="px-2 py-3 align-middle text-center tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">{formatEGP(r.selling_price)}</td>
+                        {seeCost && <td className="px-2 py-3 align-middle text-center tabular-nums">{formatEGP(costOf(r))}</td>}
+                        {seeCost && <td className="px-2 py-3 align-middle text-center tabular-nums">{r.last_purchase_cost != null ? formatEGP(r.last_purchase_cost) : "—"}</td>}
+                        <td className="px-2 py-3 align-middle text-center text-xs">{packOf(r).size > 1 ? `${packOf(r).name} (${packOf(r).size})` : "قطعة"}</td>
+                        <td className="px-2 py-3 align-middle text-center">
+                          {canManageInventory && (
+                            <div className="flex items-center justify-center gap-1.5" onDoubleClick={(e) => e.stopPropagation()}>
+                              {r.archived_at ? (
+                                canArchiveProduct && <Button size="sm" variant="outline" className="h-8 gap-1 text-success border-success/40 hover:bg-success/10" onClick={() => act.current.doRestore(r)} title="استرجاع المنتج">
+                                  <ArchiveRestore className="w-4 h-4" /> استرجاع
+                                </Button>
+                              ) : (
+                                <>
+                                  {canEditProduct && <Button size="icon" variant="outline" className="h-8 w-8" title="تعديل بيانات المنتج" onClick={() => act.current.openEditAll(r)}>
+                                    <Pencil className="w-4 h-4" />
+                                  </Button>}
+                                  {canEditProduct && <PackSizeButton product={r} onDone={() => act.current.load()} />}
+                                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setHistoryFor(r)} title="تاريخ الأسعار">
+                                    <History className="w-4 h-4" />
+                                  </Button>
+                                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => nav(`/branch/${viewBranch ?? branchId}/inventory/${r.id}/movements`)} title="حركة المنتج">
+                                    <Activity className="w-4 h-4" />
+                                  </Button>
+                                  {/* 0298: owner only — the component renders nothing for anybody else */}
+                                  <MergeProductButton icon sku={r.sku} name={r.name} onDone={() => act.current.load()} />
+                                  {canArchiveProduct && <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => act.current.openDelete(r)} title="حذف / أرشفة المنتج">
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>}
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </td>
+
+
+                      </tr>
+                    );
+                  })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ), [isDesktop, filtered, picked, seeCost, canManageInventory, canEditProduct, canArchiveProduct, viewBranch, branchId]);
+  const mobileRows = useMemo(() => isDesktop ? null : (
+filtered.map((r: any) => {
+                const status =
+                  r.quantity === 0
+                    ? { cls: "bg-destructive/15 text-destructive", label: "🔴 نفد" }
+                    : r.quantity <= r.low_stock_alert
+                    ? { cls: "bg-warning/15 text-warning", label: "🟡 منخفض" }
+                    : { cls: "bg-success/15 text-success", label: "🟢 متوفر" };
+                  return (
+                    <div
+                      key={r.id}
+                      className="card-elevated p-3 flex gap-3"
+                      onDoubleClick={() => nav(`/branch/${viewBranch ?? branchId}/inventory/${r.id}/movements`)}
+                    >
+                      {r.image ? (
+                        <ClickableImagePreview src={r.image} alt={r.name} title={r.name} className="w-14 h-14 rounded object-cover shrink-0" />
+                      ) : (
+                        <div className="w-14 h-14 rounded bg-muted flex items-center justify-center text-xs text-muted-foreground shrink-0">—</div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-semibold truncate">{r.name}</div>
+                            <div className="font-mono text-[11px] text-muted-foreground">
+                              {r.sku} {r.categories?.name ? `· ${r.categories.name}` : ""}
+                              {r.legacy_code && <span className="mr-1 px-1 py-0.5 rounded bg-muted/60">قديم: {r.legacy_code}</span>}
+                            </div>
+                            <div className="text-[11px] text-muted-foreground">تاريخ الكمية الأولية: {formatDate(r.initial_stock_date ?? r.created_at)}</div>
+                          </div>
+                          <span className={`shrink-0 px-2 py-0.5 rounded text-[10px] ${status.cls}`}>{status.label}</span>
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs items-center">
+                          <span>الكمية: <span className="font-bold">{r.quantity}</span></span>
+                          {seeCost && <span className="text-muted-foreground">شراء: {formatEGP(costOf(r))}</span>}
+                          <span className="text-success">بيع: {formatEGP(r.selling_price)}</span>
+                          <span className="text-primary">سوق: {formatEGP(r.market_price)}</span>
+                          <VariantChips attrs={r} />
+                        </div>
+                        {canManageInventory && (
+                          <div className="mt-2 flex gap-1 flex-wrap" onDoubleClick={(e) => e.stopPropagation()}>
+                            {r.archived_at ? (
+                              canArchiveProduct && <Button size="sm" variant="outline" className="h-8 text-success border-success/40" onClick={() => act.current.doRestore(r)}>
+                                <ArchiveRestore className="w-3.5 h-3.5 ml-1" /> استرجاع
+                              </Button>
+                            ) : (
+                              <>
+                                {canEditProduct && <Button size="sm" variant="outline" className="h-8" onClick={() => act.current.openEditAll(r)}>
+                                  <Pencil className="w-3.5 h-3.5 ml-1" /> تعديل
+                                </Button>}
+                                <Button size="sm" variant="outline" className="h-8" onClick={() => setHistoryFor(r)}>
+                                  <History className="w-3.5 h-3.5 ml-1" /> تاريخ
+                                </Button>
+                                <Button size="sm" variant="outline" className="h-8" onClick={() => nav(`/branch/${viewBranch ?? branchId}/inventory/${r.id}/movements`)}>
+                                  <Activity className="w-3.5 h-3.5 ml-1" /> حركة
+                                </Button>
+                                {canArchiveProduct && <Button size="sm" variant="outline" className="h-8 text-destructive border-destructive/40 hover:bg-destructive/10" onClick={() => act.current.openDelete(r)}>
+                                  <Trash2 className="w-3.5 h-3.5 ml-1" /> حذف
+                                </Button>}
+                              </>
+                            )}
+                          </div>
+                        )}
+
+                      </div>
+                    </div>
+                  );
+              })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ), [isDesktop, filtered, seeCost, canManageInventory, canEditProduct, canArchiveProduct, viewBranch, branchId]);
 
   return (
     <BranchLayout>
@@ -870,92 +1036,7 @@ export default function Inventory() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((r: any, i: number) => {
-                    const status =
-                      r.quantity === 0
-                        ? { cls: "bg-destructive/15 text-destructive", label: "🔴 نفد" }
-                        : r.quantity <= r.low_stock_alert
-                        ? { cls: "bg-warning/15 text-warning", label: "🟡 منخفض" }
-                        : { cls: "bg-success/15 text-success", label: "🟢 متوفر" };
-                    return (
-                      <tr
-                        key={r.id}
-                        className={`border-b border-border last:border-0 hover:bg-muted/40 ${i % 2 ? "bg-surface/20" : "bg-card"}`}
-                        onDoubleClick={() => nav(`/branch/${viewBranch ?? branchId}/inventory/${r.id}/movements`)}
-                      >
-                        <td className="px-2 py-3 align-middle text-center text-muted-foreground tabular-nums">{i + 1}</td>
-                        <td className="px-2 py-3 align-middle text-center" onDoubleClick={(e) => e.stopPropagation()}>
-                          <input type="checkbox" className="h-4 w-4 cursor-pointer" aria-label={`تحديد ${r.name}`} checked={picked.has(r.id)}
-                            onChange={() => setPicked((p) => { const n = new Set(p); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} />
-                        </td>
-                        <td className="px-4 py-3 align-middle">
-                          <div className="flex items-center gap-3 min-w-0">
-                            {r.image ? (
-                              <ClickableImagePreview src={r.image} alt={r.name} title={r.name} className="w-11 h-11 rounded object-cover shrink-0" />
-                            ) : (
-                              <div className="w-11 h-11 rounded bg-muted flex items-center justify-center text-xs text-muted-foreground shrink-0">—</div>
-                            )}
-                            <ProductCell
-                              className="min-w-0"
-                              name={r.name}
-                              attrs={r}
-                              sub={
-                                <span className="font-mono inline-flex items-center gap-1.5">
-                                  <span>{r.sku}</span>
-                                  {r.legacy_code && (
-                                    <span className="px-1 py-0.5 rounded bg-muted/60 text-[10px]" title="رمز الصنف في النظام القديم">قديم: {r.legacy_code}</span>
-                                  )}
-                                </span>
-                              }
-                            />
-                          </div>
-                        </td>
-                        <td className="px-2 py-3 align-middle text-center font-medium tabular-nums">
-                          <div className="font-bold">{r.quantity}</div>
-                          {packOf(r).size > 1 && <div className="text-[11px] text-muted-foreground whitespace-nowrap">{packText(r.quantity, packOf(r).size, packOf(r).name)}</div>}
-                          <span className={`inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] ${status.cls}`}>{status.label}</span>
-                        </td>
-                        <td className="px-2 py-3 align-middle text-center text-muted-foreground break-words" title={r.categories?.name ?? ""}>
-                          {r.categories?.name ?? "—"}
-                        </td>
-                        <td className="px-2 py-3 align-middle text-center tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">{formatEGP(r.selling_price)}</td>
-                        {seeCost && <td className="px-2 py-3 align-middle text-center tabular-nums">{formatEGP(costOf(r))}</td>}
-                        {seeCost && <td className="px-2 py-3 align-middle text-center tabular-nums">{r.last_purchase_cost != null ? formatEGP(r.last_purchase_cost) : "—"}</td>}
-                        <td className="px-2 py-3 align-middle text-center text-xs">{packOf(r).size > 1 ? `${packOf(r).name} (${packOf(r).size})` : "قطعة"}</td>
-                        <td className="px-2 py-3 align-middle text-center">
-                          {canManageInventory && (
-                            <div className="flex items-center justify-center gap-1.5" onDoubleClick={(e) => e.stopPropagation()}>
-                              {r.archived_at ? (
-                                canArchiveProduct && <Button size="sm" variant="outline" className="h-8 gap-1 text-success border-success/40 hover:bg-success/10" onClick={() => doRestore(r)} title="استرجاع المنتج">
-                                  <ArchiveRestore className="w-4 h-4" /> استرجاع
-                                </Button>
-                              ) : (
-                                <>
-                                  {canEditProduct && <Button size="icon" variant="outline" className="h-8 w-8" title="تعديل بيانات المنتج" onClick={() => openEditAll(r)}>
-                                    <Pencil className="w-4 h-4" />
-                                  </Button>}
-                                  {canEditProduct && <PackSizeButton product={r} onDone={load} />}
-                                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setHistoryFor(r)} title="تاريخ الأسعار">
-                                    <History className="w-4 h-4" />
-                                  </Button>
-                                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => nav(`/branch/${viewBranch ?? branchId}/inventory/${r.id}/movements`)} title="حركة المنتج">
-                                    <Activity className="w-4 h-4" />
-                                  </Button>
-                                  {/* 0298: owner only — the component renders nothing for anybody else */}
-                                  <MergeProductButton icon sku={r.sku} name={r.name} onDone={() => load()} />
-                                  {canArchiveProduct && <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => openDelete(r)} title="حذف / أرشفة المنتج">
-                                    <Trash2 className="w-4 h-4" />
-                                  </Button>}
-                                </>
-                              )}
-                            </div>
-                          )}
-                        </td>
-
-
-                      </tr>
-                    );
-                  })}
+                  {desktopRows}
                 </tbody>
               </PermTable>
             )}
@@ -968,72 +1049,7 @@ export default function Inventory() {
             ) : filtered.length === 0 ? (
               <div className="card-elevated p-12 text-center text-muted-foreground">لا توجد منتجات</div>
             ) : (
-              filtered.map((r: any) => {
-                const status =
-                  r.quantity === 0
-                    ? { cls: "bg-destructive/15 text-destructive", label: "🔴 نفد" }
-                    : r.quantity <= r.low_stock_alert
-                    ? { cls: "bg-warning/15 text-warning", label: "🟡 منخفض" }
-                    : { cls: "bg-success/15 text-success", label: "🟢 متوفر" };
-                  return (
-                    <div
-                      key={r.id}
-                      className="card-elevated p-3 flex gap-3"
-                      onDoubleClick={() => nav(`/branch/${viewBranch ?? branchId}/inventory/${r.id}/movements`)}
-                    >
-                      {r.image ? (
-                        <ClickableImagePreview src={r.image} alt={r.name} title={r.name} className="w-14 h-14 rounded object-cover shrink-0" />
-                      ) : (
-                        <div className="w-14 h-14 rounded bg-muted flex items-center justify-center text-xs text-muted-foreground shrink-0">—</div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="font-semibold truncate">{r.name}</div>
-                            <div className="font-mono text-[11px] text-muted-foreground">
-                              {r.sku} {r.categories?.name ? `· ${r.categories.name}` : ""}
-                              {r.legacy_code && <span className="mr-1 px-1 py-0.5 rounded bg-muted/60">قديم: {r.legacy_code}</span>}
-                            </div>
-                            <div className="text-[11px] text-muted-foreground">تاريخ الكمية الأولية: {formatDate(r.initial_stock_date ?? r.created_at)}</div>
-                          </div>
-                          <span className={`shrink-0 px-2 py-0.5 rounded text-[10px] ${status.cls}`}>{status.label}</span>
-                        </div>
-                        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs items-center">
-                          <span>الكمية: <span className="font-bold">{r.quantity}</span></span>
-                          {seeCost && <span className="text-muted-foreground">شراء: {formatEGP(costOf(r))}</span>}
-                          <span className="text-success">بيع: {formatEGP(r.selling_price)}</span>
-                          <span className="text-primary">سوق: {formatEGP(r.market_price)}</span>
-                          <VariantChips attrs={r} />
-                        </div>
-                        {canManageInventory && (
-                          <div className="mt-2 flex gap-1 flex-wrap" onDoubleClick={(e) => e.stopPropagation()}>
-                            {r.archived_at ? (
-                              canArchiveProduct && <Button size="sm" variant="outline" className="h-8 text-success border-success/40" onClick={() => doRestore(r)}>
-                                <ArchiveRestore className="w-3.5 h-3.5 ml-1" /> استرجاع
-                              </Button>
-                            ) : (
-                              <>
-                                {canEditProduct && <Button size="sm" variant="outline" className="h-8" onClick={() => openEditAll(r)}>
-                                  <Pencil className="w-3.5 h-3.5 ml-1" /> تعديل
-                                </Button>}
-                                <Button size="sm" variant="outline" className="h-8" onClick={() => setHistoryFor(r)}>
-                                  <History className="w-3.5 h-3.5 ml-1" /> تاريخ
-                                </Button>
-                                <Button size="sm" variant="outline" className="h-8" onClick={() => nav(`/branch/${viewBranch ?? branchId}/inventory/${r.id}/movements`)}>
-                                  <Activity className="w-3.5 h-3.5 ml-1" /> حركة
-                                </Button>
-                                {canArchiveProduct && <Button size="sm" variant="outline" className="h-8 text-destructive border-destructive/40 hover:bg-destructive/10" onClick={() => openDelete(r)}>
-                                  <Trash2 className="w-3.5 h-3.5 ml-1" /> حذف
-                                </Button>}
-                              </>
-                            )}
-                          </div>
-                        )}
-
-                      </div>
-                    </div>
-                  );
-              })
+              mobileRows
             )}
           </div>
 
