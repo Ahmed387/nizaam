@@ -11,14 +11,13 @@ import { InventoryStatusBadge, INV_STATUS_LABELS } from "@/components/InventoryS
 import { UnifiedDocumentFilters, EMPTY_DOCUMENT_FILTERS, type DocumentFilters } from "@/components/documents/UnifiedDocumentFilters";
 import { anyAmountIn, dayIn, hasAny, searchHas } from "@/lib/listFilter";
 import { useUserOptions } from "@/lib/docUsers";
-import { Plus, FileText, ClipboardList, ClipboardCheck, ShieldCheck, Camera, Ban, CheckCircle2 } from "lucide-react";
-import { toast } from "sonner";
+import { Plus, FileText, ClipboardList, ClipboardCheck, ShieldCheck, Camera, Ban, CheckCircle2, Eraser } from "lucide-react";
 import { useAttachmentCounts } from "@/hooks/useAttachmentCounts";
 import { AttachmentsDialogButton } from "@/components/AttachmentsDialogButton";
-import { confirmAlert } from "@/components/ConfirmDialog";
 import { useMemo } from "react";
 import { countActions, countWaitingFor } from "@/lib/stockCount";
-import { rpcErrorText } from "@/lib/rpcError";
+import { CountCancelDialog, CountDeleteDialog } from "@/components/inventory/CountDeleteDialogs";
+import { cancelKindLabel, inView, type CountView } from "@/lib/countDelete";
 
 /** «12/12/2026 10:43 ص» — one short line that fits the date column */
 const shortMoment = (d: string | null) => {
@@ -32,7 +31,7 @@ const shortMoment = (d: string | null) => {
 
 export default function Sessions({ embedded }: { embedded?: boolean } = {}) {
   const { id: branchId } = useParams<{ id: string }>();
-  const { isAdmin, isOwner, canInBranch } = useAuth();
+  const { isAdmin, isOwner, canInBranch, user } = useAuth();
   const navigate = useNavigate();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,52 +56,25 @@ export default function Sessions({ embedded }: { embedded?: boolean } = {}) {
   // unified filter (owner 2026-11-18): صنف جوه الجلسة، الفترة، الحالة، اللي عملها، الملاحظات، والمبلغ = تكلفة الصنف وقت الجرد (0259)
   const [af, setAf] = useState<DocumentFilters>(EMPTY_DOCUMENT_FILTERS);
   const [tile, setTile] = useState<string | null>(null);
+  // 0416 «الجرود النشطة / الملغاة» (owner 2026-12-19, like the till): a cancelled or deleted count lives in its own tab
+  const [view, setView] = useState<CountView>("active");
+  const [cancelRow, setCancelRow] = useState<any | null>(null);
+  const [deleteRow, setDeleteRow] = useState<any | null>(null);
   const byStatus = useMemo(() => {
     const m: Record<string, number> = {};
-    rows.forEach((r: any) => { m[r.status] = (m[r.status] ?? 0) + 1; });
+    rows.filter((r: any) => inView(r, "active")).forEach((r: any) => { m[r.status] = (m[r.status] ?? 0) + 1; });
     return m;
   }, [rows]);
-  const userOpts = useUserOptions(rows.map((r: any) => r.created_by));
+  const cancelledCount = useMemo(() => rows.filter((r: any) => inView(r, "cancelled")).length, [rows]);
+  const userOpts = useUserOptions(rows.flatMap((r: any) => [r.created_by, r.cancelled_by]));
+  const userName = (id: string | null | undefined) => (id ? userOpts.find((u) => u.value === id)?.label ?? "…" : "—");
   const shown = useMemo(() => rows.filter((r: any) => {
     const items = r.inventory_session_items ?? [];
-    return searchHas(items.flatMap((i: any) => [i.product_name, i.product_code]), af.q) && dayIn(r.created_at, af.from, af.to)
+    return inView(r, view) && searchHas(items.flatMap((i: any) => [i.product_name, i.product_code]), af.q) && dayIn(r.created_at, af.from, af.to)
       && (!af.status || r.status === af.status) && (!tile || r.status === tile) && (!af.recipient || r.created_by === af.recipient) && searchHas([r.notes], af.notes)
       && anyAmountIn(items.map((i: any) => i.unit_cost), af.amountMin, af.amountMax);
-  }), [rows, af, tile]);
+  }), [rows, af, tile, view]);
   const attCounts = useAttachmentCounts("inventory_adjustment", useMemo(() => rows.map((r: any) => r.id), [rows]));
-
-  const cancelSession = async (sessionId: string) => {
-    const ok = await confirmAlert({
-      title: "تلغي هذا الجرد؟",
-      description: "الجرد لم يُعتمد، فلا يوجد أي كمية سيتم تغييره. سيبقى في القائمة «ملغي».",
-      confirmLabel: "نعم ألغيه",
-      tone: "danger",
-    });
-    if (!ok) return;
-    const { error } = await (supabase.rpc as any)("cancel_open_inventory_session", { p_session: sessionId, p_reason: null });
-    if (error) return toast.error(rpcErrorText(error));
-    toast.success("تم إلغاء الجلسة");
-    load();
-  };
-
-  const cancelApproved = async (sessionId: string) => {
-    const ok = await confirmAlert({
-      title: "إلغاء جرد معتمد؟",
-      description: "سيتم إرجاع الكميات والدفعات لحالتها قبل الاعتماد وعكس القيد المحاسبي. لو حصلت أي حركة بيع أو شراء على نفس المنتجات بعد الاعتماد، العملية سيتم رفضه.",
-      confirmLabel: "نعم ألغي الجرد",
-      tone: "danger",
-    });
-    if (!ok) return;
-    const { data, error } = await supabase.rpc("cancel_inventory_session" as any, {
-      p_session_id: sessionId,
-      p_reason: "إلغاء بواسطة المالك",
-    });
-    if (error) return toast.error(error.message, { duration: 12000 });
-    const res = data as any;
-    toast.success(`تم إلغاء الجرد — رجعنا ${Number(res?.reverted_qty ?? 0)} وحدة وعكسنا قيد بقيمة ${Number(res?.reverted_value ?? 0).toLocaleString("en-EG")} ج.م`);
-    load();
-  };
-
 
   const actionFor = (r: any) => {
     const acts = countActions(r.status, rights);
@@ -130,18 +102,29 @@ export default function Sessions({ embedded }: { embedded?: boolean } = {}) {
         ) : null
       }
     >
-      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="count-status-tiles">
-        {([["counting", ClipboardList, "text-info"], ["reviewing", ClipboardCheck, "text-warning"], ["pending_approval", ShieldCheck, "text-secondary"], ["approved", CheckCircle2, "text-success"]] as const).map(([st, Icon, tone]) => (
+      <div className="mb-3 flex flex-wrap items-center gap-2" role="tablist" aria-label="عرض الجرود" data-testid="count-view">
+        {(["active", "cancelled"] as const).map((v) => (
+          <button key={v} type="button" role="tab" aria-selected={view === v} data-testid={`count-view-${v}`} onClick={() => { setView(v); setTile(null); }}
+            className={`px-4 py-1.5 rounded-full text-sm font-bold border transition-colors ${view === v
+              ? (v === "cancelled" ? "bg-destructive text-destructive-foreground border-destructive" : "bg-primary text-primary-foreground border-primary")
+              : "bg-background border-border text-muted-foreground hover:border-primary/50"}`}>
+            {v === "active" ? "الجرود النشطة" : `الجرود الملغاة${cancelledCount ? ` (${cancelledCount})` : ""}`}
+          </button>
+        ))}
+        {view === "cancelled" && <span className="text-xs text-muted-foreground">جرود أُلغيت قبل الاعتماد وجرود مُسحت بعده، مع من فعل ذلك ومتى والسبب — للمراجعة فقط.</span>}
+      </div>
+      {view === "active" && <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="count-status-tiles">
+        {([["counting", ClipboardList, "text-info"], ["reviewing", ClipboardCheck, "text-warning"], ["pending_approval", ShieldCheck, "text-secondary"], ["closed", CheckCircle2, "text-success"]] as const).map(([st, Icon, tone]) => (
           <button key={st} type="button" onClick={() => setTile(tile === st ? null : st)} aria-pressed={tile === st}
             className={`card-elevated flex items-center gap-3 p-4 text-right transition ${tile === st ? "ring-2 ring-primary" : "hover:border-primary/40"}`}>
             <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted ${tone}`}><Icon className="h-5 w-5" /></span>
             <span className="min-w-0">
-              <span className="block text-xs font-semibold text-muted-foreground">{INV_STATUS_LABELS[st]}</span>
+              <span className="block text-xs font-semibold text-muted-foreground">{st === "closed" ? INV_STATUS_LABELS.approved : INV_STATUS_LABELS[st]}</span>
               <span className={`block text-2xl font-extrabold tabular-nums ${tone}`}>{byStatus[st] ?? 0}</span>
             </span>
           </button>
         ))}
-      </div>
+      </div>}
       <UnifiedDocumentFilters
         title="جلسات الجرد" noun="جلسة" shown={{ from: shown.length ? 1 : 0, to: shown.length, total: shown.length }}
         value={af} onChange={setAf} onReset={() => setAf(EMPTY_DOCUMENT_FILTERS)} hasAnyFilter={hasAny(af)}
@@ -151,13 +134,20 @@ export default function Sessions({ embedded }: { embedded?: boolean } = {}) {
       <DataTable
         rows={shown}
         loading={loading}
-        empty={hasAny(af) || tile ? "لا توجد جلسات بهذا الفلتر" : "لا توجد جلسات جرد"}
+        minTableWidth={view === "cancelled" ? "1350px" : "1050px"}
+        empty={hasAny(af) || tile ? "لا توجد جلسات بهذا الفلتر" : view === "cancelled" ? "لا توجد جرود ملغاة" : "لا توجد جلسات جرد"}
         columns={[
           { key: "number", header: "رقم الجرد", width: "7rem", render: (r: any) => <span className="font-bold tabular-nums">{r.session_number ?? "—"}</span> },
           { key: "created_at", header: "التاريخ", width: "12.5rem", render: (r: any) => <span className="tabular-nums">{shortMoment(r.created_at)}</span> },
-          { key: "status", header: "الحالة", width: "8rem", render: (r: any) => (
-            <InventoryStatusBadge status={r.status} title={countWaitingFor(r.status)} className="whitespace-nowrap" />
-          ) },
+          { key: "status", header: "الحالة", width: "8rem", render: (r: any) => r.status === "cancelled" && r.cancel_kind === "deleted"
+            ? <InventoryStatusBadge status={r.status} title="مُسح بعد الاعتماد" className="whitespace-nowrap">{cancelKindLabel(r.cancel_kind)}</InventoryStatusBadge>
+            : <InventoryStatusBadge status={r.status} title={countWaitingFor(r.status)} className="whitespace-nowrap" />,
+          },
+          ...(view === "cancelled" ? [
+            { key: "cancelled_by", header: "أُلغي / مُسح بواسطة", width: "11rem", render: (r: any) => (
+              <span className="text-sm">{userName(r.cancelled_by)}<span className="block text-xs text-muted-foreground tabular-nums">{shortMoment(r.cancelled_at)}</span></span>) },
+            { key: "cancel_reason", header: "السبب", width: "12rem", render: (r: any) => r.cancel_reason ?? "—" },
+          ] : []),
           { key: "scope", header: "نوع الجرد", width: "7.5rem", render: (r: any) => (
             <span className={`text-xs font-bold ${r.scope ? "text-info" : "text-muted-foreground"}`}>{scopeLabel(r.scope)}</span>) },
           { key: "items", header: "الأصناف", width: "8rem", render: (r: any) => {
@@ -180,13 +170,13 @@ export default function Sessions({ embedded }: { embedded?: boolean } = {}) {
                 {confirmBtn(r)}
                 <AttachmentsDialogButton recordType="inventory_adjustment" recordId={r.id} count={attCounts[r.id] ?? 0} canEdit={rights.canCount || rights.canReview || isOwner} />
                 {countActions(r.status, rights).includes("cancel_open") && (
-                  <Button size="sm" variant="outline" onClick={() => cancelSession(r.id)} className="gap-1 text-red-600 border-red-300 hover:bg-red-50 hover:text-red-700">
-                    <Ban className="w-4 h-4" /> إلغاء
+                  <Button size="sm" variant="outline" onClick={() => setCancelRow(r)} data-own-confirm="" data-testid={`count-cancel-${r.id}`} className="gap-1 text-red-600 border-red-300 hover:bg-red-50 hover:text-red-700">
+                    <Ban className="w-4 h-4" /> إلغاء الجرد
                   </Button>
                 )}
-                {countActions(r.status, rights).includes("cancel_approved") && (
-                  <Button size="sm" variant="outline" onClick={() => cancelApproved(r.id)} className="gap-1 text-red-600 border-red-300 hover:bg-red-50 hover:text-red-700">
-                    <Ban className="w-4 h-4" /> إلغاء الجرد المعتمد
+                {countActions(r.status, rights).includes("delete") && (
+                  <Button size="sm" variant="outline" onClick={() => setDeleteRow(r)} data-own-confirm="" data-testid={`count-delete-${r.id}`} className="gap-1 text-red-600 border-red-300 hover:bg-red-50 hover:text-red-700">
+                    <Eraser className="w-4 h-4" /> مسح الجرد
                   </Button>
                 )}
                 {isAdmin && (
@@ -206,6 +196,13 @@ export default function Sessions({ embedded }: { embedded?: boolean } = {}) {
           },
         ]}
       />
+
+      {cancelRow && (
+        <CountCancelDialog row={{ id: cancelRow.id, session_number: cancelRow.session_number, created_at: cancelRow.created_at, openedBy: userName(cancelRow.created_by) }}
+          isMine={cancelRow.created_by === user?.id} onClose={() => setCancelRow(null)} onDone={() => { setCancelRow(null); load(); }} />)}
+      {deleteRow && (
+        <CountDeleteDialog row={{ id: deleteRow.id, session_number: deleteRow.session_number, created_at: deleteRow.created_at }}
+          onClose={() => setDeleteRow(null)} onDone={() => { setDeleteRow(null); load(); }} />)}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-6 text-sm text-muted-foreground">
         <div className="card-elevated p-4 flex gap-3 items-start"><ClipboardList className="w-5 h-5 text-blue-500" /><div><div className="font-semibold text-foreground">١ — أمين المخزن أو المدير</div>يفتح الجرد ويدخّل الكميات التي على الرف (من غير ما يرى كميات النظام) ويسلّمه.</div></div>

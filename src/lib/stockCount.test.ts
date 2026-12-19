@@ -18,9 +18,10 @@ describe("stock count buttons follow the owner's flow (0267)", () => {
     expect(countActions("pending_approval", manager)).toEqual(["cancel_open"]);
     expect(countActions("closed", manager)).toEqual([]);
   });
-  it("the owner approves and can cancel an approved count", () => {
+  it("the owner approves and can delete an approved count (0416 «مسح الجرد»)", () => {
     expect(countActions("pending_approval", owner)).toEqual(["approve", "cancel_open"]);
-    expect(countActions("closed", owner)).toEqual(["cancel_approved"]);
+    expect(countActions("closed", owner)).toEqual(["delete"]);
+    expect(countActions("cancelled", owner)).toEqual([]);
   });
   it("0411: «يعتمد الجرد» approves, «يعدّ أصناف التأكيد» confirms while the count is under review", () => {
     expect(countActions("pending_approval", { ...manager, canApprove: true })).toEqual(["approve", "cancel_open"]);

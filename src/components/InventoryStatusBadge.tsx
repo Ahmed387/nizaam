@@ -24,10 +24,10 @@ const STYLES: Record<string, string> = {
 export const InventoryStatusBadge = forwardRef<
   HTMLDivElement,
   { status: string } & React.HTMLAttributes<HTMLDivElement>
->(function InventoryStatusBadge({ status, className = "", ...rest }, ref) {
+>(function InventoryStatusBadge({ status, className = "", children, ...rest }, ref) {
   return (
     <Badge ref={ref} variant="outline" {...rest} className={`${STYLES[status] ?? ""} ${className}`}>
-      {INV_STATUS_LABELS[status] ?? status}
+      {children ?? INV_STATUS_LABELS[status] ?? status}
     </Badge>
   );
 });

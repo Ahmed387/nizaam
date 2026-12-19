@@ -54,7 +54,7 @@ export const BRANCH_PERMISSION_GROUPS: PermGroup[] = [
   { key: "shipments", label: "فواتير الشراء", actions: ["view", "create", "delete"] },
   { key: "inventory", label: "المخزون", actions: ["view", "create", "update", "delete"] },
   // 0267 (owner 2026-11-18): «يضيف» = يفتح جرد ويعدّ ويسلّمه، «يعدل» = يراجع الفروق ويكتب أسبابها / يرجّعه / يلغيه قبل الاعتماد.
-  // الاعتماد وإلغاء الجرد المعتمد لصاحب الشركة بس.
+  // الاعتماد و«مسح الجرد» المعتمد (0416) لصاحب الشركة بس.
   { key: "stock_count", label: "جرد المخزن", actions: ["create", "update"] },
   // 0411 (owner 2026-12-18 «في الإعدادات نحدد مين اللى يعمل اية فى جرد ومين يعتمد»): «تأكيد بعد الحركة» and the approval
   { key: "stock_count_confirm", label: "جرد المخزن ← تأكيد العدّ بعد الحركة", actions: ["request", "create", "view"], labels: COUNT_CONFIRM_LABELS },
