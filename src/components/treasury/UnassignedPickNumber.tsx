@@ -88,7 +88,7 @@ export function UnassignedPickNumber({ open, onOpenChange, branchId, branchWord,
         amount: formatEGP(Math.abs(amount)),
         effects: [
           { label: `رصيد ${label(chosen)} في ${branchWord}`, before: effect.before, after: effect.after, warn: effect.after < 0 },
-          { label: "مبلغ بدون رقم", before: amount, after: 0 },
+          { label: "مبلغ بدون رقم", before: `${inOutWord(amount)} ${formatEGP(Math.abs(amount))}`, after: 0 },
         ],
         note: "لا توجد حركة خزينة ولا سند ولا قيد: رصيد الوعاء والفرع كما هو، والذي يتغير هو الرقم الذي عليه المبلغ.",
         confirmLabel: "انقل إلى الرقم",
