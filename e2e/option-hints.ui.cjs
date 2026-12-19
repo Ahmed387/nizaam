@@ -144,8 +144,8 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   const db = makeDb();
   const { page, ctx } = await open(browser, db, OWNER);
   await page.goto(`${BASE}/admin/settings?tab=payments`); await settle(page);
-  const hint = page.getByTestId("hint-basis-limit");
-  check("payments: (i) next to each «المتاح للإرسال» choice", await hint.isVisible().catch(() => false) && await page.getByTestId("hint-basis-branch").isVisible().catch(() => false));
+  const hint = page.getByTestId("hint-basis-vodafone-limit");
+  check("payments: (i) next to each «المتاح للإرسال» choice", await hint.isVisible().catch(() => false) && await page.getByTestId("hint-basis-vodafone-branch").isVisible().catch(() => false));
   const n0 = db.calls.length;
   await hint.click(); await page.waitForTimeout(400);
   const body = await page.getByTestId("option-hint-body").innerText().catch(() => "");
@@ -165,7 +165,7 @@ const settle = async (page) => { await page.waitForLoadState("networkidle").catc
   check("switching off saves option_hints {enabled:false}", up && JSON.stringify(up.body).includes('"option_hints"') && JSON.stringify(up.body).includes('"enabled":false'), JSON.stringify(up?.body ?? null).slice(0, 160));
   db.settings = [...(db.settings || []).filter((r) => r.key !== "option_hints"), { scope: T, tenant_id: T, key: "option_hints", value: { enabled: false } }];
   await page.goto(`${BASE}/admin/settings?tab=payments`); await settle(page);
-  check("switched off → no (i) after reload", (await page.getByTestId("hint-basis-limit").count()) === 0 && await page.getByTestId("basis-limit").isVisible().catch(() => false));
+  check("switched off → no (i) after reload", (await page.getByTestId("hint-basis-vodafone-limit").count()) === 0 && await page.getByTestId("basis-vodafone-limit").isVisible().catch(() => false));
   const errs = db.calls.filter((c) => c.pageerror);
   check("no page errors", errs.length === 0, errs.map((e) => e.pageerror).join(" || ").slice(0, 300));
   console.log(results.join("\n"));

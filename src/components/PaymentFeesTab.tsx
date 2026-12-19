@@ -14,7 +14,7 @@ import { Loader2, Save, Smartphone, CreditCard, Landmark, Banknote, Plus, Trash2
 import { loadTransferFees } from "@/lib/paymentMethods";
 import { confirmAlert } from "@/components/ConfirmDialog";
 import { VesselAccountsEditor } from "@/components/settings/VesselAccountsEditor";
-import { AvailableBasisCard } from "@/components/settings/AvailableBasisCard";
+import { VesselPrefsBox, useVesselPrefs } from "@/components/settings/AvailableBasisCard";
 
 interface FeeRow {
   payment_method: string;
@@ -47,6 +47,7 @@ export function PaymentFeesTab() {
   const [rows, setRows] = useState<FeeRow[]>([]);
   const [addOpen, setAddOpen] = useState(false);
   const [hasDirect, setHasDirect] = useState(false);
+  const vp = useVesselPrefs();
   const [newM, setNewM] = useState({ label: "", key: "", fee_type: "fixed" as "fixed" | "percentage", fee_value: 0, kind: "wallet" as "wallet" | "virtual" });
 
   const load = async () => {
@@ -148,8 +149,6 @@ export function PaymentFeesTab() {
         </Button>
       </div>
 
-      <AvailableBasisCard />
-
       {/* Cash */}
       <div className="card-elevated p-5 opacity-90">
         <div className="flex items-center gap-3">
@@ -160,6 +159,7 @@ export function PaymentFeesTab() {
           </div>
           <span className="text-xs px-2 py-1 rounded bg-success/10 text-success font-bold">ثابت</span>
         </div>
+        <div className="mt-4"><VesselPrefsBox method="cash" name="نقدي" withBasis={false} vp={vp} /></div>
       </div>
 
       {rows.map((f) => {
@@ -203,6 +203,7 @@ export function PaymentFeesTab() {
                 <Switch checked={f.show_as_button === true} onCheckedChange={(v) => updateRow(f.payment_method, { show_as_button: v })} />
               </div>
             )}
+            <VesselPrefsBox method={f.payment_method} name={f.label || f.payment_method} withBasis={f.kind !== "virtual"} vp={vp} />
             {f.kind !== "virtual" && <VesselAccountsEditor method={f.payment_method} />}
             {!f.is_builtin && (
               <div className="flex items-center justify-between gap-3 mb-3 rounded-md border border-border/60 p-2.5">

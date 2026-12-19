@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, FileDown, FileSpreadsheet, FileText, Smartphone, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { DEFAULT_BASIS, fetchBasis, usageFor, type AvailableBasis } from "@/lib/vesselAvailable";
+import { DEFAULT_BASIS, basisOf, fetchBasis, fetchPrefs, hiddenInCard, type AvailableBasis, type VesselPrefs } from "@/lib/vesselAvailable";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { formatEGP } from "@/lib/format";
@@ -46,7 +46,16 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   const { isOwner, tenantId } = useAuth() as any;
   // «المتاح للإرسال» is computed as the owner chose in settings → طرق الدفع (one setting for the company)
   const [basis, setBasis] = useState<AvailableBasis>(DEFAULT_BASIS);
-  useEffect(() => { let on = true; fetchBasis(tenantId).then((b) => { if (on) setBasis(b); }).catch(() => {}); return () => { on = false; }; }, [tenantId]);
+  // owner 2026-12-19: each vessel may have its own choice and may be hidden from this card (settings → طرق الدفع)
+  const [prefs, setPrefs] = useState<VesselPrefs>({});
+  useEffect(() => {
+    let on = true;
+    fetchBasis(tenantId).then((b) => { if (on) setBasis(b); }).catch(() => {});
+    fetchPrefs(tenantId).then((p) => { if (on) setPrefs(p); }).catch(() => {});
+    return () => { on = false; };
+  }, [tenantId]);
+  const basisFor = (m: string) => basisOf(prefs, m, basis);
+  const cardChannels = useMemo(() => channels.filter((c) => !hiddenInCard(prefs, c.method)), [channels, prefs]);
   const [accounts, setAccounts] = useState<VesselAccountRow[]>([]);
   const [usage, setUsage] = useState<AccountUsage[]>([]);
   const [methods, setMethods] = useState<PaymentMethodOption[]>([]);
@@ -114,7 +123,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   };
   const lastShown = useRef<Set<string>>(new Set());
   const { shown: allShown, hidden, total, others: otherVessels } = vesselLines({
-    channels, period: byChannel, accounts, cashBalance, walletBalances, fees: feeByMethod(fees ?? []), keep: new Set([...(narrowed ? lastShown.current : []), "cash"]),
+    channels: cardChannels, period: byChannel, accounts, cashBalance, walletBalances, fees: feeByMethod(fees ?? []), keep: new Set([...(narrowed ? lastShown.current : []), "cash"]),
     showAll: allOpen, shared: sharedWallets,
   });
   if (!narrowed && !loading) lastShown.current = new Set(allShown.map((v) => v.method));
@@ -163,7 +172,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
         "الوعاء": v.label.replace(/^حركة\s+/, ""), "صاحب الحساب": r.holder_name ?? "", "الرقم": r.account_number ?? "", "الحالة": isShared(mv) ? "مشترك" : `مخصص لـ ${mv?.scope_branch_name ?? ""}`.trim(),
         "الرصيد في الفرع": Number(r.balance), "في كل الفروع": u ? Number(u.balance) : "",
         "الليميت اليومي": u?.daily_limit ?? "", "المُرسل اليوم": u ? Number(u.sent_today) : "", "الليميت الشهري": u?.monthly_limit ?? "", "المُرسل هذا الشهر": u ? Number(u.sent_month) : "",
-        "المتاح الآن": u ? (limitBind(numberUsage(u, basis, Number(r.balance), isShared(mv))!).left ?? "مفتوح") : "", "حالة الحساب": r.is_active ? "نشط" : "موقوف",
+        "المتاح الآن": u ? (limitBind(numberUsage(u, basisFor(v.method), Number(r.balance), isShared(mv))!).left ?? "مفتوح") : "", "حالة الحساب": r.is_active ? "نشط" : "موقوف",
       };
     }));
     return { vessels, accs };
@@ -291,7 +300,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                               key: id ?? `${v.method}-none`, holder: r.holder_name ?? "من غير حساب", number: r.account_number, active: r.is_active,
                               shared, balance: shared ? whole : Number(r.balance), branchShare: Number(r.balance),
                               period: numberPeriod(mv, shared, (id && periodByAccount.get(id)) || emptyPeriod),
-                              usage: numberUsage(u, basis, Number(r.balance), shared), move: mv,
+                              usage: numberUsage(u, basisFor(v.method), Number(r.balance), shared), move: mv,
                             };
                           }))}
                           renderCard={(row) => {

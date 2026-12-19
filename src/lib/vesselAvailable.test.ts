@@ -29,3 +29,19 @@ describe("«المتاح للإرسال» من الإعدادات", () => {
     expect(limitBind(usageFor(u, "branch", 50000)!)).toMatchObject({ left: 50000, by: "balance", note: "رصيد الرقم في هذا الفرع هو الحاكم (50,000)" });
   });
 });
+
+describe("ضبط منفصل لكل وعاء", () => {
+  it("الوعاء له اختياره، والباقي على اختيار الشركة", async () => {
+    const { basisOf, hiddenInCard, parsePrefs, withPref } = await import("./vesselAvailable");
+    const p = parsePrefs({ vodafone: { basis: "branch" }, bank: { hidden: true }, x: { basis: "zz" }, y: null });
+    expect(p).toEqual({ vodafone: { basis: "branch" }, bank: { hidden: true } });
+    expect(basisOf(p, "vodafone", "limit")).toBe("branch");
+    expect(basisOf(p, "instapay", "company")).toBe("company");
+    expect(hiddenInCard(p, "bank")).toBe(true);
+    expect(hiddenInCard(p, "vodafone")).toBe(false);
+    const q = withPref(p, "bank", { hidden: false });
+    expect(q.bank).toBeUndefined();
+    expect(withPref(q, "bank", { basis: "company" }).bank).toEqual({ basis: "company" });
+    expect(parsePrefs("x")).toEqual({});
+  });
+});
