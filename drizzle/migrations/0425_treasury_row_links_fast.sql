@@ -6,7 +6,7 @@
 -- (MATERIALIZED steps with = ANY(array)). Still SECURITY INVOKER: every table keeps its own RLS.
 -- Tested on the live database inside a rolled-back transaction: 0.06 s for the same 60 rows (owner) and 0.10 s for 200 rows
 -- (branch manager), with an identical md5 of the result to the old function in both cases.
--- STATUS: NOT APPLIED yet — waiting for the owner's «طبّق».
+-- APPLIED 2026-12-19 after the owner's «طبّق»: live 0.08 s for the same 60 rows (owner), same md5 as before.
 
 CREATE OR REPLACE FUNCTION public.treasury_row_links(p_ids uuid[])
  RETURNS TABLE(id uuid, account_name text, contact_id uuid, src_type text, src_id uuid, src_number text, voucher_id uuid, voucher_number text, voucher_status text, voucher_source text, cancelled_voucher_id uuid, cancelled_voucher_number text)
