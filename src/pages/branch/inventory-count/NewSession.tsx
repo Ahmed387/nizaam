@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { matchProducts } from "@/lib/codeSuggest";
-import { cairoTodayDay } from "@/lib/cairoDate";
+import { addDaysDay, cairoTodayDay } from "@/lib/cairoDate";
 import { COUNT_MODE_LABEL, partialProblem, pickByWords, type CountMode, type CountProduct } from "@/lib/partialCount";
 import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,7 +30,7 @@ export default function NewSession() {
   const [words, setWords] = useState("");
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [from, setFrom] = useState(() => { const d = new Date(`${cairoTodayDay()}T00:00:00`); d.setDate(d.getDate() - 6); return d.toISOString().slice(0, 10); });
+  const [from, setFrom] = useState(() => addDaysDay(cairoTodayDay(), -6));
   const [to, setTo] = useState(cairoTodayDay());
   const [products, setProducts] = useState<CountProduct[] | null>(null);
   const [moved, setMoved] = useState<(CountProduct & { moves: number })[] | null>(null);

@@ -1,4 +1,5 @@
 import { FieldTitle } from "@/components/forms/Field";
+import { cairoMinuteOfDay } from "@/lib/attendanceSheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -75,11 +76,10 @@ export function ShiftEditor({ value, onChange, showTitle = true }: { value: Shif
 export function computeLate(checkInIso: string, shift: Partial<ShiftValue> | null | undefined): "present" | "late" | null {
   if (!shift?.work_start) return null;
   const ci = new Date(checkInIso);
+  if (isNaN(ci.getTime())) return null;
   const [h, m] = shift.work_start.split(":").map(Number);
-  const start = new Date(ci);
-  start.setHours(h, m, 0, 0);
-  const grace = (shift.late_grace_minutes ?? 0) * 60_000;
-  return ci.getTime() > start.getTime() + grace ? "late" : "present";
+  // the shift start is Cairo wall-clock, not the device's own time zone
+  return cairoMinuteOfDay(ci) > h * 60 + (m || 0) + (shift.late_grace_minutes ?? 0) ? "late" : "present";
 }
 
 /** Is `date` (YYYY-MM-DD) a working day for this shift? */

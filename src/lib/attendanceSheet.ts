@@ -54,13 +54,19 @@ export function hourRateOf(e: SheetEmployee, s: { month_days: number; day_hours:
 }
 
 /** minutes late after the start of his shift (0 when on time or inside his grace) */
+/** minutes since Cairo midnight of a moment (whatever the device's time zone is) */
+export function cairoMinuteOfDay(d: Date): number {
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(d);
+  return (Number(p.find((x) => x.type === "hour")?.value ?? 0) % 24) * 60 + Number(p.find((x) => x.type === "minute")?.value ?? 0);
+}
+
 export function lateMinutesOf(checkIn: string | null | undefined, e: Pick<SheetEmployee, "work_start" | "late_grace_minutes">): number {
   if (!checkIn || !e.work_start) return 0;
   const ci = new Date(checkIn);
   if (isNaN(ci.getTime())) return 0;
   const [h, m] = String(e.work_start).split(":").map(Number);
-  const start = new Date(ci); start.setHours(h, m || 0, 0, 0);
-  const late = Math.floor((ci.getTime() - start.getTime()) / 60000);
+  // the schedule is Cairo wall-clock: compare in Cairo, never in the device's own time zone
+  const late = cairoMinuteOfDay(ci) - (h * 60 + (m || 0));
   return late > (e.late_grace_minutes ?? 0) ? late : 0;
 }
 

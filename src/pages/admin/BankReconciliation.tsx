@@ -15,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Landmark, Plus, ArrowLeftRight, FileSpreadsheet } from "lucide-react";
-import { cairoTodayDay } from "@/lib/cairoDate";
+import { cairoTodayDay, monthStartDay } from "@/lib/cairoDate";
 
 type BankAccount = { id: string; name: string; bank_name: string | null; account_number: string | null; currency: string; gl_account_id: string | null; opening_balance: number; is_active: boolean };
 type COA = { id: string; code: string; name: string; name_ar: string | null };
@@ -37,7 +37,7 @@ export default function BankReconciliation() {
   const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
   const VESSELS: [string, string][] = [["vodafone", "فودافون كاش"], ["instapay", "انستاباي / حساب البنك"], ["paymob", "PayMob"], ["bank", "بنك"], ["safe", "الخزينة"], ["cash", "صندوق النقدية"], ["company_offers", "خصومات / عروض الشركات"]];
   const today = cairoTodayDay();
-  const firstOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10);
+  const firstOfMonth = monthStartDay(today);
   const [stmtForm, setStmtForm] = useState({ bank_account_id: "", statement_date: today, period_start: firstOfMonth, period_end: today, opening_balance: "0", closing_balance: "0" });
 
   const load = async () => {

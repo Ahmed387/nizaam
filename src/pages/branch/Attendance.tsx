@@ -16,7 +16,7 @@ import { fetchSchedules, fetchClosures, offDayReason, countWorkingDays } from "@
 
 import { computeLate, isWorkDay } from "@/components/ShiftEditor";
 import { workedMinutes, formatHours, sumWorkedMinutes } from "@/lib/attendanceHours";
-import { cairoTodayDay } from "@/lib/cairoDate";
+import { cairoDayOf, cairoTodayDay } from "@/lib/cairoDate";
 import { AttendanceBoard } from "@/components/attendance/AttendanceBoard";
 import { complianceOf } from "@/lib/attendanceSheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -120,7 +120,7 @@ export default function Attendance({ embedded = false, clockOnly = false }: { em
   useRealtimeRefresh(["attendance", "employees", "user_presence"], load);
 
   const fmtTime = (iso?: string | null) => iso ? new Date(iso).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) : "—";
-  const isToday = (iso?: string | null) => iso ? new Date(iso).toISOString().slice(0, 10) === date : false;
+  const isToday = (iso?: string | null) => iso ? cairoDayOf(iso) === date : false;
 
   const byEmployee = useMemo(() => {
     const m = new Map<string, any>();

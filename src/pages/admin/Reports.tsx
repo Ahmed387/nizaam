@@ -2,7 +2,7 @@ import { FieldTitle } from "@/components/forms/Field";
 import { fetchSideBalances } from "@/lib/ledger";
 import { PermCard } from "@/contexts/PermCustomize";
 import { PermTable } from "@/components/PermTable";
-import { getCairoDayBounds, cairoTodayDay } from "@/lib/cairoDate";
+import { addDaysDay, getCairoDayBounds, cairoTodayDay } from "@/lib/cairoDate";
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
@@ -33,7 +33,7 @@ import { useBranchScope } from "@/lib/branchScope";
 
 const CHART_COLORS = ["hsl(var(--primary))", "hsl(var(--success))", "hsl(var(--warning))", "hsl(var(--destructive))", "hsl(var(--accent))", "#8b5cf6", "#06b6d4"];
 const today = () => cairoTodayDay();
-const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+const daysAgo = (n: number) => addDaysDay(cairoTodayDay(), -n);
 
 type Branch = { id: string; name: string; code: string };
 

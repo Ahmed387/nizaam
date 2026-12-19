@@ -4,7 +4,7 @@ import { complianceOf, employeeSheet, hourRateOf, hoursText, lateMinutesOf, late
 // December 2026: the 1st is a Tuesday; Fridays 4, 11, 18, 25 are her day off (work_days = every day but Friday = 5)
 const nour = { id: "e1", name: "د/نور ناصر", base_salary: 4000, pay_type: "monthly", work_start: "09:00", work_days: [0, 1, 2, 3, 4, 6], late_grace_minutes: 0 };
 const at = (d: number, status: string, inT = "09:00", outT = "17:00", hours?: number) => ({ employee_id: "e1", date: `2026-12-${String(d).padStart(2, "0")}`, status, hours: hours ?? null,
-  check_in: status === "absent" ? null : `2026-12-${String(d).padStart(2, "0")}T${inT}:00`, check_out: status === "absent" ? null : `2026-12-${String(d).padStart(2, "0")}T${outT}:00` });
+  check_in: status === "absent" ? null : `2026-12-${String(d).padStart(2, "0")}T${inT}:00+02:00`, check_out: status === "absent" ? null : `2026-12-${String(d).padStart(2, "0")}T${outT}:00+02:00` });
 const att = [at(1, "present", "09:00", "17:05"), at(2, "late", "09:10", "17:00"), at(3, "present"), at(5, "present"), at(6, "absent"),
   at(7, "present"), at(8, "late", "09:20", "17:00"), at(9, "present"), at(10, "half_day", "09:02", "13:10"), at(12, "present"), at(13, "present", "09:05", "17:00")];
 const adj = [{ employee_id: "e1", entry_date: "2026-12-05", kind: "bonus", amount: 200, reason: "التزام", status: "active" },
@@ -36,7 +36,7 @@ describe("كشف الحضور (owner 2026-12-13)", () => {
     expect(days[1].lateMinutes).toBe(10);
     expect(days[7].lateMinutes).toBe(20);
     expect(totals.lateMinutes).toBe(37);        // 10 + 20 + 2 (10/12) + 5 (13/12)
-    expect(lateMinutesOf("2026-12-02T09:04:00", { work_start: "09:00", late_grace_minutes: 5 })).toBe(0);
+    expect(lateMinutesOf("2026-12-02T09:04:00+02:00", { work_start: "09:00", late_grace_minutes: 5 })).toBe(0);
     expect(lateText(35)).toBe("35 د");
     expect(lateText(65)).toBe("1:05 س");
   });
