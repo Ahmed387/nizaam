@@ -10,7 +10,7 @@
 -- Tested 2026-12-19 on the live database inside a rolled-back transaction (two fake documents, one per branch): the branch
 -- manager with the key on شلبى sees 1 (his branch), can decide it, is refused on the other branch's document (decide and
 -- open); a cashier is refused; the owner sees both and all 3 branches.
--- STATUS: NOT APPLIED yet — waiting for the owner's «طبّق».
+-- APPLIED 2026-12-19 after the owner's «طبّق»: the branch manager's inbox call now answers instead of being refused.
 
 CREATE OR REPLACE FUNCTION public._eta_branches(p_key text)
  RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
