@@ -1,3 +1,4 @@
+import { LateEntryTag } from "@/components/treasury/LateEntryTag";
 import { fetchSpendable, spendableOf, sharedNote, type SpendMap } from "@/lib/spendable";
 import { fetchBranchOpenShift } from "@/lib/shiftClosingDiff";
 import { DateTimeBoxes } from "@/components/forms/DateTimeBoxes";
@@ -427,7 +428,7 @@ export default function Treasury() {
       return ((await b).data ?? []) as any[];
     }))).flat();
     const [vouchers, invoices] = await Promise.all([
-      inChunks(movementIds, (c) => supabase.from("vouchers").select("id,treasury_id,voucher_number,status,party_name,recipient_name,description,type,source,source_type,party_id,amount,category_id,branch_id").in("treasury_id", c)),
+      inChunks(movementIds, (c) => supabase.from("vouchers").select("id,treasury_id,voucher_number,status,party_name,recipient_name,description,type,source,source_type,party_id,amount,category_id,branch_id,created_at").in("treasury_id", c)),
       inChunks(referenceIds, (c) => supabase.from("invoices").select("id,invoice_number").in("id", c)),
     ]);
     const voucherByMovement = new Map(vouchers.map((voucher) => [voucher.treasury_id, voucher.voucher_number]));
@@ -452,6 +453,8 @@ export default function Treasury() {
       voucher_id: (voucherRowByMovement.get(row.id) as any)?.id ?? null,
       voucher_status: (voucherRowByMovement.get(row.id) as any)?.status ?? null,
       voucher_description: (voucherRowByMovement.get(row.id) as any)?.description ?? null,
+      // the moment the voucher was really written (the till row's own created_at sits on its day) — «اتسجل بتاريخ قديم»
+      voucher_created_at: (voucherRowByMovement.get(row.id) as any)?.created_at ?? null,
       // the voucher's own fields the row actions decide on (same rules as the voucher tabs)
       __voucher: voucherRowByMovement.get(row.id) ?? null,
       invoice_number: row.reference_id ? invoiceByReference.get(row.reference_id) ?? null : null,
@@ -1016,6 +1019,7 @@ export default function Treasury() {
                 <div className="leading-tight whitespace-nowrap">
                   <div>{formatDate(r.transaction_date)}</div>
                   {r.moved_at && <div className="text-[11px] text-muted-foreground" data-testid="till-time">{moveTimeText(r.moved_at)}</div>}
+                  <LateEntryTag day={r.transaction_date} writtenAt={r.voucher_created_at} row={r} />
                 </div>
               )},
               { key: "status", header: "الحالة", align: "center", width: "6rem", render: (r: any) => REVERSAL_CATEGORIES.includes(r.category)

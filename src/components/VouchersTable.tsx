@@ -1,3 +1,4 @@
+import { LateEntryTag } from "@/components/treasury/LateEntryTag";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useDisabledVessels } from "@/hooks/useDisabledVessels";
 import { FilterPortal } from "@/components/documents/FilterPortal";
@@ -510,7 +511,7 @@ export function VouchersTable({ branchId, type, adminAllBranches, tenantId, init
           ) }] : []),
           { key: "category", header: "التصنيف", render: (r: Voucher) => catMap[r.category_id] ?? "—" },
           { key: "payment_method", header: "طريقة الدفع", render: (r: Voucher) => payMethodLabel(r.payment_method) },
-          { key: "voucher_date", header: "التاريخ", render: (r: Voucher) => <InlineVoucherDate voucher={r} onSaved={load} /> },
+          { key: "voucher_date", header: "التاريخ", render: (r: Voucher) => (<div className="leading-tight"><InlineVoucherDate voucher={r} onSaved={load} /><LateEntryTag day={r.voucher_date} writtenAt={(r as any).created_at} /></div>) },
           { key: "status", header: "الحالة", render: (r: Voucher) => (
             r.status === "active"
               ? <Badge variant="default">نشط</Badge>
