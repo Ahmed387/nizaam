@@ -67,7 +67,7 @@ describe("Employees permissions screen", () => {
   it("the owner also sets the general manager (he starts with everything open)", async () => {
     auth.isOwner = true;
     show("/admin/settings?tab=user-permissions&user=a1");
-    expect(await screen.findByRole("button", { name: /المدير العام/ })).toHaveTextContent("مدير عام · كل الفروع");
+    expect(await screen.findByRole("button", { name: /المدير العام.*مدير عام/ })).toHaveTextContent("مدير عام · كل الفروع");
     expect(screen.queryByRole("button", { name: /^المالك/ })).toBeNull();
     fireEvent.click(await screen.findByRole("switch", { name: "إخفاء الرئيسية" }));
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
@@ -183,5 +183,22 @@ describe("Employees permissions screen", () => {
     const link = (await screen.findAllByRole("link", { name: /افتح الصفحة واضبطها/ }))[0];
     expect(link.getAttribute("href")).toBe("/branch/b1/dashboard?perm_for=c1&perm_scope=branch");
     expect(screen.queryByText(/معاينة/)).toBeNull();
+  });
+  it("«اكشف حساب» opens the app through his eyes — not for the owner, a manager only by the owner (2026-12-19)", async () => {
+    auth.isOwner = true;
+    auth.startViewAs = vi.fn().mockResolvedValue(undefined);
+    show("/admin/settings?tab=user-permissions&user=c1");
+    const btn = await screen.findByRole("button", { name: /اكشف حساب mohayassr07/ });
+    fireEvent.click(btn);
+    await waitFor(() => expect(auth.startViewAs).toHaveBeenCalledWith("c1"));
+  });
+
+  it("a manager gets no «اكشف حساب» on another manager", async () => {
+    auth.isOwner = false;
+    auth.user = { id: "m1" };
+    auth.startViewAs = vi.fn();
+    show("/admin/settings?tab=user-permissions&user=a1");
+    await screen.findAllByRole("button");
+    expect(screen.queryByRole("button", { name: /اكشف حساب/ })).toBeNull();
   });
 });

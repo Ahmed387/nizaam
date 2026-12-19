@@ -53,7 +53,7 @@ export const rulesOf = (links: Links): Record<string, BranchRule> =>
 type Template = { id: string; name: string; base_role: string; perms: Overrides };
 
 export function EmployeesPermissions() {
-  const { tenantId, user, isOwner, tenant, roleLabel, roleSettings } = useAuth();
+  const { tenantId, user, isOwner, tenant, roleLabel, roleSettings, startViewAs } = useAuth();
   const [params, setParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [people, setPeople] = useState<Person[]>([]);
@@ -193,6 +193,15 @@ export function EmployeesPermissions() {
   });
   const person = people.find((p) => p.id === userId);
   const kind = userId ? kindOf(userId) : "staff";
+  // «اكشف حساب» (owner 2026-12-19): the app through his eyes, read only — not the company owner; a manager only by the owner
+  const canViewAs = !!person && person.id !== user?.id && person.id !== tenant?.owner_user_id && (isOwner || kind !== "manager");
+  const [viewAsBusy, setViewAsBusy] = useState(false);
+  const openViewAs = async () => {
+    if (!person) return;
+    if (dirty) return toast.error("احفظ التغييرات الأول — «اكشف حساب» بيوريك آخر حاجة اتحفظت");
+    setViewAsBusy(true);
+    try { await startViewAs(person.id); } catch (e: any) { toast.error(rpcErrorText(e, "«اكشف حساب»")); setViewAsBusy(false); }
+  };
   // the roles the resolver uses: the chosen template for staff, the fixed roles for managers / partners
   const tplNow = tplOf(role);
   const effRoles = kind === "staff" ? (tplNow ? [role] : role ? [role] : []) : rolesOf(userId).filter((r) => r !== "owner");
@@ -436,6 +445,11 @@ export function EmployeesPermissions() {
                     <Button variant="ghost" size="sm" onClick={() => { setNewPwd(""); setPwdOpen(true); }}><KeyRound className="w-4 h-4 ml-1" /> غيّر كلمة المرور</Button>
                     <Button variant="ghost" size="sm" className="text-destructive" onClick={removeViewer}><Trash2 className="w-4 h-4 ml-1" /> امسح حساب المراقبة</Button>
                   </>
+                )}
+                {canViewAs && (
+                  <Button variant="outline" size="sm" onClick={openViewAs} disabled={viewAsBusy} title="تشوف النظام كله زي ما هو شايفه — للمشاهدة بس، ولا يتنفذ شيء">
+                    {viewAsBusy ? <Loader2 className="w-4 h-4 animate-spin ml-1" /> : <Eye className="w-4 h-4 ml-1" />} اكشف حساب {person.name || person.username}
+                  </Button>
                 )}
                 <Button variant="outline" size="sm" onClick={() => { setCopyFrom(""); setCopyOpen(true); }}><Copy className="w-4 h-4 ml-1" /> انسخ من موظف آخر</Button>
                 {kind === "staff" && <Button variant="outline" size="sm" onClick={() => setTplOpen(true)}><BookmarkPlus className="w-4 h-4 ml-1" /> احفظه كدور جديد</Button>}
