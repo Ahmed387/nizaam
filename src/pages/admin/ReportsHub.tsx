@@ -37,23 +37,23 @@ export default function ReportsHub() {
       <PageHeader title="التقارير" subtitle="ابدأ من «هل نحقق ربحًا؟» — ثم التفاصيل" />
       <Tabs value={tab} onValueChange={(v) => setParams({ tab: v })}>
         <TabsList className="flex-wrap h-auto">
-          {show.snapshot && <TabsTrigger value="snapshot">🎯 هل نحقق ربحًا؟ وبضاعة كل فرع</TabsTrigger>}
-          {show.central && <TabsTrigger value="central">🏢 العمليات (مركزية)</TabsTrigger>}
-          {show.profitability && <TabsTrigger value="profitability">📊 الربحية</TabsTrigger>}
-          {show.historical && <TabsTrigger value="historical">🕰️ الأرشيف والتحليل التاريخي</TabsTrigger>}
-          {show.scheduled && <TabsTrigger value="scheduled">⏰ المجدولة</TabsTrigger>}
-          {show["doc-log"] && <TabsTrigger value="doc-log">🧾 سجل المستندات</TabsTrigger>}
-          {show.audit && <TabsTrigger value="audit">سجل العمليات</TabsTrigger>}
-          {show["return-overrides"] && <TabsTrigger value="return-overrides">↩️ تجاوزات المرتجعات</TabsTrigger>}
+          {show.snapshot && <TabsTrigger value="snapshot" need="admin_reports_profitability.view">🎯 هل نحقق ربحًا؟ وبضاعة كل فرع</TabsTrigger>}
+          {show.central && <TabsTrigger value="central" need="admin_reports_central.view">🏢 العمليات (مركزية)</TabsTrigger>}
+          {show.profitability && <TabsTrigger value="profitability" need="admin_reports_profitability.view">📊 الربحية</TabsTrigger>}
+          {show.historical && <TabsTrigger value="historical" need="admin_historical_analytics.view">🕰️ الأرشيف والتحليل التاريخي</TabsTrigger>}
+          {show.scheduled && <TabsTrigger value="scheduled" need="admin_reports_scheduled.view">⏰ المجدولة</TabsTrigger>}
+          {show["doc-log"] && <TabsTrigger value="doc-log" need="admin_reports_audit.view">🧾 سجل المستندات</TabsTrigger>}
+          {show.audit && <TabsTrigger value="audit" need="admin_reports_audit.view">سجل العمليات</TabsTrigger>}
+          {show["return-overrides"] && <TabsTrigger value="return-overrides" need="admin_reports_return_overrides.view">↩️ تجاوزات المرتجعات</TabsTrigger>}
         </TabsList>
-        {show.snapshot && <TabsContent value="snapshot" className="mt-4"><BusinessSnapshot defaultFrom="2026-01-01" /></TabsContent>}
-        {show.central && <TabsContent value="central" className="mt-4"><AdminReports embedded /></TabsContent>}
-        {show.profitability && <TabsContent value="profitability" className="mt-4"><ProfitabilityReport embedded /></TabsContent>}
-        {show.historical && <TabsContent value="historical" className="mt-4"><HistoricalAnalytics embedded /></TabsContent>}
-        {show.scheduled && <TabsContent value="scheduled" className="mt-4"><ScheduledReports embedded /></TabsContent>}
-        {show["doc-log"] && <TabsContent value="doc-log" className="mt-4"><DocumentLog embedded /></TabsContent>}
-        {show.audit && <TabsContent value="audit" className="mt-4"><AuditLog embedded /></TabsContent>}
-        {show["return-overrides"] && <TabsContent value="return-overrides" className="mt-4"><ReturnOverrides embedded /></TabsContent>}
+        {show.snapshot && <TabsContent value="snapshot" need="admin_reports_profitability.view" className="mt-4"><BusinessSnapshot defaultFrom="2026-01-01" /></TabsContent>}
+        {show.central && <TabsContent value="central" need="admin_reports_central.view" className="mt-4"><AdminReports embedded /></TabsContent>}
+        {show.profitability && <TabsContent value="profitability" need="admin_reports_profitability.view" className="mt-4"><ProfitabilityReport embedded /></TabsContent>}
+        {show.historical && <TabsContent value="historical" need="admin_historical_analytics.view" className="mt-4"><HistoricalAnalytics embedded /></TabsContent>}
+        {show.scheduled && <TabsContent value="scheduled" need="admin_reports_scheduled.view" className="mt-4"><ScheduledReports embedded /></TabsContent>}
+        {show["doc-log"] && <TabsContent value="doc-log" need="admin_reports_audit.view" className="mt-4"><DocumentLog embedded /></TabsContent>}
+        {show.audit && <TabsContent value="audit" need="admin_reports_audit.view" className="mt-4"><AuditLog embedded /></TabsContent>}
+        {show["return-overrides"] && <TabsContent value="return-overrides" need="admin_reports_return_overrides.view" className="mt-4"><ReturnOverrides embedded /></TabsContent>}
       </Tabs>
 
     </AdminLayout>

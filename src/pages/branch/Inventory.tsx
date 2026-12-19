@@ -846,7 +846,7 @@ filtered.map((r: any) => {
       <Tabs value={initialTab} onValueChange={(v) => setSearchParams(v === "products" ? {} : { tab: v })}>
         <TabsList className="flex flex-wrap gap-1 h-auto p-1.5">
           <TabsTrigger value="products" className="text-base font-bold px-4 py-2">الأصناف المتاحة في المخزن</TabsTrigger>
-          {canPriceLists && <TabsTrigger value="price_list" className="text-base font-bold px-4 py-2">قائمة اسعار الشركات</TabsTrigger>}
+          {canPriceLists && <TabsTrigger value="price_list" need="admin_catalog_pricelist.view" className="text-base font-bold px-4 py-2">قائمة اسعار الشركات</TabsTrigger>}
           <TabsTrigger value="transfers" className="text-base font-bold px-4 py-2">نقل المخزون بين الفروع</TabsTrigger>
           <div className="inline-flex items-center">
             <TabsTrigger value="adjustments" className="text-base font-bold px-4 py-2 rounded-l-none">
@@ -955,7 +955,7 @@ filtered.map((r: any) => {
           </div>
         )}
 
-        {canPriceLists && <TabsContent value="price_list" className="mt-4">
+        {canPriceLists && <TabsContent value="price_list" need="admin_catalog_pricelist.view" className="mt-4">
           <Suspense fallback={<div className="p-12 text-center text-muted-foreground">جاري التحميل…</div>}><CompanyPriceLists embedded /></Suspense>
         </TabsContent>}
 

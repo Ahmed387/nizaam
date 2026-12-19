@@ -30,6 +30,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 import { PermCustomizeProvider, PermNeed, PermPart } from "./PermCustomize";
 import { PermGate } from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 /** «حفظ» opens the summary first (owner 2026-12-03); «تأكيد الحفظ» saves. */
 async function saveAndConfirm() {
@@ -197,6 +198,24 @@ describe("save summary and linked balance cards (owner 2026-12-03)", () => {
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_user_permissions", {
       p_user: "u2",
       p_rows: [{ key: "part.dashboard.sales_month.view", allowed: false }, { key: "sales.delete", allowed: true }],
+    }));
+  });
+  it("a tab that also needs its own permission (قائمة اسعار الشركات) shows «مخفي» until that permission is open — the eye opens it (owner 2026-12-19)", async () => {
+    render(<MemoryRouter initialEntries={["/branch/b1/inventory?perm_for=u2"]}><PermCustomizeProvider>
+      <Tabs defaultValue="products"><TabsList>
+        <TabsTrigger value="products">الأصناف</TabsTrigger>
+        <TabsTrigger value="price_list" need="admin_catalog_pricelist.view">قائمة اسعار الشركات</TabsTrigger>
+      </TabsList><TabsContent value="products">x</TabsContent></Tabs>
+    </PermCustomizeProvider></MemoryRouter>);
+    // before 2026-12-19 this eye said «ظاهر» (the tab part follows المخزون) while the tab stayed closed for him
+    const grant = await screen.findByRole("button", { name: /فعّل .*قائمة اسعار الشركات.* عن mohayassr07/ });
+    expect(grant).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(grant);
+    expect(screen.getByRole("button", { name: /إخفاء .*قائمة اسعار الشركات.* عن mohayassr07/ })).toHaveAttribute("aria-pressed", "true");
+    await saveAndConfirm();
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_user_permissions", {
+      p_user: "u2",
+      p_rows: [{ key: "part.dashboard.sales_month.view", allowed: false }, { key: "admin_catalog_pricelist.view", allowed: true }],
     }));
   });
 });

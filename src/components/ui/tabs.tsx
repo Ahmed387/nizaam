@@ -29,9 +29,9 @@ TabsList.displayName = TabsPrimitive.List.displayName;
 
 const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
->(({ className, ...props }, ref) => (
-  <AutoTab as="trigger" value={props.value} label={props.children}>
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger> & { need?: string }
+>(({ className, need, ...props }, ref) => (
+  <AutoTab as="trigger" value={props.value} label={props.children} need={need}>
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
@@ -46,9 +46,9 @@ TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
 
 const TabsContent = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <AutoTab as="content" value={props.value}>
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content> & { need?: string }
+>(({ className, need, ...props }, ref) => (
+  <AutoTab as="content" value={props.value} need={need}>
   <TabsPrimitive.Content
     ref={ref}
     className={cn(
