@@ -17,6 +17,8 @@
 --   K1 stock adjustment with no reason / big value
 --   O1 work at night (03:00–08:00 Cairo; the shops close late)           O2 shift opened on the weekly day off    O3 new device / outside the branch
 -- Read only: nothing in the data changes.
+-- Tested 2026-12-19 on the live database as pg_temp (A & N: 3 employees). APPLIED 2026-12-19 after the owner's «طبّق»:
+-- as the owner it answers in 122 ms with 195 findings (14 of the 22 checks have rows); security_exposed_definer_functions() = 0.
 
 CREATE OR REPLACE FUNCTION public._staff_behavior_rows(p_tenant uuid)
  RETURNS TABLE (check_code text, severity text, area text, title text, details text,
