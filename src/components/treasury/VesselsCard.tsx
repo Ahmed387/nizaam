@@ -20,6 +20,11 @@ import { isShared, loadNumberMoves, numberPeriod, numberUsage, type NumberMove }
 import { NumberBranchParts } from "@/components/treasury/NumberBranchParts";
 import { NumberStatementButton } from "@/components/treasury/NumberStatement";
 import { NumbersTable, type NumberRow } from "./NumbersTable";
+import { UnassignedPickNumber } from "./UnassignedPickNumber";
+import { inOutWord, shouldAutoOpen } from "@/lib/vesselUnassigned";
+
+/** vessels whose «من غير رقم» window already opened by itself in this tab (owner: «يطلعلى شاشة») */
+const autoOpened = new Set<string>();
 import { usePeriodTotals, type PeriodTransaction, type TreasuryChannel, type TreasuryPick } from "./TreasuryMetricsGrid";
 
 /**
@@ -43,7 +48,10 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   narrowed?: boolean;
 }) {
   const { byChannel } = usePeriodTotals(periodRows, channels);
-  const { isOwner, tenantId } = useAuth() as any;
+  const { isOwner, isAdmin, tenantId } = useAuth() as any;
+  /** 0418: the vessel whose money «من غير رقم» is open in «اختار الوعاء والرقم» */
+  const [pickFor, setPickFor] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
   // «المتاح للإرسال» is computed as the owner chose in settings → طرق الدفع (one setting for the company)
   const [basis, setBasis] = useState<AvailableBasis>(DEFAULT_BASIS);
   useEffect(() => { let on = true; fetchBasis(tenantId).then((b) => { if (on) setBasis(b); }).catch(() => {}); return () => { on = false; }; }, [tenantId]);
@@ -72,7 +80,7 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
     loadAccountUsage().then((u) => { if (!off) setUsage(u); });
     loadAllPaymentMethods().then((m) => { if (!off) setMethods(m); });
     return () => { off = true; };
-  }, [branchId]);
+  }, [branchId, reload]);
   useEffect(() => {
     let off = false;
     supabase.from("branches").select("name").eq("id", branchId).maybeSingle()
@@ -128,6 +136,15 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
   const moveById = useMemo(() => new Map(moves.map((m) => [m.id, m])), [moves]);
   /** a number dedicated to ANOTHER branch is not shown here (0339) */
   const mine = (a: VesselAccountRow) => { const m = a.vessel_account_id ? moveById.get(a.vessel_account_id) : undefined; return !m?.scope_branch_id || m.scope_branch_id === branchId; };
+  /** 0418: «من غير رقم» per vessel (the row of accounts with no number) — only vessels that have numbers here */
+  const numbersOf = (m: string) => accounts.filter((a) => a.payment_method === m && a.vessel_account_id && a.holder_name && mine(a))
+    .map((a) => ({ id: a.vessel_account_id as string, holder: a.holder_name as string, number: a.account_number, balance: Number(a.balance) }));
+  useEffect(() => {
+    if (!isOwner || pickFor) return;
+    const m = accounts.find((a) => !a.vessel_account_id && Math.abs(Number(a.balance)) >= 0.01 && numbersOf(a.payment_method).length > 0);
+    if (m && shouldAutoOpen(autoOpened, branchId, m.payment_method, Number(m.balance))) setPickFor(m.payment_method);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accounts, isOwner, branchId, moves]);
   // each number's period (owner 2026-12-03): its own till rows in the filter, fees counted apart like the vessel row
   const periodByAccount = useMemo(() => {
     const out = new Map<string, AccountPeriod>();
@@ -268,11 +285,17 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
                     </td>
                   </tr>
                   {list.length > 0 && Math.abs(unassigned) >= 0.01 && (
-                    /* owner «تمام» 2026-12-12: old movements with no number are only shown — nothing asks to split them */
+                    /* 0418 (owner 2026-12-19 «مش عاوز حاجة اسمها حركات قديمة»): money with no number → pick its number */
                     <tr className="border-b border-border" data-testid={`unassigned-${v.method}`}><td colSpan={6} className="px-2 py-1.5 ps-9">
-                      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 px-3 py-1.5 text-sm text-muted-foreground">
-                        <Smartphone className="h-4 w-4" />
-                        <span>حركات قديمة بدون رقم (محسوبة في رصيد {name}): <b className="tabular-nums">{Math.abs(unassigned) < 0.01 ? "0" : `${unassigned > 0 ? "دخل" : "خرج"} ${formatEGP(Math.abs(unassigned))}`}</b></span>
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1.5 text-sm">
+                        <Smartphone className="h-4 w-4 text-warning" />
+                        <span>مبلغ على {name} بدون رقم: <b className="tabular-nums">{`${inOutWord(unassigned)} ${formatEGP(Math.abs(unassigned))}`}</b> — يجب نقله إلى رقم</span>
+                        {(isOwner || isAdmin) && (
+                          <Button type="button" size="sm" variant="outline" className="h-8 ms-auto border-warning/50" data-testid={`unassigned-open-${v.method}`}
+                            onClick={(e) => { stop(e); setPickFor(v.method); }}>
+                            {isOwner ? "اختر الرقم" : "اعرض الحركات"}
+                          </Button>
+                        )}
                       </div>
                     </td></tr>
                   )}
@@ -330,6 +353,11 @@ export function VesselsCard({ branchId, channels, periodRows, cashBalance, walle
         {allOpen && hidden > 0 && `${hidden} ${hidden === 1 ? "وعاء غير ظاهر" : "أوعية غير ظاهرة"} لأنه لا يوجد فيها رصيد ولا حركة ولا عمولة — ستظهر تلقائيًا بمجرد أن يكون فيها رقم. `}
         الوعاء «المشترك» (من الإعدادات) محفظة واحدة لكل الفروع: يظهر برصيدها كله، وأي فرع يصرف منها ويقبض عليها، وتحته جزء هذا الفرع في دفاتره. الكاش والرقم «المخصص» لفرع رصيدهما لهذا الفرع فقط؛ والحد على مستوى الرقم كله. يكتب العمولةَ من يُجري العملية، والنقد ليس له عمولة.
       </p>
+      {pickFor && (
+        <UnassignedPickNumber open onOpenChange={(o) => { if (!o) setPickFor(null); }} branchId={branchId} branchWord={branchWord} method={pickFor}
+          vesselName={(labels[pickFor] ?? channels.find((c: any) => c.method === pickFor)?.label ?? pickFor).replace(/^حركة\s+/, "")}
+          numbers={numbersOf(pickFor)} canAssign={!!isOwner} onDone={() => setReload((n) => n + 1)} />
+      )}
       <VesselAccountsPdfDialog open={pdfOpen} onOpenChange={setPdfOpen} usage={usage} labels={labels} />
     </div></PermCard>
   );
