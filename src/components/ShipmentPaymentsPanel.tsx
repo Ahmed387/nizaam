@@ -82,7 +82,7 @@ export function ShipmentPaymentsPanel({ shipmentId, canEdit, onChanged, compact 
     }
   };
 
-  const active = txs.filter((t) => !t.voided_at);
+  const active = txs.filter((t) => !t.voided_at && !t.reverses_tx_id);
 
   const dialogs = (
     <>
