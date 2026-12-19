@@ -55,3 +55,25 @@ BEGIN
     END LOOP;
   END LOOP;
 END $f$;
+
+-- 0417b (applied as its own migration, owner 2026-12-19 «رقم د/نور فى فودافون ظبطوا على 280.75 … انا غيرت ولعبت فى سندات»):
+--   the +2 above on د/نور (عبدالمنعم) is taken back with one «توزيع» of −2 → the number = 280.75 in all branches;
+--   عبدالمنعم فودافون «بدون رقم» = +2 until the owner says which number holds it.
+DO $f$
+DECLARE v_t uuid := '5316fbfe-b862-4c91-b48b-1d81c8aa5a71'; v_b uuid := '7a9f9e1b-d6ae-47c0-9965-bf23d0d31213';
+  v_acc uuid := 'f5f146e2-6d99-433e-81a0-243d81a8c8dd'; v_id uuid; v_before numeric; v_whole numeric; v_sys numeric;
+BEGIN
+  SELECT round(sum(v),2) INTO v_whole FROM (
+    SELECT CASE WHEN type='income' THEN amount ELSE -amount END v FROM treasury WHERE tenant_id=v_t AND vessel_account_id=v_acc
+    UNION ALL SELECT amount FROM vessel_allocation_lines WHERE tenant_id=v_t AND vessel_account_id=v_acc) s;
+  IF v_whole IS DISTINCT FROM 282.75 THEN RAISE NOTICE '0417b skip: whole = %', v_whole; RETURN; END IF;
+  SELECT round(sum(v),2) INTO v_before FROM (
+    SELECT CASE WHEN type='income' THEN amount ELSE -amount END v FROM treasury WHERE tenant_id=v_t AND branch_id=v_b AND vessel_account_id=v_acc
+    UNION ALL SELECT amount FROM vessel_allocation_lines WHERE tenant_id=v_t AND branch_id=v_b AND vessel_account_id=v_acc) s;
+  SELECT round(sum(CASE WHEN type='income' THEN amount ELSE -amount END),2) INTO v_sys FROM treasury WHERE tenant_id=v_t AND branch_id=v_b AND payment_method='vodafone';
+  INSERT INTO vessel_allocations (tenant_id, branch_id, alloc_number, payment_method, alloc_date, system_balance, numbers_total, difference, note)
+  VALUES (v_t, v_b, 'VA' || lpad(nextval('public.vessel_allocation_seq')::text, 5, '0'), 'vodafone', current_date, v_sys, v_sys, 0,
+          'تصحيح: رقم د/نور ناصر فودافون = 280.75 (المالك)') RETURNING id INTO v_id;
+  INSERT INTO vessel_allocation_lines (allocation_id, tenant_id, branch_id, payment_method, vessel_account_id, before_balance, target, amount)
+  VALUES (v_id, v_t, v_b, 'vodafone', v_acc, v_before, v_before - 2, -2);
+END $f$;
