@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { BranchLayout } from "@/components/layout/Layouts";
 import { PageHeader } from "@/components/layout/AppShell";
@@ -35,12 +36,13 @@ export default function PrintBarcodes() {
 
   useEffect(() => {
     if (!branchId) return;
-    supabase
+    fetchAllRows<any>(() => supabase
       .from("products")
       .select("id, name, sku, selling_price")
       .eq("branch_id", branchId)
-      .order("name")
-      .then(({ data }) => {
+      .order("name").order("id"))
+      .catch(() => [] as any[])
+      .then((data) => {
         const list = data ?? [];
         setProducts(list);
         if (autoAll && list.length) {

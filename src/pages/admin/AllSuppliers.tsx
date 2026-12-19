@@ -356,8 +356,9 @@ export default function AllSuppliers() {
 
   useEffect(() => {
     if (!shipForm.branch_id) { setBranchProducts([]); return; }
-    supabase.from("products").select("*").eq("branch_id", shipForm.branch_id).is("archived_at", null).order("name")
-      .then(({ data }) => setBranchProducts(data ?? []));
+    fetchAllRows<any>(() => supabase.from("products").select("*").eq("branch_id", shipForm.branch_id).is("archived_at", null).order("name").order("id"))
+      .catch(() => [] as any[])
+      .then((data) => setBranchProducts(data ?? []));
   }, [shipForm.branch_id]);
 
   const addShipLine = () => setShipLines([...shipLines, { product_id: null, product_name: "", quantity: 1, cost_price: 0 }]);

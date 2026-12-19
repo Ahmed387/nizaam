@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useState } from "react";
+import { fetchAllRows } from "@/lib/fetchAll";
 import {
   Home, Store, FolderTree, ListChecks, BarChart3, ScrollText, Settings, Sparkles,
   ShoppingCart, PackagePlus, Boxes, UserCircle, Factory, Wallet, BadgeDollarSign, Receipt, ArrowLeftRight, HandCoins, Warehouse, LayoutDashboard, CalendarRange, BookmarkPlus, ClipboardCheck, Coins, FileText, ArrowDownCircle, ArrowUpCircle, BookOpen, ShieldCheck, Inbox, TrendingUp, Percent, Trash2, History,
@@ -247,10 +248,11 @@ export function BranchLayout({ children, backTo, backLabel }: { children: ReactN
     if (!id) return;
     let cancelled = false;
     const load = async () => {
-      const { data } = await supabase
+      const data = await fetchAllRows<any>(() => supabase
         .from("products")
         .select("quantity, low_stock_alert")
-        .eq("branch_id", id);
+        .eq("branch_id", id)
+        .order("id")).catch(() => [] as any[]);
       if (cancelled) return;
       setLowStockCount((data ?? []).filter((p: any) => p.quantity <= p.low_stock_alert).length);
     };

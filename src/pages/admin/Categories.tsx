@@ -1,4 +1,5 @@
 import { FieldTitle } from "@/components/forms/Field";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { useEffect, useState } from "react";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
@@ -47,12 +48,12 @@ export default function Categories({ embedded }: { embedded?: boolean } = {}) {
     // include children category ids so parent shows all descendants
     const childIds = cats.filter((x) => x.parent_id === c.id).map((x) => x.id);
     const ids = [c.id, ...childIds];
-    const { data } = await supabase
+    const data = await fetchAllRows<any>(() => supabase
       .from("products")
       .select("id,name,sku,quantity,cost_price,selling_price,image,branch_id,category_id,low_stock_alert,brand,model,color,product_type,capacity,size")
       .in("category_id", ids)
       .is("archived_at", null)
-      .order("name");
+      .order("name").order("id")).catch(() => [] as any[]);
     setViewProducts(data ?? []);
     setViewLoading(false);
   };

@@ -89,10 +89,10 @@ export default function AdminReports({ embedded }: { embedded?: boolean } = {}) 
       fetchAllRows<any>(() => supabase.from("contacts").select("id,branch_id").order("id")).then((data) => ({ data })),
       fetchAllRows<any>(() => supabase.from("shipments").select("id,contact_id,total_cost").eq("status", "active").order("id")).then((data) => ({ data })),
       fetchAllRows<any>(() => supabase.from("supplier_payments").select("id,contact_id,amount").order("id")).then((data) => ({ data })),
-      fetchAllRows<any>(() => supabase.from("payment_transactions").select("*").gte("created_at", fromIso).lte("created_at", toIso).order("id")).then((data) => ({ data })),
+      fetchAllRows<any>(() => supabase.from("payment_transactions").select("*").is("voided_at", null).is("reverses_tx_id", null).gte("created_at", fromIso).lte("created_at", toIso).order("id")).then((data) => ({ data })),
       fetchAllRows<any>(() => supabase.from("payment_installments").select("*, payment_plans!inner(entity_type,entity_name,branch_id)").eq("status", "overdue").order("id")).then((data) => ({ data })),
       fetchAllRows<any>(() => supabase.from("payment_plans").select("*").neq("status", "completed").order("id")).then((data) => ({ data })),
-      fetchAllRows<any>(() => supabase.from("invoice_payments").select("id,branch_id, payment_method, amount, created_at").gte("created_at", fromIso).lte("created_at", toIso).order("id")).then((data) => ({ data })),
+      fetchAllRows<any>(() => supabase.from("invoice_payments").select("id,branch_id, payment_method, amount, created_at").is("voided_at", null).is("reverses_payment_id", null).gte("created_at", fromIso).lte("created_at", toIso).order("id")).then((data) => ({ data })),
     ]);
     setBranches(filterBranches((b.data ?? []) as any) as any);
     setInvoices(inv.data ?? []);
