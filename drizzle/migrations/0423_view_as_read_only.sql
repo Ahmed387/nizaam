@@ -108,8 +108,8 @@ INSERT INTO public.security_rpc_allowlist (function_name, added_in, note)
 SELECT f, '0423', '«اكشف حساب»' FROM unnest(ARRAY['view_as_start', 'view_as_stop', 'my_view_as', 'nizam_pre_request']) f
 ON CONFLICT DO NOTHING;
 
--- APPLIED 2026-12-19 up to here. The hook below waits for the owner's word (auto mode stopped it as a production change);
--- until it runs, view_as_start refuses (55000) so the mode can never start without the server lock.
+-- APPLIED 2026-12-19 (all of it). The hook below was run after the owner chose «فعّله مرة واحدة دلوقتي» (18:07 UTC);
+-- API answered 200 right after, no database errors. Without it view_as_start refuses (55000).
 -- the hook itself (PostgREST reads it on «reload config»)
 ALTER ROLE authenticator SET pgrst.db_pre_request TO 'public.nizam_pre_request';
 NOTIFY pgrst, 'reload config';
