@@ -1,4 +1,5 @@
 import { FieldTitle } from "@/components/forms/Field";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -67,12 +68,12 @@ export function ProductPicker({
   const load = useCallback(async () => {
     if (!branchId) return;
     setLoading(true);
-    const { data } = await supabase
+    const data = await fetchAllRows<any>(() => supabase
       .from("products")
       .select("id,name,sku,quantity,cost_price,selling_price,image,branch_id,color,product_type,capacity,size,brand,model")
       .eq("branch_id", branchId)
       .is("archived_at", null)
-      .order("name");
+      .order("name").order("id")).catch(() => [] as any[]);
     setRows((data ?? []) as ProductRow[]);
     setLoading(false);
   }, [branchId]);

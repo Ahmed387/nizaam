@@ -26,7 +26,7 @@ export function InvoiceQuickDialog({ invoiceId, branchId, onClose }: Props) {
       const [h, it, pay] = await Promise.all([
         supabase.from("invoices").select("id, invoice_number, invoice_date, created_at, cashier_id, payment_method, subtotal, discount_amount, vat_amount, total, status, contact_id, contacts:contact_id(name)").eq("id", invoiceId).eq("branch_id", branchId).maybeSingle(),
         supabase.from("invoice_items").select("id, product_name, quantity, selling_price, final_price, total").eq("invoice_id", invoiceId),
-        supabase.from("invoice_payments").select("amount").eq("invoice_id", invoiceId),
+        supabase.from("invoice_payments").select("amount").eq("invoice_id", invoiceId).is("voided_at", null).is("reverses_payment_id", null),
       ]);
       let name: string | null = null;
       const cid = (h.data as any)?.cashier_id;

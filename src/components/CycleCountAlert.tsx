@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,11 +37,12 @@ export function CycleCountAlert({ branchId, onStartCount }: { branchId?: string;
         .limit(1);
       if (!cancelled) setLastSession(((lastSess ?? []) as any[])[0]?.created_at ?? null);
 
-      const { data: products } = await supabase
+      const products = await fetchAllRows<any>(() => supabase
         .from("products")
         .select("id,name,created_at")
         .eq("branch_id", branchId)
-        .is("archived_at", null);
+        .is("archived_at", null)
+        .order("id")).catch(() => [] as any[]);
       if (!products?.length) { if (!cancelled) setStale([]); return; }
 
       // `counted_at` lives on the parent session, not on the item rows.

@@ -1,4 +1,5 @@
 import { FieldTitle } from "@/components/forms/Field";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { useEffect, useMemo, useState } from "react";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useNavigate, useParams } from "react-router-dom";
@@ -108,7 +109,7 @@ export default function NewStockAdjustment() {
   useEffect(() => {
     if (!branchId) return;
     (async () => {
-      const { data } = await supabase.from("products").select("id, name, quantity, cost_price, sku, image").eq("branch_id", branchId).order("name");
+      const data = await fetchAllRows<any>(() => supabase.from("products").select("id, name, quantity, cost_price, sku, image").eq("branch_id", branchId).order("name").order("id")).catch(() => [] as any[]);
       setProducts(data ?? []);
     })();
   }, [branchId]);

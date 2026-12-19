@@ -1,4 +1,5 @@
 import { FieldTitle } from "@/components/forms/Field";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { useEffect, useMemo, useState } from "react";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { PageHeader } from "@/components/layout/AppShell";
@@ -48,11 +49,11 @@ export default function ProductAttributes({ embedded = false }: { embedded?: boo
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllRows<any>(() => supabase
       .from("products")
       .select("id, name, sku, branch_id, brand, model, color, product_type, capacity, size, branches(name)")
       .is("archived_at", null)
-      .order("name");
+      .order("name").order("id")).then((d) => ({ data: d, error: null }), (e) => ({ data: null, error: e }));
     if (error) toast.error("تعذر تحميل المنتجات");
     setRows((data as any as Prod[]) ?? []);
     setLoading(false);
