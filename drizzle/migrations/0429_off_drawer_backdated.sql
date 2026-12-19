@@ -1,3 +1,4 @@
+-- APPLIED 2026-12-19 (together with 0430) after the owner's «تمام» + «ابعت».
 -- 0429 (owner 2026-12-19, shifts / till audit point 2 «عاوزين حل ل حتة زى دى … يكون حل مقنع»): a cash movement that NO drawer
 -- will ever count is marked «برا الدرج» (`treasury.in_drawer = false`) at the moment it is written, instead of staying «في الدرج»
 -- while no shift ever deducts it (the silent drawer ↔ books gap).

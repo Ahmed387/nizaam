@@ -1,3 +1,4 @@
+-- APPLIED 2026-12-19 (together with 0429) after the owner's «ابعت».
 -- 0430 (owner 2026-12-19 «يتعلم التعديل بلون مختلف عشان اعرف والمالك يتبلغ بالتعديل زى ما اتفقنا فى الحتة دى», with 0429):
 -- a voucher written with a day BEFORE today notifies the owner / admins, like a direct edit (0323 `_notify_direct_edit`):
 -- who wrote it, the amount, its day, and — for cash — where the money went: «برا الدرج» (0429, no drawer counts it) or
