@@ -410,31 +410,36 @@ const tabPartId = (value: string) => `tab_${value.replace(/([a-z])([A-Z])/g, "$1
 /**
  * Every <TabsTrigger> / <TabsContent> on a catalogue page is the part «tab_<value>»: hidden → the tab button and its
  * content both disappear. In «افتح الصفحة وظبطها» the switch sits on the tab button (the content is only shown).
+ * `need` (owner 2026-12-19 «اللى عطيتة صلاحية تشتغل عندة او تظهر عنده»): a tab the page also opens only with a permission
+ * of its own (<TabsTrigger need="admin_catalog_pricelist.view">) — its eye reads «ظاهر» only when that permission is open
+ * for him too, and showing it opens the permission (one switch, like PermNeed). Without it the eye said «ظاهر» while the
+ * tab stayed closed for him (قائمة اسعار الشركات for محمد طه).
  */
-export function AutoTab({ value, label, as, children }: { value: string; label?: unknown; as: "trigger" | "content"; children: ReactNode }) {
+export function AutoTab({ value, label, as, need, children }: { value: string; label?: unknown; as: "trigger" | "content"; need?: string; children: ReactNode }) {
   const page = useCurrentPermPage();
   if (!page || !value) return <>{children}</>;
-  return <AutoTabInner page={page} value={value} label={label} as={as}>{children}</AutoTabInner>;
+  return <AutoTabInner page={page} value={value} label={label} as={as} need={need}>{children}</AutoTabInner>;
 }
 
-function AutoTabInner({ page, value, label, as, children }: { page: string; value: string; label?: unknown; as: "trigger" | "content"; children: ReactNode }) {
+function AutoTabInner({ page, value, label, as, need, children }: { page: string; value: string; label?: unknown; as: "trigger" | "content"; need?: string; children: ReactNode }) {
   const { can } = useAuth();
   const c = usePermCustomize();
   const part = tabPartId(value);
   const key = partKey(page, part);
   // a tab with an icon has JSX children: read its words, so the owner sees «قائمة الموظفين», never the inner value «list»
   const text = (typeof label === "string" ? label : textOfNode(label as ReactNode)).replace(/\s+/g, " ").trim() || value;
-  const visible = c.active ? c.isVisible(key) : can(key);
+  const visible = c.active ? c.isVisible(key, need) : can(key) && (!need || can(need));
   const { register, active } = c;
   const info = partInfo(page, part);
   const name = info?.label ?? `تبويب «${text}»`;
-  useEffect(() => (active && as === "trigger" ? register(key, { page, part, info, label: name }) : undefined), [active, as, register, key, page, part, info, name]);
+  useEffect(() => (active && as === "trigger" ? register(key, { page, part, info, label: name, need }) : undefined), [active, as, register, key, page, part, info, name, need]);
   if (as === "trigger" && c.active && !c.preview) {
     // the switch sits NEXT to the tab (not on it), so the owner can still open the tab to set what is inside
     return (
       <span className={`inline-flex items-center gap-0.5 rounded-md ${visible ? "" : "ring-2 ring-dashed ring-rose-400/70"}`} data-perm-part={key}>
         <span className={visible ? "" : "opacity-40"}>{children}</span>
-        <button type="button" data-am-skip="" aria-pressed={visible} aria-label={`${visible ? "إخفاء" : "إظهار"} ${name} عن ${c.targetName}`} onClick={() => c.toggle(key)}
+        <button type="button" data-am-skip="" aria-pressed={visible} aria-label={`${visible ? "إخفاء" : need && !c.needOpen(need) ? "فعّل" : "إظهار"} ${name} عن ${c.targetName}`} onClick={() => c.toggle(key, need)}
+          title={need ? `مربوط بصلاحية «${keyLabel(need)}»${!c.needOpen(need) ? " — مقفولة عليه، الضغط يفتحها له" : ""}` : undefined}
           className={`inline-flex items-center justify-center w-7 h-7 rounded-full border ${visible ? "bg-emerald-50 text-emerald-700 border-emerald-300" : "bg-white text-rose-600 border-rose-300"}`}>
           {visible ? <Eye className="w-3.5 h-3.5" aria-hidden="true" /> : <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />}
         </button>

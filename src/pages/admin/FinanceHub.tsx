@@ -20,12 +20,12 @@ export default function FinanceHub() {
         <Tabs value={tab} onValueChange={(v) => setParams({ tab: v })} dir="rtl">
           <div className="flex justify-start">
             <TabsList className="flex-wrap h-auto">
-              {show.vouchers && <TabsTrigger value="vouchers">السندات المالية</TabsTrigger>}
-              {show.receivables && <TabsTrigger value="receivables">أرصدة المدين والدائن</TabsTrigger>}
+              {show.vouchers && <TabsTrigger value="vouchers" need="admin_finance_vouchers.view">السندات المالية</TabsTrigger>}
+              {show.receivables && <TabsTrigger value="receivables" need="admin_finance_receivables.view">أرصدة المدين والدائن</TabsTrigger>}
             </TabsList>
           </div>
-          {show.vouchers && <TabsContent value="vouchers" className="mt-4"><AllVouchers embedded /></TabsContent>}
-          {show.receivables && <TabsContent value="receivables" className="mt-4"><Receivables embedded /></TabsContent>}
+          {show.vouchers && <TabsContent value="vouchers" need="admin_finance_vouchers.view" className="mt-4"><AllVouchers embedded /></TabsContent>}
+          {show.receivables && <TabsContent value="receivables" need="admin_finance_receivables.view" className="mt-4"><Receivables embedded /></TabsContent>}
         </Tabs>
       </div>
     </AdminLayout>

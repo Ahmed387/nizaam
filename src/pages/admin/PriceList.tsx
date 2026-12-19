@@ -64,6 +64,9 @@ type DiffRow = {
 export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
   const { tenantId, user, profile, isOwner, isAdmin } = useAuth();
   const canManageLists = isOwner || isAdmin;
+  // owner 2026-12-19: whoever was given «قائمة الأسعار» (e.g. a branch manager from المخزون ← «قائمة اسعار الشركات») READS
+  // the lists; adding / editing / prices / upload stay owner / admin — the same rule as the server (pli_write / pls_write)
+  const canEditLists = canManageLists;
   const [clearingList, setClearingList] = useState(false);
   const [sources, setSources] = useState<Source[]>([]);
   const [items, setItems] = useState<Item[]>([]);
@@ -411,11 +414,11 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
     <ConditionalLayout variant="admin" embedded={embedded}>
       <PageHeader
         title="قائمة الأسعار"
-        actions={
+        actions={canEditLists ? (
           <Button onClick={() => setAddSupplierOpen(true)}>
             <Plus className="h-4 w-4 ml-1" /> إضافة مورد
           </Button>
-        }
+        ) : undefined}
       />
 
       {loading ? (
@@ -430,8 +433,8 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
                 <TabsTrigger
                   key={s.id}
                   value={s.id}
-                  title="دبل كليك لتعديل الاسم"
-                  onDoubleClick={() => { setRenameId(s.id); setRenameValue(s.supplier_name); }}
+                  title={canEditLists ? "دبل كليك لتعديل الاسم" : undefined}
+                  onDoubleClick={canEditLists ? () => { setRenameId(s.id); setRenameValue(s.supplier_name); } : undefined}
                 >
                   {s.supplier_name}
                 </TabsTrigger>
@@ -450,7 +453,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
                     "لم يتم تحديث القائمة بعد"
                   )}
                 </div>
-                <div className="flex gap-2">
+                {canEditLists && <div className="flex gap-2">
                   <Button variant="outline" onClick={() => { setBulkOpen(true); setBulkScope(selected.size ? "selected" : "all"); }}>
                     <Percent className="h-4 w-4 ml-1" /> تعديل جماعي للأسعار
                   </Button>
@@ -473,7 +476,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
                   <Button variant="ghost" size="icon" onClick={() => setDeleteSupplierId(s.id)} title="حذف المورد">
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
-                </div>
+                </div>}
               </div>
 
               <div className="relative">
@@ -481,7 +484,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
                 <Input placeholder="بحث في المنتجات..." value={search} onChange={(e) => setSearch(e.target.value)} className="pr-10" />
               </div>
 
-              {selected.size > 0 && (
+              {canEditLists && selected.size > 0 && (
                 <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
                   <span className="font-medium flex items-center gap-2"><CheckSquare className="h-4 w-4 text-primary" /> تم اختيار {selected.size} صنف</span>
                   <div className="flex gap-2">
@@ -515,8 +518,8 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
                       <TableRow
                         key={item.id}
                         className="hover:bg-muted/30 transition-colors align-middle"
-                        onDoubleClick={() => openEdit(item)}
-                        title="دبل كليك لتعديل الصنف"
+                        onDoubleClick={canEditLists ? () => openEdit(item) : undefined}
+                        title={canEditLists ? "دبل كليك لتعديل الصنف" : undefined}
                       >
                         <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
                           <Checkbox checked={selected.has(item.id)} onCheckedChange={() => toggleSelect(item.id)} />
@@ -536,7 +539,7 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
                         <TableCell className="text-center align-middle tabular-nums whitespace-nowrap">{formatEGP(item.cost_price)}</TableCell>
                         <TableCell className="text-center align-middle tabular-nums text-muted-foreground whitespace-nowrap">{formatEGP(item.suggested_sell_price)}</TableCell>
                         <TableCell className="text-center align-middle" onClick={(e) => e.stopPropagation()}>
-                          <Input
+                          {canEditLists ? <Input
                             key={`${item.id}-${item.display_price}`}
                             type="number"
                             className="w-28 mx-auto text-center tabular-nums font-semibold"
@@ -545,11 +548,11 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
                               const v = Number(e.target.value);
                               if (!isNaN(v) && v !== item.display_price) updateItemField(item.id, { display_price: v });
                             }}
-                          />
+                          /> : <span className="tabular-nums font-semibold whitespace-nowrap">{formatEGP(item.display_price)}</span>}
                         </TableCell>
                         <TableCell className="text-center align-middle">
                           <div className="flex items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>
-                            <Switch variant="premium" checked={item.is_active} onCheckedChange={(v) => updateItemField(item.id, { is_active: v })} />
+                            <Switch variant="premium" disabled={!canEditLists} checked={item.is_active} onCheckedChange={(v) => updateItemField(item.id, { is_active: v })} />
                             <div className={cn("flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-medium transition-colors", item.is_active ? "bg-success/10 border-success/30 text-success" : "bg-muted/50 border-border text-muted-foreground")}>
                               <span className={cn("w-1.5 h-1.5 rounded-full", item.is_active ? "bg-success animate-pulse" : "bg-muted-foreground")} />
                               <span>{item.is_active ? "ظاهر" : "مخفي"}</span>
@@ -558,14 +561,14 @@ export default function PriceList({ embedded }: { embedded?: boolean } = {}) {
                         </TableCell>
                         <TableCell className="text-center align-middle text-sm">{item.category ?? "—"}</TableCell>
                         <TableCell className="text-center align-middle" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-center gap-1">
+                          {canEditLists && <div className="flex items-center justify-center gap-1">
                             <Button variant="ghost" size="icon" onClick={() => openEdit(item)} title="تعديل الصنف">
                               <Pencil className="h-4 w-4" />
                             </Button>
                             <Button variant="ghost" size="icon" onClick={() => deleteItem(item.id)} title="حذف">
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
-                          </div>
+                          </div>}
                         </TableCell>
                       </TableRow>
                     ))}

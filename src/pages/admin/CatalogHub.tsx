@@ -38,21 +38,21 @@ export default function CatalogHub() {
       <PageHeader title="الفروع والمخزون" subtitle="إدارة الفروع والتصنيفات وقوائم الأسعار والمخزون وخصائص المنتجات" />
       <Tabs value={tab} onValueChange={(v) => setParams({ tab: v })}>
         <TabsList className="flex-wrap h-auto">
-          {show.branches && <TabsTrigger value="branches">إدارة الفروع</TabsTrigger>}
-          {show.categories && <TabsTrigger value="categories">التصنيفات</TabsTrigger>}
-          {show.pricelist && <TabsTrigger value="pricelist">قائمة الأسعار</TabsTrigger>}
-          {show.inventory && <TabsTrigger value="inventory">مخزون كل الفروع</TabsTrigger>}
-          {show.attributes && <TabsTrigger value="attributes">خصائص المنتجات</TabsTrigger>}
-          {show["price-audit"] && <TabsTrigger value="price-audit">سجل الأسعار</TabsTrigger>}
-          {show.images && <TabsTrigger value="images">صور المنتجات</TabsTrigger>}
+          {show.branches && <TabsTrigger value="branches" need="admin_catalog_branches.view">إدارة الفروع</TabsTrigger>}
+          {show.categories && <TabsTrigger value="categories" need="admin_catalog_categories.view">التصنيفات</TabsTrigger>}
+          {show.pricelist && <TabsTrigger value="pricelist" need="admin_catalog_pricelist.view">قائمة الأسعار</TabsTrigger>}
+          {show.inventory && <TabsTrigger value="inventory" need="admin_catalog_inventory.view">مخزون كل الفروع</TabsTrigger>}
+          {show.attributes && <TabsTrigger value="attributes" need="admin_product_attributes.view">خصائص المنتجات</TabsTrigger>}
+          {show["price-audit"] && <TabsTrigger value="price-audit" need="admin_reports_price_audit.view">سجل الأسعار</TabsTrigger>}
+          {show.images && <TabsTrigger value="images" need="admin_catalog_images.view">صور المنتجات</TabsTrigger>}
         </TabsList>
-        {show.branches && <TabsContent value="branches" className="mt-4"><Branches embedded /></TabsContent>}
-        {show.categories && <TabsContent value="categories" className="mt-4"><Categories embedded /></TabsContent>}
-        {show.pricelist && <TabsContent value="pricelist" className="mt-4"><PriceList embedded /></TabsContent>}
-        {show.inventory && <TabsContent value="inventory" className="mt-4"><AllInventory embedded /></TabsContent>}
-        {show.attributes && <TabsContent value="attributes" className="mt-4"><ProductAttributes embedded /></TabsContent>}
-        {show["price-audit"] && <TabsContent value="price-audit" className="mt-4"><PriceAuditLog embedded /></TabsContent>}
-        {show.images && <TabsContent value="images" className="mt-4 space-y-4"><ProductImagesManager reloadKey={imgReload} canEdit={canEditImages} />{canEditImages && <PermCard label="رفع صور المنتجات بالجملة"><ProductImagesBulk onDone={() => setImgReload((n) => n + 1)} /></PermCard>}</TabsContent>}
+        {show.branches && <TabsContent value="branches" need="admin_catalog_branches.view" className="mt-4"><Branches embedded /></TabsContent>}
+        {show.categories && <TabsContent value="categories" need="admin_catalog_categories.view" className="mt-4"><Categories embedded /></TabsContent>}
+        {show.pricelist && <TabsContent value="pricelist" need="admin_catalog_pricelist.view" className="mt-4"><PriceList embedded /></TabsContent>}
+        {show.inventory && <TabsContent value="inventory" need="admin_catalog_inventory.view" className="mt-4"><AllInventory embedded /></TabsContent>}
+        {show.attributes && <TabsContent value="attributes" need="admin_product_attributes.view" className="mt-4"><ProductAttributes embedded /></TabsContent>}
+        {show["price-audit"] && <TabsContent value="price-audit" need="admin_reports_price_audit.view" className="mt-4"><PriceAuditLog embedded /></TabsContent>}
+        {show.images && <TabsContent value="images" need="admin_catalog_images.view" className="mt-4 space-y-4"><ProductImagesManager reloadKey={imgReload} canEdit={canEditImages} />{canEditImages && <PermCard label="رفع صور المنتجات بالجملة"><ProductImagesBulk onDone={() => setImgReload((n) => n + 1)} /></PermCard>}</TabsContent>}
       </Tabs>
     </AdminLayout>
   );
